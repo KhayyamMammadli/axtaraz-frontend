@@ -729,3 +729,11 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
 .business-toolbar button.outline-button { font-family: inherit; cursor: pointer; }
 .business-toolbar button.outline-button[aria-pressed="true"] { background: #fff1f4; }
 .business-toolbar button.outline-button:disabled { opacity: .6; cursor: default; }
+
+.account-avatar img, .account-identity > span img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: inherit;
+}

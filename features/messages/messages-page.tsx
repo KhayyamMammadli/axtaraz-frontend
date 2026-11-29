@@ -241,7 +241,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
         running = false;
         if (!controller.signal.aborted) {
           if (initial) setChatLoading(false);
-          timer = setTimeout(() => void sync(), 3000);
+          if (!document.hidden) timer = setTimeout(() => void sync(), 2000);
         }
       }
     }
@@ -520,7 +520,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
                 })}
               </div>
 
-              {selectedConversation.blocked&&<p role="status">Bu söhbətdə mesajlaşma bloklanıb.</p>}<MessageComposer key={initialProductId && selectedConversation.productId === initialProductId && (productId || selectedConversation.isMine) ? `product-${initialProductId}` : selectedConversation.id} value={messageText} onChange={setMessageText} onSend={sendMessage} sending={sending} disabled={(!productId && chatLoading)||busy||selectedConversation.blocked||selectedConversation.trashed}/>
+              {selectedConversation.blocked&&<p role="status">Bu söhbətdə mesajlaşma bloklanıb.</p>}<MessageComposer key={initialProductId && selectedConversation.productId === initialProductId && (productId || selectedConversation.isMine) ? `product-${initialProductId}` : selectedConversation.id} value={messageText} onChange={setMessageText} onSend={sendMessage} sending={sending} disabled={busy||selectedConversation.blocked||selectedConversation.trashed}/>
 
             </>
           ) : (

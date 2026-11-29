@@ -17,14 +17,27 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
  const file=useRef<HTMLInputElement>(null),input=useRef<HTMLTextAreaElement>(null);
  const recorder=useRef<MediaRecorder|null>(null),stream=useRef<MediaStream|null>(null);
  const mounted=useRef(true),starting=useRef(false);
+ const pendingVoice=useRef<{ result: Promise<Media | null>; finish: (media: Media | null) => void } | null>(null);
+ const submitting=useRef(false);
  const blocked=disabled||sending;
- useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;const current=recorder.current;if(current&&current.state!=="inactive")current.stop();stream.current?.getTracks().forEach(track=>track.stop());};},[]);
+ const canSend=Boolean(media || value.trim() || voiceActive);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pendingVoice.current?.finish(null);const current=recorder.current;if(current&&current.state!=="inactive")current.stop();stream.current?.getTracks().forEach(track=>track.stop());};},[]);
  useEffect(()=>()=>{if(media)URL.revokeObjectURL(media.url);},[media]);
  useEffect(()=>{if(!recording)return;const timer=setInterval(()=>{secondsRef.current++;setSeconds(secondsRef.current);if(secondsRef.current>=maxVoiceSeconds)pauseRecording();},1000);return()=>clearInterval(timer);},[recording]);
  useEffect(()=>{if(blocked&&recorder.current?.state==="recording")pauseRecording();},[blocked]);
- function pauseRecording(){const current=recorder.current;if(current?.state!=="recording")return;current.pause();current.requestData();stream.current?.getAudioTracks().forEach(track=>{track.enabled=false;});setRecording(false);}
- function resumeRecording(){const current=recorder.current;if(current?.state!=="paused"||blocked)return;if(secondsRef.current>=maxVoiceSeconds){setError("Bir səsli mesaj maksimum 60 saniyə ola bilər.");return;}setMedia(null);stream.current?.getAudioTracks().forEach(track=>{track.enabled=true;});current.resume();setRecording(true);}
- function discard(){discarded.current=true;const current=recorder.current;if(current&&current.state!=="inactive")current.stop();stream.current?.getTracks().forEach(track=>track.stop());setRecording(false);setVoiceActive(false);setMedia(null);setSeconds(0);secondsRef.current=0;}
+ function pauseRecording(){
+  const current=recorder.current;
+  if(current?.state!=="recording")return;
+  let finish!: (media: Media | null) => void;
+  const result = new Promise<Media | null>(resolve => { finish = resolve; });
+  pendingVoice.current = { result, finish };
+  current.pause();
+  current.requestData();
+  stream.current?.getAudioTracks().forEach(track=>{track.enabled=false;});
+  setRecording(false);
+ }
+ function resumeRecording(){const current=recorder.current;if(current?.state!=="paused"||blocked||pendingVoice.current||submitting.current)return;if(secondsRef.current>=maxVoiceSeconds){setError("Bir səsli mesaj maksimum 60 saniyə ola bilər.");return;}setMedia(null);stream.current?.getAudioTracks().forEach(track=>{track.enabled=true;});current.resume();setRecording(true);}
+ function discard(){discarded.current=true;pendingVoice.current?.finish(null);pendingVoice.current=null;const current=recorder.current;if(current&&current.state!=="inactive")current.stop();stream.current?.getTracks().forEach(track=>track.stop());setRecording(false);setVoiceActive(false);setMedia(null);setSeconds(0);secondsRef.current=0;}
  async function record(){
   if(starting.current||blocked)return;
   if(recorder.current?.state==="paused"){resumeRecording();return;}
@@ -40,25 +53,57 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
    const current=new MediaRecorder(tracks,type?{mimeType:type}:undefined);recorder.current=current;
    const chunks:BlobPart[]=[];
 
-   current.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);if(!mounted.current||discarded.current||current.state==="recording")return;const blob=new Blob(chunks,{type:current.mimeType});if (blob.size > messageMediaLimits.voice) {
-     setError("Səs faylı 15 MB-dan böyük ola bilməz.");
+   current.ondataavailable=event=>{
+    if(event.data.size)chunks.push(event.data);
+    if(!mounted.current||discarded.current||recorder.current!==current||current.state==="recording")return;
+
+    const pending = pendingVoice.current;
+    pendingVoice.current = null;
+    const blob = new Blob(chunks, { type: current.mimeType });
+    if (!blob.size || blob.size > messageMediaLimits.voice) {
+     setError(blob.size ? "Səs faylı 15 MB-dan böyük ola bilməz." : "Səs yazısı boşdur. Yenidən cəhd edin.");
+     pending?.finish(null);
      return;
     }
-    if (blob.size) {
-     const extension = blob.type.startsWith("audio/mp4") ? "m4a" : blob.type.startsWith("audio/ogg") ? "ogg" : "webm";
-     const file = new File([blob], `voice.${extension}`, { type: blob.type });
-     setMedia({ url: URL.createObjectURL(file), kind: "voice", file, duration: Math.max(1, secondsRef.current) });
-    }};
-   current.onstop=()=>{tracks.getTracks().forEach(track=>track.stop());if(!mounted.current)return;setRecording(false);setVoiceActive(false);};
-   current.onerror=()=>{tracks.getTracks().forEach(track=>track.stop());if(mounted.current){setRecording(false);setError("Səs yazılmadı. Yenidən cəhd edin.");}};
+    const extension = blob.type.startsWith("audio/mp4") ? "m4a" : blob.type.startsWith("audio/ogg") ? "ogg" : "webm";
+    const file = new File([blob], `voice.${extension}`, { type: blob.type });
+    const attachment: Media = { url: URL.createObjectURL(file), kind: "voice", file, duration: Math.max(1, secondsRef.current) };
+    setMedia(attachment);
+    pending?.finish(attachment);
+   };
+   current.onstop=()=>{
+    tracks.getTracks().forEach(track=>track.stop());
+    if(!mounted.current||recorder.current!==current)return;
+    pendingVoice.current?.finish(null);
+    pendingVoice.current=null;
+    setRecording(false);
+    setVoiceActive(false);
+   };
+   current.onerror=()=>{
+    tracks.getTracks().forEach(track=>track.stop());
+    if(!mounted.current||recorder.current!==current)return;
+    pendingVoice.current?.finish(null);
+    pendingVoice.current=null;
+    setRecording(false);
+    setVoiceActive(false);
+    setError("Səs yazılmadı. Yenidən cəhd edin.");
+   };
    current.start();setMedia(null);setRecording(true);setVoiceActive(true);setSeconds(0);secondsRef.current=0;
   }catch(error){stream.current?.getTracks().forEach(track=>track.stop());if(mounted.current)setError(error instanceof Error&&error.name==="NotAllowedError"?"Səs yazmaq üçün mikrofona icazə verin.":error instanceof Error?error.message:"Mikrofon açıla bilmədi.");}
   finally{starting.current=false;}
  }
  async function submit() {
-  if (blocked || recording || (!media && !value.trim())) return;
-  setError("");
-  if (await onSend(media ?? undefined)) discard();
+  if (blocked || recording || !canSend || submitting.current) return;
+  submitting.current = true;
+  try {
+   setError("");
+   const pending = pendingVoice.current;
+   const attachment = pending ? await pending.result : media;
+   if (!mounted.current || (voiceActive && !attachment)) return;
+   if (await onSend(attachment ?? undefined)) discard();
+  } finally {
+   submitting.current = false;
+  }
  }
  function insert(emoji:string){const control=input.current;const start=control?.selectionStart??value.length,end=control?.selectionEnd??value.length;onChange((value.slice(0,start)+emoji+value.slice(end)).slice(0,10000));requestAnimationFrame(()=>{control?.focus();control?.setSelectionRange(start+emoji.length,start+emoji.length);});}
  return <div className={styles.root}>
@@ -75,7 +120,7 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
    <button type="button" disabled={blocked||voiceActive} aria-label="Şəkil seç" onClick={()=>file.current?.click()}><ImagePlus size={22}/></button>
    <button type="button" disabled={blocked||voiceActive} aria-label="Səs yazmağa başla" onClick={()=>void record()}><Mic size={22}/></button>
    <div className={styles.text}><textarea ref={input} rows={1} maxLength={10000} disabled={blocked||recording} aria-label="Mesaj yazın" placeholder="Mesaj yazın…" value={value} onChange={event=>onChange(event.target.value)} onKeyDown={event=>{if(event.key==="Escape")setEmojiOpen(false);if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();void submit();}}}/><button type="button" disabled={blocked||recording} aria-label="Emoji seç" aria-expanded={emojiOpen} onClick={()=>setEmojiOpen(value=>!value)}><Smile size={22}/></button></div>
-   <button className={styles.send} type="button" disabled={blocked||recording||(!media&&!value.trim())} aria-label={media?"Əlavəni göndər":"Mesajı göndər"} onClick={()=>void submit()}><Send size={21}/></button>
+   <button className={styles.send} type="button" disabled={blocked||recording||!canSend} aria-label={media||voiceActive?"Əlavəni göndər":"Mesajı göndər"} onClick={()=>void submit()}><Send size={21}/></button>
   </div>
  </div>;
 }

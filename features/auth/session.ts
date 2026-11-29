@@ -2,7 +2,9 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { AuthError, postAuth } from "./client-api";
-import { parseCustomer, type Customer } from "./types";
+import { parseCustomer, profileLogoUrl, type Customer } from "./types";
+import { prepareImage } from "@/features/uploads/upload-image";
+import { maxTempImageBytes } from "@/features/uploads/image-file-name";
 
 const initial = { customer: null as Customer | null, loading: true, error: "" };
 let state = initial;
@@ -125,4 +127,40 @@ export async function logout() {
     notify();
     broadcast();
   });
+}
+
+export async function uploadProfileImage(file: File) {
+  if (!["image/jpeg", "image/png"].includes(file.type) || !file.size || file.size > maxTempImageBytes) {
+    throw new Error("10 MB-dək JPG və ya PNG şəkil seçin.");
+  }
+  const image = await prepareImage(file);
+  const body = new FormData();
+  body.set("image", image, image.name);
+  const logo = await withSessionLock(async () => {
+    const response = await fetch("/api/auth/profile/image", { method: "POST", body, cache: "no-store" });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || result?.success !== true) throw new Error(result?.message || "Profil şəkli yüklənmədi.");
+    const source = profileLogoUrl(result.logo);
+    const expected = source ? new URL(source).pathname.split("/").at(-1) : undefined;
+    const query = new URLSearchParams({ v: String(Date.now()) });
+    if (expected) query.set("expected", expected);
+    const logo = `/api/auth/profile/image?${query}`;
+    await new Promise<void>((resolve, reject) => {
+      const image = new Image();
+      const unavailable = () => reject(new Error("Şəkil yükləndi, amma profil API-sindən açılmadı."));
+      const timer = setTimeout(unavailable, 13000);
+      image.onload = () => { clearTimeout(timer); resolve(); };
+      image.onerror = () => { clearTimeout(timer); unavailable(); };
+      image.src = logo;
+    });
+    if (state.customer) {
+      revision++;
+      state = { ...state, customer: { ...state.customer, logo } };
+      notify();
+    }
+    broadcast();
+    return logo;
+  });
+  if (!state.customer) void refreshSession();
+  return logo;
 }

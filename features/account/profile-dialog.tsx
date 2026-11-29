@@ -2,15 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, X, UserRound, Camera, LockKeyhole } from "lucide-react";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import styles from "./account-cabinet.module.css";
 
 export type ProfileDetails = { firstName: string; lastName: string; phone: string; email: string; avatar?: string };
-export function ProfileDialog({ mode, profile, onClose, onSave, onPasswordSave }: {
+export function ProfileDialog({ mode, profile, onClose, onSave, onPasswordSave, onAvatarChange, avatarPending }: {
   mode: "profile" | "password"; profile: ProfileDetails; onClose: () => void;
+  onAvatarChange: (file?: File) => Promise<string | undefined>; avatarPending: boolean;
   onSave: (value: ProfileDetails) => void; onPasswordSave: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [avatar, setAvatar] = useState(profile.avatar);
   const [visible, setVisible] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
   useEffect(() => {
@@ -28,10 +29,24 @@ export function ProfileDialog({ mode, profile, onClose, onSave, onPasswordSave }
         if (password !== data.get("confirmation")) { setError("Yeni şifrə və şifrə təkrarı eyni olmalıdır."); return; }
         if (password === data.get("current")) { setError("Yeni şifrə hazırkı şifrədən fərqli olmalıdır."); return; }
         onPasswordSave();
-      } else onSave({ firstName: String(data.get("firstName")).trim(), lastName: String(data.get("lastName")).trim(), phone: String(data.get("phone")).trim(), email: String(data.get("email")).trim(), avatar });
+      } else onSave({ firstName: String(data.get("firstName")).trim(), lastName: String(data.get("lastName")).trim(), phone: String(data.get("phone")).trim(), email: String(data.get("email")).trim() });
     }}>
       {mode === "profile" ? <>
-        <div className={styles.modalAvatarRow}><span className={styles.modalAvatar}>{avatar ? <img src={avatar} alt="Profil şəkli"/> : <UserRound size={35}/>}</span><div><label className={styles.modalUpload}><Camera size={15}/> Şəkli dəyiş<input type="file" accept="image/*" onChange={event => { const file = event.target.files?.[0]; if (!file) return; if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) { setError("5 MB-dan kiçik şəkil seçin."); return; } const reader = new FileReader(); reader.onload = () => { setAvatar(String(reader.result)); setError(""); }; reader.readAsDataURL(file); }}/></label><small>JPG, PNG və ya WebP · maksimum 5 MB</small></div></div>
+        <div className={styles.modalAvatarRow}>
+          <span className={styles.modalAvatar}><ProfileAvatar src={profile.avatar} size={35} alt="Profil şəkli"/></span>
+          <div>
+            <label className={styles.modalUpload} aria-busy={avatarPending}>
+              <Camera size={15}/> {avatarPending ? "Yüklənir…" : "Şəkli dəyiş"}
+              <input type="file" accept="image/jpeg,image/png" aria-label="Profil şəklini dəyiş" disabled={avatarPending}
+                onChange={async event => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (file) setError((await onAvatarChange(file)) ?? "");
+                }}/>
+            </label>
+            <small>JPG və ya PNG</small>
+          </div>
+        </div>
         <div className={styles.nameFields}><label>Adınız<input name="firstName" defaultValue={profile.firstName} autoComplete="given-name" required maxLength={60}/></label><label>Soyadınız<input name="lastName" defaultValue={profile.lastName} autoComplete="family-name" required maxLength={60}/></label></div>
         <label>Telefon nömrəsi<span className={styles.phoneField}><span>🇦🇿 +994</span><input name="phone" type="tel" autoComplete="tel-national" defaultValue={profile.phone} required/></span></label>
         <label>E-poçt ünvanı<input name="email" type="email" autoComplete="email" defaultValue={profile.email} required/></label>

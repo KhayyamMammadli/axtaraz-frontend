@@ -1,5 +1,6 @@
 "use client";
 
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -43,10 +44,10 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
   if (!loggedIn) return <Link className={compact ? "compact-login" : "login-button"} href="/login">Daxil ol</Link>;
   return <div className="account-menu" ref={container}>
     <button ref={trigger} className="account-trigger" aria-label="Hesab menyusu" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-      <span className="account-avatar"><UserRound size={27}/></span><ChevronDown size={20} className={open ? "is-open" : ""}/>
+      <span className="account-avatar"><ProfileAvatar src={customer?.logo} size={27}/></span><ChevronDown size={20} className={open ? "is-open" : ""}/>
     </button>
     {open && <div className="account-dropdown">
-      <div className="account-identity"><span><UserRound size={29}/></span><div><strong>{customer?.full_name}</strong><small>{customer?.email}</small></div></div>
+      <div className="account-identity"><span><ProfileAvatar src={customer?.logo} size={29}/></span><div><strong>{customer?.full_name}</strong><small>{customer?.email}</small></div></div>
       <nav aria-label="Hesab keçidləri">
         {[{ title: "Məlumatlarım", href: "/account/profile", icon: UserRound }, { title: "Elanlarım", href: "/account/listings", icon: Megaphone }, { title: "Bizneslərim", href: "/account/businesses", icon: Store }, { title: "Bloqlarım", href: "/account/posts", icon: Rss }].map(({ title, href, icon: Icon }) => <Link key={href} href={href} onClick={() => setOpen(false)}><span><Icon size={22}/></span>{title}<ChevronRight size={19}/></Link>)}
       </nav>

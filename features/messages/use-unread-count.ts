@@ -56,7 +56,7 @@ export function useUnreadCount() {
         // Keep the last confirmed count and retry on the next poll.
       } finally {
         running = false;
-        if (!controller.signal.aborted) timer = setTimeout(refresh, document.hidden ? 12000 : 3000);
+        if (!controller.signal.aborted) timer = setTimeout(refresh, document.hidden ? 20000 : 5000);
       }
     }
 

@@ -1,6 +1,6 @@
 import { isImageFileName, maxTempUploadBytes } from "./image-file-name";
 
-async function prepareImage(file: File): Promise<File> {
+export async function prepareImage(file: File): Promise<File> {
   if (file.size <= maxTempUploadBytes) return file;
 
   try {

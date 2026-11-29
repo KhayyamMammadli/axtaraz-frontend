@@ -1,5 +1,6 @@
 "use client";
 
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,7 +8,7 @@ import Link from "next/link";
 import { Home, ChevronRight, UserRound, Pencil, Trash2, Megaphone, Store, Rss, Clock, CircleAlert, LoaderCircle, ScanLine, X, Plus, LayoutGrid, List } from "lucide-react";
 import { ListingCard } from "@/features/listings/listing-card";
 import { type Listing } from "@/features/listings/data";
-import { useSession } from "@/features/auth/session";
+import { uploadProfileImage, useSession } from "@/features/auth/session";
 import type { Customer } from "@/features/auth/types";
 import { formatPostDate } from "@/features/posts/api";
 import { AccountPosts } from "./account-posts";
@@ -61,6 +62,8 @@ export function AccountCabinet({ section, initialCustomer, listingUpdated }: {
   const deleteLock = useRef(false);
   const [name, setName] = useState(initialCustomer.full_name);
   const [avatar, setAvatar] = useState<string | undefined>(initialCustomer.logo || undefined);
+  const [avatarPending, setAvatarPending] = useState(false);
+  const avatarLock = useRef(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [profile, setProfile] = useState<ProfileDetails>({ firstName: initialCustomer.name, lastName: initialCustomer.last_name, phone: initialCustomer.mobile_number, email: initialCustomer.email });
@@ -120,12 +123,38 @@ export function AccountCabinet({ section, initialCustomer, listingUpdated }: {
     if (!session.loading && !session.customer && !session.error) router.replace("/login");
   }, [session.loading, session.customer, session.error, router]);
   useEffect(() => {
-    setName(customer.full_name); setAvatar(customer.logo || undefined);
+    setName(customer.full_name);
     setProfile({firstName:customer.name,lastName:customer.last_name,phone:customer.mobile_number,email:customer.email});
-  }, [customer]);
+  }, [customer.full_name, customer.name, customer.last_name, customer.mobile_number, customer.email]);
+  useEffect(() => { setAvatar(customer.logo || undefined); }, [customer.logo]);
+
+  async function changeAvatar(file?: File) {
+    if (!file || avatarLock.current) return;
+    avatarLock.current = true;
+    setAvatarPending(true);
+    setNotice("");
+    try {
+      setAvatar(await uploadProfileImage(file));
+      setNotice("Profil şəkli uğurla yeniləndi.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Profil şəkli yüklənmədi.";
+      setNotice(message);
+      return message;
+    } finally {
+      avatarLock.current = false;
+      setAvatarPending(false);
+    }
+  }
   const tab = tabs.find(item => item.id === section) ?? tabs[0];
   const profileContent = <>
-        <div className={styles.avatarRow}><span className={styles.avatar}>{avatar ? <img src={avatar} alt="Profil şəkli"/> : <UserRound size={38}/>}</span><label className={styles.upload}>Şəkli dəyiş<input type="file" accept="image/*" onChange={event => { const file = event.target.files?.[0]; if (file) { const reader = new FileReader(); reader.onload = () => setAvatar(String(reader.result)); reader.readAsDataURL(file); } }}/></label></div>
+        <div className={styles.avatarRow}>
+          <span className={styles.avatar}><ProfileAvatar src={avatar} size={38} alt="Profil şəkli"/></span>
+          <label className={styles.upload} aria-busy={avatarPending}>
+            {avatarPending ? <LoadingSpinner size="inline" label="Profil şəkli yüklənir"/> : "Şəkli dəyiş"}
+            <input type="file" accept="image/jpeg,image/png" aria-label="Profil şəklini dəyiş" disabled={avatarPending}
+              onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; void changeAvatar(file); }}/>
+          </label>
+        </div>
         <h2>{name}</h2><p className={styles.email}>{profile.email}</p>
         <button className={styles.profileAction} onClick={() => setProfileOpen(true)}>Məlumatları yenilə <Pencil size={16}/></button>
         <button className={`${styles.profileAction} ${styles.passwordAction}`} onClick={() => setPasswordOpen(true)}>Şifrəni yenilə <Pencil size={16}/></button>
@@ -145,7 +174,7 @@ export function AccountCabinet({ section, initialCustomer, listingUpdated }: {
       </section>
     </div>
     {notice && <p className={styles.notice} role="status">{notice}<button onClick={() => setNotice("")} aria-label="Bağla"><X size={16}/></button></p>}
-    {(profileOpen || passwordOpen) && <ProfileDialog mode={passwordOpen ? "password" : "profile"} profile={{ ...profile, avatar }} onClose={() => { setProfileOpen(false); setPasswordOpen(false); }} onSave={value => { setProfile(value); setName(`${value.firstName} ${value.lastName}`); setAvatar(value.avatar); setProfileOpen(false); setNotice("Məlumatlar demo görünüşdə yeniləndi."); }} onPasswordSave={() => { setPasswordOpen(false); setNotice("Demo: şifrə forması uğurla yoxlanıldı."); }}/>}
+    {(profileOpen || passwordOpen) && <ProfileDialog mode={passwordOpen ? "password" : "profile"} profile={{ ...profile, avatar }} onAvatarChange={changeAvatar} avatarPending={avatarPending} onClose={() => { setProfileOpen(false); setPasswordOpen(false); }} onSave={value => { setProfile(value); setName(`${value.firstName} ${value.lastName}`); setProfileOpen(false); setNotice("Məlumatlar demo görünüşdə yeniləndi."); }} onPasswordSave={() => { setPasswordOpen(false); setNotice("Demo: şifrə forması uğurla yoxlanıldı."); }}/>}
     {deleting && <dialog ref={deleteDialog} className={`${styles.dialog} ${styles.deleteDialog}`} aria-labelledby="delete-listing-title" aria-describedby="delete-listing-description" aria-busy={deletePending} onCancel={event => { event.preventDefault(); closeDeleteDialog(); }} onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeDeleteDialog(); } }}>
       <button type="button" className={styles.close} onClick={closeDeleteDialog} disabled={deletePending} aria-label="Bağla"><X size={19}/></button>
       <h2 id="delete-listing-title">Elanı silməyə əminsiniz?</h2><p id="delete-listing-description">“{deleting.title}” siyahınızdan silinəcək.</p>
