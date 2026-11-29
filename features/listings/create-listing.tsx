@@ -1,42 +1,35 @@
 "use client";
 
+import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
-import { usePlaces } from "./use-places";
+import { CityMetroFields } from "./city-metro-fields";
+import { AddressPicker, type Coordinates } from "./address-picker";
 import { uploadImage } from "@/features/uploads/upload-image";
 import { CustomSelect } from "@/components/custom-select";
-import type { Listing } from "./data";
+import type { EditableListing, ListingField, ListingFieldOption } from "./edit-api";
+import { useUploadTrace } from "@/features/uploads/use-upload-trace";
 import { useSession } from "@/features/auth/session";
-import { ArrowLeft, ArrowRight, UploadCloud, ImageIcon, Info, Trash2, Plus, Eye, EyeOff, MapPin, ShieldCheck, Phone, CircleCheck, MoreHorizontal, ChevronRight, Gift } from "lucide-react";
+import { ArrowLeft, ArrowRight, UploadCloud, ImageIcon, Info, Trash2, Plus, Eye, EyeOff, MapPin, ShieldCheck, Phone, CircleCheck, MoreHorizontal, ChevronRight, Gift, X } from "lucide-react";
 import styles from "./create-listing.module.css";
 const days = ["Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə", "Bazar"];
-type Photo = { id: string; url: string; name: string; file?: File; uploadedName?: string };
-export function CreateListing({ variant = "offer", initialListing }: { variant?: "offer" | "wanted" | "lost"; initialListing?: Listing }) {
+type Photo = { id: string; url: string; name: string; file?: File; uploadedName?: string; existingName?: string };
+export function CreateListing({ variant = "offer", initialListing, initialFieldOptions = [] }: {
+  variant?: "offer" | "wanted" | "lost";
+  initialListing?: EditableListing;
+  initialFieldOptions?: ListingFieldOption[];
+}) {
   const router = useRouter();
   const categories = useBusinessOptions("product-categories");
   const cities = useBusinessOptions("cities");
-  const [traceId, setTraceId] = useState("");
-  const [traceError, setTraceError] = useState("");
-  const [traceAttempt, setTraceAttempt] = useState(0);
+  const { traceId, error: traceError, retry: retryTrace } = useUploadTrace();
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
-  const traceRequest = useRef<Promise<string> | null>(null);
-  useEffect(() => {
-    let active = true;
-    setTraceError("");
-    const request = traceRequest.current ??= fetch("/api/uploads/traces", { method: "POST", cache: "no-store" }).then(async response => {
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message || "Yükləmə sessiyası yaradılmadı.");
-      if (typeof payload.data?.trace_id !== "string" || !payload.data.trace_id) throw new Error("Yükləmə sessiyası yaradılmadı.");
-      return payload.data.trace_id as string;
-    });
-    void request.then(id => { if (active) setTraceId(id); }).catch(error => { if (active) { traceRequest.current = null; setTraceError(error instanceof Error ? error.message : "Yükləmə sessiyası yaradılmadı."); } });
-    return () => { active = false; };
-  }, [traceAttempt]);
+  const copiedPhotos = useRef<{ traceId: string; names: Set<string> } | null>(null);
   const { customer } = useSession();
-  const loggedIn = !!customer;
+  const loggedIn = Boolean(initialListing || customer);
   const [mobileViewport, setMobileViewport] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const previewRef = useRef<HTMLElement>(null);
@@ -77,17 +70,67 @@ export function CreateListing({ variant = "offer", initialListing }: { variant?:
   const [rewardEnabled, setRewardEnabled] = useState(false);
   const isWanted = variant === "wanted";
   const priceLabel = isWanted ? "Təxmini büdcə" : "Qiymət";
-  const [data, setData] = useState({ category: "", title: initialListing?.title || "", price: initialListing?.price.replace(/[^\d.,]/g, "").replace(",", ".") || "", city: "", description: initialListing?.description || "", address: initialListing?.address || "", first: "", last: "", email: "", phone: initialListing?.phone || "", password: "", confirm: "", store: "", lostAt: "", approximateAt: "", reward: "" });
-  const [subway, setSubway] = useState("");
-  const subways = usePlaces("subways/1", data.city === "1");
-  const categoryLabel = categories.options.find(option => option.value === data.category)?.label || "";
-  const cityLabel = cities.options.find(option => option.value === data.city)?.label || "";
+  const [data, setData] = useState({
+    category: initialListing ? String(initialListing.categoryId) : "",
+    title: initialListing?.title ?? "",
+    price: initialListing ? String(initialListing.price) : "",
+    city: initialListing ? String(initialListing.cityId) : "",
+    description: initialListing?.description ?? "",
+    address: initialListing?.address || (initialListing?.coordinates
+      ? `${initialListing.coordinates.latitude}, ${initialListing.coordinates.longitude}` : ""),
+    first: "", last: "", email: "", phone: initialListing?.phone?.replace(/^\+?994/, "0") ?? "", password: "", confirm: "",
+    store: initialListing ? (initialListing.ownershipId ? String(initialListing.ownershipId) : "personal") : "",
+    lostAt: "", approximateAt: "", reward: "",
+  });
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(initialListing?.coordinates ?? null);
+  const [extraFields,setExtraFields]=useState({color:"",system:""});
+  const [editFields, setEditFields] = useState<ListingField[]>(initialListing?.fields ?? []);
+  const [fieldOptions, setFieldOptions] = useState(initialFieldOptions);
+  const [fieldError, setFieldError] = useState("");
+  const [fieldAttempt, setFieldAttempt] = useState(0);
   useEffect(() => {
-    if (!initialListing) return;
-    setData(current => ({ ...current, category: current.category || categories.options.find(option => option.label === initialListing.category || option.label.split(" / ")[0] === initialListing.category)?.value || "", city: current.city || cities.options.find(option => option.label === initialListing.location)?.value || "" }));
-  }, [initialListing, categories.options, cities.options]);
-  const [photos, setPhotos] = useState<Photo[]>(() => initialListing?.image ? [{ id: `existing-${initialListing.id}`, url: initialListing.image, name: initialListing.title }] : []);
-  const [cover, setCover] = useState(initialListing?.image ? `existing-${initialListing.id}` : "");
+    if (!initialListing || !data.category) return;
+    if (!fieldAttempt && data.category === String(initialListing.categoryId) && initialFieldOptions.length) {
+      setFieldOptions(initialFieldOptions);
+      return;
+    }
+    const controller = new AbortController();
+    fetch(`/api/product-options/${encodeURIComponent(data.category)}`, { signal: controller.signal })
+      .then(async response => {
+        const payload = await response.json();
+        if (!response.ok || !Array.isArray(payload.data)) throw new Error(payload.message || "Kateqoriya xüsusiyyətləri yüklənmədi.");
+        if (!controller.signal.aborted) setFieldOptions(payload.data);
+      }).catch(error => { if (!controller.signal.aborted) setFieldError(error.message); });
+    return () => controller.abort();
+  }, [initialListing, initialFieldOptions, data.category, fieldAttempt]);
+  const [stores,setStores]=useState<{id:number;title:string}[]>([]);
+  const [storesLoading,setStoresLoading]=useState(false);
+  const [storesError,setStoresError]=useState("");
+  const [storesAttempt,setStoresAttempt]=useState(0);
+  useEffect(()=>{
+    if(!customer)return;
+    const controller=new AbortController();setStoresLoading(true);setStoresError("");
+    void fetch("/api/my/ownerships",{signal:controller.signal,cache:"no-store"}).then(async response=>{const payload=await response.json();if(!response.ok||!Array.isArray(payload.data))throw new Error("Invalid stores");if(!controller.signal.aborted)setStores(payload.data);}).catch(()=>{if(!controller.signal.aborted)setStoresError("Mağazalar yüklənmədi.");}).finally(()=>{if(!controller.signal.aborted)setStoresLoading(false);});
+    return()=>controller.abort();
+  },[customer,storesAttempt]);
+  const [subway, setSubway] = useState(initialListing?.subwayId ? String(initialListing.subwayId) : "");
+  const categoryOptions = data.category && initialListing && !categories.options.some(option => option.value === data.category) && String(initialListing.categoryId) === data.category
+    ? [...categories.options, { value: data.category, label: `Kateqoriya №${data.category}` }]
+    : categories.options;
+  const categoryLabel = categoryOptions.find(option => option.value === data.category)?.label || "";
+  const [photos, setPhotos] = useState<Photo[]>(() => initialListing?.photos.map((photo, index) => ({
+    id: `existing-${index}`, url: photo.url, name: photo.filename, existingName: photo.filename,
+  })) ?? []);
+  const [cover, setCover] = useState(() => {
+    const index = initialListing?.photos.findIndex(photo => photo.filename === initialListing.coverFilename) ?? -1;
+    return initialListing?.photos.length ? `existing-${Math.max(index, 0)}` : "";
+  });
+  const editableFields = [...fieldOptions, ...editFields.filter(field => !fieldOptions.some(option => option.id === field.field_id))
+    .map(field => ({ id: field.field_id, title: field.field_id === 1 ? "Rəng" : field.field_id === 2 ? "Əməliyyat sistemi" : `Xüsusiyyət №${field.field_id}` }))];
+  const storeOptions = [{ value: "personal", label: "Şəxsi elan" }, ...stores.map(store => ({ value: String(store.id), label: store.title }))];
+  if (initialListing?.ownershipId && !storeOptions.some(store => store.value === String(initialListing.ownershipId))) {
+    storeOptions.push({ value: String(initialListing.ownershipId), label: `Mağaza №${initialListing.ownershipId}` });
+  }
   useEffect(() => {
     if (!customer) return;
     setData(current => ({ ...current, first: current.first || customer.name, last: current.last || customer.last_name, email: current.email || customer.email, phone: current.phone || customer.mobile_number.replace(/^\+?994/, "0") }));
@@ -112,55 +155,113 @@ export function CreateListing({ variant = "offer", initialListing }: { variant?:
     }
     const next = [...photos,...added]; photoRef.current = next; setPhotos(next); if (!cover && added.length) setCover(added[0].id); setError(message);
   }
-  function removePhoto(photo: Photo) { const next = photos.filter(item => item.id !== photo.id); URL.revokeObjectURL(photo.url); photoRef.current = next; setPhotos(next); if (cover === photo.id) setCover(next[0]?.id ?? ""); }
+  function removePhoto(photo: Photo) { const next = photos.filter(item => item.id !== photo.id); if (photo.file) URL.revokeObjectURL(photo.url); photoRef.current = next; setPhotos(next); if (cover === photo.id) setCover(next[0]?.id ?? ""); }
   async function submit(event: FormEvent) {
     event.preventDefault(); setNotice("");
     if (submitLock.current) return;
-    if (initialListing) { setError("Redaktə API-si hələ qoşulmayıb."); return; }
     if (!loggedIn) { setError("Elan yerləşdirmək üçün hesabınıza daxil olun."); return; }
     if (!traceId) { setError("Yükləmə sessiyasının hazırlanmasını gözləyin."); return; }
+    if (!coordinates && (!initialListing || data.address.trim())) { setError("Ünvanı axtarın və nəticələrdən məkanı seçin."); document.getElementById("listing-address")?.focus(); return; }
     if (!photos.length) { setError("Minimum 1 şəkil əlavə edin."); inputRef.current?.focus(); return; }
 
-    if (!categories.options.some(option => option.value === data.category) || !cities.options.some(option => option.value === data.city)) { setError("Kateqoriya və şəhər seçin."); return; }
-    if (variant !== "offer") { setError("Bu elan növünün create parametri hələ təqdim edilməyib."); return; }
+    if (!categoryOptions.some(option => option.value === data.category) || !cities.options.some(option => option.value === data.city)) { setError("Kateqoriya və şəhər seçin."); return; }
+    if (!initialListing && variant !== "offer") { setError("Bu elan növünün create parametri hələ təqdim edilməyib."); return; }
 
     submitLock.current = true; setSubmitting(true); setError("");
+    let completed = false;
     try {
-      const uploaded: Photo[] = [];
+      if (initialListing && photos.some(photo => photo.existingName) && copiedPhotos.current?.traceId !== traceId) {
+        setNotice("Elanın mövcud şəkilləri hazırlanır…");
+        const response = await fetch(`/api/uploads/traces/${encodeURIComponent(traceId)}/self-files`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: initialListing.id }),
+        });
+        const payload = await response.json();
+        if (!response.ok || !Array.isArray(payload.data?.added)) throw new Error(payload.message || "Mövcud şəkillər hazırlanmadı.");
+        const names = new Set<string>(payload.data.added);
+        if (photos.some(photo => photo.existingName && !names.has(photo.existingName))) {
+          throw new Error("Bəzi mövcud şəkillər sessiyaya köçürülmədi. Yenidən cəhd edin.");
+        }
+        copiedPhotos.current = { traceId, names };
+      }
+
+      const uploaded: { id: string; name: string }[] = [];
       for (const [index, photo] of photos.entries()) {
         let name = photo.uploadedName;
+        if (photo.existingName) {
+          if (!copiedPhotos.current?.names.has(photo.existingName)) throw new Error(`${photo.name}: mövcud şəkil köçürülmədi.`);
+          name = photo.existingName;
+        }
         if (!name) {
           if (!photo.file) throw new Error("Şəkli yenidən seçin.");
           setNotice(`Şəkillər yüklənir: ${index+1}/${photos.length}`);
           name = await uploadImage(traceId, photo.file);
           setPhotos(current => current.map(item => item.id === photo.id ? {...item, uploadedName: name} : item));
         }
-        uploaded.push({...photo, uploadedName: name});
+        uploaded.push({ id: photo.id, name });
       }
-      const images = uploaded.sort((a,b) => Number(b.id === cover)-Number(a.id === cover)).map(photo => photo.uploadedName!);
-      setNotice("Elan göndərilir…");
-      const response = await fetch("/api/my/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category_id: Number(data.category), city_id: Number(data.city), subway_id: data.city === "1" && subway ? Number(subway) : null, description: data.description, price: Number(data.price), ownership_id: null, longitude: null, latitude: null, title_product: data.title, trace_id: traceId, images, fields: [], apply_type: "none", apply_value: null }) });
+      const images = uploaded
+        .sort((a, b) => Number(b.id === cover) - Number(a.id === cover))
+        .map(photo => photo.name);
+      const fields = (initialListing ? editFields : [
+        { field_id: 1, value: extraFields.color },
+        { field_id: 2, value: extraFields.system },
+      ]).map(field => ({ ...field, value: field.value.trim() })).filter(field => field.value);
+      setNotice(initialListing ? "Dəyişikliklər saxlanılır…" : "Elan göndərilir…");
+      const response = await fetch(initialListing ? `/api/my/products/${initialListing.id}` : "/api/my/products", {
+        method: initialListing ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category_id: Number(data.category),
+          city_id: Number(data.city),
+          subway_id: data.city === "1" && subway ? Number(subway) : null,
+          ownership_id: data.store && data.store !== "personal" ? Number(data.store) : null,
+          description: data.description,
+          price: Number(data.price),
+          ...(coordinates ?? {}),
+          title_product: data.title,
+          trace_id: traceId,
+          images,
+          fields,
+          ...(!initialListing ? { apply_type: "none", apply_value: null } : {}),
+        }),
+      });
       const payload = await response.json();
-      if (!response.ok) {
-        const details = payload.errors && typeof payload.errors === "object" ? Object.values(payload.errors).flat().filter(value => typeof value === "string").join(" ") : "";
-        throw new Error(details || payload.message || "Elan yaradılmadı.");
+      if (!response.ok || payload.success === false) {
+        const details = payload.errors && typeof payload.errors === "object" ? [...new Set(Object.values(payload.errors).flat().filter(value => typeof value === "string"))].join(" ") : "";
+        throw new Error(details || payload.message || (initialListing ? "Elan yenilənmədi." : "Elan yaradılmadı."));
       }
-      router.replace("/account/listings"); router.refresh();
-    } catch (error) { setError(error instanceof Error ? error.message : "Elan yaradılmadı."); }
-    finally { submitLock.current = false; setSubmitting(false); setNotice(""); }
+      completed = true;
+      router.replace(initialListing ? "/account/listings?updated=1" : "/account/listings"); router.refresh();
+    } catch (error) { setError(error instanceof Error ? error.message : initialListing ? "Elan yenilənmədi." : "Elan yaradılmadı."); }
+    finally { if (!completed) { submitLock.current = false; setSubmitting(false); setNotice(""); } }
   }
   const image = photos.find(photo => photo.id === cover)?.url;
   return <div className={styles.page} data-listing-editor><div className="page-shell">
+    {initialListing && error && <div className={styles.editToast}>
+      <span role="alert">{error}</span>
+      <button type="button" aria-label="Bildirişi bağla" onClick={() => setError("")}><X size={18}/></button>
+    </div>}
     <div className={styles.heading} inert={mobileViewport && previewOpen}><Link href={initialListing ? "/account/listings" : "/full-search"} aria-label="Elanlara qayıt"><ArrowLeft size={22}/></Link><h1>{initialListing ? isLost ? "İtkin elanı redaktə et" : isWanted ? "Axtarılır elanını redaktə et" : "Elanı redaktə et" : isLost ? "Yeni itkin elan yarat" : isWanted ? "Elan axtar" : "Yeni elan yerləşdir"}</h1></div>
     <div className={styles.layout}>
       <form ref={editorRef} id="listing-editor-form" className={styles.form} onSubmit={submit} inert={submitting || (mobileViewport && previewOpen)}>
-        <section className={styles.panel}>{!traceId&&<p role="status">{traceError || "Yükləmə sessiyası hazırlanır…"}{traceError&&<button type="button" onClick={()=>setTraceAttempt(value=>value+1)}>Yenidən cəhd et</button>}</p>}<h2>{isLost ? "İtkin haqqında məlumat" : "Elan haqqında məlumatlar"}</h2><div className={styles.fields}>
-          <div><label htmlFor="listing-category">Kateqoriya seçimi <em>*</em></label><CustomSelect id="listing-category" name="category" label="Kateqoriya seçimi" required value={data.category} onChange={value => setData(current => ({...current, category: value}))} options={categories.options} disabled={categories.loading || !!categories.error} placeholder={categories.loading ? "Yüklənir…" : "Seçin"}/>{categories.error&&<p role="alert">{categories.error} <button type="button" onClick={categories.retry}>Yenidən cəhd et</button></p>}</div>
+        <section className={styles.panel}>{!traceId && (traceError ? <p role="alert">{traceError} <button type="button" onClick={retryTrace}>Yenidən cəhd et</button></p> : <LoadingSpinner label="Yükləmə sessiyası hazırlanır"/>)}<h2>{isLost ? "İtkin haqqında məlumat" : "Elan haqqında məlumatlar"}</h2><div className={styles.fields}>
+          <div><label htmlFor="listing-category">Kateqoriya seçimi <em>*</em></label><CustomSelect id="listing-category" name="category" label="Kateqoriya seçimi" required value={data.category} onChange={value => {
+            if (value === data.category) return;
+            setData(current => ({ ...current, category: value }));
+            setExtraFields({ color: "", system: "" });
+            setEditFields([]);
+            setFieldOptions([]);
+            setFieldError("");
+            setFieldAttempt(0);
+          }} options={categoryOptions} disabled={categories.loading || !!categories.error} loading={categories.loading}/>{categories.error&&<p role="alert">{categories.error} <button type="button" onClick={categories.retry}>Yenidən cəhd et</button></p>}</div>
           <label>Elanın adı <em>*</em><input required maxLength={100} placeholder="Placeholder text..." {...field("title")}/></label>
           <label>{priceLabel} <em>*</em><input required type="number" min="0" step="0.01" placeholder="Placeholder text..." {...field("price")}/></label>
-          <div><label htmlFor="listing-city">Şəhər <em>*</em></label><CustomSelect id="listing-city" name="city" label="Şəhər" required value={data.city} onChange={value => {setData(current => ({...current, city: value}));setSubway("");}} options={cities.options} disabled={cities.loading || !!cities.error} placeholder={cities.loading ? "Yüklənir…" : "Seçin"}/>{cities.error&&<p role="alert">{cities.error} <button type="button" onClick={cities.retry}>Yenidən cəhd et</button></p>}</div>
-          {data.city === "1" && <div><label htmlFor="listing-subway">Metro</label><CustomSelect id="listing-subway" label="Metro" value={subway} onChange={setSubway} disabled={subways.loading || !!subways.error} options={subways.data.map(item=>({value:String(item.id),label:item.title}))}/>{subways.error&&<button type="button" onClick={subways.retry}>Metroları yenidən yüklə</button>}</div>}
-          <div><label htmlFor="listing-store">Mağaza</label><CustomSelect id="listing-store" name="store" label="Mağaza" value={data.store} onChange={value => setData(current => ({...current, store:value}))} options={[{value:"personal",label:"Şəxsi elan"}]}/></div>
+          <CityMetroFields idPrefix="listing" cities={cities} city={data.city} metro={subway} cityRequired
+            onCityChange={value => { setData(current => ({ ...current, city: value })); setSubway(""); }}
+            onMetroChange={setSubway}/>
+          <div><label htmlFor="listing-store">Mağaza</label><CustomSelect id="listing-store" name="store" label="Mağaza" value={data.store} onChange={value => setData(current => ({...current, store:value}))} disabled={storesLoading} options={storeOptions}/>{storesError&&<p role="alert">{storesError} <button type="button" onClick={()=>setStoresAttempt(value=>value+1)}>Yenidən cəhd et</button></p>}</div>
           {isLost && <>
             <label>İtmə vaxtı <em>*</em><input required type="datetime-local" {...field("lostAt")}/></label>
             <label>Təxmini vaxt <em>*</em><input required type="datetime-local" {...field("approximateAt")}/></label>
@@ -175,12 +276,25 @@ export function CreateListing({ variant = "offer", initialListing }: { variant?:
             </div>
           </div>}
         </section>
+        {data.category&&<section className={styles.panel}><h2>Əlavə xüsusiyyətlər</h2><div className={styles.fields}>
+          {initialListing ? <>
+            {editableFields.map(option => <label key={option.id}>{option.title}<input
+              value={editFields.find(field => field.field_id === option.id)?.value ?? ""} onChange={event => {
+                const value = event.target.value;
+                setEditFields(current => [...current.filter(field => field.field_id !== option.id), { field_id: option.id, value }]);
+              }}/></label>)}
+            {fieldError && <p role="alert">{fieldError} <button type="button" onClick={() => { setFieldError(""); setFieldAttempt(current => current + 1); }}>Yenidən cəhd et</button></p>}
+          </> : <>
+          <label>Rəng<input maxLength={100} placeholder="Məsələn: Qara" value={extraFields.color} onChange={event=>setExtraFields(current=>({...current,color:event.target.value}))}/></label>
+          <label>Əməliyyat sistemi<input maxLength={100} placeholder="Məsələn: iOS 17" value={extraFields.system} onChange={event=>setExtraFields(current=>({...current,system:event.target.value}))}/></label>
+          </>}
+        </div></section>}
         <section className={styles.panel}><h2>Şəkillər</h2><p className={styles.subtitle}>Məhsulunuzu daha yaxşı təqdim etmək üçün aydın və keyfiyyətli şəkillər əlavə edin.</p>
           <label className={styles.upload} onDragOver={event => event.preventDefault()} onDrop={event => {event.preventDefault();addPhotos(event.dataTransfer.files);}}><UploadCloud size={31}/><strong>Şəkil əlavə edin</strong><span>JPG, PNG formatında, maksimum 5 MB<br/>Minimum 1 şəkil əlavə olunur</span><input ref={inputRef} type="file" accept="image/jpeg,image/png" multiple onChange={event => {addPhotos(event.target.files);event.target.value="";}}/></label>
           <h3>Əlavə edilən şəkillər <span>({photos.length}/20)</span></h3><div className={styles.photos}>{photos.length ? photos.map(photo => <div className={styles.photo} key={photo.id}><button type="button" aria-label="Ön şəkil seç" className={cover === photo.id ? styles.cover : ""} onClick={() => setCover(photo.id)}><img src={photo.url} alt={photo.name}/>{cover === photo.id && <span>Ön şəkil</span>}</button><button type="button" className={styles.remove} aria-label="Şəkli sil" onClick={() => removePhoto(photo)}><Trash2 size={15}/></button></div>) : <p>Şəkil əlavə edildikdən sonra burada görünəcək</p>}</div>
           <div className={styles.info}><Info size={17}/>İpucu: Elanınıza ön şəkil seçmək üçün şəklin üzərinə klikləyin.</div>
         </section>
-        <section className={styles.panel}><h2>Məhsul və ya xidmət üçün məkan təyin edin</h2><iframe title="Məkan xəritəsi" className={styles.map} src={`https://www.openstreetmap.org/export/embed.html?bbox=48.1%2C39.6%2C50.3%2C40.7&layer=mapnik${data.city === "1" ? "&marker=40.4093%2C49.8671" : ""}`} loading="lazy"/><label>Ünvan <em>*</em><div className={styles.address}><input required placeholder="Ünvanı axtarın: Bakı, Nərimanov, Gəncə..." {...field("address")}/><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.address || cityLabel || "Bakı")}`} target="_blank" rel="noreferrer"><MapPin size={18}/>Xəritədə göstər</a></div></label><p className={styles.help}>Ünvanı yazın və xəritədə yoxlayın.</p></section>
+        <section className={styles.panel}><h2>Məhsul və ya xidmət üçün məkan təyin edin</h2><AddressPicker address={data.address} coordinates={coordinates} required={!initialListing} onChange={(address,point)=>{setData(current=>({...current,address}));setCoordinates(point);}}/></section>
         {variant === "offer" && <section className={styles.panel}><h2>İş saatları</h2><label className={styles.radio}><input type="radio" name="hours" checked={sameHours} onChange={() => setSameHours(true)}/>Hər gün eyni saatlarda</label><label className={styles.radio}><input type="radio" name="hours" checked={!sameHours} onChange={() => setSameHours(false)}/>Fərqli iş qrafiki</label>
           {(sameHours ? hours.slice(0,1) : hours).map(row => <div className={styles.hours} key={row.day}><strong>{sameHours ? "Hər gün" : row.day}</strong><input aria-label={`${row.day} açılış`} type="time" value={row.start} onChange={event => setHours(current => current.map(item => sameHours || item.day === row.day ? {...item,start:event.target.value} : item))}/><span>–</span><input aria-label={`${row.day} bağlanış`} type="time" value={row.end} onChange={event => setHours(current => current.map(item => sameHours || item.day === row.day ? {...item,end:event.target.value} : item))}/>{!sameHours && <button type="button" aria-label={`${row.day} sil`} onClick={() => setHours(current => current.filter(item => item.day !== row.day))}><Trash2 size={17}/></button>}</div>)}
           {!sameHours && <button type="button" className={styles.addDay} disabled={hours.length === 7} onClick={() => {const day = days.find(day => !hours.some(row => row.day === day));if(day)setHours(current => [...current,{day,start:"09:00",end:"18:00"}]);}}><Plus size={17}/>Gün əlavə et</button>}
@@ -189,7 +303,7 @@ export function CreateListing({ variant = "offer", initialListing }: { variant?:
           <label>Ad <em>*</em><input required autoComplete="given-name" placeholder="Adınızı yazın" {...field("first")}/></label><label>Soyad <em>*</em><input required autoComplete="family-name" placeholder="Soyadınızı yazın" {...field("last")}/></label>
           <label>E-mail <em>*</em><input required type="email" autoComplete="email" placeholder="E-mail ünvanınızı yazın" {...field("email")}/></label><label>Mobil nömrə <em>*</em><div className={styles.phone}><span>🇦🇿</span><strong>+994</strong><input required type="tel" autoComplete="tel-national" pattern="[0-9 ()-]{9,16}" placeholder="(050) 000-00-00" {...field("phone")}/></div></label>
           {!loggedIn && (["password","confirm"] as const).map(key => <label key={key}>{key === "password" ? "Şifrə" : "Şifrənin təkrarı"} <em>*</em><div className={styles.password}><input required minLength={8} autoComplete="new-password" type={visible[key] ? "text" : "password"} placeholder={key === "password" ? "Şifrənizi yazın" : "Şifrənizi təkrarlayın"} {...field(key)}/><button type="button" aria-label="Şifrəni göstər/gizlət" onClick={() => setVisible(current => ({...current,[key]:!current[key]}))}>{visible[key] ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></label>)}
-        </div><div className={styles.info}><Info size={17}/>Gizliliyinizi qoruyuruq. Məlumatlarınızı üçüncü şəxslərlə paylaşmırıq.</div>{error && <p className={styles.error} role="alert">{error}</p>}{notice && <p className={styles.info} role="status">{notice}</p>}<button className={styles.submit} type="submit" disabled={!traceId || submitting}>{submitting ? "Göndərilir…" : "Elanı yerləşdir"} <ArrowRight size={21}/></button></section>
+        </div><div className={styles.info}><Info size={17}/>Gizliliyinizi qoruyuruq. Məlumatlarınızı üçüncü şəxslərlə paylaşmırıq.</div>{error && <p className={styles.error} role={initialListing ? undefined : "alert"}>{error}</p>}{notice && <p className={styles.info} role="status">{notice}</p>}<button className={styles.submit} type="submit" disabled={!traceId || submitting}>{submitting ? "Göndərilir…" : initialListing ? "Dəyişiklikləri saxla" : "Elanı yerləşdir"} <ArrowRight size={21}/></button></section>
       </form>
       <button ref={previewTrigger} type="button" className={styles.previewTrigger} aria-label="Elanın önbaxışını aç" aria-expanded={previewOpen} aria-controls="listing-mobile-preview" onClick={() => { editorScroll.current = window.scrollY; setPreviewOpen(true); }}><Eye size={25}/></button>
       <div className={styles.mobilePublish} inert={previewOpen}><button type="submit" form="listing-editor-form" disabled={!traceId || submitting}>{initialListing ? "Dəyişiklikləri saxla" : "Elanı yerləşdir"}<ArrowRight size={19}/></button></div>

@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPostAuthor, getPostImage } from "@/features/posts/api";
+import { getPostAuthor, getPostBySlug, getPostImage, getPosts } from "@/features/posts/api";
 
 import { PostDetail } from "@/features/posts/post-detail";
 import { listings } from "@/features/listings/data";
-import { staticPosts } from "@/features/posts/static-posts";
 
 type Props = { params: Promise<{ slug: string }> };
 export const revalidate = 60;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const post = staticPosts.find(item => item.slug === slug);
+  const post = await getPostBySlug(slug);
   if (!post) return { title: "Blog tapılmadı" };
 
   const image = getPostImage(post);
@@ -31,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PostPage({ params }: Props) {
   const { slug } = await params;
-  const post = staticPosts.find(item => item.slug === slug);
+  const [post, posts] = await Promise.all([getPostBySlug(slug), getPosts()]);
   if (!post) notFound();
 
   const image = getPostImage(post);
@@ -51,6 +50,6 @@ export default async function PostPage({ params }: Props) {
 
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}/>
-    <PostDetail post={post} related={listings.slice(0, 5)} similar={staticPosts.filter(item => item.id !== post.id).slice(0, 2)}/>
+    <PostDetail post={post} related={listings.slice(0, 5)} similar={posts.filter(item => item.id !== post.id).slice(0, 2)}/>
   </>;
 }

@@ -1,3 +1,4 @@
+import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 export type BlogAuthor = {
   id: number;
   name?: string | null;
@@ -36,7 +37,7 @@ type PostsResponse = {
   success?: boolean;
 };
 
-const POSTS_API_URL = "https://api.axtar.az/api/posts";
+const POSTS_API_URL = `${AXTAR_API_BASE_URL}posts`;
 
 export function getPostAuthor(post: BlogPost): string {
   return [post.created_by?.name, post.created_by?.last_name]
@@ -83,6 +84,16 @@ export async function getPosts(): Promise<BlogPost[]> {
 }
 
 export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
-  const posts = await getPosts();
-  return posts.find((post) => post.slug === slug) ?? null;
+  if (!slug || slug.length > 300 || /[\s/\\?#]/.test(slug)) return null;
+  const response = await fetch(`${POSTS_API_URL}/${encodeURIComponent(slug)}`, {
+    headers: { Accept: "application/json" },
+    next: { revalidate: 60 },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("Bloq yüklənmədi.");
+  const payload = await response.json();
+  const post = payload.data?.post;
+  if (payload.success === false || !Number.isSafeInteger(post?.id) || typeof post.title !== "string" || post.slug !== slug) return null;
+  return post;
 }

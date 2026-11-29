@@ -63,7 +63,8 @@
 .incomingBubble small,.outgoingBubble small{display:flex;align-items:center;gap:4px;color:#8a909b;font-size:11px}
 .outgoingBubble{background:#fff0f2;border-radius:17px 17px 4px 17px}
 .outgoingBubble small{justify-content:flex-end}
-.outgoingBubble small svg{color:#f43a52}
+.receipt{display:inline-flex;color:#697586}
+.receipt[data-status="read"]{color:#087bd1}
 .composer{min-height:78px;flex:none;display:flex;align-items:center;gap:10px;padding:8px 22px 16px}
 .hiddenFile{display:none}
 .attachButton{width:48px;height:48px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:#fafbfc;color:#c4c9d1}
@@ -175,4 +176,91 @@
   .filterGroup h3{font-size:20px}
   .choiceGrid label{min-height:64px;font-size:15px}
   .showResults{height:64px;font-size:18px}
+}
+
+/* Keep chat controls visible while lists and messages scroll independently. */
+.messagesPage{margin:12px auto;width:min(var(--container-width),calc(100% - 40px))}
+.layout{height:var(--messages-height,calc(100dvh - 110px));min-height:0;max-height:none;grid-template-columns:minmax(260px,30%) minmax(0,1fr)}
+.pageTitle{font-size:23px;margin:18px 20px 12px}.tabs{height:46px;padding:0 12px}.tabs button{font-size:12px}.searchRow{padding:13px 16px 10px;gap:8px}.searchBox,.filterButton{height:40px}.filterButton{width:40px}.conversationList{padding:0 16px}.conversation{min-height:86px;gap:12px;padding:10px 2px}.conversationImage{width:56px;height:56px}.conversationTop strong{font-size:14px}.conversationTop time{font-size:10px}.conversationListing,.conversationPreview{font-size:12px}.conversationCount{padding:10px;font-size:12px}.chatHeader{height:62px;padding:0 16px;gap:10px}.chatHeader>strong{font-size:17px}.chatHeader>strong small{font-size:11px;font-weight:400;color:#858d9a;margin-top:3px}.personAvatar{width:38px;height:38px}.listingCard{height:88px;margin:0 16px 10px;gap:12px;padding:9px;border-radius:13px}.listingCard>img{width:66px;height:66px}.listingInfo strong{font-size:18px}.listingInfo b{font-size:14px}.listingLink{min-width:98px;height:36px;font-size:12px}.chatMessages{padding:0 16px 10px;gap:8px}.incomingBubble,.outgoingBubble{font-size:13px;padding:9px 12px;max-width:min(75%,420px);overflow-wrap:anywhere}.incomingBubble>span,.outgoingBubble>span{white-space:pre-wrap}.messageAvatar{width:30px;height:30px}.chatPanel>:last-child{flex-shrink:0}
+@media(max-width:680px){.messagesPage{width:calc(100% - 20px);margin:8px auto}.layout{display:block;height:var(--messages-height,calc(100dvh - 150px));min-height:0}.listingCard{margin-inline:10px}.chatHeader{padding-inline:10px}.tabs button{font-size:12px}.incomingBubble,.outgoingBubble{max-width:82%}.conversationTop{flex-wrap:wrap;gap:3px}}
+
+.messageImage {
+  display: block;
+}
+.messageImage img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.toast {
+  position: fixed;
+  z-index: 150;
+  bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #263144;
+  color: #fff;
+  box-shadow: 0 8px 24px #17203233;
+}
+.toast[data-kind="error"] {
+  background: #9f2440;
+}
+.toast span {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.toast button {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+@media (max-width: 680px) {
+  .toast {
+    bottom: calc(var(--mobile-navigation-offset, 76px) + 12px);
+  }
+}
+
+.unreadSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 2px 16px 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff2f5;
+  color: #a52a47;
+  font-size: 12px;
+  font-weight: 650;
+}
+.unreadSummary button {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.conversation[data-unread="true"] .conversationPreview {
+  padding-right: 16px;
+  color: #253144;
+  font-weight: 700;
 }

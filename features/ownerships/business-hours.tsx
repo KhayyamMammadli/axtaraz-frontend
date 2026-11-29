@@ -8,7 +8,7 @@ export function BusinessHours({ days }: { days?: string[] }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const workDays = days?.length ? days : ["Çərşənbə axşamı", "Çərşənbə", "Cümə", "Şənbə"];
+  const workDays = days ?? [];
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
@@ -17,8 +17,9 @@ export function BusinessHours({ days }: { days?: string[] }) {
     document.addEventListener("keydown", escape);
     return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
   }, [open]);
+  if (!workDays.length) return <div className={styles.hours}><Clock size={22}/> İş günləri qeyd edilməyib</div>;
   return <div ref={root} className={styles.hours}>
-    <button ref={button} type="button" className={styles.hoursTrigger} aria-expanded={open} onClick={() => setOpen(value => !value)}><Clock size={22}/><span>{workDays.join(", ")} <span className={styles.hoursTime}>09:00 – 20:00</span></span><ChevronDown size={18} className={open ? styles.hoursChevronOpen : ""}/></button>
-    {open && <div className={styles.hoursDropdown}><h3><Clock size={23}/> İş qrafiki</h3><ul>{workDays.map((day, index) => <li key={`${day}-${index}`}><span className={styles.dayCheck}><Check size={19}/></span><strong>{day}</strong><span className={styles.dayTime}>09:00 – 20:00</span></li>)}</ul></div>}
+    <button ref={button} type="button" className={styles.hoursTrigger} aria-expanded={open} onClick={() => setOpen(value => !value)}><Clock size={22}/><span>{workDays.join(", ")}</span><ChevronDown size={18} className={open ? styles.hoursChevronOpen : ""}/></button>
+    {open && <div className={styles.hoursDropdown}><h3><Clock size={23}/> İş qrafiki</h3><ul>{workDays.map((day, index) => <li key={`${day}-${index}`}><span className={styles.dayCheck}><Check size={19}/></span><strong>{day}</strong></li>)}</ul></div>}
   </div>;
 }

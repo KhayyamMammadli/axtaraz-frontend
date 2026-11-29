@@ -3,3 +3,35 @@
 .grid :global(.listing-photo){height:auto;aspect-ratio:1/1}
 @media(max-width:1000px){.grid:global(.listing-grid){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.grid:global(.listing-grid){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.grid:global(.business-grid)>:global(.business-card:last-child:nth-child(odd)){display:block}}
+
+.errorToast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--mobile-navigation-offset, 0px) + 16px);
+  z-index: 190;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #9f2440;
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 8px 24px #17203233;
+}
+.errorToast span { overflow-wrap: anywhere; }
+.errorToast button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 3px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.pagination { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 24px; }

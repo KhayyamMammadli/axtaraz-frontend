@@ -1,11 +1,12 @@
 "use client";
 
+import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Home, ChevronRight, UserRound, Pencil, Trash2, Megaphone, Store, Rss, Clock, CircleAlert, LoaderCircle, ScanLine, X, Plus, LayoutGrid, List } from "lucide-react";
 import { ListingCard } from "@/features/listings/listing-card";
-import { cabinetListings, type Listing } from "@/features/listings/data";
+import { type Listing } from "@/features/listings/data";
 import { useSession } from "@/features/auth/session";
 import type { Customer } from "@/features/auth/types";
 import { formatPostDate } from "@/features/posts/api";
@@ -21,27 +22,92 @@ const tabs = [
   { id: "posts", label: "Bloqlarım", icon: Rss, create: "/posts/create" },
 ];
 const statuses = [
-  { label: "Aktiv", icon: Megaphone }, { label: "İlkin yoxlanışda", icon: Clock },
-  { label: "Vaxtı bitmiş", icon: CircleAlert }, { label: "Yoxlanışda", icon: LoaderCircle },
-  { label: "Xətalı", icon: ScanLine }, { label: "Ləğv edilib", icon: X },
+  { id:"ACTIVE", label: "Aktiv", icon: Megaphone }, { id:"ENTRY", label: "İlkin yoxlanışda", icon: Clock },
+  { id:"FINISHED", label: "Vaxtı bitmiş", icon: CircleAlert }, { id:"PENDING", label: "Yoxlanışda", icon: LoaderCircle },
+  { id:"REWORK", label: "Xətalı", icon: ScanLine }, { id:"CANCELLED", label: "Ləğv edilib", icon: X },
 ];
-export function AccountCabinet({ section, initialCustomer }: { section: string; initialCustomer: Customer }) {
+export function AccountCabinet({ section, initialCustomer, listingUpdated }: {
+  section: string;
+  initialCustomer: Customer;
+  listingUpdated?: boolean;
+}) {
   const session = useSession();
   const customer = session.customer || initialCustomer;
   const [status, setStatus] = useState(0);
-  const [items, setItems] = useState(cabinetListings);
+  const [items, setItems] = useState<Listing[]>([]);
+  const [counts,setCounts]=useState<Record<string,number>>({});
+  const [page,setPage]=useState(1),[lastPage,setLastPage]=useState(1);
+  const [loading,setLoading]=useState(true),[loadError,setLoadError]=useState("");
+  const [attempt,setAttempt]=useState(0);
+  useEffect(()=>{
+    if(section!=="listings")return;
+    const controller=new AbortController();setLoading(true);setLoadError("");setItems([]);
+    void fetch(`/api/my/products?status=${statuses[status].id}&page=${page}`,{cache:"no-store",signal:controller.signal}).then(async response=>{
+      const payload=await response.json();
+      if(!response.ok)throw new Error(payload.message||"Elanlar yüklənmədi.");
+      if(!Array.isArray(payload.data?.items))throw new Error("Elan cavabı düzgün deyil.");
+      if(controller.signal.aborted)return;
+      setItems(payload.data.items);setCounts(payload.data.counts);setLastPage(payload.data.meta.last_page||1);
+    }).catch(error=>{if(!controller.signal.aborted)setLoadError(error.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    return()=>controller.abort();
+  },[section,status,page,attempt,customer.id]);
   const [listView, setListView] = useState(false);
   const router = useRouter();
   const deleteDialog = useRef<HTMLDialogElement>(null);
   const deleteCancel = useRef<HTMLButtonElement>(null);
   const editListing = (item: Listing) => router.push(`/product/create?type=${item.adType || "offer"}&edit=${encodeURIComponent(item.id)}`);
   const [deleting, setDeleting] = useState<Listing | null>(null);
+  const [deletePending, setDeletePending] = useState(false);
+  const deleteLock = useRef(false);
   const [name, setName] = useState(initialCustomer.full_name);
   const [avatar, setAvatar] = useState<string | undefined>(initialCustomer.logo || undefined);
   const [profileOpen, setProfileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [profile, setProfile] = useState<ProfileDetails>({ firstName: initialCustomer.name, lastName: initialCustomer.last_name, phone: initialCustomer.mobile_number, email: initialCustomer.email });
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!listingUpdated) return;
+    setNotice("Elan uğurla yeniləndi.");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("updated");
+    window.history.replaceState(null, "", url);
+  }, [listingUpdated]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 8000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  function closeDeleteDialog() {
+    if (!deleteLock.current) setDeleting(null);
+  }
+
+  async function confirmDelete() {
+    if (!deleting || deleteLock.current) return;
+    deleteLock.current = true;
+    setDeletePending(true);
+    setNotice("");
+    try {
+      const response = await fetch(`/api/my/products/${encodeURIComponent(deleting.id)}`, { method: "DELETE" });
+      const payload = await response.json();
+      if (!response.ok || payload.success !== true) throw new Error(payload.message || "Elan silinmədi.");
+
+      setItems(current => current.filter(item => item.id !== deleting.id));
+      setCounts(current => {
+        const key = statuses[status].id;
+        return { ...current, [key]: Math.max(0, (current[key] ?? 1) - 1) };
+      });
+      if (page > 1 && items.length === 1) setPage(page - 1);
+      setAttempt(value => value + 1);
+      setNotice("Elan uğurla silindi.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Elan silinmədi.");
+    } finally {
+      deleteLock.current = false;
+      setDeletePending(false);
+      setDeleting(null);
+    }
+  }
   useEffect(() => {
     if (!deleting) return;
     deleteDialog.current?.showModal();
@@ -71,18 +137,22 @@ export function AccountCabinet({ section, initialCustomer }: { section: string; 
       {section !== "profile" && <aside className={`${styles.profile} ${styles.desktopProfile}`} aria-label="Şəxsi məlumatlar">{profileContent}</aside>}
       <section className={`${styles.content} ${section !== "listings" ? styles.businessContent : ""}`} aria-label="Paylaşımlarım">
         <div className={styles.tabRow}><nav className={styles.tabs} aria-label="Kabinet bölmələri">{tabs.map(({ id, label, icon: Icon }) => <Link key={id} href={`/account/${id}`} className={`${section === id ? styles.activeTab : ""} ${id === "profile" && section !== "profile" ? styles.mobileProfileTab : ""}`} aria-current={section === id ? "page" : undefined} onClick={() => setStatus(0)}><Icon size={20}/>{label}</Link>)}</nav>{section !== "profile" && <button className={styles.viewToggle} onClick={() => setListView(value => !value)} aria-label={listView ? "Kart görünüşü" : "Siyahı görünüşü"}>{listView ? <LayoutGrid size={19}/> : <List size={21}/>}</button>}</div>
-        {section === "listings" && <div className={styles.statuses} aria-label="Paylaşım statusu">{statuses.map(({ label, icon: Icon }, index) => <button key={label} className={status === index ? styles.activeStatus : ""} onClick={() => setStatus(index)} aria-pressed={status === index}><Icon size={18}/>{label} <span>({section === "listings" && index === 0 ? items.length : 0})</span></button>)}</div>}
+        {section === "listings" && <div className={styles.statuses} aria-label="Paylaşım statusu">{statuses.map(({ id, label, icon: Icon }, index) => <button key={label} className={status === index ? styles.activeStatus : ""} onClick={() => {setStatus(index);setPage(1);}} aria-pressed={status === index}><Icon size={18}/>{label} <span>({counts[id] ?? 0})</span></button>)}</div>}
         {section === "profile" ? (<section className={`${styles.profile} ${styles.profileTab}`} aria-label="Şəxsi məlumatlar">
         {profileContent}
-      </section>) : section === "businesses" ? <AccountBusinesses listView={listView}/> : section === "posts" ? <AccountPosts listView={listView}/> : section === "listings" && status === 0 && items.length ? (listView ? <div className={styles.tableWrap}><table className={styles.listingTable}><caption className="sr-only">Elanlarım</caption><thead><tr><th scope="col">Şəkil</th><th scope="col">Elan adı</th><th scope="col">Qiymət</th><th scope="col">Mağaza / istifadəçi</th><th scope="col">Tarix</th><th scope="col">Əməliyyat</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td><Link href={`/product/${item.slug}`} aria-label={item.title}><img className={styles.tableImage} src={item.image} alt={item.title} loading="lazy"/></Link></td><td><Link className={styles.tableTitle} href={`/product/${item.slug}`}>{item.title}</Link></td><td className={styles.tablePrice}>{item.price}</td><td>{name}</td><td className={styles.tableDate}>{item.age}</td><td><div className={styles.tableActions}><button type="button" onClick={() => editListing(item)} aria-label={`${item.title} — redaktə et`}><Pencil size={15}/><span>Redaktə et</span></button><button type="button" onClick={() => setDeleting(item)} aria-label={`${item.title} — sil`}><Trash2 size={15}/><span>Sil</span></button></div></td></tr>)}</tbody></table></div> : <div className={`listing-grid ${styles.grid}`}>{items.map(item => <ListingCard key={item.id} listing={item} onEdit={() => editListing(item)} onDelete={() => setDeleting(item)}/>)}</div>) : <div className={styles.empty}><tab.icon size={36}/><h2>Hələ paylaşım yoxdur</h2><p>Bu bölmədəki paylaşımlarınız burada görünəcək.</p><Link href={tab.create}><Plus size={16}/> Paylaşım yarat</Link></div>}
+      </section>) : section === "businesses" ? <AccountBusinesses listView={listView}/> : section === "posts" ? <AccountPosts listView={listView}/> : section === "listings" && loading ? <LoadingSpinner label="Elanlar yüklənir" size="page"/> : section === "listings" && loadError ? <p role="alert" style={{padding:24}}>{loadError} <button type="button" onClick={()=>setAttempt(value=>value+1)}>Yenidən cəhd et</button></p> : section === "listings" && items.length ? (listView ? <div className={styles.tableWrap}><table className={styles.listingTable}><caption className="sr-only">Elanlarım</caption><thead><tr><th scope="col">Şəkil</th><th scope="col">Elan adı</th><th scope="col">Qiymət</th><th scope="col">Mağaza / istifadəçi</th><th scope="col">Tarix</th><th scope="col">Əməliyyat</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td><Link href={`/product/${item.slug}`} aria-label={item.title}><img className={styles.tableImage} src={item.image} alt={item.title} loading="lazy"/></Link></td><td><Link className={styles.tableTitle} href={`/product/${item.slug}`}>{item.title}</Link></td><td className={styles.tablePrice}>{item.price}</td><td>{name}</td><td className={styles.tableDate}>{item.age}</td><td><div className={styles.tableActions}><button type="button" onClick={() => editListing(item)} aria-label={`${item.title} — redaktə et`}><Pencil size={15}/><span>Redaktə et</span></button><button type="button" onClick={() => setDeleting(item)} aria-label={`${item.title} — sil`}><Trash2 size={15}/><span>Sil</span></button></div></td></tr>)}</tbody></table></div> : <div className={`listing-grid ${styles.grid}`}>{items.map(item => <ListingCard key={item.id} listing={item} onEdit={() => editListing(item)} onDelete={() => setDeleting(item)}/>)}</div>) : <div className={styles.empty}><tab.icon size={36}/><h2>Hələ paylaşım yoxdur</h2><p>Bu bölmədəki paylaşımlarınız burada görünəcək.</p><Link href={tab.create}><Plus size={16}/> Paylaşım yarat</Link></div>}
+        {section==="listings"&&!loading&&!loadError&&lastPage>1&&<nav aria-label="Elan səhifələri" style={{display:"flex",justifyContent:"center",gap:14,padding:20}}><button type="button" disabled={page<=1} onClick={()=>setPage(value=>value-1)}>Əvvəlki</button><span>{page} / {lastPage}</span><button type="button" disabled={page>=lastPage} onClick={()=>setPage(value=>value+1)}>Növbəti</button></nav>}
       </section>
     </div>
     {notice && <p className={styles.notice} role="status">{notice}<button onClick={() => setNotice("")} aria-label="Bağla"><X size={16}/></button></p>}
     {(profileOpen || passwordOpen) && <ProfileDialog mode={passwordOpen ? "password" : "profile"} profile={{ ...profile, avatar }} onClose={() => { setProfileOpen(false); setPasswordOpen(false); }} onSave={value => { setProfile(value); setName(`${value.firstName} ${value.lastName}`); setAvatar(value.avatar); setProfileOpen(false); setNotice("Məlumatlar demo görünüşdə yeniləndi."); }} onPasswordSave={() => { setPasswordOpen(false); setNotice("Demo: şifrə forması uğurla yoxlanıldı."); }}/>}
-    {deleting && <dialog ref={deleteDialog} className={`${styles.dialog} ${styles.deleteDialog}`} aria-labelledby="delete-listing-title" aria-describedby="delete-listing-description" onCancel={() => setDeleting(null)} onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) setDeleting(null); } }}>
-      <button type="button" className={styles.close} onClick={() => setDeleting(null)} aria-label="Bağla"><X size={19}/></button>
+    {deleting && <dialog ref={deleteDialog} className={`${styles.dialog} ${styles.deleteDialog}`} aria-labelledby="delete-listing-title" aria-describedby="delete-listing-description" aria-busy={deletePending} onCancel={event => { event.preventDefault(); closeDeleteDialog(); }} onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeDeleteDialog(); } }}>
+      <button type="button" className={styles.close} onClick={closeDeleteDialog} disabled={deletePending} aria-label="Bağla"><X size={19}/></button>
       <h2 id="delete-listing-title">Elanı silməyə əminsiniz?</h2><p id="delete-listing-description">“{deleting.title}” siyahınızdan silinəcək.</p>
-      <div className={styles.deleteActions}><button type="button" ref={deleteCancel} onClick={() => setDeleting(null)}>Xeyr</button><button type="button" onClick={() => { setItems(previous => previous.filter(item => item.id !== deleting.id)); setDeleting(null); setNotice("Elan silindi."); }}>Bəli, sil</button></div>
+      <div className={styles.deleteActions}>
+        <button type="button" ref={deleteCancel} disabled={deletePending} onClick={closeDeleteDialog}>Xeyr</button>
+        <button type="button" disabled={deletePending} onClick={() => void confirmDelete()}>{deletePending ? "Silinir…" : "Bəli, sil"}</button>
+      </div>
     </dialog>}
   </div>;
 }

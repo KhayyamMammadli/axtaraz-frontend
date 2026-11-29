@@ -1,25 +1,21 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PremiumBusinesses } from "./premium-businesses";
-import { getProducts } from "@/features/listings/api";
+import { getHomeProducts } from "./products-api";
+import { HomeListings } from "./home-listings";
 import { FeedTabs } from "./feed-tabs";
-import { ListingCard } from "@/features/listings/listing-card";
 import { getPosts } from "@/features/posts/api";
 import { PostCard } from "@/features/posts/post-card";
 
 export async function HomePage() {
-  const [listings, posts] = await Promise.all([getProducts(), getPosts()]);
+  const [listings, posts] = await Promise.all([getHomeProducts(0,25).catch(()=>null), getPosts()]);
 
   return (
     <div className="page-shell">
       <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
       <PremiumBusinesses />
       <FeedTabs />
-      <section className="listing-grid home-listings" aria-label="Elanlar">
-        {listings.map((item) => (
-          <ListingCard key={item.id} listing={item} />
-        ))}
-      </section>
+      <HomeListings initial={listings} banner={
       <section className="infinity-promo-banner">
         <div className="infinity-promo-banner__content">
           <h2>Axtar.az&apos;da elan yerləşdir, satışların artsın.</h2>
@@ -32,6 +28,7 @@ export async function HomePage() {
           <img className="infinity-promo-banner__image" src="https://axtar.az/img/hand.svg" alt="" />
         </div>
       </section>
+      }/>
       <section className="blog-section">
         <div className="section-heading blog-heading">
           <div>

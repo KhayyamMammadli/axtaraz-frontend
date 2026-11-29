@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, Filter, Plus, X, ArrowDownWideNarrow, CreditCard, Truck, Tag, Folder, UserRound, Flame } from "lucide-react";
@@ -16,7 +17,7 @@ const listingOptions: Record<string, string[]> = {
 };
 const colors = ["#929292","#1717f5","#f1f2f3","#111111","#07820b","#f3f0d7","#ffeb00","#ff9800","#ffb5c4","#f20c0c","#b9362e","#8d13aa","#8ca4d5","#128c8c"];
 
-export type FilterField = { key: string; label: string; options: string[]; icon?: "sort" | "credit" | "delivery" | "discount" | "category" | "author" | "popularity"; allOption?: string; multiple?: boolean; type?: "colors" | "price"; expandable?: boolean; toolbar?: boolean };
+export type FilterField = { status?: string; retry?: () => void; key: string; label: string; options: string[]; icon?: "sort" | "credit" | "delivery" | "discount" | "category" | "author" | "popularity"; allOption?: string; multiple?: boolean; type?: "colors" | "price"; expandable?: boolean; toolbar?: boolean };
 export type FilterConfig = { fields: FilterField[]; defaults?: Record<string, string[]>; booleanGroup?: string[]; drawerFields?: FilterField[]; showSelected?: boolean };
 const icons = { sort: ArrowDownWideNarrow, credit: CreditCard, delivery: Truck, discount: Tag, category: Folder, author: UserRound, popularity: Flame };
 export const listingFilterConfig: FilterConfig = {
@@ -130,7 +131,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig 
         <header className={styles.drawerHeader}><h2>Filter et</h2><button type="button" aria-label="Bağla" onClick={() => setDrawerOpen(false)}><X size={25}/></button></header>
         <div className={styles.drawerBody}>
           {(config.drawerFields ?? config.fields).filter(field => !config.booleanGroup?.includes(field.key)).map(field => <section className={styles.filterSection} key={field.key}>
-            <h3>{field.label} {field.multiple && <em>({values[field.key]?.length ?? 0})</em>}</h3>
+            <h3>{field.label} {field.multiple && <em>({values[field.key]?.length ?? 0})</em>}</h3>{field.status && (field.retry ? <p role="alert">{field.status}<button type="button" onClick={field.retry}>Yenidən cəhd et</button></p> : <LoadingSpinner label={field.status}/>)}
             {field.type === "price" ? <div className={styles.price}><input aria-label="Minimum qiymət" placeholder="Min" inputMode="numeric" value={price.min} onChange={event => setPrice({...price,min:event.target.value})}/><span>—</span><input aria-label="Maksimum qiymət" placeholder="Maks" inputMode="numeric" value={price.max} onChange={event => setPrice({...price,max:event.target.value})}/></div> : field.type === "colors" ? <div className={styles.colors}>{colors.map((color,i) => <label key={color} aria-label={field.options[i+1] ?? color}><input type="checkbox" checked={values[field.key]?.includes(color) ?? false} onChange={() => toggle(field,color)}/><i style={{backgroundColor:color}}/></label>)}</div> : <>{field.options.filter(option => option !== (field.allOption ?? "Hamısı")).slice(0,field.expandable && !expanded[field.key] ? 7 : undefined).map(option => <label className={styles.checkPill} key={option}><input type={field.multiple ? "checkbox" : "radio"} name={field.key} checked={values[field.key]?.includes(option) ?? false} onChange={() => toggle(field,option)}/><span>{option}</span></label>)}{field.expandable && field.options.length > 8 && <button type="button" className={styles.more} onClick={() => setExpanded(current => ({...current,[field.key]:!current[field.key]}))}><Plus size={19}/>{expanded[field.key] ? "Daha az göstər" : "Daha çox göstər"}</button>}</>}
           </section>)}
           {config.booleanGroup && <section className={styles.filterSection}><h3>Biznes filtrləri</h3>{config.booleanGroup.map(key => { const field = config.fields.find(field => field.key === key)!; return <label className={styles.checkPill} key={key}><input type="checkbox" checked={!!values[key]?.length} onChange={() => toggle({...field,multiple:true},field.label)}/><span>{field.label}</span></label>; })}</section>}

@@ -8,7 +8,7 @@ import { logout, useSession } from "@/features/auth/session";
 import { useRouter } from "next/navigation";
 
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
-  const { customer } = useSession();
+  const { customer, loading, error: sessionError } = useSession();
   const loggedIn = !!customer;
   const router = useRouter();
   const [error, setError] = useState("");
@@ -33,6 +33,13 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       document.removeEventListener("keydown", escape);
     };
   }, [open]);
+  if (!loggedIn && (loading || sessionError)) return (
+    <div className="account-menu" aria-busy={loading}>
+      <button type="button" className="account-trigger" aria-label="Hesab" disabled>
+        <span className="account-avatar"><UserRound size={27}/></span><ChevronDown size={20}/>
+      </button>
+    </div>
+  );
   if (!loggedIn) return <Link className={compact ? "compact-login" : "login-button"} href="/login">Daxil ol</Link>;
   return <div className="account-menu" ref={container}>
     <button ref={trigger} className="account-trigger" aria-label="Hesab menyusu" aria-expanded={open} onClick={() => setOpen(value => !value)}>

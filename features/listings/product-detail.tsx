@@ -10,15 +10,12 @@ import { ProductContact } from "./product-contact";
 import { ListingCard } from "./listing-card";
 import type { Listing } from "./data";
 import styles from "./product-detail.module.css";
-import { useProductFavorites, toggleProductFavorite } from "@/features/favorites/product-favorites";
+import { useFavorite } from "@/features/favorites/favorites-store";
 
 function SiteIcon({ code }: { code: string }) { return <span className={styles.siteIcon} aria-hidden="true">{String.fromCodePoint(parseInt(code, 16))}</span>; }
 export function ProductDetail({ listing, related }: { listing: Listing; related: Listing[] }) {
   const router = useRouter();
-  const favorites = useProductFavorites();
-  const saved = favorites.ids.includes(Number(listing.id));
-  const favoriteBusy = favorites.pending.includes(Number(listing.id));
-  async function toggleSaved() { try { await toggleProductFavorite(Number(listing.id)); } catch (error) { setNotice(error instanceof Error ? error.message : "Favorit yenilənmədi."); } }
+  const { saved, busy: favoriteBusy, toggle: toggleSaved } = useFavorite("products", Number(listing.id));
   const [menu, setMenu] = useState(false), [promote, setPromote] = useState(false), [viewer, setViewer] = useState(false), [map, setMap] = useState(false), [expanded, setExpanded] = useState(false);
   const [modal, setModal] = useState<string | null>(null), [notice, setNotice] = useState("");
   const [activeImage, setActiveImage] = useState(0);
@@ -26,6 +23,7 @@ export function ProductDetail({ listing, related }: { listing: Listing; related:
   const phone = listing.phone || "";
   const digits = phone.replace(/\D/g, "");
   const phoneHref = digits ? `tel:+${digits.startsWith("994") ? digits : digits.startsWith("0") ? `994${digits.slice(1)}` : digits}` : "";
+  const messageHref = `/messages?${new URLSearchParams({ product_id: listing.id, product_slug: listing.slug })}`;
   const sellerHref = listing.seller?.href || "/full-search";
   const menuRoot = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -50,14 +48,14 @@ export function ProductDetail({ listing, related }: { listing: Listing; related:
       <div className={styles.thumbnails}>{images.map((src,index)=><button key={src} onClick={() => setActiveImage(index)} aria-label={`${index+1}-ci şəkli göstər`} aria-pressed={activeImage===index}><img src={src} alt=""/></button>)}</div>
       <dl className={styles.specs}><div><dt>Kateqoriya</dt><dd>{listing.category || "Qeyd edilməyib"}</dd></div><div><dt>Şəhər</dt><dd>{listing.location || "Qeyd edilməyib"}</dd></div><div><dt>Vəziyyət</dt><dd>Yeni</dd></div></dl>
       <section className={styles.description}><h2>Elanın təsviri</h2><p className={!expanded ? styles.clamped : ""}>{listing.description || "Təsvir əlavə edilməyib."}</p><button onClick={() => setExpanded(value => !value)}>{expanded ? "Daha az göstər" : "Davamını oxu"}<ChevronDown size={17}/></button></section>
-      <div className={styles.stats}><span>Elan № <strong>{listing.id}</strong></span><span><Eye size={17}/><strong>{listing.views ?? 0}</strong> baxış</span><span><UserRound size={17}/><strong>{saved ? 1 : 0}</strong> nəfər seçib</span><span><Clock size={17}/><strong>{listing.age || "Bu gün"}</strong></span></div>
+      <div className={styles.stats}><span>Elan № <strong>{listing.id}</strong></span><span><Eye size={17}/><strong>{listing.views ?? 0}</strong> baxış</span><span><UserRound size={17}/><strong>{saved ? "Seçilmişlərdə" : "Seçilmişlərə əlavə et"}</strong></span><span><Clock size={17}/><strong>{listing.age || "Bu gün"}</strong></span></div>
     </div><aside className={styles.sidebar}>
-      <section className={styles.seller}><p className={styles.price}>{listing.price}</p><Link className={styles.sellerIdentity} href={sellerHref} aria-label="Elan sahibinin profilinə bax"><span className={styles.avatar}>{listing.seller?.image ? <img src={listing.seller.image} alt=""/> : <UserRound size={43}/>}</span><div><strong>{listing.seller?.name || "Elan sahibi"}</strong><BadgeCheck size={16} fill="#24c46b" color="#fff"/><span>Elan sahibi</span></div></Link><div className={styles.sellerButtons}><button type="button" onClick={toggleSaved} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-pressed={saved}>{saved ? "İzlənir" : "İzlə"}</button><Link href={sellerHref}>Bütün elanlarına bax<ArrowRight size={17}/></Link></div><ProductContact phone={phone} phoneHref={phoneHref}/><Link className={styles.message} href="/messages"><MessageCircle size={18} fill="currentColor"/>Mesaj yaz</Link></section>
+      <section className={styles.seller}><p className={styles.price}>{listing.price}</p><Link className={styles.sellerIdentity} href={sellerHref} aria-label="Elan sahibinin profilinə bax"><span className={styles.avatar}>{listing.seller?.image ? <img src={listing.seller.image} alt=""/> : <UserRound size={43}/>}</span><div><strong>{listing.seller?.name || "Elan sahibi"}</strong><BadgeCheck size={16} fill="#24c46b" color="#fff"/><span>Elan sahibi</span></div></Link><div className={styles.sellerButtons}><button type="button" onClick={toggleSaved} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-pressed={saved}>{saved ? "İzlənir" : "İzlə"}</button><Link href={sellerHref}>Bütün elanlarına bax<ArrowRight size={17}/></Link></div><ProductContact phone={phone} phoneHref={phoneHref}/><Link className={styles.message} href={messageHref}><MessageCircle size={18} fill="currentColor"/>Mesaj yaz</Link></section>
       <section className={styles.address}><div><h2>Ünvan</h2><button onClick={() => setMap(true)}>Xəritədə bax<ArrowRight size={17}/></button></div><button className={styles.mapPreview} onClick={() => setMap(true)} aria-label="Ünvanı xəritədə aç">{hasCoordinates && <iframe title={address} loading="lazy" tabIndex={-1} src={`https://www.openstreetmap.org/export/embed.html?bbox=${listing.longitude!-.015}%2C${listing.latitude!-.01}%2C${listing.longitude!+.015}%2C${listing.latitude!+.01}&layer=mapnik&marker=${listing.latitude}%2C${listing.longitude}`}/>}<span>{address}</span></button></section>
       <section className={styles.safety}><span><ShieldCheck size={27}/></span><div><h2>Təhlükəsiz alış-veriş üçün məsləhətlər</h2><p>Ödəniş etməzdən əvvəl məhsulu yerində yoxlayın.</p><button onClick={() => setModal("Təhlükəsiz alış-veriş")}>Ətraflı oxu<ArrowRight size={16}/></button></div></section>
     </aside></div>
     <section className={styles.related}><h2>Oxşar elanlar</h2><div className={`listing-grid ${styles.relatedGrid}`}>{related.map(item => <ListingCard key={item.id} listing={item}/>)}</div></section>
-    <div className={styles.mobileContact} aria-label="Satıcı ilə əlaqə">{phoneHref ? <a href={phoneHref}><Phone size={19}/>Zəng et</a> : <span>Nömrə qeyd edilməyib</span>}<Link href="/messages"><MessageCircle size={19}/>Mesaj yaz</Link></div>
+    <div className={styles.mobileContact} aria-label="Satıcı ilə əlaqə">{phoneHref ? <a href={phoneHref}><Phone size={19}/>Zəng et</a> : <span>Nömrə qeyd edilməyib</span>}<Link href={messageHref}><MessageCircle size={19}/>Mesaj yaz</Link></div>
     {viewer && <ImageViewer images={images.map(src=>({src,alt:listing.title}))} initialIndex={activeImage} title={listing.title} onClose={() => setViewer(false)}/>}
     {map && <LocationDialog business={location} address={address} onClose={() => setMap(false)}/>}
     {notice && <button className={styles.toast} onClick={() => setNotice("")}>{notice}<X size={15}/></button>}

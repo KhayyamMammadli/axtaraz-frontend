@@ -1,44 +1,49 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { Phone, RefreshCw } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { Phone } from "lucide-react";
+import { LoadingSpinner } from "@/components/loading-spinner";
+import { AuthFeedback } from "./auth-feedback";
+import { formatMobileNumber, mobileNumberPattern } from "./phone";
+import { postAuth, type AuthResult } from "./client-api";
+import { OtpForm } from "./otp-form";
 import styles from "./login.module.css";
 
 export function ForgotPasswordForm() {
-  const [message, setMessage] = useState("");
+  const [phone, setPhone] = useState("");
+  const [challenge, setChallenge] = useState<AuthResult | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const lock = useRef(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessage("Şifrəni yeniləmək üçün təsdiq kodu göndəriləcək.");
+    if (lock.current || !mobileNumberPattern.test(phone)) return;
+    lock.current = true;
+    setPending(true);
+    setError("");
+    try {
+      setChallenge(await postAuth("forgot-password", { mobile_number: phone }));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Kod göndərilmədi.");
+    } finally {
+      setPending(false);
+      lock.current = false;
+    }
   }
 
-  return (
-    <form className={styles.form} onSubmit={handleSubmit}>
-      <label className={styles.field}>
-        <span>Mobil nömrə</span>
-        <span className={styles.inputWrap}>
-          <Phone aria-hidden="true" size={19} />
-          <input
-            type="tel"
-            name="phone"
-            autoComplete="tel"
-            placeholder="(055) 000-00-00"
-            required
-          />
-        </span>
-      </label>
+  if (challenge) return <OtpForm mode="reset" initialPhone={phone} initialResult={challenge}
+    onResend={() => setChallenge(null)} onChangePhone={() => { setPhone(""); setChallenge(null); }}/>;
 
-      <label className={styles.captcha}>
-        <input type="checkbox" name="captcha" required />
-        <span>Mən robot deyiləm</span>
-        <span className={styles.captchaBrand} aria-hidden="true">
-          <RefreshCw size={28} />
-          <small>reCAPTCHA</small>
-        </span>
-      </label>
-
-      <button className={styles.submit} type="submit">Kod göndər</button>
-      <p className={styles.message} aria-live="polite">{message}</p>
-    </form>
-  );
+  return <form className={styles.form} onSubmit={submit} aria-busy={pending}>
+    <label className={styles.field}><span>Mobil nömrə</span><span className={styles.inputWrap}>
+      <Phone aria-hidden="true" size={19}/>
+      <input type="tel" name="phone" autoComplete="tel-national" inputMode="tel" placeholder="(055) 000-00-00"
+        required value={phone} pattern={mobileNumberPattern.source} onChange={event => setPhone(formatMobileNumber(event.target.value))}/>
+    </span></label>
+    <button className={styles.submit} type="submit" disabled={pending}>
+      {pending ? <LoadingSpinner size="inline" label="Kod göndərilir"/> : "Kod göndər"}
+    </button>
+    <AuthFeedback error={error} onDismiss={() => setError("")}/>
+  </form>;
 }

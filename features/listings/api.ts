@@ -1,3 +1,4 @@
+import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { listings as fallbackListings, type Listing } from "./data";
 
 type Product = {
@@ -25,7 +26,7 @@ type ProductsResponse = {
   success?: boolean;
 };
 
-const PRODUCTS_API_URL = "https://api.axtar.az/api/products";
+const PRODUCTS_API_URL = `${AXTAR_API_BASE_URL}products`;
 
 function formatPrice(value: number | string) {
   const amount = Number(value);
@@ -73,16 +74,18 @@ export async function getProductBySlug(slug: string): Promise<{ listing: Listing
   const images: string[] = (Array.isArray(params.images_full) && params.images_full.length ? params.images_full : Array.isArray(params.images) && params.images.length ? params.images : params.image ? [params.image] : []).filter((image: unknown) => typeof image === "string" && image);
   const owner = payload.ownership || payload.customer;
   const sellerName = owner ? owner.title || [owner.name, owner.last_name].filter(Boolean).join(" ") : "";
+  const sellerImage = payload.ownership ? payload.ownership.main_image : payload.customer?.logo;
+  const phone = payload.ownership?.mobile_number?.trim() || params.contact_number?.trim() || "";
   const latitude = Number(params.latitude), longitude = Number(params.longitude);
   return {
     listing: {
       id: String(payload.id), slug: payload.id_slug, title: params.title, price: formatPrice(params.price),
       description: params.description || "", location: typeof params.city?.title === "string" ? params.city.title : "",
       image: images[0] || "", images, age: formatAge(payload.started_at || payload.created_at), level: payload.level || "simple",
-      category: payload.category?.title || "", phone: params.contact_number || "", address: params.address || "",
+      category: payload.category?.title || "", phone, address: params.address || "",
       subway: params.subway?.title || "", views: typeof payload.view_count === "number" ? payload.view_count : 0,
       ...(params.latitude != null && params.longitude != null && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : {}),
-      ...(sellerName ? { seller: { id: owner.id, name: sellerName, image: owner.logo ? new URL(owner.logo, "https://api.axtar.az").href : undefined, href: payload.ownership ? `/ownerships/${owner.id}` : `/seller/${owner.id}` } } : {}),
+      ...(sellerName ? { seller: { id: owner.id, name: sellerName, image: sellerImage ? new URL(sellerImage, AXTAR_API_BASE_URL).href : undefined, href: payload.ownership ? `/ownerships/${owner.id}` : `/seller/${owner.id}` } } : {}),
       breadcrumb: Array.isArray(payload.breadcrumb) ? payload.breadcrumb.filter((item: { id: number; title: string }) => Number.isInteger(item.id) && typeof item.title === "string") : [],
     },
     related: Array.isArray(payload.same_category) ? payload.same_category.filter((product: Product) => product.id !== payload.id && (!product.status || product.status === "active")).map(toListing) : [],

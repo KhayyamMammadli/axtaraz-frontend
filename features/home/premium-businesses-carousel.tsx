@@ -15,9 +15,11 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { useFavorite } from "@/features/favorites/favorites-store";
 import type { Ownership } from "@/features/ownerships/api";
 
 export function BusinessCard({ business, onEdit, onDelete }: { business: Ownership; onEdit?: () => void; onDelete?: () => void }) {
+  const { saved, busy, toggle } = useFavorite("ownerships", business.id);
   const coverImage =
     business.main_image_full ||
     business.main_image ||
@@ -70,15 +72,9 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
         <span className="business-star" role="img" aria-label="Premium biznes">
           <Star size={22} fill="currentColor" aria-hidden="true" />
         </span>
-        <Link
-          href={href}
-          target={external ? "_blank" : undefined}
-          rel={external ? "noopener noreferrer" : undefined}
-          className="outline-button"
-          onClick={openBusiness}
-        >
-          İzlə
-        </Link>
+        <button type="button" className="outline-button" aria-pressed={saved} disabled={busy} onClick={() => void toggle()}>
+          {saved ? "İzlənir" : "İzlə"}
+        </button>
       </div>
       <div className="business-body">
         <h3>

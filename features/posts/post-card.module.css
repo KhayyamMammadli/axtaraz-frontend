@@ -69,3 +69,19 @@
  .managedCard .ownerActions button{width:24px;height:24px}
  .managedCard .ownerActions svg{width:13px;height:13px}
 }
+
+.favorite {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #eceef1;
+  border-radius: 50%;
+  background: #fff;
+  color: #6b7486;
+  cursor: pointer;
+}
+.favorite[aria-pressed="true"] { background: #fff1f4; color: #ed2847; }
+.favorite:disabled { opacity: .55; cursor: default; }

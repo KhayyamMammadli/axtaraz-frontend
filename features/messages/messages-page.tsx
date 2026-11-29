@@ -1,126 +1,353 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { LoadingSpinner } from "@/components/loading-spinner";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, CheckCheck, ChevronDown, Filter, Heart, Image as ImageIcon,
-  MessageCircle, MoreVertical, Paperclip, Search, Send, Smile, X,
+  ArrowLeft, Check, CheckCheck, ChevronDown, Filter, Heart,
+  MessageCircle, MoreVertical, Search, X,
 } from "lucide-react";
 import styles from "./messages.module.css";
+import { MessageComposer } from "./message-composer";
+import { AudioPreview } from "./audio-preview";
+import { useUnreadCountSnapshot } from "./use-unread-count";
+import { playMessageSound, unlockMessageSound } from "./notification-sound";
+import type { MessageAttachment } from "./media";
 
-type Message = { id: number; text: string; time: string; mine: boolean };
-type Conversation = {
-  id: number;
-  title: string;
-  image: string;
-  listingTitle: string;
-  listingPrice: string;
-  listingImage: string;
-  listingHref: string;
-  preview: string;
-  date: string;
-  person: string;
-  type: "ad" | "business";
-  isMine: boolean;
-  interested: boolean;
-  unread: boolean;
-  favorite: boolean;
-  messages: Message[];
-};
-
-const defaultAvatar = "https://api.axtar.az/img/user/default.png";
-const conversationsSeed: Conversation[] = [
-  {
-    id: 1, title: "laptop mac", image: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=240&q=80",
-    listingTitle: "laptop mac", listingPrice: "32423 ₼", listingImage: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=300&q=80",
-    listingHref: "/product/laqbaum-055-245-89-79-101", preview: "Salam", date: "1 ay əvvəl", person: "Tural",
-    type: "ad", isMine: true, interested: true, unread: false, favorite: true,
-    messages: [
-      { id: 1, text: "werwer", time: "4 ay əvvəl", mine: false },
-      { id: 2, text: "124", time: "3 ay əvvəl", mine: true },
-      { id: 3, text: "2345", time: "2 ay əvvəl", mine: true },
-      { id: 4, text: "Salam", time: "1 ay əvvəl", mine: true },
-    ],
-  },
-  {
-    id: 2, title: "ps 4", image: "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=240&q=80",
-    listingTitle: "ps 4", listingPrice: "650 ₼", listingImage: "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=300&q=80",
-    listingHref: "/full-search?title=PlayStation", preview: "123456", date: "4 həftə əvvəl", person: "Orxan",
-    type: "ad", isMine: false, interested: false, unread: true, favorite: false,
-    messages: [{ id: 1, text: "123456", time: "4 həftə əvvəl", mine: true }],
-  },
-  {
-    id: 3, title: "Haval H6", image: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=240&q=80",
-    listingTitle: "Haval H6", listingPrice: "42 000 ₼", listingImage: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=300&q=80",
-    listingHref: "/full-search?title=Haval", preview: "yrufyh", date: "3 ay əvvəl", person: "Elvin",
-    type: "ad", isMine: true, interested: true, unread: false, favorite: false,
-    messages: [{ id: 1, text: "yrufyh", time: "3 ay əvvəl", mine: false }],
-  },
-  {
-    id: 4, title: "iPhone 15 Pro", image: "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=240&q=80",
-    listingTitle: "iPhone 15 Pro", listingPrice: "1 850 ₼", listingImage: "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=300&q=80",
-    listingHref: "/full-search?title=iPhone", preview: "Son qiymət nə olar?", date: "2 həftə əvvəl", person: "Aysel",
-    type: "ad", isMine: false, interested: false, unread: true, favorite: false,
-    messages: [{ id: 1, text: "Son qiymət nə olar?", time: "2 həftə əvvəl", mine: false }],
-  },
-  {
-    id: 5, title: "Kia Sportage", image: "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=240&q=80",
-    listingTitle: "Kia Sportage", listingPrice: "31 000 ₼", listingImage: "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=300&q=80",
-    listingHref: "/full-search?title=Kia", preview: "Maşın hələ satılmayıb?", date: "1 həftə əvvəl", person: "Rauf",
-    type: "ad", isMine: true, interested: false, unread: false, favorite: true,
-    messages: [{ id: 1, text: "Maşın hələ satılmayıb?", time: "1 həftə əvvəl", mine: false }],
-  },
-  {
-    id: 6, title: "Tural Market", image: defaultAvatar,
-    listingTitle: "Tural Market", listingPrice: "", listingImage: "", listingHref: "/ownerships",
-    preview: "Ətraflı məlumat göndərin.", date: "Dünən", person: "Tural Market",
-    type: "business", isMine: false, interested: true, unread: false, favorite: false,
-    messages: [{ id: 1, text: "Ətraflı məlumat göndərin.", time: "Dünən", mine: false }],
-  },
-];
+import { useRouter } from "next/navigation";
+import { useSession } from "@/features/auth/session";
+import { messagesApi, mapConversation, mapMessage, safeImage, defaultAvatar, refreshUnread, latestReplyId, visibleMessageReceipt, type Conversation, type Message } from "./api";
 
 type Tab = "all" | "mine" | "interested";
 type FilterDraft = { type: "all" | "ad" | "business"; unread: boolean; favorite: boolean; sort: "newest" | "oldest" };
 const defaultFilters: FilterDraft = { type: "all", unread: false, favorite: false, sort: "newest" };
+const receiptLabels = { sent: "Göndərildi", delivered: "Çatdırıldı", read: "Oxundu" } as const;
 
-export function MessagesPage() {
-  const [conversations, setConversations] = useState(conversationsSeed);
+type Recipient = { title: string; price: string; image: string; slug: string; name?: string; avatar?: string; business: boolean };
+
+export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
+  initialProductId: number | null;
+  initialMetaId: number | null;
+  recipient?: Recipient;
+}) {
+  const layoutRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const update=()=>{const element=layoutRef.current;if(!element)return;const bottom=document.querySelector(".mobile-bottom-nav");const reserve=bottom&&getComputedStyle(bottom).display!=="none"?bottom.getBoundingClientRect().height:0;element.style.setProperty("--messages-height",`${Math.max(240,window.innerHeight-element.getBoundingClientRect().top-reserve-12)}px`);};
+    update();window.addEventListener("resize",update);
+    const observer=new ResizeObserver(update);const header=document.querySelector(".site-header");if(header)observer.observe(header);
+    return()=>{window.removeEventListener("resize",update);observer.disconnect();};
+  },[]);
+  const router=useRouter();
+  const {customer,loading:sessionLoading}=useSession();
+  const unreadCount = useUnreadCountSnapshot(customer?.id);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [listIds, setListIds] = useState<Set<number>>(new Set());
+  const [loading,setLoading]=useState(false);
+  const [toasts, setToasts] = useState<{ text: string; kind: "error" | "success"; retry: boolean }[]>([]);
+  const notify = useCallback((text: string, kind: "error" | "success" = "error", retry = false) => {
+    if (!text.trim()) return;
+    setToasts(current => current.some(toast => toast.text === text && toast.kind === kind)
+      ? current
+      : [...current, { text, kind, retry }]);
+  }, []);
+  const toast = toasts[0];
+  const dismissToast = useCallback(() => setToasts(current => current.slice(1)), []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(dismissToast, toast.kind === "error" ? 8500 : 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast, dismissToast]);
+  const [sending,setSending]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [page,setPage]=useState(1);
+  const [lastPage,setLastPage]=useState(1);
+  const [messagePage,setMessagePage]=useState(1);
+  const [messageLastPage,setMessageLastPage]=useState(1);
+  const [chatLoading,setChatLoading]=useState(false);
+  const [reload,setReload]=useState(0);
+  const [chatAttempt,setChatAttempt]=useState(0);
+  const [productId,setProductId]=useState(initialProductId);
+  const [draftProductId,setDraftProductId]=useState(initialProductId);
+  const sendingLock=useRef(false);
+  const activeRef=useRef<number|null>(null);
+  const olderScroll=useRef<{ height: number; top: number } | null>(null);
+  const loadedListQuery = useRef("");
+  useEffect(()=>{
+    if(!sessionLoading&&!customer)router.replace(`/login?${new URLSearchParams({next: `/messages${window.location.search}`})}`);
+  },[customer,sessionLoading,router]);
   const [activeTab, setActiveTab] = useState<Tab>("all");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState<number | null>(1);
+  const [selectedId, setSelectedId] = useState(initialMetaId);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState(defaultFilters);
   const [draftFilters, setDraftFilters] = useState(defaultFilters);
   const [menuOpen, setMenuOpen] = useState(false);
   const [messageText, setMessageText] = useState("");
-  const [attachmentName, setAttachmentName] = useState("");
-  const fileInput = useRef<HTMLInputElement>(null);
   const messagesContainer = useRef<HTMLDivElement>(null);
+  const draft = useMemo<Conversation | null>(() => {
+    if (!draftProductId) return null;
+    return {
+      ...mapConversation({ id: -draftProductId }),
+      productId: draftProductId,
+      title: recipient?.title || "Elan",
+      person: recipient?.name || "Elan sahibi",
+      image: safeImage(recipient?.avatar),
+      listingTitle: recipient?.title || "",
+      listingPrice: recipient?.price || "",
+      listingImage: safeImage(recipient?.image),
+      listingHref: recipient ? `/product/${encodeURIComponent(recipient.slug)}` : "/full-search",
+      type: recipient?.business ? "business" : "ad",
+      preview: "Yeni söhbət",
+    };
+  }, [draftProductId, recipient]);
+
+  useEffect(() => {
+    if (!customer || !draftProductId || sending) return;
+    const existing = conversations.find(item =>
+      item.productId === draftProductId &&
+      (item.creatorId === undefined ? item.isMine : item.creatorId === customer.id));
+    if (!existing) return;
+    if (productId === draftProductId) {
+      setProductId(null);
+      setSelectedId(existing.id);
+    }
+    setDraftProductId(null);
+  }, [customer, conversations, draftProductId, productId, sending]);
+
+  const customerId = customer?.id;
+  useEffect(() => {
+    if (!customerId || !draftProductId || lastPage <= 1) return;
+    const controller = new AbortController();
+    async function findDiscussion() {
+      for (let pageNumber = 2; pageNumber <= lastPage && !controller.signal.aborted; pageNumber++) {
+        const result = await messagesApi(`/discussions?page=${pageNumber}`, { signal: controller.signal });
+        if (controller.signal.aborted || !Array.isArray(result.data?.data)) return;
+        const match = result.data.data.map(mapConversation).find((item: Conversation) =>
+          item.productId === draftProductId &&
+          (item.creatorId === undefined ? item.isMine : item.creatorId === customerId));
+        if (match) {
+          setConversations(current => current.some(item => item.id === match.id) ? current : [...current, match]);
+          return;
+        }
+      }
+    }
+    void findDiscussion().catch(() => {
+      // The product-based send endpoint remains available if the lookup fails.
+    });
+    return () => controller.abort();
+  }, [customerId, draftProductId, lastPage]);
+
+  useEffect(()=>{
+    if(!customer)return;
+    const controller=new AbortController();
+    const params=new URLSearchParams({q:search,page:String(page)});
+    if(filters.favorite)params.set("type","starred");
+    const query = params.toString();
+    if (loadedListQuery.current !== query) setLoading(true);
+    const timer=setTimeout(()=>{
+      void messagesApi(`/discussions?${query}`,{signal:controller.signal}).then(payload=>{
+        if(controller.signal.aborted)return;
+        if(!Array.isArray(payload.data?.data))throw new Error("Söhbət cavabı düzgün deyil.");
+        loadedListQuery.current = query;
+        const items: Conversation[]=payload.data.data.map(mapConversation);
+        setListIds(new Set(items.map(item=>item.id)));
+        setConversations(current=>{
+          const selected=current.find(item=>item.id===activeRef.current);
+          const next=items.map((item:Conversation)=>{
+            const old=current.find(value=>value.id===item.id);
+            if (old && item.id === activeRef.current) {
+              return { ...item, ...old, favorite: item.favorite, preview: item.preview, date: item.date,
+                lastMessageId: item.lastMessageId, lastMessageMine: item.lastMessageMine, canDelete: item.canDelete,
+                unread: item.unread && old.unread, recentIncoming: false };
+            }
+            const arrived = old?.lastMessageId !== undefined && item.lastMessageId !== undefined &&
+              item.lastMessageId > old.lastMessageId && item.lastMessageMine === false;
+            return { ...item, recentIncoming: arrived || Boolean(old?.recentIncoming), messages: old?.messages || [] };
+          });
+          return selected && !next.some((item:Conversation)=>item.id===selected.id) ? [...next,selected] : next;
+        });
+        setLastPage(payload.data.meta?.last_page||1);
+      }).catch(error=>{if(!controller.signal.aborted)notify(error.message, "error", true);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    },300);
+    return ()=>{clearTimeout(timer);controller.abort();};
+  },[customer,search,page,filters.favorite,reload,notify]);
+  useEffect(()=>{
+    activeRef.current=selectedId;
+    olderScroll.current=null;
+    setMessagePage(1);
+    setMessageLastPage(1);
+  },[selectedId]);
+  useEffect(()=>{
+    if (!customer || !selectedId) return;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    let latestId: number | undefined;
+    let running = false;
+    let timer: ReturnType<typeof setTimeout>;
+
+    async function sync(initial = false) {
+      if (controller.signal.aborted || running) return;
+      clearTimeout(timer);
+      running = true;
+      if (initial) setChatLoading(true);
+      try {
+        if (!initial && (document.hidden || sendingLock.current)) return;
+        const [head, result] = await Promise.all([
+          initial ? messagesApi(`/discussions/${selectedId}`, options) : null,
+          messagesApi(`/discussions/${selectedId}/messages?page=1`, options),
+        ]);
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(result.data?.data)) throw new Error("Mesaj cavabı düzgün deyil.");
+
+        const messages: Message[] = result.data.data.map(mapMessage).reverse();
+        const lastId = latestId;
+        const incoming = lastId !== undefined && messages.some(message => !message.mine && message.id > lastId);
+        latestId = messages.reduce((id, message) => Number.isSafeInteger(message.id) ? Math.max(id, message.id) : id, lastId ?? 0);
+        const detail = head?.data;
+        const product = detail?.product || {};
+        const opponent = detail?.opponent || {};
+        setConversations(current => {
+          const previous = current.find(item => item.id === selectedId) || mapConversation({ id: selectedId });
+          const firstId = messages[0]?.id;
+          const history = firstId === undefined ? [] : previous.messages.filter(item => item.id < firstId);
+          const header = detail ? {
+            title: product.title || previous.title,
+            listingTitle: product.title || "",
+            listingPrice: product.price != null ? `${product.price} ₼` : "",
+            listingImage: safeImage(product.image),
+            listingHref: product.id_slug ? `/product/${encodeURIComponent(product.id_slug)}` : previous.listingHref,
+            image: safeImage(opponent.logo),
+            person: [opponent.name, opponent.last_name].filter(Boolean).join(" ") || previous.person,
+            lastSeen: detail.opponent_last_seen,
+            blocked: detail.blocked_by_me || detail.blocked_by_opponent,
+            blockedByMe: detail.blocked_by_me,
+            trashed: product.trashed,
+          } : {};
+          const updated = { ...previous, ...header, unread: false, recentIncoming: false, messages: [...history, ...messages] };
+          return current.some(item => item.id === selectedId)
+            ? current.map(item => item.id === selectedId ? updated : item)
+            : [...current, updated];
+        });
+        setMessageLastPage(result.data.meta?.last_page || 1);
+        if (incoming) {
+          playMessageSound();
+          setReload(value => value + 1);
+        }
+        if (initial || incoming) refreshUnread();
+      } catch (error) {
+        if (initial && !controller.signal.aborted) {
+          notify(error instanceof Error ? error.message : "Mesajlar yüklənmədi.", "error", true);
+        }
+      } finally {
+        running = false;
+        if (!controller.signal.aborted) {
+          if (initial) setChatLoading(false);
+          timer = setTimeout(() => void sync(), 3000);
+        }
+      }
+    }
+
+    const wake = () => { if (!document.hidden) void sync(); };
+    void sync(true);
+    window.addEventListener("focus", wake);
+    window.addEventListener("incoming-message", wake);
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("incoming-message", wake);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [customer, selectedId, chatAttempt, notify]);
+
+  useEffect(() => {
+    if (!customer) return;
+    const reloadList = () => {
+      if (!document.hidden && !sendingLock.current) setReload(value => value + 1);
+    };
+    const timer = setInterval(reloadList, 12000);
+    window.addEventListener("incoming-message", reloadList);
+    window.addEventListener("focus", reloadList);
+    document.addEventListener("visibilitychange", reloadList);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("incoming-message", reloadList);
+      window.removeEventListener("focus", reloadList);
+      document.removeEventListener("visibilitychange", reloadList);
+    };
+  }, [customer]);
+  async function olderMessages(){
+    if(!selectedId||chatLoading||messagePage>=messageLastPage)return;
+    const id=selectedId,next=messagePage+1;setChatLoading(true);
+    try{const result=await messagesApi(`/discussions/${id}/messages?page=${next}`);if(activeRef.current!==id)return;
+      const added:Message[]=result.data.data.map(mapMessage).reverse();
+      const container=messagesContainer.current;
+      if(container) olderScroll.current={height:container.scrollHeight,top:container.scrollTop};
+      setConversations(current=>current.map(item=>item.id===id?{...item,messages:[...added.filter(message=>!item.messages.some(existing=>existing.id===message.id)),...item.messages]}:item));setMessagePage(next);
+    }catch(error){if(activeRef.current===id)notify(error instanceof Error?error.message:"Mesajlar yüklənmədi.");}finally{if(activeRef.current===id)setChatLoading(false);}
+  }
+  async function action(kind:"star"|"ignore"|"delete"){
+    if(!selectedId||busy)return;
+    const id=selectedId;setBusy(true);
+    try{
+      const result=await messagesApi(kind==="ignore"?"/ignore":`/discussions/${id}${kind==="star"?"/star":""}`,{method:kind==="delete"?"DELETE":"POST",...(kind==="ignore"?{headers:{"Content-Type":"application/json"},body:JSON.stringify({metaId:id,reason:"spam"})}:{})});
+      if(kind==="delete"){
+        setConversations(current=>current.filter(item=>item.id!==id));setSelectedId(current=>current===id?null:current);refreshUnread();
+      }else if(kind==="star")setConversations(current=>current.map(item=>item.id===id?{...item,favorite:typeof result.data?.starred==="boolean"?result.data.starred:!item.favorite}:item));
+      else {const detail=await messagesApi(`/discussions/${id}`);setConversations(current=>current.map(item=>item.id===id?{...item,blocked:detail.data.blocked_by_me||detail.data.blocked_by_opponent,blockedByMe:detail.data.blocked_by_me}:item));}
+      if (typeof result.message === "string") notify(result.message, "success");
+      setMenuOpen(false);setReload(value=>value+1);
+    }catch(error){notify(error instanceof Error?error.message:"Sorğu tamamlanmadı.");}finally{setBusy(false);}
+  }
 
   const visibleConversations = useMemo(() => {
-    const normalizedSearch = search.trim().toLocaleLowerCase("az");
     return conversations
       .filter((item) => {
+        if (!listIds.has(item.id)) return false;
         const tabMatches =
           activeTab === "all" ||
           (activeTab === "mine" && item.isMine) ||
           (activeTab === "interested" && item.interested);
         const typeMatches = filters.type === "all" || item.type === filters.type;
-        const statusMatches = (!filters.unread || item.unread) && (!filters.favorite || item.favorite);
-        const searchMatches = !normalizedSearch ||
-          item.title.toLocaleLowerCase("az").includes(normalizedSearch) ||
-          item.preview.toLocaleLowerCase("az").includes(normalizedSearch);
-        return tabMatches && typeMatches && statusMatches && searchMatches;
+        const statusMatches = (!filters.unread || item.unread || (unreadCount > 0 && item.recentIncoming)) && (!filters.favorite || item.favorite);
+        return tabMatches && typeMatches && statusMatches;
       })
-      .sort((a, b) => filters.sort === "newest" ? a.id - b.id : b.id - a.id);
-  }, [activeTab, conversations, filters, search]);
+      .sort((a, b) => {
+        const unreadFirst = Number(Boolean(b.unread || (unreadCount && b.recentIncoming))) -
+          Number(Boolean(a.unread || (unreadCount && a.recentIncoming)));
+        const activityOrder = (b.lastMessageId ?? 0) - (a.lastMessageId ?? 0) || b.id - a.id;
+        return unreadFirst || (filters.sort === "newest" ? activityOrder : -activityOrder);
+      });
+  }, [activeTab, conversations, filters, listIds, unreadCount]);
 
-  const selectedConversation = conversations.find((item) => item.id === selectedId) ?? null;
+  const showUnreadSummary = unreadCount > 0 && !visibleConversations.some(item => item.unread || item.recentIncoming);
+  const latestConversation = conversations.reduce<Conversation | undefined>((latest, item) =>
+    listIds.has(item.id) && (!latest || (item.lastMessageId ?? 0) > (latest.lastMessageId ?? 0)) ? item : latest, undefined);
 
-  useEffect(() => {
+  function openConversation(item: Conversation) {
+    setProductId(item.id < 0 ? draftProductId : null);
+    setSelectedId(item.id < 0 ? null : item.id);
+    setMessageText("");
+    setMenuOpen(false);
+  }
+
+  const selectedConversation = productId ? draft : conversations.find((item) => item.id === selectedId) ?? null;
+  const pinned = draft ?? (initialProductId && selectedConversation?.productId === initialProductId &&
+    !visibleConversations.some(item => item.id === selectedConversation.id) ? selectedConversation : null);
+  const sidebarConversations = pinned ? [pinned, ...visibleConversations] : visibleConversations;
+  const replyId = selectedConversation ? latestReplyId(selectedConversation.messages) : 0;
+
+  useLayoutEffect(() => {
     const container = messagesContainer.current;
     if (!container) return;
+    const previous = olderScroll.current;
+    if (previous) {
+      olderScroll.current = null;
+      container.scrollTop = previous.top + container.scrollHeight - previous.height;
+      return;
+    }
     container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
-  }, [selectedId, selectedConversation?.messages.length]);
+  }, [selectedId, messagePage, selectedConversation?.messages.length]);
 
   function openFilter() {
     setDraftFilters(filters);
@@ -128,41 +355,69 @@ export function MessagesPage() {
   }
 
   function applyFilter() {
-    setFilters(draftFilters);
+    setFilters(draftFilters);setPage(1);
     setFilterOpen(false);
   }
 
-  function sendMessage() {
-    const text = messageText.trim() || attachmentName;
-    if (!text || selectedId === null) return;
-    setConversations((current) => current.map((item) => item.id !== selectedId ? item : {
-      ...item,
-      preview: text,
-      date: "İndi",
-      unread: false,
-      messages: [...item.messages, { id: Date.now(), text, time: "İndi", mine: true }],
-    }));
-    setMessageText("");
-    setAttachmentName("");
-  }
-
-  function onMessageKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      sendMessage();
+  async function sendMessage(attachment?: MessageAttachment) {
+    const text=messageText.trim();
+    const recipient=productId ?? selectedId;
+    if ((!text && !attachment) || sendingLock.current || !recipient) return false;
+    unlockMessageSound();
+    const key=productId ? "product_id" : "meta_id";
+    let init: RequestInit;
+    if (attachment) {
+      const body = new FormData();
+      body.set(key, String(recipient));
+      body.set(attachment.kind, attachment.file);
+      if (text) body.set("text", text);
+      init = { method: "POST", body };
+    } else {
+      init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [key]: recipient, text }) };
     }
+
+    sendingLock.current=true;setSending(true);
+    try {
+      const result=await messagesApi("",init);
+      playMessageSound("sent");
+      const metaId=Number(result.data?.metaId ?? result.data?.message?.meta_id ?? selectedId);
+      if (typeof result.message === "string") notify(result.message, "success");
+      setMessageText("");
+      setProductId(null);
+      if (productId) setDraftProductId(null);
+      if (Number.isSafeInteger(metaId) && metaId > 0) {
+        if (productId && draft) {
+          setConversations(current => current.some(item => item.id === metaId) ? current : [
+            ...current, { ...draft, id: metaId, preview: text || (attachment?.kind === "voice" ? "Səsli mesaj" : "Şəkil"), isMine: true },
+          ]);
+          setListIds(current => new Set([...current, metaId]));
+        }
+        if (metaId === selectedId) setChatAttempt(value=>value+1);
+        else setSelectedId(metaId);
+      }
+      setReload(value=>value+1);refreshUnread();
+      return true;
+    }catch(error){notify(error instanceof Error?error.message:"Mesaj göndərilmədi.");return false;}finally{sendingLock.current=false;setSending(false);}
   }
 
   function deleteConversation() {
-    if (selectedId === null) return;
-    setConversations((current) => current.filter((item) => item.id !== selectedId));
-    setSelectedId(null);
-    setMenuOpen(false);
+    if(window.confirm("Söhbəti silməyə əminsiniz?"))void action("delete");
   }
 
   return (
     <section className={styles.messagesPage} aria-label="Mesajlar">
-      <div className={`${styles.layout} ${selectedId !== null ? styles.hasActive : ""}`}>
+      {toast && (
+        <div className={styles.toast} data-kind={toast.kind}>
+          <span role={toast.kind === "error" ? "alert" : "status"}>{toast.text}</span>
+          {toast.retry && <button type="button" onClick={() => {
+            dismissToast();
+            setReload(value => value + 1);
+            setChatAttempt(value => value + 1);
+          }}>Yenidən cəhd et</button>}
+          <button type="button" aria-label="Bildirişi bağla" onClick={dismissToast}><X size={18}/></button>
+        </div>
+      )}
+      <div ref={layoutRef} className={`${styles.layout} ${selectedId !== null || productId !== null ? styles.hasActive : ""}`}>
         <aside className={styles.listPanel}>
           <h1 className={styles.pageTitle}>Mesajlar</h1>
           <div className={styles.tabs} role="tablist" aria-label="Söhbət filtrləri">
@@ -173,43 +428,54 @@ export function MessagesPage() {
           <div className={styles.searchRow}>
             <label className={styles.searchBox}>
               <Search size={22} aria-hidden="true" />
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Söhbətlərdə axtar..." aria-label="Söhbətlərdə axtar" />
+              <input value={search} onChange={(event) => {setSearch(event.target.value);setPage(1);}} placeholder="Söhbətlərdə axtar..." aria-label="Söhbətlərdə axtar" />
             </label>
             <button type="button" className={styles.filterButton} onClick={openFilter} aria-label="Söhbətləri filtrlə"><Filter size={26} /></button>
           </div>
-          <div className={styles.conversationList}>
-            {visibleConversations.map((item) => (
+          {showUnreadSummary && <div className={styles.unreadSummary} role="status">
+            <span>{unreadCount} oxunmamış mesaj</span>
+            {latestConversation && latestConversation.id !== selectedId &&
+              <button type="button" disabled={sending} onClick={() => openConversation(latestConversation)}>Son söhbətə bax</button>}
+          </div>}
+          <div className={styles.conversationList}>{loading&&<LoadingSpinner label="Söhbətlər yüklənir"/>}
+            {sidebarConversations.map((item) => (
               <button
                 type="button"
                 key={item.id}
-                className={`${styles.conversation} ${selectedId === item.id ? styles.selectedConversation : ""}`}
-                onClick={() => { setSelectedId(item.id); setMenuOpen(false); setConversations((current) => current.map((conversation) => conversation.id === item.id ? { ...conversation, unread: false } : conversation)); }}
+                disabled={sending}
+                data-unread={Boolean(item.unread || (unreadCount > 0 && item.recentIncoming))}
+                className={`${styles.conversation} ${selectedConversation?.id === item.id ? styles.selectedConversation : ""}`}
+                onClick={() => {
+                  if (selectedConversation?.id === item.id) return;
+                  openConversation(item);
+                }}
               >
-                <img className={styles.conversationImage} src={item.image} alt="" />
+                <img className={styles.conversationImage} src={item.id < 0 ? item.listingImage : item.image} alt="" />
                 <span className={styles.conversationDetails}>
                   <span className={styles.conversationTop}><strong>{item.title}</strong><time>{item.date}</time></span>
-                  <span className={styles.conversationListing}>{item.type === "business" ? "Biznes" : "Elan"} · Xeyyam Memmedli</span>
+                  <span className={styles.conversationListing}>{item.type === "business" ? "Biznes" : "Elan"} · {item.person}</span>
                   <span className={styles.conversationPreview}>{item.preview}</span>
                 </span>
-                {item.unread && <span className={styles.unreadDot} aria-label="Oxunmamış" />}
+                {(item.unread || (unreadCount > 0 && item.recentIncoming)) &&
+                  <span className={styles.unreadDot} role="img" aria-label={item.unread ? "Oxunmamış" : "Yeni mesaj"} />}
               </button>
             ))}
-            {!visibleConversations.length && <p className={styles.noConversations}>Söhbət tapılmadı</p>}
+            {!loading && !sidebarConversations.length && <p className={styles.noConversations}>Söhbət tapılmadı</p>}
           </div>
-          <div className={styles.conversationCount}>Söhbətlərin sayı: {visibleConversations.length}</div>
+          <div className={styles.conversationCount}>Söhbətlərin sayı: {visibleConversations.length}{lastPage>1&&<div><button disabled={page<=1||loading} onClick={()=>setPage(value=>value-1)}>Əvvəlki</button><span>{page}/{lastPage}</span><button disabled={page>=lastPage||loading} onClick={()=>setPage(value=>value+1)}>Növbəti</button></div>}</div>
         </aside>
 
         <section className={styles.chatPanel} aria-label={selectedConversation ? `Söhbət: ${selectedConversation.title}` : "Söhbət pəncərəsi"}>
           {selectedConversation ? (
             <>
               <header className={styles.chatHeader}>
-                <button type="button" className={styles.backButton} onClick={() => setSelectedId(null)} aria-label="Söhbət siyahısına qayıt"><ArrowLeft size={21} /></button>
-                <img src={defaultAvatar} className={styles.personAvatar} alt="" />
-                <strong>{selectedConversation.person}</strong>
-                <div className={styles.menuWrap}>
-                  <button type="button" className={styles.moreButton} aria-label="Söhbət seçimləri" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}><MoreVertical size={24} /></button>
-                  {menuOpen && <div className={styles.chatMenu}><a href={selectedConversation.listingHref}>Elana bax</a><button type="button" onClick={deleteConversation}>Söhbəti sil</button></div>}
-                </div>
+                <button type="button" className={styles.backButton} disabled={sending} onClick={() => { setSelectedId(null); setProductId(null); }} aria-label="Söhbət siyahısına qayıt"><ArrowLeft size={21} /></button>
+                <img src={selectedConversation.image} className={styles.personAvatar} alt="" />
+                <strong>{selectedConversation.person}<small style={{display:"block"}}>{selectedConversation.lastSeen}</small></strong>
+                {!productId && <div className={styles.menuWrap}>
+                  <button type="button" className={styles.moreButton} disabled={sending} aria-label="Söhbət seçimləri" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}><MoreVertical size={24} /></button>
+                  {menuOpen && <div className={styles.chatMenu}><a href={selectedConversation.listingHref}>Elana bax</a><button type="button" disabled={busy} onClick={()=>void action("star")}>{selectedConversation.favorite?"Ulduzu sil":"Ulduzla"}</button><button type="button" disabled={busy} onClick={()=>void action("ignore")}>{selectedConversation.blockedByMe?"Blokdan çıxar":"Blokla (spam)"}</button>{selectedConversation.canDelete&&<button type="button" disabled={busy} onClick={deleteConversation}>Söhbəti sil</button>}</div>}
+                </div>}
               </header>
 
               {selectedConversation.listingTitle && (
@@ -223,37 +489,39 @@ export function MessagesPage() {
                 </a>
               )}
 
-              <div className={styles.chatMessages} ref={messagesContainer}>
-                {selectedConversation.messages.map((item, index) => (
+              <div className={styles.chatMessages} ref={messagesContainer}>{chatLoading&&<LoadingSpinner label="Mesajlar yüklənir"/>}{messagePage<messageLastPage&&<button type="button" disabled={chatLoading} onClick={()=>void olderMessages()}>Əvvəlki mesajları göstər</button>}
+                {selectedConversation.messages.map((item, index) => {
+                  const receipt = visibleMessageReceipt(item, replyId);
+                  return (
                   <div key={item.id} className={styles.messageGroup}>
                     {index === 0 && <time className={styles.dayLabel}>{item.time}</time>}
                     <div className={item.mine ? styles.outgoingRow : styles.incomingRow}>
                       {!item.mine && <img src={defaultAvatar} alt="" className={styles.messageAvatar} />}
                       <div className={item.mine ? styles.outgoingBubble : styles.incomingBubble}>
-                        <span>{item.text}</span>
-                        <small>{item.time}{item.mine && <CheckCheck size={16} aria-label="Oxunub" />}</small>
+                        {item.content?.kind === "voice" && <AudioPreview src={item.content.src} duration={item.content.duration}/>}
+                        {item.content?.kind === "image" && (
+                          <a className={styles.messageImage} href={item.content.src} target="_blank" rel="noopener noreferrer" aria-label="Şəkli yeni pəncərədə aç">
+                            <img src={item.content.src} alt="Mesaj şəkli" loading="lazy"/>
+                          </a>
+                        )}
+                        {item.text && <span>{item.text}</span>}
+                        <small>
+                          {item.time}
+                          {item.mine && (
+                            <span className={styles.receipt} data-status={receipt} role="img" aria-label={receiptLabels[receipt]} title={receiptLabels[receipt]}>
+                              {receipt === "sent" ? <Check size={15} aria-hidden="true"/> : <CheckCheck size={15} aria-hidden="true"/>}
+                            </span>
+                          )}
+                        </small>
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
-              <div className={styles.composer}>
-                <input
-                  ref={fileInput}
-                  type="file"
-                  className={styles.hiddenFile}
-                  onChange={(event) => setAttachmentName(event.target.files?.[0]?.name || "")}
-                  aria-label="Fayl əlavə et"
-                />
-                <button type="button" className={styles.attachButton} onClick={() => fileInput.current?.click()} aria-label="Fayl əlavə et"><Paperclip size={25} /></button>
-                <div className={styles.messageInputWrap}>
-                  {attachmentName && <span className={styles.attachmentChip}><ImageIcon size={15} />{attachmentName}<button type="button" onClick={() => setAttachmentName("")} aria-label="Faylı sil"><X size={14} /></button></span>}
-                  <input value={messageText} onChange={(event) => setMessageText(event.target.value)} onKeyDown={onMessageKeyDown} placeholder="Mesaj yazın..." aria-label="Mesaj yazın" />
-                  <button type="button" className={styles.emojiButton} onClick={() => setMessageText((value) => `${value}🙂`)} aria-label="Emoji əlavə et"><Smile size={23} /></button>
-                </div>
-                <button type="button" className={styles.sendButton} onClick={sendMessage} aria-label="Mesajı göndər"><Send size={25} fill="currentColor" /></button>
-              </div>
+              {selectedConversation.blocked&&<p role="status">Bu söhbətdə mesajlaşma bloklanıb.</p>}<MessageComposer key={initialProductId && selectedConversation.productId === initialProductId && (productId || selectedConversation.isMine) ? `product-${initialProductId}` : selectedConversation.id} value={messageText} onChange={setMessageText} onSend={sendMessage} sending={sending} disabled={(!productId && chatLoading)||busy||selectedConversation.blocked||selectedConversation.trashed}/>
+
             </>
           ) : (
             <div className={styles.emptyState}>

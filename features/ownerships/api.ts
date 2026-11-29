@@ -1,3 +1,5 @@
+import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
+import { toListing } from "@/features/listings/api";
 export type Ownership = {
   id: number;
   status: string;
@@ -20,9 +22,11 @@ export type Ownership = {
   active_menu_links?: string[];
   work_days?: string[];
   work_day_names?: string[];
-  socials?: Record<string, string>;
+  socials?: Record<string, string | null>;
   main_image?: string | null;
   main_image_full?: string | null;
+  cover_image?: string | null;
+  cover_image_full?: string | null;
   images?: string[];
   images_full?: string[];
   products_count?: number;
@@ -34,7 +38,7 @@ type OwnershipsResponse = {
   success?: boolean;
 };
 
-const OWNERSHIPS_API_URL = "https://api.axtar.az/api/ownerships";
+const OWNERSHIPS_API_URL = `${AXTAR_API_BASE_URL}ownerships`;
 
 export async function getOwnershipById(id: string): Promise<Ownership | null> {
   if (!/^[1-9]\d*$/.test(id)) return null;
@@ -68,4 +72,68 @@ export async function getOwnerships(): Promise<Ownership[]> {
     console.error("Could not load Axtar.az ownerships:", error);
     return [];
   }
+}
+
+async function getOwnershipCollection<T>(url: string | URL) {
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+    next: { revalidate: 60 },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw new Error("Biznes bölməsi yüklənmədi.");
+  const payload = await response.json();
+  if (payload.success === false || !Array.isArray(payload.data)) throw new Error("Biznes bölməsinin API cavabı düzgün deyil.");
+  return payload as { data: T[]; meta?: { total: number; last_page: number; per_page: number } };
+}
+
+type OwnershipProduct = Parameters<typeof toListing>[0] & { category?: { id: number } };
+type OfferCategory = { id: number; title: string; children?: OfferCategory[] };
+
+function descendantIds(category: OfferCategory): number[] {
+  return [category.id, ...(category.children ?? []).flatMap(descendantIds)];
+}
+
+export async function getOwnershipOffers(id: number, { page, query, categoryIds }: {
+  page: number; query: string; categoryIds?: number[];
+}) {
+  function loadPage(number: number) {
+    const params = new URLSearchParams({ page: String(number) });
+    if (query) params.set("q", query);
+    return getOwnershipCollection<OwnershipProduct>(`${OWNERSHIPS_API_URL}/${id}/products?${params}`);
+  }
+
+  const first = await loadPage(categoryIds ? 1 : page);
+  const active = (item: OwnershipProduct) => !item.status || item.status === "active";
+  if (!categoryIds) {
+    return {
+      items: first.data.filter(active).map(toListing),
+      total: first.meta?.total ?? first.data.length,
+      lastPage: first.meta?.last_page ?? 1,
+    };
+  }
+
+  // The ownership products endpoint paginates but does not apply category_id.
+  const pages = [first];
+  const lastPage = first.meta?.last_page ?? 1;
+  for (let start = 2; start <= lastPage; start += 4) {
+    const count = Math.min(4, lastPage - start + 1);
+    pages.push(...await Promise.all(Array.from({ length: count }, (_, offset) => loadPage(start + offset))));
+  }
+  const allowed = new Set(categoryIds);
+  const matches = pages.flatMap(result => result.data).filter(item =>
+    active(item) && item.category && allowed.has(item.category.id));
+  const pageSize = first.meta?.per_page || 12;
+  return {
+    items: matches.slice((page - 1) * pageSize, page * pageSize).map(toListing),
+    total: matches.length,
+    lastPage: Math.max(1, Math.ceil(matches.length / pageSize)),
+  };
+}
+
+export async function getOfferCategories() {
+  const { data } = await getOwnershipCollection<OfferCategory>(`${AXTAR_API_BASE_URL}categories`);
+  return data
+    .filter(category => Number.isSafeInteger(category.id) && typeof category.title === "string")
+    .map(category => ({ id: category.id, title: category.title, productCategoryIds: descendantIds(category) }))
+    .sort((a, b) => a.id - b.id);
 }
