@@ -1,9 +1,10 @@
 "use client";
 
+import { openLoginModal } from "@/features/auth/login-modal-store";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, Check, CheckCheck, ChevronDown, Filter, Heart,
+  ArrowLeft, Check, CheckCheck, ChevronDown, ChevronRight, Filter, Headset, Heart,
   MessageCircle, MoreVertical, Search, X,
 } from "lucide-react";
 import styles from "./messages.module.css";
@@ -12,23 +13,41 @@ import { AudioPreview } from "./audio-preview";
 import { useUnreadCountSnapshot } from "./use-unread-count";
 import { playMessageSound, unlockMessageSound } from "./notification-sound";
 import type { MessageAttachment } from "./media";
+import { useChatSocket, type ChatSocketEvent } from "./chat-socket";
 
 import { useRouter } from "next/navigation";
 import { useSession } from "@/features/auth/session";
-import { messagesApi, mapConversation, mapMessage, safeImage, defaultAvatar, refreshUnread, latestReplyId, visibleMessageReceipt, type Conversation, type Message } from "./api";
+import { messagesApi, mapConversation, mapMessage, safeImage, defaultAvatar, refreshUnread, latestReplyId, visibleMessageReceipt, deletedMessageText, type Conversation, type Message } from "./api";
+import { NotificationSenders, NotificationThread } from "@/features/notifications/notifications";
+import { useNotificationUnread } from "@/features/notifications/use-notification-unread";
+import type { NotificationSender } from "@/features/notifications/api";
+import { SupportPanel } from "@/features/support/support-panel";
+import { useSupportUnread } from "@/features/support/use-support-unread";
+import { badgeCount } from "@/features/realtime/format";
+import { userSocketConnected, useUserSocketEvent, type UserSocketDetail } from "@/features/realtime/user-socket";
 
 type Tab = "all" | "mine" | "interested";
+/** Left list: chat discussions or the one-way system notifications */
+type ListMode = "messages" | "notifications";
+/** What replaces the chat in the right panel: the support area or the thread of a system sender */
+type SidePanel = { kind: "support" } | { kind: "sender"; sender: NotificationSender } | null;
 type FilterDraft = { type: "all" | "ad" | "business"; unread: boolean; favorite: boolean; sort: "newest" | "oldest" };
 const defaultFilters: FilterDraft = { type: "all", unread: false, favorite: false, sort: "newest" };
 const receiptLabels = { sent: "Göndərildi", delivered: "Çatdırıldı", read: "Oxundu" } as const;
 
 type Recipient = { title: string; price: string; image: string; slug: string; name?: string; avatar?: string; business: boolean };
 
-export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
+export function MessagesPage({ initialProductId, initialMetaId, recipient, initialView = null, initialTicket = null }: {
   initialProductId: number | null;
   initialMetaId: number | null;
   recipient?: Recipient;
+  initialView?: "support" | "notifications" | null;
+  initialTicket?: number | "new" | null;
 }) {
+  const [listMode, setListMode] = useState<ListMode>(initialView === "notifications" ? "notifications" : "messages");
+  const [sidePanel, setSidePanel] = useState<SidePanel>(initialView === "support" ? { kind: "support" } : null);
+  const notificationUnread = useNotificationUnread();
+  const supportUnread = useSupportUnread();
   const layoutRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const update=()=>{const element=layoutRef.current;if(!element)return;const bottom=document.querySelector(".mobile-bottom-nav");const reserve=bottom&&getComputedStyle(bottom).display!=="none"?bottom.getBoundingClientRect().height:0;element.style.setProperty("--messages-height",`${Math.max(240,window.innerHeight-element.getBoundingClientRect().top-reserve-12)}px`);};
@@ -72,8 +91,8 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
   const olderScroll=useRef<{ height: number; top: number } | null>(null);
   const loadedListQuery = useRef("");
   useEffect(()=>{
-    if(!sessionLoading&&!customer)router.replace(`/login?${new URLSearchParams({next: `/messages${window.location.search}`})}`);
-  },[customer,sessionLoading,router]);
+    if(!sessionLoading&&!customer)openLoginModal({next:`/messages${window.location.search}`,home:true});
+  },[customer,sessionLoading]);
   const [activeTab, setActiveTab] = useState<Tab>("all");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState(initialMetaId);
@@ -82,6 +101,8 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
   const [draftFilters, setDraftFilters] = useState(defaultFilters);
   const [menuOpen, setMenuOpen] = useState(false);
   const [messageText, setMessageText] = useState("");
+  const [typingName, setTypingName] = useState<string | null>(null);
+  const typingSentAt = useRef(0);
   const messagesContainer = useRef<HTMLDivElement>(null);
   const draft = useMemo<Conversation | null>(() => {
     if (!draftProductId) return null;
@@ -173,6 +194,8 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
   useEffect(()=>{
     activeRef.current=selectedId;
     olderScroll.current=null;
+    typingSentAt.current=0;
+    setTypingName(null);
     setMessagePage(1);
     setMessageLastPage(1);
   },[selectedId]);
@@ -241,7 +264,8 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
         running = false;
         if (!controller.signal.aborted) {
           if (initial) setChatLoading(false);
-          if (!document.hidden) timer = setTimeout(() => void sync(), 2000);
+          // With the user socket connected new messages arrive as events; the poll is only a slow fallback
+          if (!document.hidden) timer = setTimeout(() => void sync(), userSocketConnected() ? 10000 : 2000);
         }
       }
     }
@@ -260,12 +284,43 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
     };
   }, [customer, selectedId, chatAttempt, notify]);
 
+  // Chat websocket (message-server.axtar.az): "{first_name} yazır..." and instant new messages
+  const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const onSocketEvent = useCallback((event: ChatSocketEvent) => {
+    if (event.action === "writing") {
+      const name = typeof event.first_name === "string" && event.first_name.trim() ? event.first_name.trim() : "İstifadəçi";
+      setTypingName(name);
+      clearTimeout(typingTimer.current);
+      typingTimer.current = setTimeout(() => setTypingName(null), 1500);
+    } else if (event.action === "message") {
+      clearTimeout(typingTimer.current);
+      setTypingName(null);
+      window.dispatchEvent(new Event("incoming-message"));
+    }
+  }, []);
+  useEffect(() => () => clearTimeout(typingTimer.current), []);
+  const sendSocket = useChatSocket(customer && !productId ? selectedId : null, onSocketEvent);
+
+  // Tells the other side while the customer types (legacy action WritingUser, at most every 500ms)
+  useEffect(() => {
+    if (!messageText.trim()) return;
+    const now = Date.now();
+    if (now - typingSentAt.current < 500) return;
+    typingSentAt.current = now;
+    sendSocket({ action: "WritingUser" });
+  }, [messageText, sendSocket]);
+
   useEffect(() => {
     if (!customer) return;
     const reloadList = () => {
       if (!document.hidden && !sendingLock.current) setReload(value => value + 1);
     };
-    const timer = setInterval(reloadList, 12000);
+    // Every 12 s without the user socket, every 60 s with it (the socket events reload the list at once)
+    let ticks = 0;
+    const timer = setInterval(() => {
+      if (userSocketConnected() && ++ticks % 5) return;
+      reloadList();
+    }, 12000);
     window.addEventListener("incoming-message", reloadList);
     window.addEventListener("focus", reloadList);
     document.addEventListener("visibilitychange", reloadList);
@@ -276,6 +331,23 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
       document.removeEventListener("visibilitychange", reloadList);
     };
   }, [customer]);
+
+  // A moderator removed a message: the open chat shows the placeholder at once, the list reloads its preview
+  useUserSocketEvent("message-deleted", useCallback((detail: UserSocketDetail) => {
+    const metaId = Number(detail.meta_id), messageId = Number(detail.message_id);
+    setConversations(current => current.map(item => item.id === metaId
+      ? { ...item, messages: item.messages.map(message => message.id === messageId ? { ...message, text: "", content: undefined, deleted: true } : message) }
+      : item));
+    setReload(value => value + 1);
+  }, []));
+
+  function openSidePanel(panel: NonNullable<SidePanel>) {
+    setSidePanel(panel);
+    setSelectedId(null);
+    setProductId(null);
+    setMessageText("");
+    setMenuOpen(false);
+  }
   async function olderMessages(){
     if(!selectedId||chatLoading||messagePage>=messageLastPage)return;
     const id=selectedId,next=messagePage+1;setChatLoading(true);
@@ -325,6 +397,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
     listIds.has(item.id) && (!latest || (item.lastMessageId ?? 0) > (latest.lastMessageId ?? 0)) ? item : latest, undefined);
 
   function openConversation(item: Conversation) {
+    setSidePanel(null);
     setProductId(item.id < 0 ? draftProductId : null);
     setSelectedId(item.id < 0 ? null : item.id);
     setMessageText("");
@@ -347,7 +420,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
       return;
     }
     container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
-  }, [selectedId, messagePage, selectedConversation?.messages.length]);
+  }, [selectedId, messagePage, selectedConversation?.messages.length, typingName]);
 
   function openFilter() {
     setDraftFilters(filters);
@@ -369,7 +442,10 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
     if (attachment) {
       const body = new FormData();
       body.set(key, String(recipient));
-      body.set(attachment.kind, attachment.file);
+      // Several images of one message go as images[] (10 MB each); a single image stays `image` (15 MB)
+      if (attachment.kind === "image" && attachment.files && attachment.files.length > 1) {
+        for (const file of attachment.files) body.append("images[]", file);
+      } else body.set(attachment.kind, attachment.file);
       if (text) body.set("text", text);
       init = { method: "POST", body };
     } else {
@@ -417,14 +493,38 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
           <button type="button" aria-label="Bildirişi bağla" onClick={dismissToast}><X size={18}/></button>
         </div>
       )}
-      <div ref={layoutRef} className={`${styles.layout} ${selectedId !== null || productId !== null ? styles.hasActive : ""}`}>
+      <div ref={layoutRef} className={`${styles.layout} ${selectedId !== null || productId !== null || sidePanel ? styles.hasActive : ""}`}>
         <aside className={styles.listPanel}>
           <h1 className={styles.pageTitle}>Mesajlar</h1>
           <div className={styles.tabs} role="tablist" aria-label="Söhbət filtrləri">
-            <button className={activeTab === "all" ? styles.activeTab : ""} onClick={() => setActiveTab("all")} role="tab" aria-selected={activeTab === "all"}>Hamısı</button>
-            <button className={activeTab === "mine" ? styles.activeTab : ""} onClick={() => setActiveTab("mine")} role="tab" aria-selected={activeTab === "mine"}>Mənimkilər</button>
-            <button className={activeTab === "interested" ? styles.activeTab : ""} onClick={() => setActiveTab("interested")} role="tab" aria-selected={activeTab === "interested"}>Maraqlandıqlarım</button>
+            {([["all", "Hamısı"], ["mine", "Mənimkilər"], ["interested", "Maraqlandıqlarım"]] as const).map(([value, label]) => {
+              // The tabs filter discussions: choosing one from the notifications list goes back to the messages
+              const active = listMode === "messages" && activeTab === value;
+              return <button key={value} className={active ? styles.activeTab : ""} onClick={() => { setActiveTab(value); setListMode("messages"); }} role="tab" aria-selected={active}>{label}</button>;
+            })}
           </div>
+          <div className={styles.modeSwitch} role="group" aria-label="Siyahı növü">
+            <button type="button" className={listMode === "notifications" ? styles.activeMode : ""} aria-pressed={listMode === "notifications"} onClick={() => setListMode("notifications")}>
+              Bildirişlər{notificationUnread > 0 && <span className={styles.modeBadge} aria-label={`${notificationUnread} oxunmamış bildiriş`}>{badgeCount(notificationUnread)}</span>}
+            </button>
+            <button type="button" className={listMode === "messages" ? styles.activeMode : ""} aria-pressed={listMode === "messages"} onClick={() => setListMode("messages")}>
+              Mesajlar{unreadCount > 0 && <span className={styles.modeBadge} aria-label={`${unreadCount} oxunmamış mesaj`}>{badgeCount(unreadCount)}</span>}
+            </button>
+          </div>
+          {/* Pinned above both lists: it does not scroll away */}
+          <button type="button" className={`${styles.supportRow} ${sidePanel?.kind === "support" ? styles.supportRowActive : ""}`} disabled={sending} aria-current={sidePanel?.kind === "support" ? "true" : undefined} onClick={() => { if (sidePanel?.kind !== "support") openSidePanel({ kind: "support" }); }}>
+            <span className={styles.supportIcon} aria-hidden="true"><Headset size={20}/></span>
+            <span className={styles.supportText}><strong>Dəstək</strong><small>Sualınız var? Bizə yazın</small></span>
+            {supportUnread > 0
+              ? <span className={styles.modeBadge} aria-label={`${supportUnread} oxunmamış cavab`}>{badgeCount(supportUnread)}</span>
+              : <ChevronRight size={18} aria-hidden="true"/>}
+          </button>
+          {listMode === "notifications" ? (
+            <NotificationSenders
+              selectedId={sidePanel?.kind === "sender" ? sidePanel.sender.id : null}
+              onOpen={sender => { if (!sending) openSidePanel({ kind: "sender", sender }); }}
+            />
+          ) : <>
           <div className={styles.searchRow}>
             <label className={styles.searchBox}>
               <Search size={22} aria-hidden="true" />
@@ -463,10 +563,15 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
             {!loading && !sidebarConversations.length && <p className={styles.noConversations}>Söhbət tapılmadı</p>}
           </div>
           <div className={styles.conversationCount}>Söhbətlərin sayı: {visibleConversations.length}{lastPage>1&&<div><button disabled={page<=1||loading} onClick={()=>setPage(value=>value-1)}>Əvvəlki</button><span>{page}/{lastPage}</span><button disabled={page>=lastPage||loading} onClick={()=>setPage(value=>value+1)}>Növbəti</button></div>}</div>
+          </>}
         </aside>
 
-        <section className={styles.chatPanel} aria-label={selectedConversation ? `Söhbət: ${selectedConversation.title}` : "Söhbət pəncərəsi"}>
-          {selectedConversation ? (
+        <section className={styles.chatPanel} aria-label={sidePanel?.kind === "support" ? "Dəstək" : sidePanel?.kind === "sender" ? `Bildirişlər: ${sidePanel.sender.name}` : selectedConversation ? `Söhbət: ${selectedConversation.title}` : "Söhbət pəncərəsi"}>
+          {sidePanel?.kind === "support" ? (
+            <SupportPanel initialTicket={initialTicket} onBack={() => setSidePanel(null)} notify={notify}/>
+          ) : sidePanel?.kind === "sender" ? (
+            <NotificationThread key={sidePanel.sender.id} sender={sidePanel.sender} onBack={() => setSidePanel(null)}/>
+          ) : selectedConversation ? (
             <>
               <header className={styles.chatHeader}>
                 <button type="button" className={styles.backButton} disabled={sending} onClick={() => { setSelectedId(null); setProductId(null); }} aria-label="Söhbət siyahısına qayıt"><ArrowLeft size={21} /></button>
@@ -489,7 +594,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
                 </a>
               )}
 
-              <div className={styles.chatMessages} ref={messagesContainer}>{chatLoading&&<LoadingSpinner label="Mesajlar yüklənir"/>}{messagePage<messageLastPage&&<button type="button" disabled={chatLoading} onClick={()=>void olderMessages()}>Əvvəlki mesajları göstər</button>}
+              <div className={styles.chatMessages} ref={messagesContainer}>{chatLoading&&<LoadingSpinner label="Mesajlar yüklənir"/>}{!chatLoading&&messagePage<messageLastPage&&!!selectedConversation?.messages.length&&<button type="button" className={styles.olderButton} onClick={()=>void olderMessages()}>Əvvəlki mesajları göstər</button>}
                 {selectedConversation.messages.map((item, index) => {
                   const receipt = visibleMessageReceipt(item, replyId);
                   return (
@@ -499,11 +604,12 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
                       {!item.mine && <img src={defaultAvatar} alt="" className={styles.messageAvatar} />}
                       <div className={item.mine ? styles.outgoingBubble : styles.incomingBubble}>
                         {item.content?.kind === "voice" && <AudioPreview src={item.content.src} duration={item.content.duration}/>}
-                        {item.content?.kind === "image" && (
-                          <a className={styles.messageImage} href={item.content.src} target="_blank" rel="noopener noreferrer" aria-label="Şəkli yeni pəncərədə aç">
-                            <img src={item.content.src} alt="Mesaj şəkli" loading="lazy"/>
+                        {item.content?.kind === "image" && [item.content.src, ...(item.content.extra ?? [])].map(source => (
+                          <a key={source} className={styles.messageImage} href={source} target="_blank" rel="noopener noreferrer" aria-label="Şəkli yeni pəncərədə aç">
+                            <img src={source} alt="Mesaj şəkli" loading="lazy"/>
                           </a>
-                        )}
+                        ))}
+                        {item.deleted && <span className={styles.deletedMessage}>{deletedMessageText}</span>}
                         {item.text && <span>{item.text}</span>}
                         <small>
                           {item.time}
@@ -518,6 +624,14 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient }: {
                   </div>
                   );
                 })}
+                {typingName && !productId && (
+                  <div className={styles.incomingRow} role="status" aria-live="polite">
+                    <img src={selectedConversation.image} alt="" className={styles.messageAvatar} />
+                    <div className={`${styles.incomingBubble} ${styles.typingBubble}`}>
+                      <span>{typingName} yazır<span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {selectedConversation.blocked&&<p role="status">Bu söhbətdə mesajlaşma bloklanıb.</p>}<MessageComposer key={initialProductId && selectedConversation.productId === initialProductId && (productId || selectedConversation.isMine) ? `product-${initialProductId}` : selectedConversation.id} value={messageText} onChange={setMessageText} onSend={sendMessage} sending={sending} disabled={busy||selectedConversation.blocked||selectedConversation.trashed}/>

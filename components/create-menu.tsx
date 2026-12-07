@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AD_TYPES } from "@/features/listings/ad-types";
+import { GlitterJar } from "@/components/glitter-jar";
 import { ArrowLeft, ChevronRight, Plus, Megaphone, Store, Rss, Tag, Search, CircleAlert } from "lucide-react";
 
 const items = [
@@ -10,9 +12,9 @@ const items = [
 ];
 
 const adTypes = [
-  { type: "offer", label: "Təklif edilir", description: "Məhsul və ya xidmət təklif edirəm", icon: "\uf02c" },
-  { type: "wanted", label: "Axtarılır", description: "Məhsul, xidmət və ya əmlak axtarıram", icon: "\uf002" },
-  { type: "lost", label: "İtkin", description: "İtmiş əşya və ya digər itki barədə", icon: "\uf06a" },
+  { type: AD_TYPES.OFFER, label: "Təklif edilir", description: "Məhsul və ya xidmət təklif edirəm", icon: "\uf02c" },
+  { type: AD_TYPES.WANTED, label: "Axtarılır", description: "Məhsul, xidmət və ya əmlak axtarıram", icon: "\uf002" },
+  { type: AD_TYPES.LOST, label: "İtkin", description: "İtmiş əşya və ya digər itki barədə", icon: "\uf06a" },
 ];
 
 export function CreateMenu({ compact = false, mobile = false }: { compact?: boolean; mobile?: boolean }) {
@@ -33,7 +35,7 @@ export function CreateMenu({ compact = false, mobile = false }: { compact?: bool
     return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
   }, [open]);
   return <div ref={root} className={`create-menu-wrap${compact ? " create-menu-compact" : ""}${mobile ? " create-menu-mobile" : ""}`}>
-    <button ref={trigger} type="button" className={compact ? "compact-create" : "new-button"} aria-label="Yeni yarat" aria-expanded={open} onClick={() => { setOpen(current => !current); setAdsOpen(false); }}><Plus size={compact ? 22 : 20}/>{!compact && "Yeni"}</button>
+    <button ref={trigger} type="button" className={compact ? "compact-create" : "new-button"} aria-label="Yeni yarat" aria-expanded={open} onClick={() => { setOpen(current => !current); setAdsOpen(false); }}><GlitterJar/><Plus size={compact ? 22 : 20}/>{!compact && "Yeni"}</button>
     {mobile && open && <nav className={`mobile-create-dropdown${adsOpen ? " mobile-create-types" : ""}`} aria-label={adsOpen ? "Elan növünü seçin" : "Yeni yarat"}>
       {adsOpen ? <>
         <button type="button" className="mobile-create-back" onClick={() => setAdsOpen(false)}><ArrowLeft size={20}/>Yeni elan</button>

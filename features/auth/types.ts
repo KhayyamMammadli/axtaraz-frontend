@@ -18,7 +18,9 @@ export function profileLogoUrl(value: unknown): string | null {
     const url = new URL(path, /^\/?storage\//.test(path) ? "https://axtar.az" : "https://api.axtar.az");
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
     if (url.hostname === "api.axtar.az" && url.pathname.startsWith("/storage/")) url.hostname = "axtar.az";
-    url.protocol = "https:";
+    // Local addresses (the dev API) are served over plain http: only real hosts are upgraded to https
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || /\.(localhost|test)$/.test(url.hostname);
+    if (!local) url.protocol = "https:";
     return url.href;
   } catch { return null; }
 }

@@ -1,11 +1,9 @@
 "use client";
 
-import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Camera, ImagePlus, RotateCcw, Search, X } from "lucide-react";
-import type { Listing } from "@/features/listings/data";
-import { findSimilarListings } from "./search";
+import { searchByPhoto } from "./search";
 import { fullCrop, isFullCrop, type Crop } from "./crop";
 import { CropEditor } from "./crop-editor";
 import styles from "./image-search.module.css";
@@ -13,6 +11,7 @@ import styles from "./image-search.module.css";
 const maxImageBytes = 20 * 1024 * 1024;
 
 export function ImageSearch({ onOpen }: { onOpen: () => void }) {
+  const router = useRouter();
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -21,7 +20,6 @@ export function ImageSearch({ onOpen }: { onOpen: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [crop, setCrop] = useState<Crop>(fullCrop);
   const [pending, setPending] = useState(false);
-  const [results, setResults] = useState<Listing[] | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => () => search.current?.abort(), []);
@@ -34,7 +32,6 @@ export function ImageSearch({ onOpen }: { onOpen: () => void }) {
     setPreview("");
     setFile(null);
     setCrop(fullCrop);
-    setResults(null);
     setError("");
     if (!file.size || !file.type.startsWith("image/") || file.type === "image/svg+xml" || file.size > maxImageBytes) {
       setError("20 MB-dək JPG, PNG, WebP və ya başqa rastr şəkil seç.");
@@ -45,17 +42,19 @@ export function ImageSearch({ onOpen }: { onOpen: () => void }) {
     setPreview(URL.createObjectURL(file));
   }
 
+  // The photo is scanned (animation) while the server looks for similar ads, then the results page opens
   async function runSearch() {
     if (!file || pending) return;
     search.current?.abort();
     const controller = new AbortController();
     search.current = controller;
     setError("");
-    setResults(null);
     setPending(true);
     try {
-      const matches = await findSimilarListings(file, controller.signal, crop);
-      if (!controller.signal.aborted) setResults(matches);
+      const token = await searchByPhoto(file, controller.signal, crop);
+      if (controller.signal.aborted) return;
+      router.push(`/full-search?photo=${token}`);
+      dialog.current?.close();
     } catch (error) {
       if (!controller.signal.aborted) setError(error instanceof Error ? error.message : "Şəkillə axtarış alınmadı.");
     } finally {
@@ -69,7 +68,6 @@ export function ImageSearch({ onOpen }: { onOpen: () => void }) {
     setPreview("");
     setFile(null);
     setCrop(fullCrop);
-    setResults(null);
     setError("");
   }
 
@@ -91,12 +89,18 @@ export function ImageSearch({ onOpen }: { onOpen: () => void }) {
           select(file);
         }}/>
         {preview ? <>
-          <CropEditor key={preview} src={preview} crop={crop} onChange={next => { setCrop(next); setResults(null); }}
-            disabled={pending} onError={() => { clear(); setError("Şəkil açılmadı. Başqa bir şəkil seç."); }}/>
+          <div className={styles.scanArea}>
+            <CropEditor key={preview} src={preview} crop={crop} onChange={setCrop}
+              disabled={pending} onError={() => { clear(); setError("Şəkil açılmadı. Başqa bir şəkil seç."); }}/>
+            {pending && <div className={styles.scan} role="status">
+              <span className={styles.scanLine} aria-hidden="true"/>
+              <b>Oxşar elanlar axtarılır…</b>
+            </div>}
+          </div>
           <div className={styles.cropActions}>
-            <button type="button" className={styles.secondary} onClick={() => input.current?.click()}><ImagePlus size={17}/> Başqa şəkil</button>
+            <button type="button" className={styles.secondary} disabled={pending} onClick={() => input.current?.click()}><ImagePlus size={17}/> Başqa şəkil</button>
             <button type="button" className={styles.secondary} disabled={pending || isFullCrop(crop)}
-              onClick={() => { setCrop(fullCrop); setResults(null); }}><RotateCcw size={16}/> Bütün şəkil</button>
+              onClick={() => setCrop(fullCrop)}><RotateCcw size={16}/> Bütün şəkil</button>
             <button type="button" className={styles.primary} disabled={pending} onClick={() => void runSearch()}>
               <Search size={17}/> {isFullCrop(crop) ? "Şəkillə axtar" : "Seçilən hissəni axtar"}
             </button>
@@ -107,16 +111,7 @@ export function ImageSearch({ onOpen }: { onOpen: () => void }) {
           <ImagePlus size={26} aria-hidden="true"/>
           <span><strong>Şəkil seç</strong><small>və ya şəkli bura sürüklə</small></span>
         </button>}
-        {pending && <LoadingSpinner label="Oxşar elanlar axtarılır"/>}
         {error && <p className={styles.error} role="alert">{error}</p>}
-        {results && (results.length ? <ul className={styles.results} aria-label="Oxşar elanlar">
-          {results.map(listing => <li key={listing.id}>
-            <Link href={`/product/${encodeURIComponent(listing.slug)}`} onClick={() => dialog.current?.close()}>
-              <img src={listing.image} alt="" loading="lazy"/>
-              <strong>{listing.title}</strong><span>{listing.price}</span>
-            </Link>
-          </li>)}
-        </ul> : <p className={styles.status} role="status">Bu şəklə oxşar elan tapılmadı.</p>)}
       </div>
     </dialog>
   </>;

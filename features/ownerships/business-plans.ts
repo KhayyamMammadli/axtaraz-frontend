@@ -1,5 +1,21 @@
-export const businessPlans = [
-  { id: "start", name: "START", price: 49, color: "#23c297", icon: "\uf1ad", features: ["Biznes səhifəsi", "Subdomain (biznesiniz.axtar.az)", "50 aktiv elan", "Qalereya (15 şəkil)", "Xəritə və ünvan", "İş saatları", "Standart dəstək"] },
-  { id: "business", name: "BUSINESS", price: 99, color: "#ff1c2b", icon: "\uf012", badge: "ƏN ÇOX SEÇİLƏN", features: ["Start paketin bütün imkanları", "300 aktiv elan", "Sosial şəbəkə keçidləri", "Prioritet biznes nişanı", "Qalereya (30 şəkil)", "Prioritet dəstək"] },
-  { id: "premium", name: "PREMIUM", price: 199, color: "#7135ff", icon: "\uf3a5", badge: "MAKSİMUM GÖRÜNÜRLÜK", features: ["Business paketin bütün imkanları", "Ana səhifə karuseli", "Kateqoriyalarda ön sıralar", "Axtarış nəticələrində üstünlük", "Qalereya (100 şəkil)", "Premium görünüş", "Reklam və kampaniya dəstəyi", "Prioritet dəstək"] },
-];
+import type { BusinessPackage } from "@/features/payments/api";
+
+/**
+ * Only the look of a package card (color, icon, badge) lives here, by the package slug. The packages themselves,
+ * their prices per period and their features (with the ones inherited from the parent packages) come from the API:
+ * useBusinessPackages().
+ */
+const looks: Record<string, { color: string; icon: string; badge?: string }> = {
+  start: { color: "#23c297", icon: "" },
+  business: { color: "#ff1c2b", icon: "", badge: "ƏN ÇOX SEÇİLƏN" },
+  premium: { color: "#7135ff", icon: "", badge: "MAKSİMUM GÖRÜNÜRLÜK" },
+};
+
+export function businessPlanLook(plan: Pick<BusinessPackage, "slug" | "level">) {
+  return looks[plan.slug] ?? looks[plan.level] ?? { color: "#2f6bff", icon: "" };
+}
+
+/** Price of a package for a period exactly as the server sent it ("49.00"); undefined: the period is not sold */
+export function planPrice(plan: BusinessPackage | undefined, days: number) {
+  return plan?.prices.find(price => price.days === days)?.price;
+}

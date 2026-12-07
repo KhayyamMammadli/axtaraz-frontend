@@ -4,8 +4,9 @@ import { ProfileAvatar } from "@/components/profile-avatar";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { UserRound, ChevronDown, ChevronRight, Megaphone, Store, Rss, LogOut } from "lucide-react";
+import { UserRound, ChevronDown, ChevronRight, Megaphone, Store, Rss, LogOut, ChartColumn } from "lucide-react";
 import { logout, useSession } from "@/features/auth/session";
+import { loginLinkClick } from "@/features/auth/login-modal-store";
 import { useRouter } from "next/navigation";
 
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
@@ -41,7 +42,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       </button>
     </div>
   );
-  if (!loggedIn) return <Link className={compact ? "compact-login" : "login-button"} href="/login">Daxil ol</Link>;
+  if (!loggedIn) return <Link className={compact ? "compact-login" : "login-button"} href="/login" onClick={loginLinkClick}>Daxil ol</Link>;
   return <div className="account-menu" ref={container}>
     <button ref={trigger} className="account-trigger" aria-label="Hesab menyusu" aria-expanded={open} onClick={() => setOpen(value => !value)}>
       <span className="account-avatar"><ProfileAvatar src={customer?.logo} size={27}/></span><ChevronDown size={20} className={open ? "is-open" : ""}/>
@@ -49,9 +50,9 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
     {open && <div className="account-dropdown">
       <div className="account-identity"><span><ProfileAvatar src={customer?.logo} size={29}/></span><div><strong>{customer?.full_name}</strong><small>{customer?.email}</small></div></div>
       <nav aria-label="Hesab keçidləri">
-        {[{ title: "Məlumatlarım", href: "/account/profile", icon: UserRound }, { title: "Elanlarım", href: "/account/listings", icon: Megaphone }, { title: "Bizneslərim", href: "/account/businesses", icon: Store }, { title: "Bloqlarım", href: "/account/posts", icon: Rss }].map(({ title, href, icon: Icon }) => <Link key={href} href={href} onClick={() => setOpen(false)}><span><Icon size={22}/></span>{title}<ChevronRight size={19}/></Link>)}
+        {[{ title: "Məlumatlarım", href: "/account/profile", icon: UserRound }, { title: "Elanlarım", href: "/account/listings", icon: Megaphone }, { title: "Bizneslərim", href: "/account/businesses", icon: Store }, { title: "Bloqlarım", href: "/account/posts", icon: Rss }, { title: "Statistika", href: "/account/statistics", icon: ChartColumn }].map(({ title, href, icon: Icon }) => <Link key={href} href={href} onClick={() => setOpen(false)}><span><Icon size={22}/></span>{title}<ChevronRight size={19}/></Link>)}
       </nav>
-      <button className="account-logout" disabled={loggingOut} onClick={async () => { setLoggingOut(true); setError(""); try { await logout(); setOpen(false); router.replace("/login"); router.refresh(); } catch { setError("Çıxış mümkün olmadı. Yenidən cəhd edin."); } finally { setLoggingOut(false); } }}><span><LogOut size={22}/></span>{loggingOut ? "Çıxış edilir..." : "Çıxış"}</button>{error && <p role="alert">{error}</p>}
+      <button className="account-logout" disabled={loggingOut} onClick={async () => { setLoggingOut(true); setError(""); try { await logout(); setOpen(false); router.replace("/"); router.refresh(); } catch { setError("Çıxış mümkün olmadı. Yenidən cəhd edin."); } finally { setLoggingOut(false); } }}><span><LogOut size={22}/></span>{loggingOut ? "Çıxış edilir..." : "Çıxış"}</button>{error && <p role="alert">{error}</p>}
     </div>}
   </div>;
 }

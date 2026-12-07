@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { loginLinkClick } from "@/features/auth/login-modal-store";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ImageSearch } from "@/features/image-search/image-search";
 import { useUnreadCount } from "@/features/messages/use-unread-count";
@@ -11,20 +12,32 @@ import { RegionPicker } from "./region-picker";
 import { useFavorites } from "@/features/favorites/favorites-store";
 import { useSession } from "@/features/auth/session";
 import styles from "./search-discovery.module.css";
-const catalogCategories = [
-  { name: "Geyimlər (Kişi, Qadın, Uşaq)", icon: "🤹", items: ["Ümumi 23", "Ümumi", "Ümumi 3", "Ümumi 44", ...Array(24).fill("Ümumi 23"), "Ümumi 23", "Ümumi", "Ümumi 11", "Ümumi 32"] },
-  { name: "İdman və əyləncə", icon: "🏢", items: ["Ümumi", "İdman avadanlıqları", "Velosipedlər", "Musiqi alətləri", "Oyunlar", "Turizm və istirahət"] },
-  { name: "Qida Məhsulları", icon: "🧃", items: ["Ümumi", "Meyvə və tərəvəz", "Ət və süd məhsulları", "Şirniyyatlar", "İçkilər"] },
-  { name: "Restoranlar, Kafelər", icon: "🏡", items: ["Ümumi", "Restoranlar", "Kafelər", "Çatdırılma"] },
-  { name: "Qızıl Zinət Əşyaları", icon: "🚚", items: ["Ümumi", "Üzüklər", "Sırğalar", "Boyunbağılar", "Bilərziklər", "Saatlar"] },
-  { name: "Tibbi Məhsullar", icon: "🏥", items: ["Ümumi", "Tibbi avadanlıqlar", "Sağlamlıq məhsulları"] },
-  { name: "Hazır Bizneslər", icon: "🤹", items: ["Ümumi", "Mağazalar", "Restoran və kafelər", "İstehsalat", "Xidmət sahələri"] },
-  { name: "Heyvanlar", icon: "👩🏻‍⚕️", items: ["Ümumi", "İtlər", "Pişiklər", "Quşlar", "Balıqlar", "Digər heyvanlar"] },
-  { name: "Uşaq üçün", icon: "🧸", items: ["Ümumi", "Oyuncaqlar", "Uşaq arabaları", "Uşaq mebelləri", "Məktəb ləvazimatları"] },
-  ...["İtmiş əşyalar", "Zoo məhsullar", "Təmir və tikinti", "Məişət texnikası", "Ev və bağ üçün", "Komputerlər", "Şəxsi əşyalar", "Avadanlıqlar", "Bazarlıq", "Telefonlar", "Xidmətlər", "Daşınmaz əmlak", "Elektronika"].map(name => ({ name, icon: "🏢", items: ["Ümumi"] })),
-];
+type CatalogCategory = { id: number; title: string; count: number; children: CatalogCategory[] };
+const catalogIcons: Record<number, string> = {
+  1: "🚗", 2: "📺", 3: "🏡", 4: "🛠️", 5: "📱", 6: "👜", 7: "💻", 8: "🪴", 9: "🧺", 10: "🧱", 11: "🦴", 12: "🛒", 13: "⚙️", 14: "🔩",
+  15: "👕", 16: "💄", 17: "🎨", 18: "💼", 19: "🏷️", 20: "🔍", 21: "🧸", 22: "🐾", 23: "🏢", 24: "🏥", 25: "💍", 26: "🍽️", 27: "🧃", 28: "⚽",
+};
+/** Loaded once per page and kept in memory: opening the catalog again does not request it again (the route itself is cached for 5 minutes). */
+let catalogRequest: Promise<CatalogCategory[]> | null = null;
+function loadCatalog(): Promise<CatalogCategory[]> {
+  catalogRequest ??= fetch("/api/catalog").then(async response => {
+    const payload = await response.json();
+    if (!response.ok || !Array.isArray(payload.data)) throw new Error("Catalog failed");
+    return payload.data as CatalogCategory[];
+  }).catch(error => { catalogRequest = null; throw error; });
+  return catalogRequest;
+}
 
-function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, compact = false }: {
+type Scope = "all" | "posts" | "ownerships";
+const scopeInfo: Record<Scope, { label: string; action: string; aria: string }> = {
+  all: { label: "Elanlar", action: "/full-search", aria: "Elan axtar" },
+  posts: { label: "Blog", action: "/posts", aria: "Blog axtar" },
+  ownerships: { label: "Biznes", action: "/ownerships", aria: "Biznes axtar" },
+};
+const scopeFromPath = (path: string): Scope => path.startsWith("/posts") ? "posts" : path.startsWith("/ownerships") ? "ownerships" : "all";
+function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, scope, setScope, compact = false }: {
+  scope: Scope;
+  setScope: (value: Scope) => void;
   query: string;
   setQuery: (value: string) => void;
   region: string[];
@@ -34,17 +47,36 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, com
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [scopeMenu, setScopeMenu] = useState(false);
   const root = useRef<HTMLFormElement>(null);
   const pathname = usePathname();
-  useEffect(() => { setOpen(false); }, [pathname, compact]);
+  const scoped = scope !== "all";
+  const pageScope = scopeFromPath(pathname);
+  useEffect(() => { setOpen(false); setScopeMenu(false); }, [pathname, compact]);
+  // Real suggestions (api /search/suggestions through /api/search/suggestions): typo tolerant, logged as site-suggest
+  type LiveSuggestions = { items: { id: number; slug: string; title: string; highlight: string; price: number | string | null; image: string; category: string }[]; references: { title: string; highlight: string }[]; categories: { title: string; highlight: string }[] };
+  const [live, setLive] = useState<LiveSuggestions | null>(null);
   useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    const word = query.trim();
+    if (word.length < 2) { setLive(null); return; }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/search/suggestions?${new URLSearchParams({ q: word })}`, { signal: controller.signal, cache: "no-store" })
+        .then(response => response.ok ? response.json() : null)
+        .then(data => setLive(data && Array.isArray(data.items) ? data : null))
+        .catch(() => {});
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [query]);
+  useEffect(() => {
+    if (!open && !scopeMenu) return;
+    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) { setOpen(false); setScopeMenu(false); } };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
-  }, [open]);
+  }, [open, scopeMenu]);
   const searchHref = (title: string) => {
     const params = new URLSearchParams({ title });
+    if (scoped) return `${scopeInfo[scope].action}?${params}`;
     region.forEach(value => params.append("location", value));
     metros.forEach(value => params.append("metro", value));
     return `/full-search?${params}`;
@@ -57,24 +89,38 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, com
     { title: "Soyuducu LG GN...", category: "Məişət texnikası", query: "Soyuducu", price: "1199", oldPrice: "1459.99", image: 3 },
   ];
   const matches = (text: string) => text.toLocaleLowerCase("az").includes(query.trim().toLocaleLowerCase("az"));
-  const visibleProducts = products.filter(product => matches(`${product.title} ${product.category}`));
-  return <form ref={root} action="/full-search" className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}`}
+  const visibleProducts = live
+    ? live.items.map(item => ({ title: item.title, category: item.category, query: item.title, price: item.price == null ? "" : String(item.price), oldPrice: "", image: item.image, key: String(item.id) }))
+    : products.filter(product => matches(`${product.title} ${product.category}`)).map(product => ({ ...product, image: `https://axtar.az/img/product/product-${product.image}.jpg`, key: String(product.image) }));
+  // Live lists come from Meilisearch (typos, synonyms): they are shown as they are, only the mock lists are filtered by text
+  const groups = [
+    { title: "Tez-tez axtarılanlar", items: live ? live.references.map(reference => reference.title) : suggestions.filter(matches) },
+    { title: "Kateqoriyalar", items: live ? (live.categories ?? []).map(category => category.title) : categories.filter(matches) },
+  ];
+  return <form ref={root} action={scopeInfo[scope].action} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}`}
     onSubmit={() => setOpen(false)} onKeyDown={event => { if (event.key === "Escape" && open) { event.stopPropagation(); setOpen(false); } }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false); }}>
     <Search size={18}/>
-    <input name="title" value={query} onFocus={()=>setOpen(true)} onClick={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}} placeholder="Axtar..." aria-label="Elan axtar" autoComplete="off" aria-expanded={open} aria-controls={compact ? "compact-search-discovery" : "search-discovery"}/>
+    <input name="title" value={query} onFocus={()=>setOpen(true)} onClick={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}} placeholder="Axtar..." aria-label={scopeInfo[scope].aria} autoComplete="off" aria-expanded={open} aria-controls={compact ? "compact-search-discovery" : "search-discovery"}/>
+    {(scoped || pageScope !== "all") && <div className={styles.scopeWrap}>
+      {scoped ? <span className={styles.scope}>
+        <button type="button" className={styles.scopeLabel} aria-haspopup="menu" aria-expanded={scopeMenu} onClick={()=>{setScopeMenu(!scopeMenu);setOpen(false);}}>{scopeInfo[scope].label}</button>
+        <button type="button" className={styles.scopeClose} aria-label={`${scopeInfo[scope].label} üzrə axtarışı ləğv et, hər yerdə axtar`} onClick={()=>{setScope("all");setScopeMenu(false);}}><X size={13}/></button>
+      </span> : <button type="button" className={`${styles.scope} ${styles.scopeLabel}`} aria-haspopup="menu" aria-expanded={scopeMenu} onClick={()=>{setScopeMenu(!scopeMenu);setOpen(false);}}>Hər yerdə</button>}
+      {scopeMenu && <ul className={styles.scopeMenu} role="menu">{(["all", "posts", "ownerships"] as Scope[]).map(item => <li key={item} role="none"><button type="button" role="menuitemradio" aria-checked={item === scope} className={item === scope ? styles.scopeActive : ""} onClick={()=>{setScope(item);setScopeMenu(false);}}>{item === "all" ? "Hər yerdə (elanlar)" : scopeInfo[item].label}</button></li>)}</ul>}
+    </div>}
     <ImageSearch onOpen={() => setOpen(false)}/>
     <div className={styles.region} onFocusCapture={()=>setOpen(false)} onPointerDown={()=>setOpen(false)}><RegionPicker value={region} onChange={setRegion} metros={metros} onMetrosChange={setMetros}/></div>
-    {metros.map(value => <input type="hidden" name="metro" value={value} key={value}/>)}
-    {region.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
+    {!scoped && metros.map(value => <input type="hidden" name="metro" value={value} key={value}/>)}
+    {!scoped && region.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
     <button className="search-submit" aria-label="Axtar"><Search size={18}/></button>
-    {open && <section id={compact ? "compact-search-discovery" : "search-discovery"} className={styles.panel} aria-label="Axtarış təklifləri">
-      <div className={styles.column}>{[{ title: "Tez-tez axtarılanlar", items: suggestions }, { title: "Kateqoriyalar", items: categories }].map(group => <section className={styles.card} key={group.title}>
-        <h2>{group.title}</h2><ul className={styles.suggestions}>{group.items.filter(matches).map(item => <li key={item}><Link href={searchHref(item)} onClick={()=>setOpen(false)}><img src="https://axtar.az/img/search-line.svg" alt="" width="21" height="21"/><span>{item}</span><ChevronRight size={15}/></Link></li>)}</ul>
-        {!group.items.some(matches) && <p className={styles.empty}>Uyğun təklif tapılmadı</p>}
+    {open && !scoped && <section id={compact ? "compact-search-discovery" : "search-discovery"} className={styles.panel} aria-label="Axtarış təklifləri">
+      <div className={styles.column}>{groups.map(group => <section className={styles.card} key={group.title}>
+        <h2>{group.title}</h2><ul className={styles.suggestions}>{group.items.map(item => <li key={item}><Link href={searchHref(item)} onClick={()=>setOpen(false)}><img src="https://axtar.az/img/search-line.svg" alt="" width="21" height="21"/><span>{item}</span><ChevronRight size={15}/></Link></li>)}</ul>
+        {!group.items.length && <p className={styles.empty}>Uyğun təklif tapılmadı</p>}
       </section>)}</div>
-      <div className={styles.column}><section className={styles.card}><h2>Məhsullar</h2><ul className={styles.products}>{visibleProducts.map(product => <li key={product.image}><Link href={searchHref(product.query)} onClick={()=>setOpen(false)}>
-        <span className={styles.thumb}><img src={`https://axtar.az/img/product/product-${product.image}.jpg`} alt="" width="72" height="72"/></span>
+      <div className={styles.column}><section className={styles.card}><h2>Məhsullar</h2><ul className={styles.products}>{visibleProducts.map(product => <li key={product.key}><Link href={searchHref(product.query)} onClick={()=>setOpen(false)}>
+        <span className={styles.thumb}><img src={product.image} alt="" width="72" height="72"/></span>
         <span className={styles.copy}><small>{product.category}</small><strong>{product.title}</strong></span>
         <span className={styles.prices}>{product.oldPrice && <del>{product.oldPrice} AZN</del>}<strong>{product.price} <small>AZN</small></strong></span>
       </Link></li>)}</ul>{!visibleProducts.length && <p className={styles.empty}>Uyğun məhsul tapılmadı</p>}</section>
@@ -92,38 +138,47 @@ function CatalogPanel({ close }: { close: () => void }) {
   useEffect(() => {
     if (subcategoriesOpen && window.matchMedia("(max-width: 640px)").matches) backButton.current?.focus({ preventScroll: true });
   }, [subcategoriesOpen]);
-  const activeCategory = catalogCategories[activeIndex];
+  const [categories, setCategories] = useState<CatalogCategory[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    loadCatalog().then(data => { if (active) setCategories(data); }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, []);
+  if (!categories?.length) return <div className="catalog-panel" aria-label="Kataloq" aria-busy={!failed}>
+    <div className="catalog-subcategories"><span>{failed ? "Kateqoriyalar yüklənmədi." : "Yüklənir…"}</span></div>
+  </div>;
+  const activeCategory = categories[Math.min(activeIndex, categories.length - 1)];
   return <div className={`catalog-panel${subcategoriesOpen ? " catalog-show-subcategories" : ""}`} aria-label="Kataloq">
     <div className="catalog-sidebar" aria-label="Kateqoriyalar">
-      {catalogCategories.map((category, index) => <button key={category.name}
+      {categories.map((category, index) => <button key={category.id}
         ref={element => { categoryButtons.current[index] = element; }} type="button"
         className={index === activeIndex ? "catalog-category is-active" : "catalog-category"}
         onMouseEnter={() => setActiveIndex(index)} onFocus={() => setActiveIndex(index)}
         onClick={() => { setActiveIndex(index); setSubcategoriesOpen(true); }} aria-pressed={index === activeIndex}>
-        <span className="catalog-category-icon" aria-hidden="true">{category.icon}</span><span>{category.name}</span><ChevronRight className="catalog-mobile-chevron" size={18}/>
+        <span className="catalog-category-icon" aria-hidden="true">{catalogIcons[category.id] ?? "🏷️"}</span><span>{category.title} <span className="catalog-count">({category.count})</span></span><ChevronRight className="catalog-mobile-chevron" size={18}/>
       </button>)}
     </div>
-    <div className="catalog-subcategories" aria-label={activeCategory.name}>
-      <div className="catalog-mobile-heading"><button ref={backButton} type="button" onClick={() => { setSubcategoriesOpen(false); categoryButtons.current[activeIndex]?.focus({ preventScroll: true }); }} aria-label="Kateqoriyalara qayıt"><ArrowLeft size={20}/></button><strong>{activeCategory.name}</strong></div>
-      {activeCategory.items.map((item: string, index: number) => <Link key={`${activeIndex}-${index}`}
-        href={`/full-search?title=${encodeURIComponent(item.startsWith("Ümumi") ? activeCategory.name : item)}`} onClick={close}>
-        {item} <span>(0)</span>
+    <div className="catalog-subcategories" aria-label={activeCategory.title}>
+      <div className="catalog-mobile-heading"><button ref={backButton} type="button" onClick={() => { setSubcategoriesOpen(false); categoryButtons.current[activeIndex]?.focus({ preventScroll: true }); }} aria-label="Kateqoriyalara qayıt"><ArrowLeft size={20}/></button><strong>{activeCategory.title}</strong></div>
+      {(activeCategory.children.length ? activeCategory.children : [activeCategory]).map(item => <Link key={item.id}
+        href={`/full-search?category=${item.id}`} onClick={close}>
+        {item.title} <span>({item.count})</span>
       </Link>)}
     </div>
   </div>;
 }
 function InfoMenu({ close }: { close: () => void }) {
-  const [section, setSection] = useState<string | null>(null);
+  const pathname = usePathname();
   return <section id="site-info-menu" className="site-info-menu" aria-label="Sayt haqqında">
     <div className="page-shell-wide info-menu-inner">
       <div className="info-menu-top">
         <nav className="info-menu-links" aria-label="Məlumat">
-          {[{ label: "Haqqımızda", icon: Flag }, { label: "Qaydalar", icon: FileText }, { label: "Əlaqə", icon: Phone }].map(({ label, icon: Icon }) =>
-            <button key={label} onClick={() => setSection(section === label ? null : label)} aria-expanded={section === label} className={section === label ? "is-active" : ""}><span><Icon size={21}/></span>{label}<ChevronRight size={16}/></button>)}
+          {[{ label: "Haqqımızda", slug: "haqqimizda", icon: Flag }, { label: "Qaydalar", slug: "qaydalar", icon: FileText }, { label: "Əlaqə", slug: "elaqe", icon: Phone }].map(({ label, slug, icon: Icon }) =>
+            <Link key={slug} href={`/page/${slug}`} onClick={close} className={pathname === `/page/${slug}` ? "is-active" : ""}><span><Icon size={21}/></span>{label}<ChevronRight size={16}/></Link>)}
         </nav>
         <span className="info-country"><span aria-hidden="true">🇦🇿</span> Azərbaycan</span>
       </div>
-      {section && <div className="info-menu-detail"><strong>{section}</strong><p>{section === "Haqqımızda" ? "Axtar.az — elanları, biznesləri və faydalı məlumatları bir araya gətirən platforma. Elanları kəşf edin, biznesləri tapın və öz elanınızı paylaşın." : section === "Qaydalar" ? "Elan yerləşdirərkən məhsul və ya xidmət haqqında düzgün məlumat verin. Satıcı ilə alıcı arasında razılaşmaların şərtlərini əvvəlcədən dəqiqləşdirin." : "Suallarınız və təklifləriniz üçün aşağıdakı əlaqə vasitələrindən istifadə edin."}</p></div>}
       <div className="info-menu-bottom">
         <div className="info-contacts">
           <a href="mailto:support@axtar.az"><span className="info-contact-icon"><Mail size={20}/></span><span><small>Email</small><strong>support@axtar.az</strong></span></a>
@@ -136,6 +191,14 @@ function InfoMenu({ close }: { close: () => void }) {
     </div>
   </section>;
 }
+/** On a search page puts the searched word (?title=) in the search input; React escapes it as a value, never as HTML */
+function SearchTermSync({ setQuery }: { setQuery: (query: string) => void }) {
+  const pathname = usePathname(), title = useSearchParams().get("title");
+  useEffect(() => {
+    if (/^\/(full-search|posts|ownerships)\/?$/.test(pathname)) setQuery((title ?? "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 255));
+  }, [pathname, title, setQuery]);
+  return null;
+}
 export function SiteHeader(){
   const pathname=usePathname();
   const { customer, loading: sessionLoading, error: sessionError } = useSession();
@@ -145,6 +208,8 @@ export function SiteHeader(){
   const favoriteCount = favorites.products.length + favorites.ownerships.length + favorites.posts.length;
   const[query,setQuery]=useState(""),[region,setRegion]=useState<string[]>([]),[catalogOpen,setCatalogOpen]=useState(false),[mobileMenu,setMobileMenu]=useState(false),[compact,setCompact]=useState(false);
   const [metros,setMetros]=useState<string[]>([]);
+  const [scope,setScope]=useState<Scope>(scopeFromPath(pathname));
+  useEffect(()=>{ setScope(scopeFromPath(pathname)); },[pathname]);
   const [navigationHidden, setNavigationHidden] = useState(false);
   const compactRef=useRef(false);
   const headerRef=useRef<HTMLElement>(null);
@@ -213,10 +278,11 @@ export function SiteHeader(){
       </nav>
       <div className="account-actions"><><Link className="icon-button" href="/favorites" aria-label="Seçilmişlər"><Heart size={21}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link><Link className="icon-button" href="/messages" aria-label="Mesajlar"><MessageCircle size={20}/>{unreadCount>0&&<span className="favorites-badge">{unreadCount}</span>}</Link><AccountMenu/></></div>
     </div></div>
+    <Suspense fallback={null}><SearchTermSync setQuery={setQuery}/></Suspense>
     {mobileMenu && <InfoMenu close={()=>setMobileMenu(false)}/> }
     {!pathname.startsWith("/messages")&&<div className="searchbar-wrap page-shell-wide"><div className="searchbar">
       <button className={catalogOpen?"catalog-button is-open":"catalog-button"} aria-expanded={catalogOpen} onClick={()=>setCatalogOpen(!catalogOpen)}><span className="catalog-glyph">☷</span>Kataloq</button>
-      <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros}/>
+      <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope}/>
       <CreateMenu/>
     </div>{catalogOpen&&<CatalogPanel close={()=>setCatalogOpen(false)}/>}</div>}
     <div className="compact-header page-shell-wide">
@@ -225,7 +291,7 @@ export function SiteHeader(){
       <button className={catalogOpen?"compact-catalog is-open":"compact-catalog"} aria-expanded={catalogOpen} onClick={()=>setCatalogOpen(!catalogOpen)} aria-label="Kataloq"><List size={22}/></button>
         {catalogOpen&&<CatalogPanel close={()=>setCatalogOpen(false)}/>}
       </div>
-      <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} compact/></>}
+      <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact/></>}
       <button className="compact-menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
       {!pathname.startsWith("/messages")&&<CreateMenu compact/>}
       <Link className="compact-favorite" href="/favorites" aria-label="Seçilmişlər"><Heart size={22}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link>
@@ -239,6 +305,6 @@ export function SiteHeader(){
     <Link href="/messages" aria-current={pathname.startsWith("/messages") ? "page" : undefined} className={pathname.startsWith("/messages") ? "is-active" : ""}><span className="mobile-favorite-symbol"><MessageCircle size={25} strokeWidth={1.8}/>{unreadCount>0&&<span className="favorites-badge">{unreadCount}</span>}</span><small>Mesajlarım</small></Link>
     {!loggedIn && (sessionLoading || sessionError)
       ? <span className="mobile-account-placeholder" aria-busy={sessionLoading}><UserRound size={25} strokeWidth={1.8}/><small>Hesab</small></span>
-      : <Link href={loggedIn ? "/account/listings" : "/login"} aria-current={pathname.startsWith("/account") || pathname === "/login" ? "page" : undefined} className={pathname.startsWith("/account") || pathname === "/login" ? "is-active" : ""}><UserRound size={25} strokeWidth={1.8}/><small>{loggedIn ? "Kabinetim" : "Daxil ol"}</small></Link>}
+      : <Link href={loggedIn ? "/account/listings" : "/login"} onClick={loggedIn ? undefined : loginLinkClick} aria-current={pathname.startsWith("/account") || pathname === "/login" ? "page" : undefined} className={pathname.startsWith("/account") || pathname === "/login" ? "is-active" : ""}><UserRound size={25} strokeWidth={1.8}/><small>{loggedIn ? "Kabinetim" : "Daxil ol"}</small></Link>}
   </nav></>;
 }

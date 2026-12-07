@@ -7,7 +7,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type Query = { product_id?: string; product_slug?: string; meta_id?: string };
+/** view=support[&ticket={id}|new] opens the support area, view=notifications the system notifications list */
+type Query = { product_id?: string; product_slug?: string; meta_id?: string; view?: string; ticket?: string };
 
 function positiveId(value?: string) {
   const id = Number(value);
@@ -16,8 +17,10 @@ function positiveId(value?: string) {
 
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
-  const productId = positiveId(query.product_id);
-  const metaId = productId ? null : positiveId(query.meta_id);
+  const view = query.view === "support" || query.view === "notifications" ? query.view : null;
+  const ticket = view === "support" ? (query.ticket === "new" ? "new" : positiveId(query.ticket)) : null;
+  const productId = view ? null : positiveId(query.product_id);
+  const metaId = productId || view ? null : positiveId(query.meta_id);
   const detail = productId && typeof query.product_slug === "string"
     ? await getProductBySlug(query.product_slug).catch(() => null)
     : null;
@@ -25,9 +28,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
 
   return (
     <MessagesPage
-      key={productId ? `product-${productId}` : `chat-${metaId}`}
+      key={view ? `${view}-${ticket}` : productId ? `product-${productId}` : `chat-${metaId}`}
       initialProductId={productId}
       initialMetaId={metaId}
+      initialView={view}
+      initialTicket={ticket}
       recipient={listing ? {
         title: listing.title,
         price: listing.price,

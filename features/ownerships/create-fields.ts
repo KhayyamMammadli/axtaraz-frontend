@@ -1,5 +1,6 @@
 export const subdomainPattern = /^[a-z0-9]{5,30}$/;
-export const maxBusinessTraceFiles = 70;
+// 100 gallery photos (the largest package) + the logo + the cover; the real gallery limit is the package feature
+export const maxBusinessTraceFiles = 102;
 
 export const businessMenuLabels = {
   about: "Haqqımızda",

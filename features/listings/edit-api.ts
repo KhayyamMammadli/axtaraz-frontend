@@ -1,5 +1,7 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { isImageFileName } from "@/features/uploads/image-file-name";
+import { parseAdType, type AdType } from "./ad-types";
+import type { VideoInfo } from "@/features/uploads/upload-video";
 
 export type ListingField = { field_id: number; value: string };
 export type ListingFieldOption = { id: number; title: string };
@@ -10,7 +12,7 @@ export type EditableListing = {
   subwayId?: number;
   ownershipId?: number;
   title: string;
-  price: number;
+  price: number | null;
   description: string;
   address: string;
   phone?: string;
@@ -18,6 +20,14 @@ export type EditableListing = {
   photos: { url: string; filename: string }[];
   coverFilename?: string;
   fields: ListingField[];
+  adType: AdType;
+  lostAt: string;
+  estimatedAt: string;
+  rewardEnabled: boolean;
+  rewardAmount: string;
+  /** The video of the ad (any status), the ad is premium now */
+  video: VideoInfo | null;
+  level: string;
 };
 
 export function validListingId(value: string) {
@@ -36,9 +46,10 @@ export async function getEditableListing(id: string, token: string): Promise<Edi
   if (!response.ok) throw new Error("Elan məlumatları yüklənmədi.");
   const payload = await response.json();
   const product = payload.params;
-  const price = product?.price == null ? NaN : Number(product.price);
+  // A lost ad may be stored without a price: the editor then opens with an empty price field
+  const price = product?.price == null ? null : Number(product.price);
   if (payload.success === false || payload.id !== Number(id) || !product || typeof product.title !== "string" ||
-      !Number.isFinite(price) || !Number.isSafeInteger(payload.category_id) || !Number.isSafeInteger(product.city_id)) {
+      (price !== null && !Number.isFinite(price)) || !Number.isSafeInteger(payload.category_id) || !Number.isSafeInteger(product.city_id)) {
     throw new Error("Elanın redaktə məlumatı düzgün deyil.");
   }
 
@@ -79,6 +90,13 @@ export async function getEditableListing(id: string, token: string): Promise<Edi
     photos,
     coverFilename: typeof product.image === "string" ? product.image.split("/").at(-1) : undefined,
     fields,
+    adType: parseAdType(payload.ad_type),
+    lostAt: typeof product.lost_at === "string" ? product.lost_at : "",
+    estimatedAt: typeof product.estimated_at === "string" ? product.estimated_at : "",
+    rewardEnabled: product.reward_enabled === true,
+    rewardAmount: product.reward_amount == null ? "" : String(product.reward_amount),
+    video: payload.video && typeof payload.video.id === "string" && payload.video.status === "ready" ? payload.video as VideoInfo : null,
+    level: typeof payload.level === "string" ? payload.level : "simple",
   };
 }
 

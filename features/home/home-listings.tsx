@@ -2,27 +2,34 @@
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useRef,useState,type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { ListingCard } from "@/features/listings/listing-card";
-import type { HomeProducts } from "./products-api";
+import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
+import type { Listing } from "@/features/listings/data";
+import type { FeedTab,HomeFeed } from "./feed-api";
+import { FeedTabs } from "./feed-tabs";
 import styles from "./home-listings.module.css";
-export function HomeListings({initial,banner}:{initial:HomeProducts|null;banner:ReactNode}){
- const [items,setItems]=useState(initial?.items||[]),[total,setTotal]=useState(initial?.total||0),[offset,setOffset]=useState(initial?.nextOffset||0);
+export function HomeListings({initial,banner}:{initial:HomeFeed|null;banner:ReactNode}){
+ const [tab,setTab]=useState<FeedTab>("premium");
+ const [items,setItems]=useState<Listing[]>(initial?.items||[]),[page,setPage]=useState(initial?.page||0),[lastPage,setLastPage]=useState(initial?.lastPage||0);
  const [loaded,setLoaded]=useState(!!initial),[pending,setPending]=useState(false),[error,setError]=useState(initial?"":"Elanlar yüklənmədi.");
- const lock=useRef(false);
- async function more(){
-  if(lock.current)return;lock.current=true;setPending(true);setError("");
-  try{const response=await fetch(`/api/home-products?offset=${offset}&limit=${loaded?10:25}`);const payload=await response.json();if(!response.ok||!Array.isArray(payload.items)||!Number.isInteger(payload.nextOffset))throw new Error(payload.message||"Elanlar yüklənmədi.");
-   setItems(current=>[...current,...payload.items].filter((item,index,all)=>all.findIndex(value=>value.id===item.id)===index));setTotal(payload.total);setOffset(payload.nextOffset);setLoaded(true);
-  }catch(error){setError(error instanceof Error?error.message:"Elanlar yüklənmədi.");}finally{setPending(false);lock.current=false;}
+ const lock=useRef(false),request=useRef(0);
+ async function load(target:FeedTab,next:number){
+  const id=++request.current;lock.current=true;setPending(true);setError("");
+  try{const response=await fetch(`/api/home-feed?tab=${target}&page=${next}`);const payload=await response.json();if(!response.ok||!Array.isArray(payload.items))throw new Error(payload.message||"Elanlar yüklənmədi.");
+   if(id!==request.current)return;
+   setItems(current=>(next===1?payload.items:[...current,...payload.items]).filter((item:Listing,index:number,all:Listing[])=>all.findIndex(value=>value.id===item.id)===index));setPage(payload.page);setLastPage(payload.lastPage);setLoaded(true);
+  }catch(error){if(id===request.current)setError(error instanceof Error?error.message:"Elanlar yüklənmədi.");}finally{if(id===request.current){setPending(false);lock.current=false;}}
  }
+ function change(next:FeedTab){if(next===tab)return;setTab(next);setItems([]);setPage(0);setLastPage(0);setLoaded(false);void load(next,1);}
+ function more(){if(lock.current)return;void load(tab,page+1);}
  return <>
-  <section className="listing-grid home-listings" aria-label="Elanlar">{items.slice(0,25).map(item=><ListingCard key={item.id} listing={item}/>)}</section>
-  {loaded&&!items.length&&<p className="empty-state">Hazırda elan yoxdur.</p>}
-  {banner}
-  {items.length>25&&<section className="listing-grid home-listings" aria-label="Daha çox elan">{items.slice(25).map(item=><ListingCard key={item.id} listing={item}/>)}</section>}
+  <FeedTabs active={tab} onChange={change}/>
+  {/* Banners of the panel placement "home_feed" after every N ads; the static promo banner while it has none */}
+  <ListingsWithBanners items={items} placement="home_feed" gridClassName="listing-grid home-listings" fallback={banner}/>
+  {loaded&&!pending&&!items.length&&<p className="empty-state">Bu bölmədə hazırda elan yoxdur.</p>}
   <div className={styles.more} aria-busy={pending}>
    {error&&<p role="alert">{error}</p>}
-   {(!loaded||offset<total||error)&&<button type="button" disabled={pending} onClick={()=>void more()}>{pending ? <LoadingSpinner size="inline" label="Daha çox elan yüklənir"/> : <><ChevronDown size={19}/> {error ? "Yenidən cəhd et" : "Daha çox"}</>}</button>}
+   {(!loaded&&!pending||page<lastPage||error)&&<button type="button" disabled={pending} onClick={()=>void (loaded?more():load(tab,1))}>{pending ? <LoadingSpinner size="inline" label="Daha çox elan yüklənir"/> : <><ChevronDown size={19}/> {error ? "Yenidən cəhd et" : "Daha çox"}</>}</button>}
+   {pending&&!items.length&&<LoadingSpinner size="inline" label="Elanlar yüklənir"/>}
   </div>
  </>;
 }

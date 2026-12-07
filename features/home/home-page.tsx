@@ -1,20 +1,18 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PremiumBusinesses } from "./premium-businesses";
-import { getHomeProducts } from "./products-api";
+import { getHomeFeed } from "./feed-api";
 import { HomeListings } from "./home-listings";
-import { FeedTabs } from "./feed-tabs";
 import { getPosts } from "@/features/posts/api";
 import { PostCard } from "@/features/posts/post-card";
 
 export async function HomePage() {
-  const [listings, posts] = await Promise.all([getHomeProducts(0,25).catch(()=>null), getPosts()]);
+  const [listings, posts] = await Promise.all([getHomeFeed("premium").catch(()=>null), getPosts()]);
 
   return (
     <div className="page-shell">
       <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
       <PremiumBusinesses />
-      <FeedTabs />
       <HomeListings initial={listings} banner={
       <section className="infinity-promo-banner">
         <div className="infinity-promo-banner__content">

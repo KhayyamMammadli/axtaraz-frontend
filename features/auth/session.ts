@@ -96,7 +96,7 @@ export function useSession() {
   return useSyncExternalStore(subscribe, () => state, () => initial);
 }
 
-async function authenticate(path: "login" | "otp/verify", input: object) {
+async function authenticate(path: "login" | "otp/verify" | "restore", input: object) {
   await withSessionLock(async () => {
     const result = await postAuth(path, input);
     revision++;
@@ -112,6 +112,35 @@ async function authenticate(path: "login" | "otp/verify", input: object) {
 
 export function login(mobile_number: string, password: string, remember: boolean) {
   return authenticate("login", { mobile_number, password, remember });
+}
+
+/** Brings back an account deleted within the last 14 days (with its ads, businesses and posts) and signs in */
+export function restoreAccount(mobile_number: string, password: string, remember: boolean) {
+  return authenticate("restore", { mobile_number, password, remember });
+}
+
+/** Deletes the signed in account; the server also ends the session */
+export async function deleteAccount(password: string) {
+  await withSessionLock(async () => {
+    const response = await fetch("/api/auth/profile", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accept: true, password }),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || payload?.success !== true) {
+      const details = payload?.errors && typeof payload.errors === "object"
+        ? [...new Set(Object.values(payload.errors).flat().filter(value => typeof value === "string"))].join("\n")
+        : "";
+      throw new Error(details || payload?.message || "Hesab silinmədi. Yenidən cəhd edin.");
+    }
+    revision++;
+    clearTimeout(refreshTimer);
+    state = { customer: null, loading: false, error: "" };
+    notify();
+    broadcast();
+  });
 }
 
 export function verifyRegistration(mobile_number: string, otp_code: string) {

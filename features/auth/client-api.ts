@@ -9,7 +9,7 @@ export type AuthResult = {
 };
 
 export class AuthError extends Error {
-  constructor(message: string, readonly status: number, readonly verificationRequired = false) {
+  constructor(message: string, readonly status: number, readonly verificationRequired = false, readonly accountDeleted = false, readonly restoreUntil?: string) {
     super(message);
   }
 }
@@ -25,7 +25,9 @@ export async function postAuth(path: string, data?: object): Promise<AuthResult>
     const details = payload?.errors && typeof payload.errors === "object"
       ? [...new Set(Object.values(payload.errors).flat().filter(value => typeof value === "string"))].join("\n")
       : "";
-    throw new AuthError(details || payload?.message || "Sorğu tamamlanmadı. Yenidən cəhd edin.", response.status, payload?.verificationRequired === true);
+    const deleted = payload?.accountDeleted === true;
+    throw new AuthError(deleted ? payload.message : details || payload?.message || "Sorğu tamamlanmadı. Yenidən cəhd edin.", response.status, payload?.verificationRequired === true,
+      payload?.accountDeleted === true, typeof payload?.restoreUntil === "string" ? payload.restoreUntil : undefined);
   }
   return payload;
 }

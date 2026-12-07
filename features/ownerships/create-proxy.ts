@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { sessionCookie, trustedOrigin } from "@/features/auth/server-session";
 import { maxBusinessTraceFiles, subdomainPattern } from "./create-fields";
+import { videoIdPattern } from "@/features/uploads/video-proxy";
 
 export async function proxyBusinessCreate(request: Request, path: "/uploads/traces" | "/my/ownerships" | "/my/products") {
   const headers = { "Cache-Control": "no-store" };
@@ -28,7 +29,8 @@ export async function proxyBusinessCreate(request: Request, path: "/uploads/trac
           return NextResponse.json({ message: "Loqo, örtük və qalereya şəkillərini yoxlayın." }, { status: 422, headers });
         }
       }
-      const allowed = path === "/my/products" ? ["category_id", "city_id", "subway_id", "description", "price", "ownership_id", "longitude", "latitude", "title_product", "trace_id", "images", "fields", "apply_type", "apply_value"] : ["title", "mobile_number", "subdomain", "active_menu_links", "slogan", "category_id", "city_id", "subway_id", "description", "work_days", "template", "social_instagram", "trace_id", "main_image", "cover_image", "images"];
+      if (path === "/my/products" && ((body.video_id != null && (typeof body.video_id !== "string" || !videoIdPattern.test(body.video_id))) || (body.video_autoplay != null && typeof body.video_autoplay !== "boolean"))) return NextResponse.json({ message: "Video məlumatını yoxlayın." }, { status: 422, headers });
+      const allowed = path === "/my/products" ? ["category_id", "city_id", "subway_id", "description", "price", "ownership_id", "longitude", "latitude", "title_product", "trace_id", "images", "fields", "apply_type", "apply_value", "video_id", "video_autoplay"] : ["title", "mobile_number", "subdomain", "active_menu_links", "slogan", "category_id", "city_id", "subway_id", "description", "work_days", "template", "social_instagram", "trace_id", "main_image", "cover_image", "images", "package_id"];
       const input = body;
       body = Object.fromEntries(allowed.filter(key => input[key] !== undefined).map(key => [key, input[key]]));
     }
@@ -43,6 +45,7 @@ export async function proxyBusinessCreate(request: Request, path: "/uploads/trac
       if (typeof trace !== "string" || !trace) throw new Error("Invalid trace response");
       return NextResponse.json({ data: { trace_id: trace }, success: true }, { headers });
     }
-    return NextResponse.json({ success: true }, { headers, status: 201 });
+    // The new business id: the payment of its package is started with it
+    return NextResponse.json({ success: true, ...(path === "/my/ownerships" && Number.isInteger(payload.data?.id) ? { data: { id: payload.data.id } } : {}) }, { headers, status: 201 });
   } catch { return NextResponse.json({ message: "Serverlə əlaqə qurulmadı. Yenidən cəhd edin." }, { status: 502, headers }); }
 }

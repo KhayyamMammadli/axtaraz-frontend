@@ -36,3 +36,14 @@
 @media(prefers-reduced-motion:reduce){.panel{animation:none}.banner img,.suggestions a,.products a{transition:none}}
 @media(max-width:760px){.panel{position:fixed;top:calc(100% + 8px);left:0;right:0;min-width:0;width:auto}.search:global(.compact-search) .panel{max-height:calc(100dvh - 95px)}}
 @media(max-width:640px){.search:global(.compact-search)>button:global(.search-submit){display:none}.region{margin-left:auto}}
+
+.scopeWrap{position:relative;flex:none}
+.scope{display:inline-flex;align-items:center;gap:2px;height:28px;border-radius:14px;background:#fff1f3;color:var(--brand);font-size:12px;font-weight:650;white-space:nowrap}
+.scopeLabel{border:0;background:transparent;color:inherit;font:inherit;padding:0 4px 0 11px;height:100%;cursor:pointer}
+button.scope.scopeLabel{padding:0 11px;background:#f3f4f6;color:#5b6270}
+.scopeClose{display:grid;place-items:center;width:22px;height:22px;margin-right:3px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.scopeClose:hover{background:#ffd6dc}
+.scopeMenu{position:absolute;top:calc(100% + 10px);right:0;z-index:50;min-width:170px;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #edf0f4;border-radius:14px;box-shadow:0 12px 36px #18213922}
+.scopeMenu button{width:100%;text-align:left;border:0;background:transparent;padding:9px 12px;border-radius:9px;font-size:13px;color:#171c26;cursor:pointer}
+.scopeMenu button:hover,.scopeActive{background:#f5f6f8;color:var(--brand)!important}
+@media(max-width:640px){.scope{height:26px;font-size:11px}}

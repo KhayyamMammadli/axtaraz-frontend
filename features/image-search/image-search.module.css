@@ -175,3 +175,42 @@
   .cropStage { --crop-height: 49dvh; }
   .primary { width: 100%; }
 }
+
+/* Scan animation while the photo is searched */
+.scanArea { position: relative; border-radius: 14px; overflow: hidden; }
+.scan {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 14px;
+  background: linear-gradient(#17203324, #17203366);
+  pointer-events: auto;
+  cursor: progress;
+}
+.scan b {
+  position: relative;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #fffffff0;
+  color: #202844;
+  font-size: 13px;
+  box-shadow: 0 4px 16px #17203333;
+}
+.scanLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: #f52b4a;
+  box-shadow: 0 0 14px 4px #f52b4acc, 0 0 44px 14px #f52b4a55;
+  animation: scanMove 1.5s ease-in-out infinite alternate;
+}
+@keyframes scanMove { from { top: 0; } to { top: calc(100% - 3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .scanLine { animation: scanPulse 1.2s ease-in-out infinite alternate; top: 50%; }
+  @keyframes scanPulse { from { opacity: .35; } to { opacity: 1; } }
+}

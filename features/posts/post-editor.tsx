@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/features/auth/session";
 import { uploadImage } from "@/features/uploads/upload-image";
+import { ReorderButtons, useDragReorder } from "@/features/uploads/use-drag-reorder";
 import { useUploadTrace } from "@/features/uploads/use-upload-trace";
 import { CustomSelect } from "@/components/custom-select";
 import { EditorPreview } from "@/components/editor-preview";
@@ -56,6 +57,8 @@ export function PostEditor() {
     }
     if(added.length){if(isCover){if(cover){URL.revokeObjectURL(cover.url);urls.current.delete(cover.url);}setCover(added[0]);}else setGallery(current=>[...current,...added]);}setMessage(error);
   }
+  /** Dragging a gallery picture changes only its index; the payload sends the file names in this order */
+  const galleryOrder = useDragReorder(gallery, setGallery);
   function remove(picture:Picture,isCover:boolean){URL.revokeObjectURL(picture.url);urls.current.delete(picture.url);if(isCover)setCover(null);else setGallery(current=>current.filter(item=>item.id!==picture.id));}
   function addTag(){const value=tag.trim();if(value&&!tags.some(item=>item.toLocaleLowerCase("az")===value.toLocaleLowerCase("az")))setTags(current=>[...current,value]);setTag("");}
   async function submit(event:FormEvent) {
@@ -67,15 +70,17 @@ export function PostEditor() {
     submitLock.current=true;setSubmitting(true);setMessage("");
     try {
       const pictures=[cover,...gallery];
+      const names:string[]=[];
       for(const [index,picture] of pictures.entries()) {
-        if(picture.uploadedName)continue;
+        if(picture.uploadedName){names.push(picture.uploadedName);continue;}
         setMessage(`Şəkillər yüklənir: ${index+1}/${pictures.length}`);
         const uploadedName=await uploadImage(trace.traceId,picture.file);
+        names.push(uploadedName);
         if(picture.id===cover.id)setCover(current=>current?.id===picture.id?{...current,uploadedName}:current);
         else setGallery(current=>current.map(item=>item.id===picture.id?{...item,uploadedName}:item));
       }
       setMessage("Bloq göndərilir…");
-      const response=await fetch("/api/my/posts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:data.title,short_description:data.short,description:data.content,ownership_id:null,trace_id:trace.traceId})});
+      const response=await fetch("/api/my/posts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:data.title,short_description:data.short,description:data.content,ownership_id:null,trace_id:trace.traceId,images:names})});
       const payload=await response.json();
       if(!response.ok){
         const errors=payload.errors&&typeof payload.errors==="object"?[...new Set(Object.values(payload.errors).flat().filter(value=>typeof value==="string"))].join(" "):"";
@@ -90,7 +95,7 @@ export function PostEditor() {
     <form id="post-editor-form" className={styles.form} onSubmit={submit} inert={submitting}><h2>Bloq məlumatları</h2>{!trace.traceId && (trace.error ? <p role="alert">{trace.error} <button type="button" onClick={trace.retry}>Yenidən cəhd et</button></p> : <LoadingSpinner label="Yükləmə sessiyası hazırlanır"/>)}<label><span>Başlıq</span><input required maxLength={150} placeholder="Daxil edin" {...field("title")}/></label><label><span>Qısa başlıq</span><input maxLength={250} placeholder="Daxil edin" {...field("short")}/></label>
       <div className={styles.fields}><div className={styles.selectField}><label htmlFor="post-category"><span>Kateqoriya <em>*</em></span></label><CustomSelect id="post-category" label="Kateqoriya" placeholder="Kateqoriya seçin" value={data.category} onChange={value=>setData(current=>({...current,category:value,subcategory:""}))} disabled={categoryLoading||!!categoryError} options={categories.map(item=>({value:String(item.id),label:item.title}))}/></div><div className={styles.selectField}><label htmlFor="post-subcategory"><span>Alt kateqoriya</span></label><CustomSelect id="post-subcategory" label="Alt kateqoriya" placeholder={!data.category ? "Əvvəl kateqoriya seçin" : subcategories.length ? "Alt kateqoriya seçin" : "Alt kateqoriya yoxdur"} disabled={!subcategories.length||categoryLoading} value={data.subcategory} onChange={value=>setData(current=>({...current,subcategory:value}))} options={subcategories.map(item=>({value:String(item.id),label:item.title}))}/></div></div>{categoryError&&<p role="alert">{categoryError} <button type="button" onClick={()=>setCategoryAttempt(value=>value+1)}>Yenidən cəhd et</button></p>}
       <div className={styles.uploadSection}><h3>Cover şəkli <em>*</em></h3>{uploadBox(true)}{cover&&<div className={styles.coverThumb}><img src={cover.url} alt={cover.name}/><button type="button" aria-label="Cover şəklini sil" onClick={()=>remove(cover,true)}><X size={17}/></button></div>}</div>
-      <div className={styles.gallerySection}><h3>Qalereya şəkilləri <small>(istəyə bağlı)</small><span>{gallery.length} / 30 şəkil</span></h3>{uploadBox(false)}<div className={styles.thumbnails}>{gallery.map(picture=><div key={picture.id}><img src={picture.url} alt={picture.name}/><button type="button" aria-label="Şəkli sil" onClick={()=>remove(picture,false)}><X size={13}/></button></div>)}</div></div>
+      <div className={styles.gallerySection}><h3>Qalereya şəkilləri <small>(istəyə bağlı)</small><span>{gallery.length} / 30 şəkil</span></h3>{uploadBox(false)}<div className={styles.thumbnails}>{gallery.map((picture,index)=><div key={picture.id} {...galleryOrder.bind(index)}><ReorderButtons reorder={galleryOrder} index={index}/><img src={picture.url} alt={picture.name}/><button type="button" aria-label="Şəkli sil" onClick={()=>remove(picture,false)}><X size={13}/></button></div>)}</div></div>
       <label><span>Bloq üçün etiketlər</span><div className={styles.tagInput}><input maxLength={50} value={tag} onChange={event=>setTag(event.target.value)} placeholder="Daxil edin" onKeyDown={event=>{if(event.key==="Enter"||event.key===","){event.preventDefault();addTag();}}}/><button type="button" aria-label="Etiket əlavə et" onClick={addTag}><PlusCircle size={21}/></button></div></label><div className={styles.tags}>{tags.map(value=><span key={value}>{value}<button type="button" aria-label={`${value} etiketini sil`} onClick={()=>setTags(current=>current.filter(item=>item!==value))}><X size={12}/></button></span>)}</div>
       <label><span>Bloq kontenti</span><div className={styles.textarea}><textarea required maxLength={200} placeholder="Kontent əlavə edin" {...field("content")}/><small>{data.content.length}/200</small></div></label>
       {message&&<p className={styles.message} role="status">{message}</p>}<div className={styles.submitRow}><label className={styles.terms}><input type="checkbox" required/><span>Bütün <a href="https://axtar.az/terms" target="_blank" rel="noreferrer">şərtlər</a> və <a href="https://axtar.az/rules" target="_blank" rel="noreferrer">qaydalarla</a> razıyam</span></label><button type="submit" disabled={submitting||!trace.traceId}>{submitting?"Göndərilir…":"Yeni bloq yarat"}</button></div>

@@ -1,11 +1,12 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { cookies } from "next/headers";
 import { sessionCookie, trustedOrigin } from "@/features/auth/server-session";
-import { messageMediaLimits } from "@/features/messages/media";
+import { maxMessageImages, messageMediaLimits, messageMultiImageLimit } from "@/features/messages/media";
+import { failureBody, failureStatus } from "@/features/realtime/proxy-failure";
 async function handle(request: Request, { params }: { params: Promise<{ path?: string[] }> }) {
   const path = (await params).path?.join("/") || "";
   const method = request.method;
-  const allowed = method === "GET" ? /^(unread-count|discussions|discussions\/[1-9]\d*(\/messages)?)$/.test(path) : method === "POST" ? path === "" || path === "ignore" || /^discussions\/[1-9]\d*\/star$/.test(path) : method === "DELETE" && /^discussions\/[1-9]\d*$/.test(path);
+  const allowed = method === "GET" ? /^(ws|unread-count|discussions|discussions\/[1-9]\d*(\/messages)?)$/.test(path) : method === "POST" ? path === "" || path === "ignore" || /^discussions\/[1-9]\d*\/star$/.test(path) : method === "DELETE" && /^discussions\/[1-9]\d*$/.test(path);
   const headers = { "Cache-Control": "no-store" };
   if (!allowed) return Response.json({message:"Sorğu düzgün deyil."},{status:404,headers});
   if (method !== "GET" && !trustedOrigin(request)) return Response.json({message:"Sorğu qəbul edilmədi."},{status:403,headers});
@@ -13,7 +14,8 @@ async function handle(request: Request, { params }: { params: Promise<{ path?: s
   if (!token) return Response.json({message:"Mesajlara baxmaq üçün hesabınıza daxil olun."},{status:401,headers});
   let body: FormData | string | undefined;
   if (method === "POST" && path === "" && request.headers.get("content-type")?.startsWith("multipart/form-data")) {
-    if (Number(request.headers.get("content-length")) > messageMediaLimits.voice + 64 * 1024) {
+    // The largest allowed body: several images (images[]) of 10 MB each
+    if (Number(request.headers.get("content-length")) > maxMessageImages * messageMultiImageLimit + 64 * 1024) {
       return Response.json({ message: "Faylın ölçüsü icazə verilən həddi keçir." }, { status: 413, headers });
     }
 
@@ -27,19 +29,26 @@ async function handle(request: Request, { params }: { params: Promise<{ path?: s
     const recipient = form.get(key);
     const caption = form.get("text");
     const kind = form.has("voice") ? "voice" : "image";
-    const file = form.get(kind);
+    // One file as `voice` / `image` (15 MB), or several images of one message as images[] (10 MB each)
+    const several = form.has("images[]");
+    const entries = several ? form.getAll("images[]") : [form.get(kind)];
     if (typeof recipient !== "string" || !/^[1-9]\d*$/.test(recipient) ||
-        (form.has("meta_id") && form.has("product_id")) || (form.has("voice") && form.has("image")) ||
-        !file || typeof file === "string" || file.size === 0 ||
+        (form.has("meta_id") && form.has("product_id")) ||
+        [form.has("voice"), form.has("image"), several].filter(Boolean).length !== 1 ||
+        entries.length > maxMessageImages ||
+        entries.some(entry => !entry || typeof entry === "string" || entry.size === 0) ||
         (caption !== null && (typeof caption !== "string" || caption.length > 10000))) {
       return Response.json({ message: "Mesajı, faylı və söhbəti yoxlayın." }, { status: 422, headers });
     }
-    if (file.size > messageMediaLimits[kind]) {
-      return Response.json({ message: kind === "image" ? "Şəkil 10 MB-dan böyük ola bilməz." : "Səs faylı 15 MB-dan böyük ola bilməz." }, { status: 422, headers });
+    const files = entries as File[];
+    const many = files.length > 1;
+    if (files.some(file => file.size > (many ? messageMultiImageLimit : messageMediaLimits[kind]))) {
+      return Response.json({ message: many ? "Bir neçə şəkil göndərərkən hər şəkil 10 MB-dan böyük ola bilməz." : kind === "image" ? "Şəkil 15 MB-dan böyük ola bilməz." : "Səs faylı 15 MB-dan böyük ola bilməz." }, { status: 422, headers });
     }
     body = new FormData();
     body.set(key, recipient);
-    body.set(kind, file);
+    if (many) for (const file of files) body.append("images[]", file);
+    else body.set(kind, files[0]);
     if (caption?.trim()) body.set("text", caption.trim());
   } else if (method === "POST" && (path === "" || path === "ignore")) {
     let input;
@@ -58,10 +67,11 @@ async function handle(request: Request, { params }: { params: Promise<{ path?: s
   const search=new URL(request.url).searchParams;
   for(const key of ["q","type","page"]) { const value=search.get(key); if(value!==null) { if(key==="page"&&!/^[1-9]\d*$/.test(value))return Response.json({message:"Səhifə düzgün deyil."},{status:400,headers});url.searchParams.set(key,value.slice(0,200)); } }
   try {
-    const upstream=await fetch(url,{method,headers:{Accept:"application/json",Authorization:`Bearer ${token}`,...(typeof body==="string"?{"Content-Type":"application/json"}:{})},body,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(30000)});
+    const upstream=await fetch(url,{method,headers:{Accept:"application/json",Authorization:`Bearer ${token}`,...(typeof body==="string"?{"Content-Type":"application/json"}:{})},body,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(typeof body==="object"?120000:30000)});
     if (upstream.status === 204) return new Response(null, { status: 204, headers });
     const payload=await upstream.json();
-    if(!upstream.ok||payload.success===false)return Response.json({success:false,message:upstream.status>=500?"Mesaj xidməti hazırda sorğunu tamamlaya bilmir.":payload.message||"Sorğu tamamlanmadı.",errors:payload.errors},{status:upstream.ok?422:[400,401,403,404,409,413,422,429].includes(upstream.status)?upstream.status:502,headers});
+    // A flood penalty (429) or a moderator block (403) keeps its details for the composer
+    if(!upstream.ok||payload.success===false)return Response.json(failureBody(payload,upstream.status,"Mesaj xidməti hazırda sorğunu tamamlaya bilmir."),{status:failureStatus(upstream),headers});
     return Response.json(payload,{status:upstream.status===201?201:200,headers});
   } catch {return Response.json({message:"Mesaj xidməti ilə əlaqə qurulmadı."},{status:502,headers});}
 }

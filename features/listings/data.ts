@@ -1,13 +1,18 @@
+import { AD_TYPES, type AdType } from "./ad-types";
+
 export type Listing = {
   id: string;
   slug: string;
   title: string;
   price: string;
+  oldPrice?: string;
   location: string;
   age: string;
   image: string;
   level?: string;
-  adType?: "offer" | "wanted" | "lost";
+  adType?: AdType;
+  /** Video of the ad: lists use the silent 10 second preview (it plays by itself only when `autoplay`: premium + allowed by the owner), the ad page the full video */
+  video?: ListingVideo;
   description?: string;
   category?: string;
   address?: string;
@@ -18,8 +23,19 @@ export type Listing = {
   subway?: string;
   views?: number;
   seller?: { id: number; name: string; image?: string; href: string };
+  /** The business (ownership) the ad belongs to: its name is shown under the title of the list card */
+  business?: { id: number; name: string };
   breadcrumb?: { id: number; title: string }[];
+  /** Paid ad services from the panel "Service prices" (item_types): days and price in AZN of each offer */
+  offers?: Partial<Record<OfferType, Offer[]>>;
+  /** Set only when the owner opens an ad that is not active: its status label and the moderator's reason */
+  inactive?: { status: string; label: string; reason: string };
 };
+
+export type ListingVideo = { posterUrl: string; previewUrl: string; url?: string; autoplay: boolean };
+
+export type OfferType = "vip" | "premium" | "urgent";
+export type Offer = { id: number; day: number; azn: number };
 
 export const listings: Listing[] = [
   { id: "101", slug: "laqbaum-055-245-89-79-101", title: "Şlaqbaum 055 245 89 79", price: "1000 ₼", location: "Bakı", age: "2 həftə əvvəl", image: "https://storage.axtar.az/uploads/products/min/2026/09/26/6ab7d75336d91-aa3beea2921e6a4155a296aa972d631b.jpg" },
@@ -50,7 +66,7 @@ export const listings: Listing[] = [
 ];
 
 // Cabinet examples have one explicit listing type, matching the edit form.
-export const cabinetListings: Listing[] = listings.slice(0, 8).map((listing, index) => ({ ...listing, adType: index % 2 === 0 ? "lost" : "wanted" }));
+export const cabinetListings: Listing[] = listings.slice(0, 8).map((listing, index) => ({ ...listing, adType: index % 2 === 0 ? AD_TYPES.LOST : AD_TYPES.WANTED }));
 
 export const feedTabs = [
   { id: "premium", label: "Premium", icon: "crown" },

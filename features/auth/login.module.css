@@ -387,3 +387,4 @@
 .submit > span[data-size="inline"] { color: #fff; }
 
 .registerToast[data-kind="success"] .registerToastContent > svg { color: #65e2a1; }
+.restoreBox{margin-top:16px;padding:16px;border:1px solid #ffd9df;background:#fff8f9;border-radius:14px;font-size:13px;line-height:1.6;color:#3b4557}.restoreBox strong{display:block;margin-bottom:6px;color:#e7304c}.restoreBox p{margin:0 0 14px}.restoreBox div{display:grid;grid-template-columns:1fr 1fr;gap:10px}.restoreBox button{padding:11px;border-radius:11px;border:1px solid #e1e5ec;background:#f6f7fa;font:inherit;cursor:pointer}.restoreBox button:last-child{background:#ff3655;border-color:#ff3655;color:#fff}.restoreBox button:disabled{opacity:.6;cursor:wait}

@@ -3,10 +3,20 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Mic, Pause, Play, Trash2, Smile, Send, X } from "lucide-react";
 import styles from "./message-composer.module.css";
 import { AudioPreview } from "./audio-preview";
-import { maxVoiceSeconds, messageMediaLimits, type MessageAttachment } from "./media";
+import { isSupportedImageFile, maxMessageImages, maxVoiceSeconds, messageMediaLimits, messageMultiImageLimit, type MessageAttachment } from "./media";
+import { formatCountdown, usePenaltySeconds, useRestriction } from "@/features/realtime/penalty";
 const emojis=["😀","😊","😂","😍","😎","🤔","😢","😮","👍","👎","👏","🙏","❤️","🔥","🎉","✅","👋","🤝","💯","📍","📞","💬","🛍️","🚗"];
-type Media = MessageAttachment & { url: string; duration?: number };
-export function MessageComposer({value,onChange,onSend,disabled=false,sending=false}:{value:string;onChange:(value:string)=>void;onSend:(attachment?: MessageAttachment)=>Promise<boolean>;disabled?:boolean;sending?:boolean}) {
+/** `urls`: one preview link per image (`url` is the first) */
+type Media = MessageAttachment & { url: string; urls?: string[]; duration?: number };
+/**
+ * `allowVoice` / `multipleImages`: the support thread sends text + one image only.
+ * `ignoreRestriction`: a customer blocked from messaging can still write to support.
+ */
+export function MessageComposer({value,onChange,onSend,disabled=false,sending=false,allowVoice=true,multipleImages=true,ignoreRestriction=false}:{value:string;onChange:(value:string)=>void;onSend:(attachment?: MessageAttachment)=>Promise<boolean>;disabled?:boolean;sending?:boolean;allowVoice?:boolean;multipleImages?:boolean;ignoreRestriction?:boolean}) {
+ // Flood penalty (HTTP 429 or the `penalty` socket event) and moderator block (403 / `restricted`)
+ const penaltySeconds=usePenaltySeconds();
+ const activeRestriction=useRestriction();
+ const restriction=ignoreRestriction?null:activeRestriction;
  const [emojiOpen,setEmojiOpen]=useState(false);
  const [media,setMedia]=useState<Media|null>(null);
  const [recording,setRecording]=useState(false);
@@ -19,10 +29,22 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
  const mounted=useRef(true),starting=useRef(false);
  const pendingVoice=useRef<{ result: Promise<Media | null>; finish: (media: Media | null) => void } | null>(null);
  const submitting=useRef(false);
- const blocked=disabled||sending;
+ const blocked=disabled||sending||penaltySeconds>0||Boolean(restriction);
  const canSend=Boolean(media || value.trim() || voiceActive);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pendingVoice.current?.finish(null);const current=recorder.current;if(current&&current.state!=="inactive")current.stop();stream.current?.getTracks().forEach(track=>track.stop());};},[]);
- useEffect(()=>()=>{if(media)URL.revokeObjectURL(media.url);},[media]);
+ useEffect(()=>()=>{if(media)(media.urls??[media.url]).forEach(url=>URL.revokeObjectURL(url));},[media]);
+ function pickImages(list:FileList|null){
+  const selected=Array.from(list??[]);
+  if(!selected.length)return;
+  // Picking again adds to the images already chosen (several images go as images[] in one message)
+  const chosen=multipleImages?[...(media?.kind==="image"?media.files??[media.file]:[]),...selected]:selected.slice(0,1);
+  const files=chosen.slice(0,maxMessageImages);
+  const limit=files.length>1?messageMultiImageLimit:messageMediaLimits.image;
+  if(files.some(item=>!isSupportedImageFile(item,limit))){setError(files.length>1?"Bir neçə şəkil göndərərkən hər şəkil 10 MB-dan böyük ola bilməz.":"15 MB-dək dəstəklənən şəkil faylı seçin.");return;}
+  setError(chosen.length>files.length?`Bir mesajda ən çox ${maxMessageImages} şəkil göndərmək olar.`:"");
+  const urls=files.map(item=>URL.createObjectURL(item));
+  setMedia({kind:"image",file:files[0],files:files.length>1?files:undefined,url:urls[0],urls});
+ }
  useEffect(()=>{if(!recording)return;const timer=setInterval(()=>{secondsRef.current++;setSeconds(secondsRef.current);if(secondsRef.current>=maxVoiceSeconds)pauseRecording();},1000);return()=>clearInterval(timer);},[recording]);
  useEffect(()=>{if(blocked&&recorder.current?.state==="recording")pauseRecording();},[blocked]);
  function pauseRecording(){
@@ -93,10 +115,12 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
   finally{starting.current=false;}
  }
  async function submit() {
-  if (blocked || recording || !canSend || submitting.current) return;
+  if (blocked || !canSend || submitting.current) return;
   submitting.current = true;
   try {
    setError("");
+   // Sending while recording: stop the take here and send what was recorded
+   if (recording) pauseRecording();
    const pending = pendingVoice.current;
    const attachment = pending ? await pending.result : media;
    if (!mounted.current || (voiceActive && !attachment)) return;
@@ -108,19 +132,22 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
  function insert(emoji:string){const control=input.current;const start=control?.selectionStart??value.length,end=control?.selectionEnd??value.length;onChange((value.slice(0,start)+emoji+value.slice(end)).slice(0,10000));requestAnimationFrame(()=>{control?.focus();control?.setSelectionRange(start+emoji.length,start+emoji.length);});}
  return <div className={styles.root}>
   {error&&<p role="alert" className={styles.note}>{error}</p>}
-  {media&&<div className={styles.preview}>{media.kind==="image"?<img src={media.url} alt={media.file.name}/>:<AudioPreview src={media.url} duration={media.duration} preview/>}<button type="button" aria-label="Əlavəni sil" disabled={sending} onClick={discard}><X size={18}/></button><p className={styles.mediaStatus}><span/>Hələ göndərilməyib</p></div>}
+  {restriction?<p role="alert" className={styles.penalty}>Mesaj göndərmək məhdudlaşdırılıb{restriction.reason?`: ${restriction.reason}`:"."}</p>
+   :penaltySeconds>0&&<p role="alert" className={styles.penalty}>Çox sürətli göndərirsiniz. <span role="timer" aria-live="off">{formatCountdown(penaltySeconds)} sonra yenidən cəhd edin</span></p>}
+  {media&&<div className={styles.preview}>{media.kind==="image"?<div className={styles.thumbs} data-many={(media.urls?.length??1)>1}>{(media.urls??[media.url]).map((url,index)=><img key={url} src={url} alt={(media.files??[media.file])[index]?.name??"Şəkil"}/>)}</div>:<AudioPreview src={media.url} duration={media.duration} preview/>}<button type="button" aria-label="Əlavəni sil" disabled={sending} onClick={discard}><X size={18}/></button><p className={styles.mediaStatus}><span/>Hələ göndərilməyib</p></div>}
   {voiceActive&&<div className={styles.voiceControls}>
    <button type="button" className={styles.voiceDelete} aria-label="Səs yazısını sil" disabled={sending} onClick={discard}><Trash2 size={20}/></button>
    <div className={styles.voiceTimeline}><span className={recording?styles.liveDot:styles.pausedDot}/><strong>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong><div className={`${styles.voiceWaves} ${recording?styles.wavesLive:""}`} aria-hidden="true">{Array.from({length:25},(_,i)=><i key={i} style={{height:`${8+(i*13%24)}px`,animationDelay:`${i*45}ms`}}/>)}</div></div>
    <button type="button" disabled={blocked} className={styles.voicePause} aria-label={recording?"Yazıya fasilə ver":"Yazıya davam et"} onClick={()=>recording?pauseRecording():resumeRecording()}>{recording?<Pause size={19}/>:<Play size={19}/>}<span>{recording?"Fasilə":"Davam et"}</span></button>
+   <button type="button" disabled={blocked} className={styles.voiceSend} aria-label="Səsli mesajı göndər" onClick={()=>void submit()}><Send size={18}/><span>Göndər</span></button>
   </div>}
   {emojiOpen&&<div className={styles.emojis} role="group" aria-label="Emoji seçimi">{emojis.map(emoji=><button type="button" key={emoji} disabled={blocked} aria-label={`${emoji} əlavə et`} onClick={()=>insert(emoji)}>{emoji}</button>)}<button type="button" aria-label="Emoji seçimini bağla" onClick={()=>setEmojiOpen(false)}><X size={18}/></button></div>}
   <div className={styles.row}>
-   <input ref={file} type="file" accept="image/*,.heic,.heif,.avif,.jxl" hidden onChange={event=>{const selected=event.target.files?.[0];event.target.value="";if(!selected)return;if(!selected.size||selected.size>messageMediaLimits.image||selected.type==="image/svg+xml"||/\.svg$/i.test(selected.name)){setError("10 MB-dək dəstəklənən şəkil faylı seçin.");return;}setError("");setMedia({url:URL.createObjectURL(selected),kind:"image",file:selected});}}/>
-   <button type="button" disabled={blocked||voiceActive} aria-label="Şəkil seç" onClick={()=>file.current?.click()}><ImagePlus size={22}/></button>
-   <button type="button" disabled={blocked||voiceActive} aria-label="Səs yazmağa başla" onClick={()=>void record()}><Mic size={22}/></button>
+   <input ref={file} type="file" accept="image/*,.heic,.heif,.avif,.jxl" multiple={multipleImages} hidden onChange={event=>{const list=event.target.files;pickImages(list);event.target.value="";}}/>
+   <button type="button" disabled={blocked||voiceActive} aria-label={multipleImages?"Şəkil seç (bir neçə şəkil seçmək olar)":"Şəkil seç"} onClick={()=>file.current?.click()}><ImagePlus size={22}/></button>
+   {allowVoice&&<button type="button" disabled={blocked||voiceActive} aria-label="Səs yazmağa başla" onClick={()=>void record()}><Mic size={22}/></button>}
    <div className={styles.text}><textarea ref={input} rows={1} maxLength={10000} disabled={blocked||recording} aria-label="Mesaj yazın" placeholder="Mesaj yazın…" value={value} onChange={event=>onChange(event.target.value)} onKeyDown={event=>{if(event.key==="Escape")setEmojiOpen(false);if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();void submit();}}}/><button type="button" disabled={blocked||recording} aria-label="Emoji seç" aria-expanded={emojiOpen} onClick={()=>setEmojiOpen(value=>!value)}><Smile size={22}/></button></div>
-   <button className={styles.send} type="button" disabled={blocked||recording||!canSend} aria-label={media||voiceActive?"Əlavəni göndər":"Mesajı göndər"} onClick={()=>void submit()}><Send size={21}/></button>
+   <button className={styles.send} type="button" disabled={blocked||!canSend} aria-label={media||voiceActive?"Əlavəni göndər":"Mesajı göndər"} onClick={()=>void submit()}><Send size={21}/></button>
   </div>
  </div>;
 }

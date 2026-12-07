@@ -18,7 +18,7 @@ export async function GET(request:Request){
   if(!response.ok||payload.success===false)return Response.json({message:payload.message||"Elanlar yüklənmədi."},{status:[401,403,422,429].includes(response.status)?response.status:502,headers});
   const data=payload.data;
   if(!data?.counts||!Array.isArray(data.products?.data)||!data.products.meta)throw new Error("Invalid products response");
-  const items=data.products.data.map((item:{id:number;id_slug:string;status:string;level:string;started_at:string;view_count:number;params:{title:string;description:string;price:number;city_id:number;image:string;images?:string[];latitude?:number;longitude?:number}})=>{
+  const items=data.products.data.map((item:{id:number;id_slug:string;status:string;level:string;ad_type?:string;started_at:string;view_count:number;params:{title:string;description:string;price:number;city_id:number;image:string;images?:string[];latitude?:number;longitude?:number}})=>{
    const params=item.params;
    if(!params||!Number.isInteger(item.id)||typeof item.id_slug!=="string"||typeof params.title!=="string")throw new Error("Invalid listing");
    return {...toListing({...item,...params}),images:params.images,latitude:params.latitude,longitude:params.longitude,views:item.view_count};

@@ -3,6 +3,7 @@ import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { sessionCookie, trustedOrigin } from "@/features/auth/server-session";
 import { validListingId } from "@/features/listings/edit-api";
 import { isImageFileName } from "@/features/uploads/image-file-name";
+import { videoIdPattern } from "@/features/uploads/video-proxy";
 
 const headers = { "Cache-Control": "no-store" };
 
@@ -20,7 +21,11 @@ async function mutateListing(request: Request, { params }: { params: Promise<{ i
   const updating = request.method === "PUT";
   if (updating) {
     const data = await request.json().catch(() => null);
-    const { category_id, city_id, title_product, description, price, trace_id, images, fields, subway_id, ownership_id, latitude, longitude } = data ?? {};
+    const { category_id, city_id, title_product, description, price, trace_id, images, fields, subway_id, ownership_id, latitude, longitude, video_id, video_autoplay, video_remove } = data ?? {};
+    if ((video_id != null && (typeof video_id !== "string" || !videoIdPattern.test(video_id))) ||
+        [video_autoplay, video_remove].some(value => value != null && typeof value !== "boolean")) {
+      return Response.json({ message: "Video məlumatını yoxlayın." }, { status: 422, headers });
+    }
     if (!Number.isSafeInteger(category_id) || category_id < 1 || !Number.isSafeInteger(city_id) || city_id < 1 ||
         typeof title_product !== "string" || !title_product.trim() || typeof description !== "string" ||
         typeof price !== "number" || !Number.isFinite(price) || price < 0 ||
@@ -39,6 +44,8 @@ async function mutateListing(request: Request, { params }: { params: Promise<{ i
     body = JSON.stringify({
       category_id, city_id, title_product, description, price, trace_id, images,
       fields: fields.map(({ field_id, value }) => ({ field_id, value })), subway_id, ownership_id,
+      ...(video_id ? { video_id, video_autoplay: video_autoplay === true } : {}),
+      ...(video_remove === true ? { video_remove: true } : {}),
       ...(hasCoordinates ? { latitude: latitude.toFixed(12), longitude: longitude.toFixed(12) } : {}),
     });
   }

@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useSession } from "@/features/auth/session";
 import { messagesApi } from "./api";
 import { playMessageSound, unlockMessageSound } from "./notification-sound";
+import { userSocketConnected } from "@/features/realtime/user-socket";
 
 const empty = { user: 0, count: 0 };
 let unreadSnapshot = empty;
@@ -56,7 +57,8 @@ export function useUnreadCount() {
         // Keep the last confirmed count and retry on the next poll.
       } finally {
         running = false;
-        if (!controller.signal.aborted) timer = setTimeout(refresh, document.hidden ? 20000 : 5000);
+        // The user socket (features/realtime) refreshes the count on every event: polling is then only a slow fallback
+        if (!controller.signal.aborted) timer = setTimeout(refresh, userSocketConnected() ? 60000 : document.hidden ? 20000 : 5000);
       }
     }
 
@@ -66,6 +68,7 @@ export function useUnreadCount() {
     window.addEventListener("keydown", unlockMessageSound);
     window.addEventListener("focus", onRefresh);
     window.addEventListener("messages-updated", onRefresh);
+    window.addEventListener("user-socket-status", onRefresh);
     document.addEventListener("visibilitychange", onRefresh);
     return () => {
       controller.abort();
@@ -74,6 +77,7 @@ export function useUnreadCount() {
       window.removeEventListener("keydown", unlockMessageSound);
       window.removeEventListener("focus", onRefresh);
       window.removeEventListener("messages-updated", onRefresh);
+      window.removeEventListener("user-socket-status", onRefresh);
       document.removeEventListener("visibilitychange", onRefresh);
     };
   }, [userId]);

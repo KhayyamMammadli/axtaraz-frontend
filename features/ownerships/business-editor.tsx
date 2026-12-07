@@ -7,7 +7,11 @@ import { useRouter } from "next/navigation";
 import { CustomSelect } from "@/components/custom-select";
 import { EditorPreview } from "@/components/editor-preview";
 import { ArrowLeft, ArrowRight, Check, ChartNoAxesColumnIncreasing, Headphones, LockKeyhole, ImageIcon, UploadCloud, Trash2, Plus, MapPin, Phone, Eye, Star, ShoppingBag, Gem, Users, Send, X } from "lucide-react";
-import { businessPlans } from "./business-plans";
+import { businessPlanLook, planPrice } from "./business-plans";
+import { featureLabel, formatAzn, packageGalleryLimit, type PaymentRequest } from "@/features/payments/api";
+import { useBusinessPackages } from "@/features/payments/use-business-packages";
+import { PaymentFlow } from "@/features/payments/payment-flow";
+import { ReorderButtons, useDragReorder } from "@/features/uploads/use-drag-reorder";
 import { useBusinessOptions } from "./use-business-options";
 import { useOwnershipFormOptions } from "./use-ownership-form-options";
 import { checkBusinessSubdomain } from "./check-subdomain";
@@ -71,11 +75,22 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
   const [expandedAbout, setExpandedAbout] = useState(false);
   const urls = useRef(new Set<string>());
   useEffect(() => { const current = urls.current; return () => current.forEach(url => URL.revokeObjectURL(url)); }, []);
-  const plan = businessPlans.find(plan => plan.id === viewedPlanId)!;
-  const planGalleryLimit = planId === "premium" ? 100 : planId === "business" ? 30 : 15;
+  // Packages come from the API: prices per period, features (own + inherited from the parent packages), notice
+  const packages = useBusinessPackages();
+  const plans = packages.plans;
+  const chosenPlan = plans.find(item => item.slug === planId) ?? plans[0];
+  const plan = plans.find(item => item.slug === viewedPlanId) ?? chosenPlan;
+  const planParent = plans.find(item => item.id === plan?.parent_id);
+  const periods = chosenPlan?.prices.map(price => price.days) ?? [];
+  const activePeriod = periods.includes(period) ? period : periods[0] ?? period;
+  const topPlan = plans[plans.length - 1];
+  // Gallery limit is the rule of the chosen package (its `gallery` feature), not a fixed number
+  const planGalleryLimit = packageGalleryLimit(chosenPlan);
+  const [paying, setPaying] = useState(false);
+  const createdId = useRef(0);
   const galleryLimit = Math.min(planGalleryLimit, maxBusinessTraceFiles - 1 - pictures.cover.length);
   const field = (key: keyof typeof data) => ({value:data[key],onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>) => setData(current => ({...current,[key]:event.target.value}))});
-  function selectPlan(id:string) { if (submitLock.current) return; const limit = id === "premium" ? 100 : id === "business" ? 30 : 15; if(pictures.gallery.length > limit) { setMessage(`Bu paketdə maksimum ${limit} qalereya şəkli ola bilər. Artıq şəkilləri silin.`); return; } setPlanId(id);setViewedPlanId(id);setMessage(""); }
+  function selectPlan(id:string) { if (submitLock.current) return; const limit = packageGalleryLimit(plans.find(item => item.slug === id)); if(pictures.gallery.length > limit) { setMessage(`Bu paketdə maksimum ${limit} qalereya şəkli ola bilər. Artıq şəkilləri silin.`); return; } setPlanId(id);setViewedPlanId(id);setMessage(""); }
   function upload(kind:keyof typeof pictures, files:FileList|null) {
     if(!files) return;
     const added:Picture[] = [];let error = "";
@@ -93,36 +108,60 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
     if (error) reportError(error);
     else setMessage("");
   }
+  /** Dragging a gallery picture changes only its index in the array; `images` of the payload is sent in this order */
+  const galleryOrder = useDragReorder(pictures.gallery, next => setPictures(current => ({ ...current, gallery: next })), submitting);
   function remove(kind:keyof typeof pictures,picture:Picture) {URL.revokeObjectURL(picture.url);urls.current.delete(picture.url);setPictures(current => ({...current,[kind]:current[kind].filter(item=>item.id!==picture.id)}));}
-  async function submit(event:FormEvent) {
-    event.preventDefault();
-    if (submitLock.current) return;
-    if (!traceId) { reportError("Yükləmə sessiyasının hazırlanmasını gözləyin və ya yenidən cəhd edin."); return; }
+  /** Checks of the form which need no request; the values the create request sends, or null (the error is shown) */
+  function checkedFields() {
+    if (!traceId) { reportError("Yükləmə sessiyasının hazırlanmasını gözləyin və ya yenidən cəhd edin."); return null; }
+    if (!chosenPlan || !planPrice(chosenPlan, activePeriod)) { reportError("Paket və müddət seçin."); return null; }
     if (!pictures.logo.length || !pictures.gallery.length) {
       reportError("Mağaza loqosu və ən azı bir qalereya şəkli əlavə edin.");
-      return;
+      return null;
+    }
+    if (pictures.gallery.length > planGalleryLimit) {
+      reportError(`Seçilmiş paketdə maksimum ${planGalleryLimit} qalereya şəkli ola bilər. Artıq şəkilləri silin.`);
+      return null;
     }
     if (pictures.logo.length + pictures.cover.length + pictures.gallery.length > maxBusinessTraceFiles) {
       reportError(`Bir yükləmə sessiyasında maksimum ${maxBusinessTraceFiles} şəkil ola bilər.`);
-      return;
+      return null;
     }
-    if (!subdomainPattern.test(subdomain)) { reportError("Düzgün subdomen daxil edin."); return; }
+    if (!subdomainPattern.test(subdomain)) { reportError("Düzgün subdomen daxil edin."); return null; }
     if (!data.name.trim() || !data.slogan.trim() || !data.about.trim()) {
       reportError("Biznes adı, sloqan və fəaliyyət barədə məlumatı daxil edin.");
-      return;
+      return null;
     }
 
     const categoryId = Number(data.category);
-    if (!categories.some(option => option.value === data.category)) { reportError("Kateqoriya seçin."); return; }
-    if (!options.data?.templates.includes(selectedTemplate)) { reportError("Biznes şablonunu seçin."); return; }
+    if (!categories.some(option => option.value === data.category)) { reportError("Kateqoriya seçin."); return null; }
+    if (!options.data?.templates.includes(selectedTemplate)) { reportError("Biznes şablonunu seçin."); return null; }
     const weekDays = options.data.week_days.filter(day => sameHours || hours.some(row => days[day.id - 1] === row.day)).map(day => day.id);
-    if (!weekDays.length) { reportError("Ən azı bir iş günü seçin."); return; }
+    if (!weekDays.length) { reportError("Ən azı bir iş günü seçin."); return null; }
     let mobile = data.phone.replace(/\D/g, "");
     if (mobile.startsWith("0")) mobile = mobile.slice(1);
     if (!mobile.startsWith("994")) mobile = `994${mobile}`;
-    if (!/^994\d{9}$/.test(mobile)) { reportError("Əsas telefon nömrəsini yoxlayın."); return; }
+    if (!/^994\d{9}$/.test(mobile)) { reportError("Əsas telefon nömrəsini yoxlayın."); return null; }
+    return { categoryId, weekDays, mobile, plan: chosenPlan, days: activePeriod, menu: options.data.menu_links.filter(section => menuLinks.includes(section)) };
+  }
+
+  /** "Yoxlamaya göndər": nothing is sent yet, the warning modal of the payment (notice, price, period) opens first */
+  function submit(event:FormEvent) {
+    event.preventDefault();
+    if (submitLock.current || !checkedFields()) return;
+    setToast(null); setMessage("");
+    setPaying(true);
+  }
+
+  /**
+   * "Davam et" of the warning modal: the pictures are uploaded and the business is created with the chosen package;
+   * the payment is then started for the new business (the amount and the period are read by the server).
+   */
+  async function createBusiness(): Promise<PaymentRequest> {
+    const fields = checkedFields();
+    if (!fields || !traceId) throw new Error("Formanı yoxlayın.");
+    if (createdId.current) return { purpose: "business_package", ownership_id: createdId.current, package_id: fields.plan.id, days: fields.days };
     submitLock.current = true; setSubmitting(true); setToast(null); setMessage("");
-    let completed = false;
     try {
       const domain = await checkBusinessSubdomain(subdomain);
       setDomainStatus({ name: subdomain, ...domain });
@@ -150,21 +189,23 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: data.name.trim(),
-          mobile_number: mobile,
+          mobile_number: fields.mobile,
           subdomain,
-          active_menu_links: options.data.menu_links.filter(section => menuLinks.includes(section)),
+          active_menu_links: fields.menu,
           slogan: data.slogan.trim(),
-          category_id: categoryId,
+          category_id: fields.categoryId,
           ...(data.city ? { city_id: Number(data.city) } : {}),
           subway_id: data.city === "1" && data.subway ? Number(data.subway) : null,
           description: data.about.trim(),
-          work_days: weekDays,
+          work_days: fields.weekDays,
           template: selectedTemplate,
           social_instagram: data.instagram.trim() || null,
           trace_id: traceId,
           main_image: uploaded.logo[0],
           ...(uploaded.cover[0] ? { cover_image: uploaded.cover[0] } : {}),
+          // Gallery in the order the pictures stand on the form (they can be dragged to another place)
           images: uploaded.gallery,
+          package_id: fields.plan.id,
         }),
       });
       const payload = await response.json();
@@ -172,10 +213,22 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
         const errors = payload.errors && typeof payload.errors === "object" ? [...new Set(Object.values(payload.errors).flat().filter(item => typeof item === "string"))].join(" ") : "";
         throw new Error(errors || payload.message || "Biznes yaradılmadı.");
       }
-      completed = true;
-      router.replace("/account/businesses"); router.refresh();
-    } catch (error) { reportError(error instanceof Error ? error.message : "Biznes yaradılmadı."); }
-    finally { if (!completed) { submitLock.current = false; setSubmitting(false); } }
+      // From here the business exists: a failed payment never creates it twice, it can be paid from "Bizneslərim"
+      createdId.current = Number.isInteger(payload.data?.id) ? payload.data.id : -1;
+      if (createdId.current < 1) throw new Error("Biznes yaradıldı. Paketin ödənişini “Bizneslərim” bölməsindən edə bilərsiniz.");
+      setMessage("Biznes yaradıldı, ödənişə keçilir…");
+      return { purpose: "business_package", ownership_id: createdId.current, package_id: fields.plan.id, days: fields.days };
+    } catch (error) {
+      if (!createdId.current) { submitLock.current = false; setSubmitting(false); }
+      reportError(error instanceof Error ? error.message : "Biznes yaradılmadı.");
+      throw error;
+    }
+  }
+
+  /** The payment modals were closed: a created business is in "Bizneslərim" (paid or waiting for the payment) */
+  function closePayment() {
+    setPaying(false);
+    if (createdId.current) { router.replace("/account/businesses"); router.refresh(); }
   }
   function uploadBox(kind:keyof typeof pictures, title:string) { return <label className={styles.upload} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();upload(kind,event.dataTransfer.files);}}><UploadCloud size={25}/><strong>{title}</strong><small>{kind === "logo" ? "PNG, JPG (500×500px)" : kind === "gallery" ? `Maksimum ${galleryLimit} şəkil yükləyə bilərsiniz` : "və ya sürükləyib buraxın"}</small>{kind === "logo" && <small>və ya sürükləyib buraxın</small>}<input type="file" aria-label={title} accept="image/jpeg,image/png" multiple={kind === "gallery"} onChange={event=>{upload(kind,event.target.files);event.target.value="";}}/></label>; }
   const logo=pictures.logo[0]?.url,cover=pictures.cover[0]?.url;
@@ -184,9 +237,10 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
       <button type="button" aria-label="Bildirişi bağla" onClick={() => setToast(null)}><X size={18}/></button>
     </div>}
     <div className={styles.layout}>
-      <aside className={`${styles.panel} ${styles.packages}`}><h2>1. Paket seçim</h2><p>Ehtiyacınıza ən uyğun paketi seçərək başlayın.</p><div className={styles.planTabs}>{["start","premium","business"].map(id=><button type="button" key={id} aria-pressed={id===planId} className={id===planId?styles.active:""} onClick={()=>setViewedPlanId(id)}>{id === "business" ? "BİZNES" : id.toUpperCase()}</button>)}</div>
-        <div className={styles.planCard}><div className={styles.planHead}><ChartNoAxesColumnIncreasing size={43}/><div><h3>{plan.name}</h3><strong>{plan.price*period/30} AZN<small>/ {period} gün</small></strong></div></div><ul>{plan.features.map(feature=><li key={feature}><Check size={15}/>{feature}</li>)}</ul><button type="button" className={styles.chosen} aria-pressed={planId === viewedPlanId} onClick={() => selectPlan(viewedPlanId)}>{planId === viewedPlanId ? <>Seçildi <Check size={17}/></> : "Seç"}</button></div>
-        <div className={styles.periods}>{[30,60,90,180].map(value=><button type="button" key={value} aria-pressed={period===value} className={period===value?styles.active:""} onClick={()=>setPeriod(value)}>{value} gün{value===period&&<span>seçili</span>}</button>)}</div>
+      <aside className={`${styles.panel} ${styles.packages}`}><h2>1. Paket seçim</h2><p>Ehtiyacınıza ən uyğun paketi seçərək başlayın.</p><div className={styles.planTabs}>{plans.map(item=><button type="button" key={item.id} aria-pressed={item.id===chosenPlan?.id} className={item.id===chosenPlan?.id?styles.active:""} onClick={()=>setViewedPlanId(item.slug)}>{item.title}</button>)}</div>
+        {packages.loading ? <LoadingSpinner label="Paketlər yüklənir"/> : packages.error ? <p className={styles.message} role="alert">{packages.error} <button type="button" onClick={packages.retry}>Yenidən cəhd et</button></p> : null}
+        {plan && <div className={styles.planCard} style={{"--plan-color":businessPlanLook(plan).color} as React.CSSProperties}><div className={styles.planHead}><ChartNoAxesColumnIncreasing size={43}/><div><h3>{plan.title}</h3><strong>{planPrice(plan, activePeriod) ? `${formatAzn(planPrice(plan, activePeriod)!)} AZN` : "—"}<small>/ {activePeriod} gün</small></strong></div></div><ul>{planParent&&<li><Check size={15}/>{planParent.title} paketin bütün imkanları</li>}{plan.features.filter(feature=>!(feature.value_type==="boolean"&&feature.value!=="1")&&!(planParent&&feature.inherited)).map(feature=><li key={feature.feature_id}><Check size={15}/>{featureLabel(feature)}</li>)}</ul><button type="button" className={styles.chosen} aria-pressed={chosenPlan?.id === plan.id} disabled={!planPrice(plan, activePeriod)} onClick={() => selectPlan(plan.slug)}>{chosenPlan?.id === plan.id ? <>Seçildi <Check size={17}/></> : "Seç"}</button></div>}
+        <div className={styles.periods}>{periods.map(value=><button type="button" key={value} aria-pressed={activePeriod===value} className={activePeriod===value?styles.active:""} onClick={()=>setPeriod(value)}>{value} gün{value===activePeriod&&<span>seçili</span>}</button>)}</div>
         <div className={styles.secure}><LockKeyhole size={13}/>Ödəniş təhlükəsizdir və məlumatlarınız qorunur.</div><a href="https://axtar.az/contact" className={styles.help}><Headphones size={27}/><div><strong>Yardıma ehtiyacınız var?</strong><p>Bizə yazın, sizə kömək edək.</p></div></a>
       </aside>
       <form id="business-editor-form" className={`${styles.panel} ${styles.form}`} onSubmit={submit} inert={submitting}><h2>2. Biznes məlumatlarınızı daxil edin</h2><h3>Ümumi məlumatlar</h3>
@@ -214,7 +268,7 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
         </fieldset>}
         <h3>Vizual materiallar</h3><div className={styles.uploadSection}><strong>Mağaza loqosu <em>*</em></strong><div className={styles.logoUpload}><div className={styles.logoSample}>{logo?<img src={logo} alt="Mağaza loqosu"/>:<ImageIcon size={28}/>}</div>{uploadBox("logo","Loqo yüklə")}</div></div>
         <div className={styles.uploadSection}><strong>Mağazanın örtüyü (cover) <small>(istəyə bağlı)</small></strong>{uploadBox("cover","Örtük şəkli yüklə")}{cover&&<div className={styles.coverThumb}><img src={cover} alt="Örtük şəkli"/><button type="button" aria-label="Örtük şəklini sil" onClick={()=>remove("cover",pictures.cover[0])}><Trash2 size={15}/></button></div>}</div>
-        <div className={styles.uploadSection}><strong>Qalereya şəkilləri <em>*</em><span className={styles.count}>{pictures.gallery.length} / {galleryLimit} şəkil</span></strong>{uploadBox("gallery","Şəkil əlavə et")}<div className={styles.thumbnails}>{pictures.gallery.map(picture=><div key={picture.id}><img src={picture.url} alt={picture.name}/><button type="button" aria-label="Qalereya şəklini sil" onClick={()=>remove("gallery",picture)}><Trash2 size={13}/></button></div>)}</div></div>
+        <div className={styles.uploadSection}><strong>Qalereya şəkilləri <em>*</em> <small>(sıranı dəyişmək üçün şəkli sürükləyin)</small><span className={styles.count}>{pictures.gallery.length} / {galleryLimit} şəkil</span></strong>{uploadBox("gallery","Şəkil əlavə et")}<div className={styles.thumbnails}>{pictures.gallery.map((picture,index)=><div key={picture.id} {...galleryOrder.bind(index)}><ReorderButtons reorder={galleryOrder} index={index}/><img src={picture.url} alt={picture.name}/><button type="button" aria-label="Qalereya şəklini sil" onClick={()=>remove("gallery",picture)}><Trash2 size={13}/></button></div>)}</div></div>
         <h3>İş saatları</h3><div className={styles.radioGroup}><label><input type="radio" name="business-hours" checked={sameHours} onChange={()=>{setSameHours(true);if(!hours.length)setHours([{day:days[0],start:"09:00",end:"18:00"}]);}}/>Hər gün eyni saatlarda</label><label><input type="radio" name="business-hours" checked={!sameHours} onChange={()=>setSameHours(false)}/>Fərqli iş qrafiki</label></div>
         {(sameHours?hours.slice(0,1):hours).map(row=><div className={styles.hours} key={row.day}><strong>{sameHours?"Hər gün":row.day}</strong><input type="time" aria-label={`${row.day} açılış`} value={row.start} onChange={event=>setHours(current=>current.map(item=>sameHours||item.day===row.day?{...item,start:event.target.value}:item))}/><span>–</span><input type="time" aria-label={`${row.day} bağlanış`} value={row.end} onChange={event=>setHours(current=>current.map(item=>sameHours||item.day===row.day?{...item,end:event.target.value}:item))}/>{!sameHours&&<button type="button" aria-label={`${row.day} sil`} onClick={()=>setHours(current=>current.filter(item=>item.day!==row.day))}><Trash2 size={15}/></button>}</div>)}
         {!sameHours&&<button type="button" className={styles.add} disabled={hours.length===7} onClick={()=>{const day=days.find(day=>!hours.some(item=>item.day===day));if(day)setHours(current=>[...current,{day,start:"09:00",end:"18:00"}]);}}><Plus size={15}/>Gün əlavə et</button>}
@@ -229,7 +283,7 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
             {domainStatus?.name !== subdomain ? "Subdomen yoxlanır…" : domainStatus.available ? "Subdomen boşdur." : domainStatus.message}
           </small>}
         </label>
-        {planId!=="premium"&&<div className={styles.upgrade}>Daha geniş imkanlar üçün Premium paketə baxa bilərsiniz.<button type="button" onClick={()=>selectPlan("premium")}>Premium paketə keç <ArrowRight size={14}/></button></div>}
+        {topPlan&&chosenPlan&&topPlan.id!==chosenPlan.id&&<div className={styles.upgrade}>Daha geniş imkanlar üçün {topPlan.title} paketə baxa bilərsiniz.<button type="button" onClick={()=>selectPlan(topPlan.slug)}>{topPlan.title} paketə keç <ArrowRight size={14}/></button></div>}
         <section className={styles.addressField} aria-label="Biznesin ünvanı">
           <AddressPicker address={data.address} coordinates={coordinates} inputId="business-address"
             selectedMessage="Ünvan seçildi." onChange={(address, point) => {
@@ -237,13 +291,17 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
               setCoordinates(point);
             }}/>
         </section>
-        {!traceId && (traceError ? <p className={styles.message} role="alert">{traceError} <button type="button" onClick={retryTrace}>Yenidən cəhd et</button></p> : <LoadingSpinner label="Yükləmə sessiyası hazırlanır"/>)}{message&&<p className={styles.message} role="status">{message}</p>}<button type="submit" className={styles.submit} disabled={!traceId || submitting}><Send size={17}/>{submitting ? "Göndərilir…" : "Yoxlamaya göndər"}</button><p className={styles.reviewNote}><LockKeyhole size={12}/>Məlumatlarınız admin tərəfindən yoxlanılacaq və təsdiq edildikdən sonra aktiv olacaq</p>
+        {!traceId && (traceError ? <p className={styles.message} role="alert">{traceError} <button type="button" onClick={retryTrace}>Yenidən cəhd et</button></p> : <LoadingSpinner label="Yükləmə sessiyası hazırlanır"/>)}{message&&<p className={styles.message} role="status">{message}</p>}<button type="submit" className={styles.submit} disabled={!traceId || submitting}><Send size={17}/>{submitting ? "Göndərilir…" : "Ödənişə keç və göndər"}</button><p className={styles.reviewNote}><LockKeyhole size={12}/>Əvvəlcə ödəniş barədə xəbərdarlıq göstəriləcək. Məlumatlarınız admin tərəfindən yoxlanılacaq və təsdiq edildikdən sonra aktiv olacaq</p>
       </form>
-      <EditorPreview className={`${styles.panel} ${styles.preview}`} formId="business-editor-form" title="Biznesiniz belə görünəcək" submitLabel="Yoxlamaya göndər"><h2>3. Biznes səhifəniz belə görünəcək</h2><div className={styles.previewCard}><div className={styles.cover}>{cover&&<img src={cover} alt="Biznesin örtük şəkli"/>}</div><div className={styles.identity}><div className={styles.avatar}>{logo?<img src={logo} alt="Biznes loqosu"/>:<ImageIcon size={24}/>}</div><div className={styles.businessName}><h3>{data.name||"Biznesin adı"}</h3>{planId!=="start"&&<span className={styles.premium}>{planId==="premium"?"Premium":"Biznes"}</span>}<p>{data.slogan||categories.find(option=>option.value===data.category)?.label||"Kateqoriya seçilməyib"}</p><strong className={styles.rating}><Star size={17}/>Hələ rəy yoxdur</strong></div><div className={styles.actions}><span><Eye size={14}/>İzlə</span><span><Phone size={13}/>+994 {data.phone||"55 123 45 67"}</span><span>Mesaj yaz</span></div></div>
+      <EditorPreview className={`${styles.panel} ${styles.preview}`} formId="business-editor-form" title="Biznesiniz belə görünəcək" submitLabel="Yoxlamaya göndər"><h2>3. Biznes səhifəniz belə görünəcək</h2><div className={styles.previewCard}><div className={styles.cover}>{cover&&<img src={cover} alt="Biznesin örtük şəkli"/>}</div><div className={styles.identity}><div className={styles.avatar}>{logo?<img src={logo} alt="Biznes loqosu"/>:<ImageIcon size={24}/>}</div><div className={styles.businessName}><h3>{data.name||"Biznesin adı"}</h3>{chosenPlan&&chosenPlan.level!=="start"&&<span className={styles.premium}>{chosenPlan.title}</span>}<p>{data.slogan||categories.find(option=>option.value===data.category)?.label||"Kateqoriya seçilməyib"}</p><strong className={styles.rating}><Star size={17}/>Hələ rəy yoxdur</strong></div><div className={styles.actions}><span><Eye size={14}/>İzlə</span><span><Phone size={13}/>+994 {data.phone||"55 123 45 67"}</span><span>Mesaj yaz</span></div></div>
         <div className={styles.stats}>{[[ShoppingBag,"0","Elan"],[Gem,"0","Baxış"],[Users,"0","İzləyici"]].map(([Icon,value,label])=>{const StatIcon=Icon as typeof ShoppingBag;return <div key={String(label)}><StatIcon size={21}/><strong>{String(value)}<small>{String(label)}</small></strong></div>;})}</div>
         <div className={styles.location}><span><MapPin size={14}/>{data.address||"Ünvan seçilməyib"}</span><span>{hours.length?`${sameHours?"Hər gün":hours[0].day} ${hours[0].start} – ${hours[0].end}`:"İş saatları seçilməyib"}</span><strong>Açıqdır</strong></div>
         <div className={styles.tabs}>{["Haqqımızda","Təkliflər","Qalereya","Rəylər (0)"].map(value=><button type="button" key={value} className={tab===value?styles.currentTab:""} onClick={()=>setTab(value)}>{value}</button>)}</div>
         <div className={styles.previewBody}>{tab==="Haqqımızda"&&<><p className={expandedAbout?styles.expandedAbout:styles.about}>{data.about||"Biznesiniz haqqında yazdığınız məlumat burada görünəcək."}</p><button type="button" className={styles.more} onClick={()=>setExpandedAbout(current=>!current)}>{expandedAbout?"Daha az göstər":"Daha çox oxu"} →</button></>}{tab==="Təkliflər"&&<p>Hələ təklif əlavə edilməyib.</p>}{tab==="Rəylər (0)"&&<p>Hələ rəy yoxdur.</p>}{(tab==="Haqqımızda"||tab==="Qalereya")&&<><h3>Qalereya</h3><div className={styles.previewGallery}>{pictures.gallery.length?pictures.gallery.slice(0,4).map(picture=><img key={picture.id} src={picture.url} alt={picture.name}/>):Array.from({length:4},(_,index)=><span key={index}/>)}</div></>}</div>
       </div></EditorPreview>
-    </div></div></div>;
+    </div></div>
+    {paying && chosenPlan && planPrice(chosenPlan, activePeriod) && <PaymentFlow
+      preview={{ itemTitle: data.name.trim(), serviceTitle: `${chosenPlan.title} paketi`, days: activePeriod, amountAzn: planPrice(chosenPlan, activePeriod)!, notice: chosenPlan.notice }}
+      prepare={createBusiness} returnUrl="/account/businesses" onClose={closePayment}/>}
+  </div>;
 }

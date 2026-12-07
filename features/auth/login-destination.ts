@@ -1,6 +1,10 @@
+import { AD_TYPE_VALUES } from "@/features/listings/ad-types";
+
+const editDestination = new RegExp(`^/product/create\?type=(?:${AD_TYPE_VALUES.join("|")})&edit=[1-9]\d*$`);
+
 export function loginDestination(next: string | null) {
   return next && (
     /^\/messages(?:\?(?:meta_id=[1-9]\d*|product_id=[1-9]\d*(?:&product_slug=[^&#]+)?))?$/.test(next) ||
-    /^\/product\/create\?type=(?:offer|wanted|lost)&edit=[1-9]\d*$/.test(next)
+    editDestination.test(next)
   ) ? next : "/account/listings";
 }

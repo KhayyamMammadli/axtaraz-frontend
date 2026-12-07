@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, type MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import {
   Pencil,
   Trash2,
@@ -9,18 +9,24 @@ import {
   Check,
   CreditCard,
   Grid2X2,
-  MapPin,
-  Star,
   Truck,
+  MapPin,
+  Plus,
+  Star,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import type { Ownership } from "@/features/ownerships/api";
 
+/** Pause between two automatic carousel steps */
+const AUTO_SCROLL_MS = 4000;
+
 export function BusinessCard({ business, onEdit, onDelete }: { business: Ownership; onEdit?: () => void; onDelete?: () => void }) {
   const { saved, busy, toggle } = useFavorite("ownerships", business.id);
   const coverImage =
+    business.cover_image_full ||
+    business.cover_image ||
     business.main_image_full ||
     business.main_image ||
     business.images_full?.[0] ||
@@ -38,74 +44,79 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
     }
   }
 
+  const linkProps = {
+    href,
+    target: external ? "_blank" : undefined,
+    rel: external ? "noopener noreferrer" : undefined,
+    onClick: openBusiness,
+  };
+  const city = business.address?.split(",")[0]?.trim();
+  const subtitle = business.category?.title || business.slogan;
+
   return (
-    <article className="business-card">
+    <article className="business-card bcard">
       {(onEdit || onDelete) && <div className="business-owner-actions">
         {onEdit && <button type="button" onClick={onEdit} aria-label={`${business.title} — redaktə et`}><Pencil size={17}/></button>}
         {onDelete && <button type="button" onClick={onDelete} aria-label={`${business.title} — sil`}><Trash2 size={17}/></button>}
       </div>}
-      <Link
-        href={href}
-        target={external ? "_blank" : undefined}
-        rel={external ? "noopener noreferrer" : undefined}
-        className="business-cover"
-        onClick={openBusiness}
-        aria-label={`${business.title} biznes profilinə bax`}
-      >
+      <Link {...linkProps} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}>
         {coverImage ? (
-          <img src={coverImage} alt={`${business.title} biznesinin banneri`} />
+          <img src={coverImage} alt="" loading="lazy" />
         ) : (
-          <span className="business-cover-placeholder">{business.title}</span>
+          <span className="bcard-cover-placeholder" aria-hidden="true" />
         )}
-      </Link>
-      <Link
-        href={href}
-        target={external ? "_blank" : undefined}
-        rel={external ? "noopener noreferrer" : undefined}
-        className="business-avatar"
-        onClick={openBusiness}
-        aria-label={`${business.title} profilinə bax`}
-      >
-        {avatarImage ? <img src={avatarImage} alt="" /> : <span>{business.title.slice(0, 1)}</span>}
-      </Link>
-      <div className="business-toolbar">
-        <span className="business-star" role="img" aria-label="Premium biznes">
-          <Star size={22} fill="currentColor" aria-hidden="true" />
+        <span className="bcard-premium">
+          <Star size={12} fill="currentColor" aria-hidden="true" />
+          Premium
         </span>
-        <button type="button" className="outline-button" aria-pressed={saved} disabled={busy} onClick={() => void toggle()}>
-          {saved ? "İzlənir" : "İzlə"}
-        </button>
+      </Link>
+      <div className="bcard-head">
+        <Link {...linkProps} className="bcard-avatar" aria-hidden="true" tabIndex={-1}>
+          {avatarImage ? <img src={avatarImage} alt="" loading="lazy" /> : <span>{business.title.slice(0, 1)}</span>}
+        </Link>
+        <div className="bcard-title">
+          <h3>
+            <Link {...linkProps}>{business.title}</Link>
+          </h3>
+          {subtitle && <p>{subtitle}</p>}
+        </div>
       </div>
-      <div className="business-body">
-        <h3>
-          <Link
-            href={href}
-            onClick={openBusiness}
-            target={external ? "_blank" : undefined}
-            rel={external ? "noopener noreferrer" : undefined}
-          >
-            {business.title}
-          </Link>
-        </h3>
-        <span className="business-count">
-          <Grid2X2 size={17} aria-hidden="true" />
+      <div className="bcard-meta">
+        <span>
+          <Grid2X2 size={14} aria-hidden="true" />
           {business.products_count ?? 0} elan
         </span>
+        {city && (
+          <span title={business.address ?? undefined}>
+            <MapPin size={14} aria-hidden="true" />
+            {city}
+          </span>
+        )}
       </div>
-      <div className="business-features" aria-label="Biznes məlumatları">
-        <span aria-label={business.category?.title || "Kateqoriya"}>
-          <MapPin size={22} aria-hidden="true" />
+      <div className="bcard-features" aria-label="Biznes məlumatları">
+        <span title={business.address || "Ünvan"} aria-label={business.address || "Ünvan"}>
+          <MapPin size={17} aria-hidden="true" />
         </span>
-        <span aria-label="Çatdırılma">
-          <Truck size={23} aria-hidden="true" />
+        <span title="Çatdırılma" aria-label="Çatdırılma">
+          <Truck size={17} aria-hidden="true" />
         </span>
-        <span aria-label="Ödəniş üsulları">
-          <CreditCard size={23} aria-hidden="true" />
+        <span title="Ödəniş üsulları" aria-label="Ödəniş üsulları">
+          <CreditCard size={17} aria-hidden="true" />
         </span>
-        <span className="business-online" aria-label="Onlayn">
-          <Check size={13} aria-hidden="true" />
+        <span className="bcard-online" title="Onlayn" aria-label="Onlayn">
+          <i aria-hidden="true" />
         </span>
       </div>
+      <button
+        type="button"
+        className="bcard-follow"
+        aria-pressed={saved}
+        disabled={busy}
+        onClick={() => void toggle()}
+      >
+        {saved ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+        {saved ? "İzlənir" : "İzlə"}
+      </button>
     </article>
   );
 }
@@ -117,6 +128,8 @@ export function PremiumBusinessesCarousel({
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
 
+  const pausedRef = useRef(false);
+
   const scroll = (direction: -1 | 1) => {
     const track = trackRef.current;
     if (!track) return;
@@ -125,6 +138,25 @@ export function PremiumBusinessesCarousel({
       behavior: "smooth",
     });
   };
+
+  /* Auto-scroll one card at a time; back to the start at the end; paused on hover / focus / touch */
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      if (pausedRef.current || document.hidden || track.scrollWidth <= track.clientWidth + 1) return;
+      if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 2) {
+        track.scrollTo({ left: 0, behavior: "smooth" });
+        return;
+      }
+      const card = track.querySelector<HTMLElement>(".business-card");
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      track.scrollBy({ left: (card?.offsetWidth ?? 260) + gap, behavior: "smooth" });
+    }, AUTO_SCROLL_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+  const pause = () => { pausedRef.current = true; };
+  const resume = () => { pausedRef.current = false; };
 
   return (
     <section className="business-section" aria-labelledby="premium-businesses-title">
@@ -137,7 +169,15 @@ export function PremiumBusinessesCarousel({
           Hamısına göstər <ArrowRight size={20} aria-hidden="true" />
         </Link>
       </div>
-      <div className="business-carousel">
+      <div
+        className="business-carousel"
+        onMouseEnter={pause}
+        onMouseLeave={resume}
+        onFocusCapture={pause}
+        onBlurCapture={resume}
+        onTouchStart={pause}
+        onTouchEnd={resume}
+      >
         <button
           type="button"
           aria-label="Əvvəlki premium bizneslər"

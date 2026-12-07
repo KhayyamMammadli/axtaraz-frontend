@@ -3,19 +3,18 @@
 import { useState } from "react";
 import Link from "next/link";
 import { MapPin, Mail, Phone, Tag, Search, CircleAlert } from "lucide-react";
-
-const columns = [
-  ["Hazır bizneslər", "Heyvanlar", "Uşaqlar üçün", "İtmiş əşyalar", "Geyimlər, Kişi, Qadın, Uşaq", "İdman və əyləncə"],
-  ["Zoo məhsullar", "Təmir və tikinti", "Məişət texnikası", "Ev və bağ üçün", "Komputerlər", "Qida məhsulları"],
-  ["Restoranlar Kafelər", "Qızıl zinət əşyaları", "Tibbi məhsullar", "Şəxsi əşyalar", "Avadanlıqlar", "Bazarlıq"],
-  ["Telefonlar", "Xidmətlər", "Daşınmaz əmlak", "Elektronika"],
-];
+import { AD_TYPES } from "@/features/listings/ad-types";
+import { useBusinessOptions } from "@/features/ownerships/use-business-options";
 
 const socialNetworks = ["Facebook", "Instagram", "Linkedin", "WhatsApp"];
-const listingTypes = [{ id: "offer", label: "Təklif edilir", icon: Tag }, { id: "wanted", label: "Axtarılır", icon: Search }, { id: "lost", label: "İtkin", icon: CircleAlert }];
+const listingTypes = [{ id: AD_TYPES.OFFER, label: "Təklif edilir", icon: Tag }, { id: AD_TYPES.WANTED, label: "Axtarılır", icon: Search }, { id: AD_TYPES.LOST, label: "İtkin", icon: CircleAlert }];
 
 export function SiteFooter() {
-  const [activeType, setActiveType] = useState("offer");
+  const [activeType, setActiveType] = useState<string>(AD_TYPES.OFFER);
+  // Top level categories of api.axtar.az: the search of a category id also shows the ads of its sub categories
+  const categories = useBusinessOptions("categories");
+  const perColumn = Math.max(1, Math.ceil(categories.options.length / 4));
+  const columns = Array.from({ length: Math.ceil(categories.options.length / perColumn) }, (_, index) => categories.options.slice(index * perColumn, (index + 1) * perColumn));
   return (
     <footer className="site-footer">
       <div className="footer-inner page-shell-wide">
@@ -54,8 +53,8 @@ export function SiteFooter() {
             {columns.map((column, index) => (
               <div key={index}>
                 {column.map((category) => (
-                  <Link key={category} href={`/full-search?${new URLSearchParams({ title: category, type: activeType })}`}>
-                    {category}<b aria-hidden="true">›</b>
+                  <Link key={category.value} href={`/full-search?${new URLSearchParams({ category: category.value, type: activeType })}`}>
+                    {category.label}<b aria-hidden="true">›</b>
                   </Link>
                 ))}
               </div>
