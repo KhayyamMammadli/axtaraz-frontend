@@ -1,0 +1,36 @@
+/* Costs use their own colour (amber), statistics use violet: both differ from the red of the three content sections */
+.panel{padding:20px 22px 26px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{display:grid;gap:4px;padding:16px;border:1px solid #f1e3c4;border-radius:16px;background:#fffaf0}
+.card span{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#ffefcc;color:#c47d00;margin-bottom:4px}
+.card small{font-size:12px;color:#8a6a2a;font-weight:600}
+.card strong{font-size:21px;font-weight:800;color:#3d2c05}
+.card em{font-style:normal;font-size:11.5px;color:#a08a5c}
+.total{background:linear-gradient(135deg,#e08a00,#f5b331);border-color:transparent}
+.total span{background:rgba(255,255,255,.22);color:#fff}
+.total small,.total em{color:rgba(255,255,255,.88)}
+.total strong{color:#fff}
+.filters{display:flex;gap:8px;margin:18px 0 12px;flex-wrap:wrap}
+.filters button{height:36px;padding:0 14px;border:1px solid #e3e6ea;border-radius:10px;background:#fff;font-size:13px;font-weight:600;color:#5d6472;cursor:pointer}
+.filters .active{border-color:#e08a00;background:#fff4dc;color:#a86700}
+.tableWrap{overflow-x:auto;border:1px solid #eceef1;border-radius:14px}
+.table{width:100%;border-collapse:collapse;font-size:13px;min-width:820px}
+.table th{padding:11px 12px;text-align:left;font-size:11.5px;font-weight:700;color:#7b8190;background:#f7f8fa;white-space:nowrap}
+.table td{padding:11px 12px;border-top:1px solid #eceef1;vertical-align:middle}
+.date{white-space:nowrap;color:#5d6472}
+.title{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#5d6472}
+.cost{font-weight:800;color:#a86700;white-space:nowrap;text-align:right}
+.table th:last-child{text-align:right}
+.kind{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:700;white-space:nowrap}
+.user{background:#fff0f3;color:#e82e43}
+.business{background:#eef3ff;color:#2f5fd0}
+.empty{display:grid;justify-items:center;gap:6px;padding:46px 16px;color:#7b8190;text-align:center}
+.empty h2{font-size:16px;color:#171a22;margin:6px 0 0}
+.empty p{margin:0;font-size:13px;max-width:360px}
+.error{padding:14px;border-radius:12px;background:#fff0f2;color:#c81e3a;font-size:13px}
+.error button{margin-left:8px;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.pages{display:flex;justify-content:center;align-items:center;gap:14px;padding-top:16px;font-size:13px}
+.pages button{height:34px;padding:0 14px;border:1px solid #e3e6ea;border-radius:10px;background:#fff;cursor:pointer}
+.pages button:disabled{opacity:.5;cursor:default}
+@media (max-width:760px){.panel{padding:14px 12px 20px}.cards{grid-template-columns:1fr}.card strong{font-size:19px}}

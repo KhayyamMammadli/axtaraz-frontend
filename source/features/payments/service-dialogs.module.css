@@ -1,0 +1,21 @@
+.dialog{width:min(480px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;border:0;border-radius:20px;padding:26px 24px 22px;background:#fff;color:#171a22;box-shadow:0 24px 70px rgba(18,24,38,.28)}
+.dialog::backdrop{background:rgba(18,24,38,.55);backdrop-filter:blur(2px)}
+.dialog h2{font-size:19px;font-weight:700;margin:0 40px 4px 0}
+.subject{margin:0 0 16px;color:#7b8190;font-size:13.5px;overflow-wrap:anywhere}
+.close{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:#f4f5f7;color:#5d6472;cursor:pointer}
+.types{display:flex;gap:8px;margin-bottom:12px}
+.types button{flex:1;height:42px;border:1px solid #e3e6ea;border-radius:12px;background:#fff;font-size:13.5px;font-weight:700;color:#3c4350;cursor:pointer}
+.types .active{border-color:#fa3a4d;background:#fff0f3;color:#e82e43}
+.options{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.options button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 6px;border:1px solid #e3e6ea;border-radius:12px;background:#fff;cursor:pointer;color:#3c4350}
+.options strong{font-size:13.5px}
+.options span{font-size:13px;color:#7b8190;font-weight:600}
+.options .active{border-color:#fa3a4d;background:#fff0f3}
+.options .active span{color:#e82e43}
+.hint{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#f4f7ff;color:#33508f;font-size:12.5px;line-height:1.45}
+.error{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:#fff0f2;color:#c81e3a;font-size:13px}
+.error button{margin-left:8px;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions button{flex:1;height:46px;border-radius:12px;border:1px solid #e3e6ea;background:#fff;color:#3c4350;font-size:14px;font-weight:700;cursor:pointer}
+.actions .primary{border-color:#fa3a4d;background:#fa3a4d;color:#fff}
+.actions button:disabled{opacity:.55;cursor:default}

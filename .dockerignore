@@ -1,0 +1,11 @@
+.git
+.idea
+.claude
+.next-root-owned
+source/node_modules
+source/.next
+source/tsconfig.tsbuildinfo
+source/.env
+source/.env.*
+!source/.env.example
+**/*.log

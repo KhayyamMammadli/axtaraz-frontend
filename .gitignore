@@ -1,5 +1,5 @@
-node_modules
-.next
+source/node_modules
+source/.next
 out
 dist
 coverage
@@ -8,3 +8,5 @@ coverage
 !.env.example
 *.log
 .DS_Store
+.claude
+.next-root-owned

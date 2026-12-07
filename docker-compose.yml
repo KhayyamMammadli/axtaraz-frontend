@@ -1,0 +1,20 @@
+services:
+  axtaraz_frontend:
+    build:
+      context: .
+      dockerfile: Docker/node/Dockerfile
+    image: axtaraz_frontend:node
+    container_name: axtaraz_frontend
+    restart: always
+    ports:
+      - "7010:3000"
+    env_file:
+      - ./source/.env
+    environment:
+      # Inside the docker network 127.0.0.1 is the container itself: reach the other services by container name
+      BASE_URL: http://api_axtar_az:7073/
+      SEARCH_BASE_URL: http://search_axtar_az_nginx/
+networks:
+  default:
+    name: axtar_az_network
+    external: true

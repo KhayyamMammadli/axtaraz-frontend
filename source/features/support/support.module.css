@@ -1,0 +1,83 @@
+.supportAvatar{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:50%;background:#fa3a4d;color:#fff}
+.supportAvatar[data-size="bubble"]{width:30px;height:30px}
+.supportAvatar[data-size="large"]{width:72px;height:72px;background:#fff0f3;color:#fa3a4d}
+.newButton{height:38px;flex:none;display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:0 14px;border:1px solid #fa3a4d;border-radius:20px;background:#fa3a4d;color:#fff;font-size:13px;font-weight:650;cursor:pointer}
+.newButton:hover{background:#e82e43;border-color:#e82e43}
+.back{width:36px;height:38px;flex:none;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:#364052;cursor:pointer}
+.back:hover{background:#f5f6f8}
+.back:disabled{opacity:.5;cursor:default}
+.newButton:focus-visible,.back:focus-visible,.ticket:focus-visible,.primary:focus-visible,.attach:focus-visible,.closeTicket:focus-visible,.formActions button:focus-visible,.pager button:focus-visible,.closedNote button:focus-visible,.attachment button:focus-visible{outline:2px solid #fa3a4d;outline-offset:2px}
+.ticketList{min-height:0;flex:1;display:flex;flex-direction:column;gap:8px;overflow:auto;padding:4px 16px 14px;scrollbar-width:thin;scrollbar-color:#d9dce2 transparent}
+.ticket{width:100%;flex:none;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #e8eaee;border-radius:14px;background:#fff;color:inherit;text-align:left;cursor:pointer}
+.ticket:hover{border-color:#f6a1ac;background:#fffafb}
+.ticket[data-unread="true"]{border-color:#f9c3cb;background:#fff7f8}
+.ticketMain{display:flex;min-width:0;flex:1;flex-direction:column;gap:6px}
+.ticketMain strong{overflow:hidden;color:#171b25;font-size:14px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.ticketPreview{overflow:hidden;color:#656d7a;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.ticket[data-unread="true"] .ticketPreview{color:#253144;font-weight:700}
+.ticketMeta{display:flex;align-items:center;gap:10px;color:#737b89;font-size:11px}
+.status{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;background:#e8f1ff;color:#1c5fc4;font-size:11px;font-weight:650;line-height:1;white-space:nowrap}
+.status[data-status="answered"]{background:#e6f7ee;color:#167a48}
+.status[data-status="closed"]{background:#eef0f3;color:#5d6472}
+.badge{min-width:20px;height:20px;flex:none;display:inline-grid;place-items:center;padding:0 6px;border-radius:10px;background:#fa3a4d;color:#fff;font-size:11px;font-weight:700;line-height:1}
+.emptyTickets{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}
+.emptyTickets h2{margin:8px 0 0;color:#171b25;font-size:20px;font-weight:650}
+.emptyTickets p{max-width:360px;margin:0 0 6px;color:#70798a;font-size:14px;line-height:1.5}
+.primary{height:44px;padding:0 22px;border:1px solid #fa3a4d;border-radius:12px;background:#fa3a4d;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.primary:hover{background:#e82e43}
+.primary:disabled{opacity:.55;cursor:default}
+.pager{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;color:#707888;font-size:12px}
+.pager button{padding:6px 10px;border:1px solid #e3e6ea;border-radius:8px;background:#fff;color:#3c4350;font-size:12px;cursor:pointer}
+.pager button:disabled{opacity:.5;cursor:default}
+.error{margin:0;padding:10px 12px;border-radius:10px;background:#fff0f2;color:#c81e3a;font-size:13px;white-space:pre-line}
+.error button{margin-left:6px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.form{min-height:0;flex:1;display:flex;flex-direction:column;gap:14px;overflow:auto;padding:6px 20px 20px}
+.field{display:flex;flex-direction:column;gap:6px;color:#3c4350;font-size:13px;font-weight:650}
+.field input,.field textarea{width:100%;padding:12px 14px;border:1px solid #e3e6ea;border-radius:12px;background:#fff;color:#202633;font:inherit;font-weight:400;font-size:14px;line-height:1.5}
+.field textarea{min-height:130px;resize:vertical}
+.field input:focus,.field textarea:focus{outline:none;border-color:#f9a4af;box-shadow:0 0 0 3px rgba(250,58,77,.12)}
+.attach{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px dashed #cfd4dc;border-radius:12px;background:#fafbfc;color:#5d6472;font-size:13px;cursor:pointer}
+.attach:hover{border-color:#f6a1ac;color:#e82e43}
+.attachment{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid #e5e9f0;border-radius:12px}
+.attachment img{width:56px;height:56px;flex:none;border-radius:8px;object-fit:cover;background:#f0f1f3}
+.attachment span{min-width:0;flex:1;overflow:hidden;color:#5d6472;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.attachment button{width:30px;height:30px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:#f1f3f7;color:#5d6472;cursor:pointer}
+.formActions{display:flex;justify-content:flex-end;gap:10px;margin-top:auto;padding-top:6px}
+.formActions button:not(.primary){height:44px;padding:0 18px;border:1px solid #e3e6ea;border-radius:12px;background:#fff;color:#3c4350;font-size:14px;font-weight:700;cursor:pointer}
+.formActions button:disabled{opacity:.55;cursor:default}
+.threadTitle{display:flex;min-width:0;flex:1;flex-direction:column}
+.threadTitle>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.threadTitle small{display:flex;align-items:center;gap:8px}
+.closeTicket{height:34px;flex:none;margin-left:auto;padding:0 12px;border:1px solid #e3e6ea;border-radius:18px;background:#fff;color:#c81e3a;font-size:12px;font-weight:650;white-space:nowrap;cursor:pointer}
+.closeTicket:hover{border-color:#f6a1ac;background:#fffafb}
+.closeTicket:disabled{opacity:.55;cursor:default}
+.author{color:#e82e43;font-size:11px;font-weight:700}
+.closedNote{flex:none;margin:0;padding:14px 16px;border-top:1px solid #e9edf3;background:#fafbfc;color:#7b8190;font-size:13px;text-align:center}
+.closedNote button{padding:0;border:0;background:none;color:#e82e43;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+
+/* Floating support button (app/layout.tsx): above the mobile bottom nav (z-index 80), below drawers and dialogs (100+). */
+.fab{position:fixed;z-index:85;right:24px;bottom:24px;width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:#fa3a4d;color:#fff;box-shadow:0 10px 26px rgba(250,58,77,.34);transition:transform .16s,background .16s}
+.fab:hover{background:#e82e43;transform:translateY(-2px)}
+.fab:focus-visible{outline:3px solid #171a22;outline-offset:3px}
+.fab svg{position:relative;width:27px;height:27px;transform-origin:50% 85%;animation:fabWiggle 5s ease-in-out infinite}
+.fab:hover svg{animation-duration:1.2s}
+/* Light sweep across the button, clipped to the circle (the unread badge stays outside the clip) */
+.fabShine{position:absolute;inset:0;overflow:hidden;border-radius:50%;pointer-events:none}
+.fabShine::before{content:"";position:absolute;top:-20%;left:-70%;width:45%;height:140%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:fabShine 5s ease-in-out infinite}
+@keyframes fabShine{0%,62%{left:-70%}82%,100%{left:130%}}
+@keyframes fabWiggle{0%,58%,100%{transform:rotate(0)}64%{transform:rotate(-16deg)}72%{transform:rotate(14deg)}80%{transform:rotate(-10deg)}88%{transform:rotate(7deg)}94%{transform:rotate(-3deg)}}
+.fabDot{position:absolute;top:1px;right:1px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 5px;border:2px solid #fff;border-radius:10px;background:#171a22;color:#fff;font-size:10px;font-weight:700;line-height:1}
+:global(body:has([data-listing-editor])) .fab,:global(body:has([data-business-editor])) .fab,:global(body:has([data-post-editor])) .fab,:global(body:has([data-business-landing])) .fab{display:none}
+@media(max-width:640px){
+  .fab{right:max(12px,env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom) + 12px);width:48px;height:48px;box-shadow:0 6px 18px rgba(250,58,77,.3)}
+  .fab svg{width:23px;height:23px}
+  /* Pages that hide the bottom nav for their own bottom bar, and the open "create" sheet of the nav */
+  :global(body:has([data-product-detail])) .fab,:global(body:has([data-business-profile])) .fab,:global(body:has([data-post-detail])) .fab,:global(body:has(.mobile-create-dropdown)) .fab{display:none}
+}
+@media(prefers-reduced-motion:reduce){.fab{transition:none}.fab svg,.fabShine::before{animation:none}}
+@media(max-width:680px){
+  .ticketList{padding:4px 12px 12px}
+  .form{padding:6px 14px 16px}
+  .newButton{padding:0 11px;font-size:12px}
+  .closeTicket{padding:0 10px;font-size:11px}
+}

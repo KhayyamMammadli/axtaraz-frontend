@@ -1,0 +1,12 @@
+.item{position:relative;cursor:grab;transition:transform .15s ease,opacity .15s ease,box-shadow .15s ease}
+.item:active{cursor:grabbing}
+.item img{-webkit-user-drag:none;user-select:none;pointer-events:none}
+.item button img{pointer-events:none}
+.dragging{opacity:.35}
+.over{transform:scale(1.04);box-shadow:0 0 0 2px #fa3a4d;border-radius:10px;z-index:1}
+.buttons{position:absolute;left:4px;bottom:4px;display:none;gap:3px;z-index:2}
+.item .buttons button{position:static;inset:auto;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:rgba(23,26,34,.72);color:#fff;cursor:pointer}
+.item .buttons button:disabled{opacity:.35;cursor:default}
+/* Touch screens have no drag: the buttons are always there. With a mouse they appear for the keyboard focus only. */
+@media (pointer:coarse){.buttons{display:flex}}
+.item:focus-within .buttons{display:flex}

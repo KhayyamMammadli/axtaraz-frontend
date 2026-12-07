@@ -1,0 +1,41 @@
+.panel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #e6e9ef;
+  border-radius: 16px;
+  background: #f8f9fc;
+}
+.chip { position: relative; flex: none; }
+.chip img { display: block; width: 64px; height: 64px; object-fit: cover; border-radius: 12px; background: #eef0f5; border: 1px solid #e1e4ea; }
+.remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #202844;
+  color: #fff;
+  box-shadow: 0 1px 4px #0003;
+}
+.remove:hover { background: #f52b4a; }
+.summary { display: grid; gap: 3px; margin: 0; color: #667287; font-size: 14px; }
+.summary strong { color: #202844; font-size: 15px; }
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 44px 16px;
+  text-align: center;
+  color: #667287;
+}
+.empty h2 { margin: 6px 0 0; color: #202844; font-size: 20px; }
+.empty p { margin: 0; max-width: 420px; }
+@media (max-width: 760px) {
+  .chip img { width: 52px; height: 52px; }
+}

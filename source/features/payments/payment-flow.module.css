@@ -1,0 +1,57 @@
+.dialog{width:min(460px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;border:0;border-radius:20px;padding:28px 26px 22px;background:#fff;color:#171a22;box-shadow:0 24px 70px rgba(18,24,38,.28);text-align:center;animation:pop .22s ease-out}
+.dialog::backdrop{background:rgba(18,24,38,.55);backdrop-filter:blur(2px)}
+.dialog h2{font-size:19px;font-weight:700;margin:14px 0 12px}
+.close{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:#f4f5f7;color:#5d6472;cursor:pointer}
+.close:disabled{opacity:.5;cursor:default}
+.icon{display:grid;place-items:center;width:64px;height:64px;margin:0 auto;border-radius:50%}
+.warn{background:#fff4e0;color:#e08a00}
+.gateway{background:#eaf1ff;color:#2f6bff}
+.notice{margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#fff8ea;border:1px solid #ffe2ad;color:#6b4a06;font-size:13.5px;line-height:1.5;text-align:left;white-space:pre-line}
+.redirect{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 14px;color:#5d6472;font-size:13px}
+.details{margin:0;border:1px solid #eceef1;border-radius:14px;overflow:hidden;text-align:left}
+.details div{display:flex;justify-content:space-between;gap:14px;padding:10px 14px;font-size:13.5px}
+.details div+div{border-top:1px solid #eceef1}
+.details dt{color:#7b8190;flex:none}
+.details dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.details .total{background:#f7f8fa}
+.details .total dd{font-size:17px;font-weight:800;color:#e82e43}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:500}
+.hint{display:flex;align-items:flex-start;justify-content:center;gap:6px;margin:12px 0 0;color:#7b8190;font-size:12px;line-height:1.45}
+.hint svg{flex:none;margin-top:1px}
+.error{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#fff0f2;color:#c81e3a;font-size:13px}
+.error button{margin-left:8px;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions button{flex:1;height:46px;border-radius:12px;border:1px solid #e3e6ea;background:#fff;color:#3c4350;font-size:14px;font-weight:700;cursor:pointer}
+.actions .primary{border-color:#fa3a4d;background:#fa3a4d;color:#fff}
+.actions button:disabled{opacity:.6;cursor:default}
+
+/* OK animation: the ring is drawn, the check follows, the confetti dots fly out once */
+.success{position:relative;width:92px;height:92px;margin:2px auto 0}
+.success svg{width:100%;height:100%;animation:bounce .5s .55s cubic-bezier(.3,1.6,.5,1) both}
+.success circle{fill:#eaf9f0;stroke:#29be74;stroke-width:4;stroke-linecap:round;stroke-dasharray:227;stroke-dashoffset:227;transform:rotate(-90deg);transform-origin:center;animation:draw .55s ease-out forwards}
+.success path{fill:none;stroke:#1fa862;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:52;stroke-dashoffset:52;animation:draw .32s .5s ease-out forwards}
+.success span{position:absolute;top:50%;left:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#29be74;opacity:0;animation:burst .7s .6s ease-out forwards}
+.success span:nth-of-type(1){--x:-58px;--y:-34px;background:#ffc94f}
+.success span:nth-of-type(2){--x:58px;--y:-34px;background:#fa3a4d}
+.success span:nth-of-type(3){--x:-66px;--y:14px}
+.success span:nth-of-type(4){--x:66px;--y:14px;background:#2f6bff}
+.success span:nth-of-type(5){--x:-34px;--y:-62px;background:#7135ff}
+.success span:nth-of-type(6){--x:34px;--y:-62px;background:#ffc94f}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes bounce{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes burst{0%{opacity:1;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.dialog,.success svg,.success circle,.success path,.success span{animation-duration:.01s;animation-delay:0s}}
+
+/* Not paid: the ring is drawn in red and the cross shakes once */
+.failure{width:86px;height:86px;margin:2px auto 0}
+.failure svg{width:100%;height:100%;animation:shake .45s .6s ease-in-out both}
+.failure circle{fill:#fff0f2;stroke:#ef4462;stroke-width:4;stroke-linecap:round;stroke-dasharray:227;stroke-dashoffset:227;transform:rotate(-90deg);transform-origin:center;animation:draw .55s ease-out forwards}
+.failure path{fill:none;stroke:#e82e43;stroke-width:6;stroke-linecap:round;stroke-dasharray:70;stroke-dashoffset:70;animation:draw .35s .45s ease-out forwards}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.statusHint{margin:0 0 14px;color:#5d6472;font-size:13.5px;line-height:1.5}
+.status{display:inline-block;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.statusPaid{background:#eaf9f0;color:#1fa862}
+.statusPending{background:#fff4e0;color:#c47d00}
+.statusFailed{background:#fff0f2;color:#e82e43}
+@media (prefers-reduced-motion:reduce){.failure svg,.failure circle,.failure path{animation-duration:.01s;animation-delay:0s}}

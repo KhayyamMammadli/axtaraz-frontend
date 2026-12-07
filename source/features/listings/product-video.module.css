@@ -1,0 +1,8 @@
+/* The video of the ad page: plays in place of the big photo */
+.stage{position:relative;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#0d1119}
+.stage video{display:block;width:100%;height:100%;object-fit:contain;background:#0d1119}
+.watch{display:inline-flex;align-items:center;gap:8px;margin:12px 0 2px;padding:10px 16px;border:0;border-radius:10px;background:#ff3558;color:#fff;font:inherit;font-size:14.5px;font-weight:750;cursor:pointer;box-shadow:0 4px 12px #ff355833;transition:transform .15s,box-shadow .15s}
+.watch:hover{transform:translateY(-1px);box-shadow:0 6px 16px #ff355844}
+.watch:focus-visible{outline:3px solid #ffb3c0;outline-offset:2px}
+.watchActive{background:#192131;box-shadow:none}
+@media(max-width:767px){.stage{aspect-ratio:4/5;border-radius:0}.watch{margin:10px 12px 0}}

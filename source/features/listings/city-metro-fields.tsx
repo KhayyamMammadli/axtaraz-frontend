@@ -1,0 +1,39 @@
+"use client";
+
+import { CustomSelect } from "@/components/custom-select";
+import type { useBusinessOptions } from "@/features/ownerships/use-business-options";
+import { usePlaces } from "./use-places";
+
+export function CityMetroFields({ idPrefix, cities, city, metro, onCityChange, onMetroChange, className, cityRequired = false, autoOpenMetro = false }: {
+  idPrefix: string;
+  cities: ReturnType<typeof useBusinessOptions>;
+  city: string;
+  metro: string;
+  onCityChange: (city: string) => void;
+  onMetroChange: (metro: string) => void;
+  className?: string;
+  cityRequired?: boolean;
+  autoOpenMetro?: boolean;
+}) {
+  const isBaku = city === "1";
+  const subways = usePlaces("subways/1", isBaku);
+  const metroOptions = subways.data.map(({ id, title }) => ({ value: String(id), label: title }));
+  return <>
+    <div className={className}>
+      <label htmlFor={`${idPrefix}-city`}>Şəhər {cityRequired && <em>*</em>}</label>
+      <CustomSelect id={`${idPrefix}-city`} name="city" label="Şəhər" required={cityRequired} value={city}
+        onChange={onCityChange} options={cities.options} disabled={cities.loading || Boolean(cities.error)}
+        loading={cities.loading}/>
+      {cities.error && <p role="alert">{cities.error} <button type="button" onClick={cities.retry}>Yenidən cəhd et</button></p>}
+    </div>
+    {isBaku && <div className={className}>
+      <label htmlFor={`${idPrefix}-subway`}>Metro <small>(istəyə bağlı)</small></label>
+      <CustomSelect id={`${idPrefix}-subway`} label="Metro" value={metro} onChange={onMetroChange}
+        disabled={subways.loading || Boolean(subways.error)}
+        loading={subways.loading}
+        autoOpen={autoOpenMetro && metroOptions.length > 0}
+        options={[{ value: "", label: "Seçilməyib" }, ...metroOptions]}/>
+      {subways.error && <p role="alert">{subways.error} <button type="button" onClick={subways.retry}>Metroları yenidən yüklə</button></p>}
+    </div>}
+  </>;
+}
