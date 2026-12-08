@@ -6,9 +6,23 @@ export const sessionCookie = "axtar_session";
 export const refreshDueCookie = "axtar_session_refresh_due";
 export const rememberedSessionCookie = "axtar_session_remember";
 export const cookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
+/**
+ * Only the pages of the site itself may call the write routes.
+ * Behind Cloudflare/nginx the server sees request.url as the container address (http://0.0.0.0:3000),
+ * so the browser's Origin is compared with the host the browser actually asked for (X-Forwarded-Host / Host).
+ */
 export function trustedOrigin(request: Request) {
+  if (request.headers.get("sec-fetch-site") === "cross-site") return false;
   const origin = request.headers.get("origin");
-  return request.headers.get("sec-fetch-site") !== "cross-site" && (!origin || origin === new URL(request.url).origin);
+  if (!origin) return true;
+  let originHost: string;
+  try { originHost = new URL(origin).host.toLowerCase(); } catch { return false; }
+  const hosts = [
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim(),
+    request.headers.get("host"),
+    new URL(request.url).host,
+  ].filter(Boolean).map(host => host!.toLowerCase());
+  return hosts.includes(originHost);
 }
 export async function getSessionCustomer() {
   const token = (await cookies()).get(sessionCookie)?.value;

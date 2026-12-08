@@ -1,4 +1,5 @@
 import { clientIp } from "@/features/client-ip";
+import { trustedOrigin } from "@/features/auth/server-session";
 
 /**
  * Small in-memory limit of the banner counters per visitor ip (the api cannot do it: it only sees this server).
@@ -25,6 +26,5 @@ export function allow(key: string, limit: number): boolean {
 
 /** Same rule as the other write routes of the site: only the pages of the site itself may call */
 export function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  return request.headers.get("sec-fetch-site") !== "cross-site" && (!origin || origin === new URL(request.url).origin);
+  return trustedOrigin(request);
 }
