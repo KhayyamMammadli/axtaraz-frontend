@@ -217,12 +217,12 @@ export function AccountStatistics() {
       <div className={styles.boxHead}><h3>Ən çox baxılan elanlar</h3><Link href="/account/listings">Bütün elanlar</Link></div>
       {data.announcements.top.length ? <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th scope="col">Elan</th><th scope="col">Status</th><th scope="col">Baxış</th><th scope="col">Seçilmiş</th><th scope="col">Yazışma</th></tr></thead><tbody>
         {data.announcements.top.map(item => { const max = data.announcements.top[0]?.views || 1; return <tr key={item.id}>
-          <td><Link href={`/product/${item.id_slug}`} className={styles.identity}>{item.image ? <img src={item.image} alt="" loading="lazy"/> : <span className={styles.noImage}><Megaphone size={16}/></span>}<strong>{item.title}</strong>{item.level !== "simple" && <em>{levels[item.level] ?? item.level}</em>}</Link></td>
+          <td><Link href={`/ad/${item.id_slug}`} className={styles.identity}>{item.image ? <img src={item.image} alt="" loading="lazy"/> : <span className={styles.noImage}><Megaphone size={16}/></span>}<strong>{item.title}</strong>{item.level !== "simple" && <em>{levels[item.level] ?? item.level}</em>}</Link></td>
           <td><StatusBadge status={item.status} map={announcementStatuses}/></td>
           <td><div className={styles.inlineBar}><i style={{ width: `${item.views / max * 100}%` }}/><span>{fmt(item.views)}</span></div></td>
           <td>{fmt(item.favorites)}</td><td>{fmt(item.discussions)}</td>
         </tr>; })}
-      </tbody></table></div> : <p className={styles.empty}>Hələ elan yoxdur. <Link href="/product/create">Elan yerləşdir</Link></p>}
+      </tbody></table></div> : <p className={styles.empty}>Hələ elan yoxdur. <Link href="/ad/create">Elan yerləşdir</Link></p>}
     </section>
 
     <section className={styles.box} aria-label="Bloqlar">

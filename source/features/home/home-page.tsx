@@ -18,7 +18,7 @@ export async function HomePage() {
         <div className="infinity-promo-banner__content">
           <h2>Axtar.az&apos;da elan yerləşdir, satışların artsın.</h2>
           <p>Elanınızı yerləşdirin və daha çox insana çatdırın.</p>
-          <Link href="/product/create" className="infinity-promo-banner__button">
+          <Link href="/ad/create" className="infinity-promo-banner__button">
             <img src="/img/plus.svg" alt="" /> Yeni
           </Link>
         </div>

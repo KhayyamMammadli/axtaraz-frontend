@@ -115,7 +115,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
       listingTitle: recipient?.title || "",
       listingPrice: recipient?.price || "",
       listingImage: safeImage(recipient?.image),
-      listingHref: recipient ? `/product/${encodeURIComponent(recipient.slug)}` : "/full-search",
+      listingHref: recipient ? `/ad/${encodeURIComponent(recipient.slug)}` : "/full-search",
       type: recipient?.business ? "business" : "ad",
       preview: "Yeni söhbət",
     };
@@ -237,7 +237,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
             listingTitle: product.title || "",
             listingPrice: product.price != null ? `${product.price} ₼` : "",
             listingImage: safeImage(product.image),
-            listingHref: product.id_slug ? `/product/${encodeURIComponent(product.id_slug)}` : previous.listingHref,
+            listingHref: product.id_slug ? `/ad/${encodeURIComponent(product.id_slug)}` : previous.listingHref,
             image: safeImage(opponent.logo),
             person: [opponent.name, opponent.last_name].filter(Boolean).join(" ") || previous.person,
             lastSeen: detail.opponent_last_seen,

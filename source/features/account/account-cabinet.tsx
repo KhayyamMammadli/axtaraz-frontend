@@ -23,12 +23,12 @@ import styles from "./account-cabinet.module.css";
 
 const tabs = [
   { id: "profile", label: "Məlumatlarım", icon: UserRound, create: "/account/profile" },
-  { id: "listings", label: "Elanlarım", icon: Megaphone, create: "/product/create" },
+  { id: "listings", label: "Elanlarım", icon: Megaphone, create: "/ad/create" },
   { id: "businesses", label: "Bizneslərim", icon: Store, create: "/ownerships/create" },
   { id: "posts", label: "Bloqlarım", icon: Rss, create: "/posts/create" },
   // Statistics and costs are report sections: each has its own colour, unlike the three content sections above
-  { id: "statistics", label: "Statistika", icon: ChartColumn, create: "/product/create", tone: "statistics" },
-  { id: "costs", label: "Xərclər", icon: Wallet, create: "/product/create", tone: "costs" },
+  { id: "statistics", label: "Statistika", icon: ChartColumn, create: "/ad/create", tone: "statistics" },
+  { id: "costs", label: "Xərclər", icon: Wallet, create: "/ad/create", tone: "costs" },
 ] as { id: string; label: string; icon: typeof UserRound; create: string; tone?: "statistics" | "costs" }[];
 const statuses = [
   { id:"ACTIVE", label: "Aktiv", icon: Megaphone }, { id:"ENTRY", label: "İlkin yoxlanışda", icon: Clock },
@@ -52,7 +52,7 @@ export function AccountCabinet({ section, initialCustomer, listingUpdated, listi
   useEffect(()=>{
     if(section!=="listings")return;
     const controller=new AbortController();setLoading(true);setLoadError("");setItems([]);
-    void fetch(`/api/my/products?status=${statuses[status].id}&page=${page}`,{cache:"no-store",signal:controller.signal}).then(async response=>{
+    void fetch(`/api/my/ads?status=${statuses[status].id}&page=${page}`,{cache:"no-store",signal:controller.signal}).then(async response=>{
       const payload=await response.json();
       if(!response.ok)throw new Error(payload.message||"Elanlar yüklənmədi.");
       if(!Array.isArray(payload.data?.items))throw new Error("Elan cavabı düzgün deyil.");
@@ -72,7 +72,7 @@ export function AccountCabinet({ section, initialCustomer, listingUpdated, listi
   }, [section]);
   const deleteDialog = useRef<HTMLDialogElement>(null);
   const deleteCancel = useRef<HTMLButtonElement>(null);
-  const editListing = (item: Listing) => router.push(`/product/create?type=${item.adType || "offer"}&edit=${encodeURIComponent(item.id)}`);
+  const editListing = (item: Listing) => router.push(`/ad/create?type=${item.adType || "offer"}&edit=${encodeURIComponent(item.id)}`);
   const [deleting, setDeleting] = useState<Listing | null>(null);
   /** The ad a paid service (VIP / Premium / Təcili) is being bought for; only active ads can be promoted */
   const [promoting, setPromoting] = useState<Listing | null>(null);
@@ -112,7 +112,7 @@ export function AccountCabinet({ section, initialCustomer, listingUpdated, listi
     setDeletePending(true);
     setNotice("");
     try {
-      const response = await fetch(`/api/my/products/${encodeURIComponent(deleting.id)}`, { method: "DELETE" });
+      const response = await fetch(`/api/my/ads/${encodeURIComponent(deleting.id)}`, { method: "DELETE" });
       const payload = await response.json();
       if (!response.ok || payload.success !== true) throw new Error(payload.message || "Elan silinmədi.");
 
@@ -191,7 +191,7 @@ export function AccountCabinet({ section, initialCustomer, listingUpdated, listi
         {section === "listings" && <div className={styles.statuses} aria-label="Paylaşım statusu">{statuses.map(({ id, label, icon: Icon }, index) => <button key={label} className={status === index ? styles.activeStatus : ""} onClick={() => {setStatus(index);setPage(1);}} aria-pressed={status === index}><Icon size={18}/>{label} <span>({counts[id] ?? 0})</span></button>)}</div>}
         {section === "profile" ? (<section className={`${styles.profile} ${styles.profileTab}`} aria-label="Şəxsi məlumatlar">
         {profileContent}
-      </section>) : section === "statistics" ? <AccountStatistics/> : section === "costs" ? <AccountCosts/> : section === "businesses" ? <AccountBusinesses listView={listView}/> : section === "posts" ? <AccountPosts listView={listView}/> : section === "listings" && loading ? <LoadingSpinner label="Elanlar yüklənir" size="page"/> : section === "listings" && loadError ? <p role="alert" style={{padding:24}}>{loadError} <button type="button" onClick={()=>setAttempt(value=>value+1)}>Yenidən cəhd et</button></p> : section === "listings" && items.length ? (listView ? <div className={styles.tableWrap}><table className={styles.listingTable}><caption className="sr-only">Elanlarım</caption><thead><tr><th scope="col">Şəkil</th><th scope="col">Elan adı</th><th scope="col">Qiymət</th><th scope="col">Mağaza / istifadəçi</th><th scope="col">Tarix</th><th scope="col">Əməliyyat</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td><Link href={`/product/${item.slug}`} aria-label={item.title}><img className={styles.tableImage} src={item.image} alt={item.title} loading="lazy"/></Link></td><td><Link className={styles.tableTitle} href={`/product/${item.slug}`}>{item.title}</Link></td><td className={styles.tablePrice}>{item.price}</td><td>{name}</td><td className={styles.tableDate}>{item.age}</td><td><div className={styles.tableActions}>{canPromote && <button type="button" className={styles.promoteAction} onClick={() => setPromoting(item)} aria-label={`${item.title} — irəli çək`}><Rocket size={15}/><span>İrəli çək</span></button>}<button type="button" onClick={() => editListing(item)} aria-label={`${item.title} — redaktə et`}><Pencil size={15}/><span>Redaktə et</span></button><button type="button" onClick={() => setDeleting(item)} aria-label={`${item.title} — sil`}><Trash2 size={15}/><span>Sil</span></button></div></td></tr>)}</tbody></table></div> : <div className={`listing-grid ${styles.grid}`}>{items.map(item => <ListingCard key={item.id} listing={item} onPromote={canPromote ? () => setPromoting(item) : undefined} onEdit={() => editListing(item)} onDelete={() => setDeleting(item)}/>)}</div>) : <div className={styles.empty}><tab.icon size={36}/><h2>Hələ paylaşım yoxdur</h2><p>Bu bölmədəki paylaşımlarınız burada görünəcək.</p><Link href={tab.create}><Plus size={16}/> Paylaşım yarat</Link></div>}
+      </section>) : section === "statistics" ? <AccountStatistics/> : section === "costs" ? <AccountCosts/> : section === "businesses" ? <AccountBusinesses listView={listView}/> : section === "posts" ? <AccountPosts listView={listView}/> : section === "listings" && loading ? <LoadingSpinner label="Elanlar yüklənir" size="page"/> : section === "listings" && loadError ? <p role="alert" style={{padding:24}}>{loadError} <button type="button" onClick={()=>setAttempt(value=>value+1)}>Yenidən cəhd et</button></p> : section === "listings" && items.length ? (listView ? <div className={styles.tableWrap}><table className={styles.listingTable}><caption className="sr-only">Elanlarım</caption><thead><tr><th scope="col">Şəkil</th><th scope="col">Elan adı</th><th scope="col">Qiymət</th><th scope="col">Mağaza / istifadəçi</th><th scope="col">Tarix</th><th scope="col">Əməliyyat</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td><Link href={`/ad/${item.slug}`} aria-label={item.title}><img className={styles.tableImage} src={item.image} alt={item.title} loading="lazy"/></Link></td><td><Link className={styles.tableTitle} href={`/ad/${item.slug}`}>{item.title}</Link></td><td className={styles.tablePrice}>{item.price}</td><td>{name}</td><td className={styles.tableDate}>{item.age}</td><td><div className={styles.tableActions}>{canPromote && <button type="button" className={styles.promoteAction} onClick={() => setPromoting(item)} aria-label={`${item.title} — irəli çək`}><Rocket size={15}/><span>İrəli çək</span></button>}<button type="button" onClick={() => editListing(item)} aria-label={`${item.title} — redaktə et`}><Pencil size={15}/><span>Redaktə et</span></button><button type="button" onClick={() => setDeleting(item)} aria-label={`${item.title} — sil`}><Trash2 size={15}/><span>Sil</span></button></div></td></tr>)}</tbody></table></div> : <div className={`listing-grid ${styles.grid}`}>{items.map(item => <ListingCard key={item.id} listing={item} onPromote={canPromote ? () => setPromoting(item) : undefined} onEdit={() => editListing(item)} onDelete={() => setDeleting(item)}/>)}</div>) : <div className={styles.empty}><tab.icon size={36}/><h2>Hələ paylaşım yoxdur</h2><p>Bu bölmədəki paylaşımlarınız burada görünəcək.</p><Link href={tab.create}><Plus size={16}/> Paylaşım yarat</Link></div>}
         {section==="listings"&&!loading&&!loadError&&lastPage>1&&<nav aria-label="Elan səhifələri" style={{display:"flex",justifyContent:"center",gap:14,padding:20}}><button type="button" disabled={page<=1} onClick={()=>setPage(value=>value-1)}>Əvvəlki</button><span>{page} / {lastPage}</span><button type="button" disabled={page>=lastPage} onClick={()=>setPage(value=>value+1)}>Növbəti</button></nav>}
       </section>
     </div>

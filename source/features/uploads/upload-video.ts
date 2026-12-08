@@ -143,7 +143,7 @@ export async function deleteVideo(id: string): Promise<void> {
 }
 
 export async function setVideoAutoplay(listingId: number | string, autoplay: boolean): Promise<VideoInfo> {
-  return call<VideoInfo>(`/api/my/products/${listingId}/video-autoplay`, {
+  return call<VideoInfo>(`/api/my/ads/${listingId}/video-autoplay`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ autoplay }),

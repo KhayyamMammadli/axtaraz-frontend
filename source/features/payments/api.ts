@@ -44,7 +44,7 @@ export const confirmPayment = (transactionId: string) => call<PaymentTransaction
 export const loadPayment = (transactionId: string, signal?: AbortSignal) => call<PaymentTransaction>(`/api/my/payments/${encodeURIComponent(transactionId)}`, { signal }, "Ödəniş məlumatı yüklənmədi.");
 export const cancelPayment = (transactionId: string) => call<PaymentTransaction>(`/api/my/payments/${encodeURIComponent(transactionId)}/cancel`, post(), "Ödəniş ləğv edilmədi.");
 
-/** Query key the payment center returns with: /product/x?payment=<transaction_id> */
+/** Query key the payment center returns with: /ad/x?payment=<transaction_id> */
 export const PAYMENT_RETURN_PARAM = "payment";
 
 /**

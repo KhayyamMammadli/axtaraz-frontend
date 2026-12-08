@@ -38,7 +38,7 @@ function AutoplayPreview({ video }: { video: ListingVideo }) {
 
 export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listing.adType)].badge ? [AD_TYPE_CONFIG[parseAdType(listing.adType)].badge!] : [], favoriteRemoval = false, premiumBox = true, onEdit, onDelete, onPromote }: ListingCardProps) {
   const { saved, busy, toggle, remove } = useFavorite("products", Number(listing.id));
-  const href = `/product/${listing.slug}`;
+  const href = `/ad/${listing.slug}`;
   const levelMarker = LEVEL_MARKERS[listing.level || ""];
   /** Hover gallery: moving the mouse left-right over the photo shows the ad's first 5 images */
   const photos = Array.from(new Set([listing.image, ...(listing.images || [])].filter(Boolean))).slice(0, 5);
@@ -58,7 +58,7 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
   const playing = Boolean(listing.video?.autoplay);
   return <article className={boxed ? "listing-card listing-card--premium" : "listing-card"}>
     <div className="listing-photo" onPointerMove={playing ? undefined : pickPhoto} onPointerLeave={() => setPhotoIndex(0)}>
-      <Link href={href} target="_blank" rel="noopener noreferrer" onClick={openListing} aria-label={listing.title}><img src={photos[photoIndex] || listing.image} alt={listing.title} loading="lazy" /></Link>
+      <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing} aria-label={listing.title}><img src={photos[photoIndex] || listing.image} alt={listing.title} loading="lazy" /></Link>
       {playing && listing.video && <AutoplayPreview video={listing.video} />}
       {listing.video && <span className="listing-video-badge"><Play size={11} aria-hidden="true" />Video</span>}
       {photos.length > 1 && !playing &&<div className="listing-photo-dots" aria-hidden="true">{photos.map((photo, index) => <span key={photo} className={index === photoIndex ? "is-active" : ""} />)}</div>}
@@ -71,8 +71,8 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
       <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" aria-label={favoriteRemoval ? "Favoritlərdən sil" : saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={() => void (favoriteRemoval ? remove() : toggle())}><Heart size={19} fill="currentColor" /></button>
     </div>
     <div className="listing-info">
-      <p className="listing-price">{listing.price}{listing.oldPrice && <s className="listing-old-price">{listing.oldPrice}</s>}</p><Link className="listing-title" href={href} target="_blank" rel="noopener noreferrer" onClick={openListing}>{listing.title}</Link>
-      {listing.business && <Link className="listing-business" href={`/ownerships/${listing.business.id}`} target="_blank" rel="noopener noreferrer" title={listing.business.name}><Store size={13} aria-hidden="true" /><span>{listing.business.name}</span></Link>}
+      <p className="listing-price">{listing.price}{listing.oldPrice && <s className="listing-old-price">{listing.oldPrice}</s>}</p><Link className="listing-title" href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}>{listing.title}</Link>
+      {listing.business && <Link className="listing-business" href={`/ownerships/${listing.business.id}`} prefetch={false} target="_blank" rel="noopener noreferrer" title={listing.business.name}><Store size={13} aria-hidden="true" /><span>{listing.business.name}</span></Link>}
       <div className="listing-meta">{listing.location && <><span><MapPin size={14} />{listing.location}</span><i /></>}<span>{listing.age}</span>{levelMarker && <span className="listing-markers" aria-label={levelMarker.label}><span className="listing-service-icon" role="img" aria-label={levelMarker.label}>{levelMarker.icon}</span></span>}</div>
     </div>
     {boxed && <div className="listing-premium-label">Premium</div>}

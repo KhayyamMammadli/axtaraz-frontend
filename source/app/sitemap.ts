@@ -6,7 +6,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = "https://axtar.az";
   const [posts] = await Promise.all([getPosts()]);
   const productRoutes = listings.map((listing) => ({
-    url: `${base}/product/${listing.slug}`,
+    url: `${base}/ad/${listing.slug}`,
     changeFrequency: "daily" as const,
     priority: 0.7,
   }));

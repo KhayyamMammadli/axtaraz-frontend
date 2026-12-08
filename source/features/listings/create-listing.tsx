@@ -102,7 +102,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       return;
     }
     const controller = new AbortController();
-    fetch(`/api/product-options/${encodeURIComponent(data.category)}`, { signal: controller.signal })
+    fetch(`/api/ad-options/${encodeURIComponent(data.category)}`, { signal: controller.signal })
       .then(async response => {
         const payload = await response.json();
         if (!response.ok || !Array.isArray(payload.data)) throw new Error(payload.message || "Kateqoriya xüsusiyyətləri yüklənmədi.");
@@ -220,7 +220,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         { field_id: 2, value: extraFields.system },
       ]).map(field => ({ ...field, value: field.value.trim() })).filter(field => field.value);
       setNotice(initialListing ? "Dəyişikliklər saxlanılır…" : "Elan göndərilir…");
-      const response = await fetch(initialListing ? `/api/my/products/${initialListing.id}` : "/api/my/products", {
+      const response = await fetch(initialListing ? `/api/my/ads/${initialListing.id}` : "/api/my/ads", {
         method: initialListing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

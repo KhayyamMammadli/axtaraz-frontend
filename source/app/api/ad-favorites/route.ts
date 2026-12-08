@@ -13,7 +13,7 @@ function relayCookies(upstream: Response, outgoing: Response) {
     const parts = cookie.split(";").map(part => part.trim());
     const first = parts.shift()!;
     const safe = parts.filter(part => !/^(domain|path|samesite|secure)=?/i.test(part));
-    outgoing.headers.append("set-cookie", `${cookiePrefix}${first}; ${safe.join("; ")}; Path=/api/product-favorites; SameSite=Lax; HttpOnly`);
+    outgoing.headers.append("set-cookie", `${cookiePrefix}${first}; ${safe.join("; ")}; Path=/api/ad-favorites; SameSite=Lax; HttpOnly`);
   }
   return outgoing;
 }

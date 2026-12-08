@@ -20,7 +20,7 @@ export default async function CreateProductPage({ searchParams }: Props) {
 
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!token) {
-    const next = `/product/create?${new URLSearchParams({ type: variant, edit })}`;
+    const next = `/ad/create?${new URLSearchParams({ type: variant, edit })}`;
     return <LoginGate next={next}/>;
   }
   const initialListing = await getEditableListing(edit, token);

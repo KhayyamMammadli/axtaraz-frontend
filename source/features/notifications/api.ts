@@ -39,7 +39,7 @@ export function mapSenderSummary(value: unknown): SenderSummary | null {
   return { sender, title: text(last.title), body: text(last.body), when: last.created_at ?? null, unread: count(item.unread) };
 }
 
-/** Only links inside this site are followed: data.url = "/product/..." */
+/** Only links inside this site are followed: data.url = "/ad/..." (old "/product/..." links are redirected) */
 function internalHref(data: unknown) {
   const url = data && typeof data === "object" && "url" in data ? (data as { url: unknown }).url : null;
   return typeof url === "string" && /^\/(?!\/)/.test(url) && !url.includes("\\") ? url : null;
