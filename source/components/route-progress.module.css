@@ -1,0 +1,29 @@
+.track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity .25s ease;
+}
+
+.track[data-visible="false"] {
+  opacity: 0;
+}
+
+.bar {
+  height: 100%;
+  width: 100%;
+  background: var(--brand, #fa3a4d);
+  box-shadow: 0 0 8px rgba(250, 58, 77, .55);
+  transform-origin: left center;
+  transition: transform .2s ease-out;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { transition: none; }
+}

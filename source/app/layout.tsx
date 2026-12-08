@@ -9,6 +9,7 @@ import { RealtimeBridge } from "@/features/realtime/realtime-bridge";
 import { SupportButton } from "@/features/support/support-button";
 import { SideBanners } from "@/features/banners/side-banners";
 import { LoginModal } from "@/features/auth/login-modal";
+import { RouteProgress } from "@/components/route-progress";
 
 const siteUrl = "https://axtar.az";
 
@@ -59,6 +60,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="az">
       <body>
+        {/* Top 3px loading line: first page load and every route change */}
+        <RouteProgress />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
         <SiteHeader />
