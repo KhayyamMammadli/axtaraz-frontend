@@ -4,7 +4,7 @@ import { ProfileAvatar } from "@/components/profile-avatar";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { UserRound, ChevronDown, ChevronRight, Megaphone, Store, Rss, LogOut, ChartColumn } from "lucide-react";
+import { UserRound, ChevronDown, ChevronRight, Megaphone, Store, Rss, LogOut, ChartColumn, Wallet } from "lucide-react";
 import { logout, useSession } from "@/features/auth/session";
 import { loginLinkClick } from "@/features/auth/login-modal-store";
 import { useRouter } from "next/navigation";
@@ -50,7 +50,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
     {open && <div className="account-dropdown">
       <div className="account-identity"><span><ProfileAvatar src={customer?.logo} size={29}/></span><div><strong>{customer?.full_name}</strong><small>{customer?.email}</small></div></div>
       <nav aria-label="Hesab keçidləri">
-        {[{ title: "Məlumatlarım", href: "/account/profile", icon: UserRound }, { title: "Elanlarım", href: "/account/listings", icon: Megaphone }, { title: "Bizneslərim", href: "/account/businesses", icon: Store }, { title: "Bloqlarım", href: "/account/posts", icon: Rss }, { title: "Statistika", href: "/account/statistics", icon: ChartColumn }].map(({ title, href, icon: Icon }) => <Link key={href} href={href} onClick={() => setOpen(false)}><span><Icon size={22}/></span>{title}<ChevronRight size={19}/></Link>)}
+        {[{ title: "Məlumatlarım", href: "/account/profile", icon: UserRound }, { title: "Elanlarım", href: "/account/listings", icon: Megaphone }, { title: "Bizneslərim", href: "/account/businesses", icon: Store }, { title: "Bloqlarım", href: "/account/posts", icon: Rss }, { title: "Statistika", href: "/account/statistics", icon: ChartColumn }, { title: "Xərclərim", href: "/account/costs", icon: Wallet }].map(({ title, href, icon: Icon }) => <Link key={href} href={href} onClick={() => setOpen(false)}><span><Icon size={22}/></span>{title}<ChevronRight size={19}/></Link>)}
       </nav>
       <button className="account-logout" disabled={loggingOut} onClick={async () => { setLoggingOut(true); setError(""); try { await logout(); setOpen(false); router.replace("/"); router.refresh(); } catch { setError("Çıxış mümkün olmadı. Yenidən cəhd edin."); } finally { setLoggingOut(false); } }}><span><LogOut size={22}/></span>{loggingOut ? "Çıxış edilir..." : "Çıxış"}</button>{error && <p role="alert">{error}</p>}
     </div>}
