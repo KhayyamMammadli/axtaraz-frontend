@@ -20,7 +20,7 @@ export function SiteFooter() {
       <div className="footer-inner page-shell-wide">
         <div className="footer-brand-col">
           <Link href="/" className="brand footer-brand">
-            <img src="https://axtar.az/img/logo.svg" alt="axtar.az" />
+            <img src="/img/logo.svg" alt="axtar.az" />
           </Link>
           <p>Azərbaycanın ən yeni, ən sərfəli və ən yenilikçi elan platforması.</p>
           <div className="footer-contact">
@@ -67,7 +67,7 @@ export function SiteFooter() {
           <div className="footer-socials">
             {socialNetworks.map((network) => (
               <a key={network} href="/" aria-label={network}>
-                <img src={`https://axtar.az/img/${network}.svg`} alt={network} />
+                <img src={`/img/${network}.svg`} alt={network} />
               </a>
             ))}
           </div>
@@ -89,7 +89,7 @@ export function SiteFooter() {
 
       <div className="footer-bottom page-shell-wide">
         <span>© Müəllif hüquqları qorunur 2026</span>
-        <img src="https://axtar.az/img/payment-item.svg" alt="Ödəniş üsulları" />
+        <img src="/img/payment-item.svg" alt="Ödəniş üsulları" />
       </div>
     </footer>
   );

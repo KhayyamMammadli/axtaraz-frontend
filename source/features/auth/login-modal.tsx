@@ -40,7 +40,7 @@ export function LoginModal() {
       <div ref={card} className={styles.card} role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
         <button type="button" className={styles.close} onClick={dismiss} aria-label="Bağla"><X size={20}/></button>
         <Link href="/" className={styles.logo} aria-label="Axtar.az ana səhifə" onClick={closeLoginModal}>
-          <img src="https://axtar.az/img/logo.svg" alt="axtar.az"/>
+          <img src="/img/logo.svg" alt="axtar.az"/>
         </Link>
         <h2 id="login-modal-title">Xoş gəlmisiniz</h2>
         <p className={styles.subtitle}>Zəhmət olmasa giriş üçün məlumatları daxil edin</p>

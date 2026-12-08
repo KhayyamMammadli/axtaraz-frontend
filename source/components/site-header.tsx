@@ -91,7 +91,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
   const matches = (text: string) => text.toLocaleLowerCase("az").includes(query.trim().toLocaleLowerCase("az"));
   const visibleProducts = live
     ? live.items.map(item => ({ title: item.title, category: item.category, query: item.title, price: item.price == null ? "" : String(item.price), oldPrice: "", image: item.image, key: String(item.id) }))
-    : products.filter(product => matches(`${product.title} ${product.category}`)).map(product => ({ ...product, image: `https://axtar.az/img/product/product-${product.image}.jpg`, key: String(product.image) }));
+    : products.filter(product => matches(`${product.title} ${product.category}`)).map(product => ({ ...product, image: `/img/product/product-${product.image}.jpg`, key: String(product.image) }));
   // Live lists come from Meilisearch (typos, synonyms): they are shown as they are, only the mock lists are filtered by text
   const groups = [
     { title: "Tez-tez axtarılanlar", items: live ? live.references.map(reference => reference.title) : suggestions.filter(matches) },
@@ -116,7 +116,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     <button className="search-submit" aria-label="Axtar"><Search size={18}/></button>
     {open && !scoped && <section id={compact ? "compact-search-discovery" : "search-discovery"} className={styles.panel} aria-label="Axtarış təklifləri">
       <div className={styles.column}>{groups.map(group => <section className={styles.card} key={group.title}>
-        <h2>{group.title}</h2><ul className={styles.suggestions}>{group.items.map(item => <li key={item}><Link href={searchHref(item)} onClick={()=>setOpen(false)}><img src="https://axtar.az/img/search-line.svg" alt="" width="21" height="21"/><span>{item}</span><ChevronRight size={15}/></Link></li>)}</ul>
+        <h2>{group.title}</h2><ul className={styles.suggestions}>{group.items.map(item => <li key={item}><Link href={searchHref(item)} onClick={()=>setOpen(false)}><img src="/img/search-line.svg" alt="" width="21" height="21"/><span>{item}</span><ChevronRight size={15}/></Link></li>)}</ul>
         {!group.items.length && <p className={styles.empty}>Uyğun təklif tapılmadı</p>}
       </section>)}</div>
       <div className={styles.column}><section className={styles.card}><h2>Məhsullar</h2><ul className={styles.products}>{visibleProducts.map(product => <li key={product.key}><Link href={searchHref(product.query)} onClick={()=>setOpen(false)}>
@@ -124,7 +124,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
         <span className={styles.copy}><small>{product.category}</small><strong>{product.title}</strong></span>
         <span className={styles.prices}>{product.oldPrice && <del>{product.oldPrice} AZN</del>}<strong>{product.price} <small>AZN</small></strong></span>
       </Link></li>)}</ul>{!visibleProducts.length && <p className={styles.empty}>Uyğun məhsul tapılmadı</p>}</section>
-      <Link href={searchHref("Məişət texnikası")} className={styles.banner} onClick={()=>setOpen(false)} aria-label="Məişət texnikasına bax"><img src="https://axtar.az/img/banner/household.webp" alt="Məişət texnikası"/></Link>
+      <Link href={searchHref("Məişət texnikası")} className={styles.banner} onClick={()=>setOpen(false)} aria-label="Məişət texnikasına bax"><img src="/img/banner/household.webp" alt="Məişət texnikası"/></Link>
       </div>
       {query.trim() && <Link className={styles.allResults} href={searchHref(query)} onClick={()=>setOpen(false)}>“{query}” üçün bütün elanlara bax <ChevronRight size={17}/></Link>}
     </section>}
@@ -185,7 +185,7 @@ function InfoMenu({ close }: { close: () => void }) {
           <a href="tel:+994500000000"><span className="info-contact-icon"><Phone size={20}/></span><span><small>Nömrə</small><strong>+99450 000 00 00</strong></span></a>
           <div><span className="info-contact-icon"><MapPin size={20}/></span><span><small>Ünvan</small><strong>Bəşir Abbasquluzadə 46/2</strong></span></div>
         </div>
-        <div className="info-socials"><span>Sosial şəbəkələr</span><div>{["Facebook", "Instagram", "Linkedin", "WhatsApp"].map(network => <a key={network} href={network === "WhatsApp" ? "https://wa.me/994500000000" : network === "Linkedin" ? "https://www.linkedin.com/company/axtar-az/" : `https://www.${network.toLowerCase()}.com/axtar.az/`} target="_blank" rel="noreferrer" aria-label={network}><img src={`https://axtar.az/img/${network}.svg`} alt="" width="22" height="22"/></a>)}</div></div>
+        <div className="info-socials"><span>Sosial şəbəkələr</span><div>{["Facebook", "Instagram", "Linkedin", "WhatsApp"].map(network => <a key={network} href={network === "WhatsApp" ? "https://wa.me/994500000000" : network === "Linkedin" ? "https://www.linkedin.com/company/axtar-az/" : `https://www.${network.toLowerCase()}.com/axtar.az/`} target="_blank" rel="noreferrer" aria-label={network}><img src={`/img/${network}.svg`} alt="" width="22" height="22"/></a>)}</div></div>
       </div>
       <nav className="info-mobile-nav" aria-label="Əsas keçidlər"><Link href="/full-search" onClick={close}>Elanlar</Link><Link href="/ownerships" onClick={close}>Bizneslər</Link><Link href="/posts" onClick={close}>Bloqlar</Link></nav>
     </div>
@@ -269,7 +269,7 @@ export function SiteHeader(){
   },[]);
   return <><header ref={headerRef} className={`${(compact || isAuthRoute) && !pathname.startsWith("/messages") ? "site-header is-compact" : "site-header"}${pathname.startsWith("/messages") ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
     <div className="topbar"><div className="topbar-inner page-shell-wide">
-      <Link href="/" className="brand"><img src="https://axtar.az/img/logo.svg" alt="axtar.az"/></Link>
+      <Link href="/" className="brand"><img src="/img/logo.svg" alt="axtar.az"/></Link>
       <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>
       <nav className="main-nav">
         <Link className={pathname.startsWith("/full-search")?"active":""} href="/full-search">Elanlar</Link>
@@ -286,7 +286,7 @@ export function SiteHeader(){
       <CreateMenu/>
     </div>{catalogOpen&&<CatalogPanel close={()=>setCatalogOpen(false)}/>}</div>}
     <div className="compact-header page-shell-wide">
-      <Link href="/" className="compact-brand" aria-label="axtar.az"><img src="https://axtar.az/img/logo.svg" alt=""/></Link>
+      <Link href="/" className="compact-brand" aria-label="axtar.az"><img src="/img/logo.svg" alt=""/></Link>
       {!pathname.startsWith("/messages")&&<><div className="compact-catalog-wrap">
       <button className={catalogOpen?"compact-catalog is-open":"compact-catalog"} aria-expanded={catalogOpen} onClick={()=>setCatalogOpen(!catalogOpen)} aria-label="Kataloq"><List size={22}/></button>
         {catalogOpen&&<CatalogPanel close={()=>setCatalogOpen(false)}/>}

@@ -19,18 +19,18 @@ export async function HomePage() {
           <h2>Axtar.az&apos;da elan yerləşdir, satışların artsın.</h2>
           <p>Elanınızı yerləşdirin və daha çox insana çatdırın.</p>
           <Link href="/product/create" className="infinity-promo-banner__button">
-            <img src="https://axtar.az/img/plus.svg" alt="" /> Yeni
+            <img src="/img/plus.svg" alt="" /> Yeni
           </Link>
         </div>
         <div className="infinity-promo-banner__visual">
-          <img className="infinity-promo-banner__image" src="https://axtar.az/img/hand.svg" alt="" />
+          <img className="infinity-promo-banner__image" src="/img/hand.svg" alt="" />
         </div>
       </section>
       }/>
       <section className="blog-section">
         <div className="section-heading blog-heading">
           <div>
-            <h2><img src="https://axtar.az/img/blog-book.svg" alt="" /> Bloglar</h2>
+            <h2><img src="/img/blog-book.svg" alt="" /> Bloglar</h2>
             <p>Daha düzgün qərar verməyiniz üçün faydalı bloglar</p>
           </div>
           <Link href="/posts">Hamısına bax <ArrowRight size={15} /></Link>

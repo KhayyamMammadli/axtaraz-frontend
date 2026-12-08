@@ -14,7 +14,7 @@ export default function LoginPage() {
       <div className={styles.layout}>
         <div className={styles.panel}>
           <Link href="/" className={styles.logo} aria-label="Axtar.az ana səhifə">
-            <img src="https://axtar.az/img/logo.svg" alt="axtar.az" />
+            <img src="/img/logo.svg" alt="axtar.az" />
           </Link>
           <h1>Xoş gəlmisiniz</h1>
           <p className={styles.subtitle}>Zəhmət olmasa giriş üçün məlumatları daxil edin</p>

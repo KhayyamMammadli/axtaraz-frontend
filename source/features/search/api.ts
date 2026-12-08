@@ -40,7 +40,7 @@ export type SearchFilters = {
 export type SearchFacet = { id: number; title: string; kind: "options" | "color" | "boolean" | "range"; options?: { value: string; label: string; count: number }[]; min?: number; max?: number };
 
 /** ids: only these ads, in this order (the photo search results, the most similar first) */
-function filterParams(query: string, filters: SearchFilters, withAttrs: boolean, ids?: string[]): URLSearchParams {
+export function filterParams(query: string, filters: SearchFilters, withAttrs: boolean, ids?: string[]): URLSearchParams {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
   if (ids) params.set("ids", ids.join(","));

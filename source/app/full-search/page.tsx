@@ -3,6 +3,7 @@ import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
 import type { Listing } from "@/features/listings/data";
 import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters } from "@/features/search/api";
 import { parseFilters } from "@/features/search/filter-url";
+import { listProducts } from "@/features/listings/listing-api";
 import { Suspense } from "react";
 import { ListingFilterBar } from "@/features/listings/search-filters";
 import Link from "next/link";
@@ -83,12 +84,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
     return <PhotoSearch token={params.photo} term={term} match={parsePhotoMatch(params.match)} locations={locations} filters={parseFilters(params)}/>;
   }
 
-  // search.axtar.az: the ads of the words and filters, and the dynamic filters (form fields) of those ads
+  // Typed words: the ads come from search.axtar.az (meilisearch). No words (category / filters only): from api.axtar.az.
+  // The dynamic filters (form fields) of those ads come from search.axtar.az in both cases.
   const filters = parseFilters(params);
   let products: Listing[] = [];
   let facets: SearchFacet[] = [];
   let failed = false;
-  const [found, facetResult] = await Promise.allSettled([searchProducts(term, 60, filters), getSearchFacets(term, filters)]);
+  const [found, facetResult] = await Promise.allSettled([term ? searchProducts(term, 60, filters) : listProducts(60, filters), getSearchFacets(term, filters)]);
   if (found.status === "fulfilled") products = found.value.items;
   else { console.error("Search failed:", found.reason); failed = true; }
   if (facetResult.status === "fulfilled") facets = facetResult.value;

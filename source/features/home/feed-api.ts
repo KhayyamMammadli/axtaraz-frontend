@@ -1,6 +1,6 @@
+import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { toListing } from "@/features/listings/api";
 import type { Listing } from "@/features/listings/data";
-import { SEARCH_API_BASE_URL, searchHeaders } from "@/features/search/api";
 
 export const FEED_TABS = ["premium", "vip", "urgent", "sale", "recommended", "latest"] as const;
 export type FeedTab = (typeof FEED_TABS)[number];
@@ -11,12 +11,15 @@ export function isFeedTab(value: unknown): value is FeedTab {
   return typeof value === "string" && (FEED_TABS as readonly string[]).includes(value);
 }
 
-/** GET {search}/search/feed: the tabs of the home page (levels, price drops, recommended by viewed categories, latest) */
+/**
+ * GET {api}/listings/feed: the tabs of the home page (levels, price drops, recommended by viewed categories, latest).
+ * api.axtar.az, not search.axtar.az: the home page has no typed words. Cached in Redis there, flushed on every change of an ad.
+ */
 export async function getHomeFeed(tab: FeedTab, page = 1, visitor?: string): Promise<HomeFeed> {
   const params = new URLSearchParams({ tab, page: String(page), per_page: String(FEED_PAGE_SIZE) });
   if (visitor) params.set("visitor", visitor);
-  const response = await fetch(`${SEARCH_API_BASE_URL}search/feed?${params}`, {
-    headers: await searchHeaders("site-web"),
+  const response = await fetch(`${AXTAR_API_BASE_URL}listings/feed?${params}`, {
+    headers: { Accept: "application/json" },
     cache: "no-store",
     signal: AbortSignal.timeout(12000),
   });
@@ -26,11 +29,11 @@ export async function getHomeFeed(tab: FeedTab, page = 1, visitor?: string): Pro
   return { items: payload.data.map(toListing), total: payload.meta.total, page: payload.meta.current_page ?? page, lastPage: payload.meta.last_page ?? page };
 }
 
-/** Remembers that the visitor viewed an ad: only the category of it is kept (Redis, newest 20 categories) */
+/** Remembers that the visitor viewed an ad: only the category of it is kept (Redis of api.axtar.az, newest 20 categories) */
 export async function recordFeedView(visitor: string, productId: number): Promise<void> {
-  await fetch(`${SEARCH_API_BASE_URL}search/feed/view`, {
+  await fetch(`${AXTAR_API_BASE_URL}listings/feed/view`, {
     method: "POST",
-    headers: { ...(await searchHeaders("site-web")), "Content-Type": "application/json" },
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({ visitor, product_id: productId }),
     cache: "no-store",
     signal: AbortSignal.timeout(5000),

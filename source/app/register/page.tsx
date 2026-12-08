@@ -14,7 +14,7 @@ export default function RegisterPage() {
       <div className={styles.layout}>
         <div className={styles.panel}>
           <Link href="/" className={styles.logo} aria-label="Axtar.az ana səhifə">
-            <img src="https://axtar.az/img/logo.svg" alt="axtar.az" />
+            <img src="/img/logo.svg" alt="axtar.az" />
           </Link>
           <h1>Qeydiyyat</h1>
           <p className={styles.subtitle}>Zəhmət olmasa qeydiyyat üçün məlumatları daxil edin</p>

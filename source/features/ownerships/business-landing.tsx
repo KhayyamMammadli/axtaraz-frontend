@@ -29,7 +29,7 @@ export function BusinessLanding() {
   const chosen = plans.find(plan => plan.slug === selected) ?? plans[0];
   return<div className={`page-shell ${styles.page} ${geist.className}`} data-business-landing>
     <section className={styles.hero}>
-      <div className={styles.intro}><div className={styles.brandRow}><Link href="/" className={styles.brand}><img src="https://axtar.az/img/logo.svg" alt="axtar.az"/></Link><span className={styles.chip}>BİZNES SƏHİFƏSİ</span></div>
+      <div className={styles.intro}><div className={styles.brandRow}><Link href="/" className={styles.brand}><img src="/img/logo.svg" alt="axtar.az"/></Link><span className={styles.chip}>BİZNES SƏHİFƏSİ</span></div>
         <h1>Biznesinizi <span>Axtar.az</span>-da yaradın</h1>
         <p>Öz biznes səhifənizi yaradın, məhsul və xidmətlərinizi nümayiş etdirin, daha çox müştəri əldə edin və satışlarınızı artırın.</p>
         <ul className={styles.checks}>{["Daha çox müştəri və görünürlük","Güvənli və peşəkar imic","Sadə idarəetmə paneli","Reklam və tanıtım imkanları","7/24 texniki dəstək"].map(text => <li key={text}><Icon code={"\uf058"}/>{text}</li>)}</ul>
@@ -59,7 +59,7 @@ export function BusinessLanding() {
         <div className={styles.help}><div><Icon code={"\uf4ad"}/></div><h3>Daha çox sualınız var?</h3><p>Bizə yazın, kömək edək.</p><a href="https://axtar.az/contact">Bizə yazın</a></div>
       </aside>
     </section>
-    <section className={styles.cta}><img src="https://axtar.az/img/imglog.png" alt="Biznes sahiblərinin rəyləri" loading="lazy"/><div><h2>Artıq 1000+ biznes Axtar.az-da!</h2><p>Siz də indi qoşulun, biznesinizi internetdə böyüdün, daha çox müştəriyə çatın.</p></div><Link href={`/ownerships/create/details?package=${encodeURIComponent(chosen?.slug ?? selected)}&period=${period}`}>Biznes yarat <Icon code={"\uf061"}/></Link></section>
+    <section className={styles.cta}><img src="/img/imglog.png" alt="Biznes sahiblərinin rəyləri" loading="lazy"/><div><h2>Artıq 1000+ biznes Axtar.az-da!</h2><p>Siz də indi qoşulun, biznesinizi internetdə böyüdün, daha çox müştəriyə çatın.</p></div><Link href={`/ownerships/create/details?package=${encodeURIComponent(chosen?.slug ?? selected)}&period=${period}`}>Biznes yarat <Icon code={"\uf061"}/></Link></section>
     <section className={styles.benefits}>{[["\uf1ad","Sürətli aktivləşdirmə","1 saat ərzində"],["\uf3ed","Təhlükəsiz ödəniş","100% qorunur"],["\uf017","Daimi dəstək","Hər gün 09:00 - 18:00"],["\uf0a1","Reklam dəstəyi","Meta reklam təlimatı və dəstək"]].map(([icon,title,text]) => <div key={title}><div><Icon code={icon}/></div><section><h3>{title}</h3><p>{text}</p></section></div>)}</section>
   </div>;
 }

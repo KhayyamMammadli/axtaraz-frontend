@@ -19,7 +19,7 @@ export default function ForgotPasswordPage() {
             Geri
           </Link>
           <Link href="/" className={styles.logo} aria-label="Axtar.az ana səhifə">
-            <img src="https://axtar.az/img/logo.svg" alt="axtar.az" />
+            <img src="/img/logo.svg" alt="axtar.az" />
           </Link>
           <h1>Şifrəmi unutmuşam</h1>
           <p className={`${styles.subtitle} ${styles.forgotSubtitle}`}>
