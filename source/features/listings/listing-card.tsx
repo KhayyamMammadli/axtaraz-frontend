@@ -37,8 +37,8 @@ function AutoplayPreview({ video }: { video: ListingVideo }) {
 }
 
 export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listing.adType)].badge ? [AD_TYPE_CONFIG[parseAdType(listing.adType)].badge!] : [], favoriteRemoval = false, premiumBox = true, onEdit, onDelete, onPromote }: ListingCardProps) {
-  const { saved, busy, toggle, remove } = useFavorite("products", Number(listing.id));
   const href = `/ad/${listing.slug}`;
+  const { saved, busy, toggle, remove } = useFavorite("products", Number(listing.id), { title: listing.title, image: listing.image || listing.images?.[0], href });
   const levelMarker = LEVEL_MARKERS[listing.level || ""];
   /** Hover gallery: moving the mouse left-right over the photo shows the ad's first 5 images */
   const photos = Array.from(new Set([listing.image, ...(listing.images || [])].filter(Boolean))).slice(0, 5);
@@ -68,7 +68,7 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
         {onEdit && <button type="button" onClick={onEdit} aria-label="Elanı redaktə et"><Pencil size={17}/></button>}
         {onDelete && <button type="button" onClick={onDelete} aria-label="Elanı sil"><Trash2 size={17}/></button>}
       </div>}
-      <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" aria-label={favoriteRemoval ? "Favoritlərdən sil" : saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={() => void (favoriteRemoval ? remove() : toggle())}><Heart size={19} fill="currentColor" /></button>
+      <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" aria-label={favoriteRemoval ? "Favoritlərdən sil" : saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={event => void (favoriteRemoval ? remove() : toggle(event))}><Heart size={19} fill="currentColor" /></button>
     </div>
     <div className="listing-info">
       <p className="listing-price">{listing.price}{listing.oldPrice && <s className="listing-old-price">{listing.oldPrice}</s>}</p><Link className="listing-title" href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}>{listing.title}</Link>

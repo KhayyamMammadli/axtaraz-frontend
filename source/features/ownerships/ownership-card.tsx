@@ -9,7 +9,7 @@ import { useFavorite } from "@/features/favorites/favorites-store";
 export type OwnershipCardData = { id: string; name: string; count: string; image: string; avatar?: string };
 
 export function OwnershipCard({ ownership, favoriteRemoval = false }: { ownership: OwnershipCardData; favoriteRemoval?: boolean }) {
-  const { saved, busy, toggle, remove } = useFavorite("ownerships", Number(ownership.id));
+  const { saved, busy, toggle, remove } = useFavorite("ownerships", Number(ownership.id), { title: ownership.name, image: ownership.avatar || ownership.image, href: `/ownerships/${ownership.id}` });
   function openBusiness(event: MouseEvent<HTMLElement>) {
     const link = (event.target as Element).closest<HTMLAnchorElement>("a");
     if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -23,7 +23,7 @@ export function OwnershipCard({ ownership, favoriteRemoval = false }: { ownershi
       {favoriteRemoval
         ? <button className="favorite-remove-button" type="button" aria-label={`${ownership.name} favoritlərdən sil`} disabled={busy} onClick={() => void remove()}><Trash2 size={17} /></button>
         : <span className="business-star"><Star size={17} fill="currentColor" /></span>}
-      <button className="outline-button" type="button" aria-pressed={saved} disabled={busy} onClick={() => void toggle()}>{saved ? "İzlənir" : "İzlə"}</button>
+      <button className="outline-button" type="button" aria-pressed={saved} disabled={busy} onClick={event => void toggle(event)}>{saved ? "İzlənir" : "İzlə"}</button>
     </div>
     <div className="business-body"><h2><Link href={`/ownerships/${ownership.id}`} target="_blank" rel="noopener noreferrer">{ownership.name}</Link></h2><span className="business-count">{ownership.count} elan</span></div>
     <div className="business-features"><span><MapPin size={18}/></span><span><Truck size={18}/></span><span><CreditCard size={18}/></span><span className="business-online" role="img" aria-label="Onlayn"/></div>

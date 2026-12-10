@@ -30,7 +30,7 @@ const INACTIVE_TEXT: Record<string, string> = {
 const formatAzn =(value: number) => `${new Intl.NumberFormat("az-AZ", { maximumFractionDigits: 2 }).format(value)} ₼`;
 export function ProductDetail({ listing, related }: { listing: Listing; related: Listing[] }) {
   const router = useRouter();
-  const { saved, busy: favoriteBusy, toggle: toggleSaved } = useFavorite("products", Number(listing.id));
+  const { saved, busy: favoriteBusy, toggle: toggleSaved } = useFavorite("products", Number(listing.id), { title: listing.title, image: listing.image || listing.images?.[0], href: `/ad/${listing.slug}` });
   const [menu, setMenu] = useState(false), [promote, setPromote] = useState(false), [viewer, setViewer] = useState(false), [map, setMap] = useState(false), [expanded, setExpanded] = useState(false);
   const [modal, setModal] = useState<string | null>(null), [notice, setNotice] = useState(""), [offerId, setOfferId] = useState<number | null>(null);
   /** item_types.id of the paid service being bought: warning modal -> payment center -> back here with the status */

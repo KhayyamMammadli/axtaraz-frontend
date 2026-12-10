@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { emptyFavorites, favoriteKinds, normalizeFavoriteIds, validFavoriteId, type FavoriteIds, type FavoriteKind } from "./types";
+import { dropFromTray, pushToTray, type FavoritePreview } from "./favorite-tray-store";
+import { emptyFavorites,favoriteKinds, normalizeFavoriteIds, validFavoriteId, type FavoriteIds, type FavoriteKind } from "./types";
 
 const legacyKey = "axtar.product-favorites.v1";
 const changeKey = "axtar.favorites.changed";
@@ -113,12 +114,29 @@ export function changeFavorite(kind: FavoriteKind, id: number, remove = false) {
   });
 }
 
-export function useFavorite(kind: FavoriteKind, id: number) {
+/**
+ * preview (picture / title / link) is optional: with it, adding the item throws its picture into the favorite tray
+ * at the bottom of the screen (favorite-tray.tsx); toggle(event) lets the picture fly from the clicked card.
+ */
+export function useFavorite(kind: FavoriteKind, id: number, preview?: FavoritePreview) {
   const { ids, pending, ready } = useFavorites();
+  const saved = ids[kind].includes(id);
+  const busy = !ready || pending.includes(`${kind}:${id}`);
   return {
-    saved: ids[kind].includes(id),
-    busy: !ready || pending.includes(`${kind}:${id}`),
-    toggle: () => changeFavorite(kind, id),
-    remove: () => changeFavorite(kind, id, true),
+    saved,
+    busy,
+    toggle: (event?: { currentTarget: EventTarget | null }) => {
+      if (busy) return Promise.resolve(false);
+      if (saved) dropFromTray(kind, id);
+      else if (preview) pushToTray(kind, id, preview, event?.currentTarget);
+      return changeFavorite(kind, id).then(ok => {
+        if (!ok && !saved) dropFromTray(kind, id);
+        return ok;
+      });
+    },
+    remove: () => {
+      dropFromTray(kind, id);
+      return changeFavorite(kind, id, true);
+    },
   };
 }

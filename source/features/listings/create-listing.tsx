@@ -19,7 +19,9 @@ import { ArrowLeft, ArrowRight, UploadCloud, ImageIcon, Info, Trash2, Plus, Eye,
 import styles from "./create-listing.module.css";
 const days = ["Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə", "Bazar"];
 type Photo = { id: string; url: string; name: string; file?: File; uploadedName?: string; existingName?: string };
-export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initialFieldOptions = [] }: {
+/** A stable default: a new [] on every render would restart the loading of the category inputs */
+const NO_FIELD_OPTIONS: ListingFieldOption[] = [];
+export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initialFieldOptions = NO_FIELD_OPTIONS }: {
   variant?: AdType;
   initialListing?: EditableListing;
   initialFieldOptions?: ListingFieldOption[];
@@ -79,8 +81,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     price: initialListing?.price != null ? String(initialListing.price) : "",
     city: initialListing ? String(initialListing.cityId) : "",
     description: initialListing?.description ?? "",
-    address: initialListing?.address || (initialListing?.coordinates
-      ? `${initialListing.coordinates.latitude}, ${initialListing.coordinates.longitude}` : ""),
+    address: initialListing?.address ?? "",
     first: "", last: "", email: "", phone: initialListing?.phone?.replace(/^\+?994/, "0") ?? "", password: "", confirm: "",
     store: initialListing ? (initialListing.ownershipId ? String(initialListing.ownershipId) : "personal") : "",
     lostAt: initialListing?.lostAt ?? "", approximateAt: initialListing?.estimatedAt ?? "", reward: initialListing?.rewardAmount ?? "",
@@ -90,26 +91,37 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const [videoValue, setVideoValue] = useState<VideoValue>(() => initialListing?.video
     ? { video: initialListing.video, autoplay: Boolean(initialListing.video.autoplay), removed: false, busy: false }
     : emptyVideoValue);
-  const [extraFields,setExtraFields]=useState({color:"",system:""});
-  const [editFields, setEditFields] = useState<ListingField[]>(initialListing?.fields ?? []);
+  // Dynamic inputs of the category (admin: form element → form group → category), values by element id
+  const [fieldValues, setFieldValues] = useState<Record<number, string>>(() =>
+    Object.fromEntries((initialListing?.fields ?? []).map((item: ListingField) => [item.field_id, item.value])));
   const [fieldOptions, setFieldOptions] = useState(initialFieldOptions);
+  const [fieldsLoading, setFieldsLoading] = useState(false);
   const [fieldError, setFieldError] = useState("");
   const [fieldAttempt, setFieldAttempt] = useState(0);
   useEffect(() => {
-    if (!initialListing || !data.category) return;
-    if (!fieldAttempt && data.category === String(initialListing.categoryId) && initialFieldOptions.length) {
+    if (!data.category) return;
+    if (!fieldAttempt && initialListing && data.category === String(initialListing.categoryId) && initialFieldOptions.length) {
       setFieldOptions(initialFieldOptions);
       return;
     }
     const controller = new AbortController();
+    setFieldsLoading(true); setFieldError("");
     fetch(`/api/ad-options/${encodeURIComponent(data.category)}`, { signal: controller.signal })
       .then(async response => {
         const payload = await response.json();
         if (!response.ok || !Array.isArray(payload.data)) throw new Error(payload.message || "Kateqoriya xüsusiyyətləri yüklənmədi.");
         if (!controller.signal.aborted) setFieldOptions(payload.data);
-      }).catch(error => { if (!controller.signal.aborted) setFieldError(error.message); });
+      }).catch(error => { if (!controller.signal.aborted) setFieldError(error.message); })
+      .finally(() => { if (!controller.signal.aborted) setFieldsLoading(false); });
     return () => controller.abort();
   }, [initialListing, initialFieldOptions, data.category, fieldAttempt]);
+  const setFieldValue = (id: number, value: string) => setFieldValues(current => ({ ...current, [id]: value }));
+  /** Select: the stored value may be the option text (an existing ad), the form works with the option index */
+  const selectedIndex = (option: ListingFieldOption) => {
+    const value = fieldValues[option.id] ?? "";
+    return option.options.find(item => item.index === value || item.value === value)?.index ?? "";
+  };
+  const checked = (option: ListingFieldOption) => ["1", "true", "on", "yes"].includes((fieldValues[option.id] ?? "").trim().toLowerCase());
   const [stores,setStores]=useState<{id:number;title:string}[]>([]);
   const [storesLoading,setStoresLoading]=useState(false);
   const [storesError,setStoresError]=useState("");
@@ -133,8 +145,6 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     const coverIndex = existing.findIndex(photo => photo.existingName === initialListing?.coverFilename);
     return coverIndex > 0 ? [existing[coverIndex], ...existing.filter((_, index) => index !== coverIndex)] : existing;
   });
-  const editableFields = [...fieldOptions, ...editFields.filter(field => !fieldOptions.some(option => option.id === field.field_id))
-    .map(field => ({ id: field.field_id, title: field.field_id === 1 ? "Rəng" : field.field_id === 2 ? "Əməliyyat sistemi" : `Xüsusiyyət №${field.field_id}` }))];
   const storeOptions = [{ value: "personal", label: "Şəxsi elan" }, ...stores.map(store => ({ value: String(store.id), label: store.title }))];
   if (initialListing?.ownershipId && !storeOptions.some(store => store.value === String(initialListing.ownershipId))) {
     storeOptions.push({ value: String(initialListing.ownershipId), label: `Mağaza №${initialListing.ownershipId}` });
@@ -171,13 +181,19 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     if (submitLock.current) return;
     if (!loggedIn) { setError("Elan yerləşdirmək üçün hesabınıza daxil olun."); return; }
     if (!traceId) { setError("Yükləmə sessiyasının hazırlanmasını gözləyin."); return; }
-    if (!coordinates && (!initialListing || data.address.trim())) { setError("Ünvanı axtarın və nəticələrdən məkanı seçin."); document.getElementById("listing-address")?.focus(); return; }
     if (!photos.length) { setError("Minimum 1 şəkil əlavə edin."); inputRef.current?.focus(); return; }
     if (videoValue.busy) { setError("Video hələ yüklənir və ya emal olunur. Hazır olanda elanı göndərin."); return; }
 
     if (!categoryOptions.some(option => option.value === data.category) || !cities.options.some(option => option.value === data.city)) { setError("Kateqoriya və şəhər seçin."); return; }
     if (isLost && (!data.lostAt || new Date(data.lostAt).getTime() > Date.now())) { setError("İtmə vaxtı boş və ya gələcək tarix ola bilməz."); return; }
     if (isLost && rewardEnabled && !(Number(data.reward) > 0)) { setError("Mükafat məbləğini daxil edin."); return; }
+    if (fieldsLoading || fieldError) { setError(fieldError || "Kateqoriya xüsusiyyətləri yüklənir, bir az gözləyin."); return; }
+    const missing = fieldOptions.filter(option => option.required && (option.type === "checkbox" ? !checked(option) : option.options.length ? !selectedIndex(option) : !(fieldValues[option.id] ?? "").trim()));
+    if (missing.length) {
+      setError(`Doldurulmalı sahələr: ${missing.map(option => option.title).join(", ")}`);
+      document.getElementById(`listing-field-${missing[0].id}`)?.focus();
+      return;
+    }
 
     submitLock.current = true; setSubmitting(true); setError("");
     let completed = false;
@@ -215,10 +231,12 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       }
       // Sent in the order on the screen: images[0] is the cover
       const images = uploaded.map(photo => photo.name);
-      const fields = (initialListing ? editFields : [
-        { field_id: 1, value: extraFields.color },
-        { field_id: 2, value: extraFields.system },
-      ]).map(field => ({ ...field, value: field.value.trim() })).filter(field => field.value);
+      // Every input of the category: a select sends its option index, a ticked checkbox "1", empty inputs are left out
+      const fields = fieldOptions.flatMap(option => {
+        const value = option.type === "checkbox" ? (checked(option) ? "1" : "")
+          : option.options.length ? selectedIndex(option) : (fieldValues[option.id] ?? "").trim();
+        return value ? [{ field_id: option.id, value }] : [];
+      });
       setNotice(initialListing ? "Dəyişikliklər saxlanılır…" : "Elan göndərilir…");
       const response = await fetch(initialListing ? `/api/my/ads/${initialListing.id}` : "/api/my/ads", {
         method: initialListing ? "PUT" : "POST",
@@ -230,7 +248,9 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           ownership_id: data.store && data.store !== "personal" ? Number(data.store) : null,
           description: data.description,
           price: Number(data.price),
-          ...(coordinates ?? {}),
+          // Address and map are optional
+          address: data.address.trim() || null,
+          ...(coordinates ? { latitude: Number(coordinates.latitude.toFixed(7)), longitude: Number(coordinates.longitude.toFixed(7)) } : {}),
           title_product: data.title,
           trace_id: traceId,
           images,
@@ -271,8 +291,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           <div><label htmlFor="listing-category">Kateqoriya seçimi <em>*</em></label><CustomSelect id="listing-category" name="category" label="Kateqoriya seçimi" required value={data.category} onChange={value => {
             if (value === data.category) return;
             setData(current => ({ ...current, category: value }));
-            setExtraFields({ color: "", system: "" });
-            setEditFields([]);
+            setFieldValues({});
             setFieldOptions([]);
             setFieldError("");
             setFieldAttempt(0);
@@ -297,19 +316,21 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
             </div>
           </div>}
         </section>
-        {data.category&&<section className={styles.panel}><h2>Əlavə xüsusiyyətlər</h2><div className={styles.fields}>
-          {initialListing ? <>
-            {editableFields.map(option => <label key={option.id}>{option.title}<input
-              value={editFields.find(field => field.field_id === option.id)?.value ?? ""} onChange={event => {
-                const value = event.target.value;
-                setEditFields(current => [...current.filter(field => field.field_id !== option.id), { field_id: option.id, value }]);
-              }}/></label>)}
-            {fieldError && <p role="alert">{fieldError} <button type="button" onClick={() => { setFieldError(""); setFieldAttempt(current => current + 1); }}>Yenidən cəhd et</button></p>}
-          </> : <>
-          <label>Rəng<input maxLength={100} placeholder="Məsələn: Qara" value={extraFields.color} onChange={event=>setExtraFields(current=>({...current,color:event.target.value}))}/></label>
-          <label>Əməliyyat sistemi<input maxLength={100} placeholder="Məsələn: iOS 17" value={extraFields.system} onChange={event=>setExtraFields(current=>({...current,system:event.target.value}))}/></label>
-          </>}
-        </div></section>}
+        {data.category&&<section className={styles.panel}><h2>Əlavə xüsusiyyətlər</h2>
+          {fieldsLoading ? <LoadingSpinner label="Xüsusiyyətlər yüklənir"/>
+            : fieldError ? <p role="alert">{fieldError} <button type="button" onClick={() => { setFieldError(""); setFieldAttempt(current => current + 1); }}>Yenidən cəhd et</button></p>
+            : !fieldOptions.length ? <p className={styles.help}>Bu kateqoriya üçün əlavə xüsusiyyət yoxdur.</p>
+            : <div className={styles.fields}>{fieldOptions.map(option => {
+              const id = `listing-field-${option.id}`;
+              const mark = option.required && <em>*</em>;
+              if (option.type === "checkbox") return <label key={option.id} className={styles.check}><input id={id} type="checkbox" checked={checked(option)} onChange={event => setFieldValue(option.id, event.target.checked ? "1" : "")}/>{option.title} {mark}</label>;
+              if (option.options.length) return <div key={option.id}><label htmlFor={id}>{option.title} {mark}</label><CustomSelect id={id} name={`field_${option.id}`} label={option.title} required={option.required}
+                value={selectedIndex(option)} onChange={value => setFieldValue(option.id, value)}
+                options={option.options.filter(item => !item.disabled || item.index === selectedIndex(option)).map(item => ({ value: item.index, label: item.value }))}/></div>;
+              return <label key={option.id}>{option.title} {mark}<input id={id} required={option.required} maxLength={option.max && option.max > 0 ? option.max : undefined}
+                placeholder={option.placeholder || `${option.title} daxil edin`} value={fieldValues[option.id] ?? ""} onChange={event => setFieldValue(option.id, event.target.value)}/></label>;
+            })}</div>}
+        </section>}
         <section className={styles.panel}><h2>Şəkillər</h2><p className={styles.subtitle}>Məhsulunuzu daha yaxşı təqdim etmək üçün aydın və keyfiyyətli şəkillər əlavə edin.</p>
           <label className={styles.upload} onDragOver={event => event.preventDefault()} onDrop={event => {event.preventDefault();addPhotos(event.dataTransfer.files);}}><UploadCloud size={31}/><strong>Şəkil əlavə edin</strong><span>JPG, PNG formatında, maksimum 5 MB<br/>Minimum 1 şəkil əlavə olunur</span><input ref={inputRef} type="file" accept="image/jpeg,image/png" multiple onChange={event => {addPhotos(event.target.files);event.target.value="";}}/></label>
           <h3>Əlavə edilən şəkillər <span>({photos.length}/20)</span></h3><div className={styles.photos}>{photos.length ? photos.map((photo, index) => <div key={photo.id} {...photoOrder.bind(index, styles.photo)}><ReorderButtons reorder={photoOrder} index={index}/><button type="button" aria-label={index === 0 ? "Ön şəkil" : "Ön şəkil et"} className={index === 0 ? styles.cover : ""} onClick={() => photoOrder.move(index, 0)}><img src={photo.url} alt={photo.name}/>{index === 0 && <span>Ön şəkil</span>}</button><button type="button" className={styles.remove} aria-label="Şəkli sil" onClick={() => removePhoto(photo)}><Trash2 size={15}/></button></div>) : <p>Şəkil əlavə edildikdən sonra burada görünəcək</p>}</div>
@@ -318,7 +339,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         <section className={styles.panel}><h2>Video</h2><p className={styles.subtitle}>İstəyə görə: elanınızı videoyla təqdim edin. Video elanın içində «Videoya bax» düyməsi ilə göstəriləcək və siyahılarda video işarəsi çıxacaq.</p>
           <VideoField value={videoValue} onChange={setVideoValue} disabled={submitting} listingId={initialListing?.id} savedVideoId={initialListing?.video?.id} premium={initialListing?.level === "premium"}/>
         </section>
-        <section className={styles.panel}><h2>Məhsul və ya xidmət üçün məkan təyin edin</h2><AddressPicker address={data.address} coordinates={coordinates} required={!initialListing} onChange={(address,point)=>{setData(current=>({...current,address}));setCoordinates(point);}}/></section>
+        <section className={styles.panel}><h2>Məhsul və ya xidmət üçün məkan təyin edin</h2><AddressPicker address={data.address} coordinates={coordinates} required={false} onChange={(address,point)=>{setData(current=>({...current,address}));setCoordinates(point);}}/></section>
         {typeConfig.workHours && <section className={styles.panel}><h2>İş saatları</h2><label className={styles.radio}><input type="radio" name="hours" checked={sameHours} onChange={() => setSameHours(true)}/>Hər gün eyni saatlarda</label><label className={styles.radio}><input type="radio" name="hours" checked={!sameHours} onChange={() => setSameHours(false)}/>Fərqli iş qrafiki</label>
           {(sameHours ? hours.slice(0,1) : hours).map(row => <div className={styles.hours} key={row.day}><strong>{sameHours ? "Hər gün" : row.day}</strong><input aria-label={`${row.day} açılış`} type="time" value={row.start} onChange={event => setHours(current => current.map(item => sameHours || item.day === row.day ? {...item,start:event.target.value} : item))}/><span>–</span><input aria-label={`${row.day} bağlanış`} type="time" value={row.end} onChange={event => setHours(current => current.map(item => sameHours || item.day === row.day ? {...item,end:event.target.value} : item))}/>{!sameHours && <button type="button" aria-label={`${row.day} sil`} onClick={() => setHours(current => current.filter(item => item.day !== row.day))}><Trash2 size={17}/></button>}</div>)}
           {!sameHours && <button type="button" className={styles.addDay} disabled={hours.length === 7} onClick={() => {const day = days.find(day => !hours.some(row => row.day === day));if(day)setHours(current => [...current,{day,start:"09:00",end:"18:00"}]);}}><Plus size={17}/>Gün əlavə et</button>}

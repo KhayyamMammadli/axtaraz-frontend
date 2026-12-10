@@ -7,7 +7,7 @@ import { useFavorite } from "@/features/favorites/favorites-store";
 import styles from "./post-card.module.css";
 
 export function PostCard({ post, favoriteRemoval = false, onEdit, onDelete }: { post: BlogPost; favoriteRemoval?: boolean; onEdit?: () => void; onDelete?: () => void }) {
-  const { saved, busy, toggle, remove } = useFavorite("posts", post.id);
+  const { saved, busy, toggle, remove } = useFavorite("posts", post.id, { title: post.title, image: getPostImage(post), href: `/post/${post.slug}` });
   if (favoriteRemoval) return <article className="favorite-blog-card">
     <Link href={`/post/${post.slug}`} className="favorite-blog-image">{getPostImage(post) && <img src={getPostImage(post)} alt={post.title} />}</Link>
     <button className="favorite-remove-button favorite-blog-remove" type="button" aria-label="Bloqu favoritlərdən sil" disabled={busy} onClick={() => void remove()}><Trash2 size={17}/></button>
@@ -33,7 +33,7 @@ export function PostCard({ post, favoriteRemoval = false, onEdit, onDelete }: { 
       <h2><Link href={href}>{post.title}</Link></h2>
       <p>{post.short_description || post.description || ""}</p>
       <footer><time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time><Link href={href} className={styles.read}>{post.view_count ?? 0} baxış <ArrowRight size={17}/></Link>
-        <button className={styles.favorite} type="button" aria-pressed={saved} disabled={busy} aria-label={saved ? "Bloqu seçilmişlərdən çıxar" : "Bloqu seçilmişlərə əlavə et"} onClick={() => void toggle()}>
+        <button className={styles.favorite} type="button" aria-pressed={saved} disabled={busy} aria-label={saved ? "Bloqu seçilmişlərdən çıxar" : "Bloqu seçilmişlərə əlavə et"} onClick={event => void toggle(event)}>
           <Heart size={17} fill={saved ? "currentColor" : "none"}/>
         </button></footer>
     </div>

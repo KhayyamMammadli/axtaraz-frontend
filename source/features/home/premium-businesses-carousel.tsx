@@ -23,7 +23,6 @@ import type { Ownership } from "@/features/ownerships/api";
 const AUTO_SCROLL_MS = 4000;
 
 export function BusinessCard({ business, onEdit, onDelete }: { business: Ownership; onEdit?: () => void; onDelete?: () => void }) {
-  const { saved, busy, toggle } = useFavorite("ownerships", business.id);
   const coverImage =
     business.cover_image_full ||
     business.cover_image ||
@@ -37,6 +36,7 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
     business.main_image ||
     business.main_image_full;
   const href = `/ownerships/${business.id}`;
+  const { saved, busy, toggle } = useFavorite("ownerships", business.id, { title: business.title, image: avatarImage || coverImage, href });
   const external = true;
   function openBusiness(event: MouseEvent<HTMLAnchorElement>) {
     if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -112,7 +112,7 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
         className="bcard-follow"
         aria-pressed={saved}
         disabled={busy}
-        onClick={() => void toggle()}
+        onClick={event => void toggle(event)}
       >
         {saved ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
         {saved ? "İzlənir" : "İzlə"}

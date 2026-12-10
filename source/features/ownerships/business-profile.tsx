@@ -50,7 +50,11 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
   categoryId?: number;
 }) {
   const router = useRouter();
-  const { saved: following, busy: followPending, toggle: toggleFollowing } = useFavorite("ownerships", business.id);
+  const { saved: following, busy: followPending, toggle: toggleFollowing } = useFavorite("ownerships", business.id, {
+    title: business.title,
+    image: business.main_image_full || business.main_image || business.cover_image_full || business.cover_image,
+    href: `/ownerships/${business.id}`,
+  });
   const visibleSections = sections.filter(section =>
     business.active_menu_links?.includes(section.key) !== false);
   const [active, setActive] = useState(visibleSections[0]?.id);
@@ -92,7 +96,7 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
       </button>}
       <div className={styles.coverActions}><button type="button" aria-label="Geri qayıt" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/ownerships"); }}><ArrowLeft size={20}/><span>Geri</span></button><button type="button" onClick={share} aria-label="Biznesi paylaş"><Share2 size={20}/><span>Paylaş</span></button></div>
     </div>
-    <div className={styles.identity}><div className={styles.avatar}>{avatar ? <img src={avatar} alt={business.title}/> : <span>{business.title[0]}</span>}<BadgeCheck className={styles.verified} size={34}/></div><div className={styles.identityText}><h1>{business.title}</h1><p>{count} elan <span>·</span> {business.category?.title || "Biznes profili"} <span>·</span> <span className={styles.businessStatus} data-active={isActive}>{statusLabel}</span></p></div><button className={styles.follow} type="button" disabled={followPending} onClick={() => void toggleFollowing()} aria-pressed={following}>{following ? "İzlənir" : "İzlə"}</button></div>
+    <div className={styles.identity}><div className={styles.avatar}>{avatar ? <img src={avatar} alt={business.title}/> : <span>{business.title[0]}</span>}<BadgeCheck className={styles.verified} size={34}/></div><div className={styles.identityText}><h1>{business.title}</h1><p>{count} elan <span>·</span> {business.category?.title || "Biznes profili"} <span>·</span> <span className={styles.businessStatus} data-active={isActive}>{statusLabel}</span></p></div><button className={styles.follow} type="button" disabled={followPending} onClick={event => void toggleFollowing(event)} aria-pressed={following}>{following ? "İzlənir" : "İzlə"}</button></div>
     <div className={styles.infoBar}>
       <BusinessLocation business={business}/>
       <BusinessHours days={business.work_day_names}/>

@@ -1,0 +1,189 @@
+/* Favorite tray: frosted, see-through box at the bottom; the page behind shows through the blur */
+.tray {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 180;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px 10px 16px;
+  border-radius: 20px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  background: rgb(255 255 255 / 42%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  box-shadow: 0 18px 50px -14px rgb(23 32 50 / 38%), inset 0 1px 0 rgb(255 255 255 / 60%);
+  color: #172032;
+  transform: translate(-50%, calc(100% + 30px));
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 380ms cubic-bezier(.2, .9, .3, 1.15), opacity 220ms ease, visibility 0s linear 380ms;
+}
+.open {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  visibility: visible;
+  transition: transform 380ms cubic-bezier(.2, .9, .3, 1.15), opacity 220ms ease, visibility 0s;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  color: #fa3a4d;
+  font-size: 13px;
+}
+.head strong { color: #172032; font-weight: 700; }
+.count {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #fa3a4d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.items {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 4px;
+  list-style: none;
+  overflow: hidden;
+}
+.slot {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 70%);
+  box-shadow: 0 2px 8px rgb(23 32 50 / 12%), 0 0 0 1px rgb(23 32 50 / 6%);
+  color: #6e7480;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.kind {
+  position: absolute;
+  left: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  color: #fa3a4d;
+  box-shadow: 0 1px 4px rgb(23 32 50 / 22%);
+}
+.remove {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #172032;
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(.7);
+  transition: opacity 150ms, transform 150ms;
+}
+.slot:hover .remove, .remove:focus-visible { opacity: 1; transform: scale(1); }
+
+/* the newest item: fades in on the first place (after the flying picture lands) */
+.fresh { animation: trayFadeIn 420ms cubic-bezier(.2, .9, .3, 1.2) both; }
+.afterFlight { animation-delay: 480ms; }
+@keyframes trayFadeIn {
+  from { opacity: 0; transform: scale(.55); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: #172032;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.all:hover { background: #fa3a4d; }
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 55%);
+  color: #6e7480;
+  cursor: pointer;
+}
+.close:hover { color: #172032; background: #fff; }
+
+.ghost {
+  position: fixed;
+  z-index: 190;
+  object-fit: cover;
+  pointer-events: none;
+  box-shadow: 0 12px 30px rgb(23 32 50 / 30%);
+  will-change: transform, opacity;
+  transform-origin: 0 0;
+}
+
+/* phones: above the bottom navigation (it hides while scrolling down, the tray follows) */
+@media (max-width: 640px) {
+  .tray {
+    left: 12px;
+    right: 12px;
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    gap: 8px;
+    padding: 8px 8px 8px 12px;
+    transform: translateY(calc(100% + 120px));
+  }
+  .open { transform: translateY(0); }
+  :global(.site-header.navigation-hidden) ~ .tray { bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .head strong { display: none; }
+  .items { flex: 1; }
+  .slot { width: 44px; height: 44px; }
+  .all { height: 36px; padding: 0 10px; }
+  .remove { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tray, .open { transition: opacity 150ms ease, visibility 0s; }
+  .fresh { animation: none; }
+}

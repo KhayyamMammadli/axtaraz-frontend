@@ -125,3 +125,5 @@
 @media (max-width: 760px) {
   .editToast { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+.panel .check{display:flex;align-items:center;gap:10px;align-self:end;min-height:40px;cursor:pointer}.panel .check input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;margin:0;padding:0;accent-color:#ff3558;box-shadow:none;cursor:pointer}

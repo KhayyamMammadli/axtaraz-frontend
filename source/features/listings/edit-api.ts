@@ -4,7 +4,17 @@ import { parseAdType, type AdType } from "./ad-types";
 import type { VideoInfo } from "@/features/uploads/upload-video";
 
 export type ListingField = { field_id: number; value: string };
-export type ListingFieldOption = { id: number; title: string };
+/** A dynamic input of the category form (admin: form element → form group → category) */
+export type ListingFieldOption = {
+  id: number;
+  title: string;
+  type: string;
+  required: boolean;
+  placeholder: string | null;
+  min: number | null;
+  max: number | null;
+  options: { index: string; value: string; disabled: boolean }[];
+};
 export type EditableListing = {
   id: number;
   categoryId: number;
@@ -101,16 +111,32 @@ export async function getEditableListing(id: string, token: string): Promise<Edi
 }
 
 export async function getListingFieldOptions(categoryId: string): Promise<ListingFieldOption[]> {
-  const url = new URL("search/options/category", AXTAR_API_BASE_URL);
-  url.searchParams.set("ids[]", categoryId);
+  const url = new URL("form-elements/inputs", AXTAR_API_BASE_URL);
+  url.searchParams.set("category_id", categoryId);
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
-    next: { revalidate: 3600 },
+    cache: "no-store",
     signal: AbortSignal.timeout(10000),
   });
+  // A category without a form group has no extra inputs
+  if (response.status === 404) return [];
   if (!response.ok) throw new Error("Kateqoriya xüsusiyyətləri yüklənmədi.");
   const payload = await response.json();
-  if (payload.success === false || !Array.isArray(payload.data?.fields)) throw new Error("Kateqoriya xüsusiyyətləri yüklənmədi.");
-  return payload.data.fields.flatMap((item: { id?: number; title?: string }) =>
-    Number.isSafeInteger(item.id) && typeof item.title === "string" ? [{ id: Number(item.id), title: item.title }] : []);
+  if (payload.success === false || !Array.isArray(payload.data?.form_elements)) throw new Error("Kateqoriya xüsusiyyətləri yüklənmədi.");
+  type RawOption = { index?: unknown; value?: unknown; is_disabled?: unknown };
+  type RawElement = { id?: number; title?: string; type?: string; required?: boolean; placeholder?: string | null; min?: number | null; max?: number | null; options?: RawOption[] };
+  return (payload.data.form_elements as RawElement[]).flatMap(item =>
+    // The map of the ad is the address picker, files are not typed here
+    Number.isSafeInteger(item.id) && typeof item.title === "string" && typeof item.type === "string" && !["map", "file", "option"].includes(item.type) ? [{
+      id: Number(item.id),
+      title: item.title,
+      type: item.type,
+      required: item.required === true,
+      placeholder: typeof item.placeholder === "string" ? item.placeholder : null,
+      min: Number.isFinite(item.min) ? Number(item.min) : null,
+      max: Number.isFinite(item.max) ? Number(item.max) : null,
+      options: Array.isArray(item.options) ? item.options.flatMap(option =>
+        (typeof option.index === "string" || typeof option.index === "number") && (typeof option.value === "string" || typeof option.value === "number")
+          ? [{ index: String(option.index), value: String(option.value), disabled: option.is_disabled === true }] : []) : [],
+    }] : []);
 }

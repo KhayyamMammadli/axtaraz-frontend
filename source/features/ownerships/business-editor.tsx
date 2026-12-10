@@ -200,6 +200,9 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
           work_days: fields.weekDays,
           template: selectedTemplate,
           social_instagram: data.instagram.trim() || null,
+          // Address and the map point (optional): chosen by the address search or a click on the map
+          address: data.address.trim() || null,
+          ...(coordinates ? { latitude: Number(coordinates.latitude.toFixed(7)), longitude: Number(coordinates.longitude.toFixed(7)) } : {}),
           trace_id: traceId,
           main_image: uploaded.logo[0],
           ...(uploaded.cover[0] ? { cover_image: uploaded.cover[0] } : {}),

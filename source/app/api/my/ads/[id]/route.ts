@@ -21,7 +21,7 @@ async function mutateListing(request: Request, { params }: { params: Promise<{ i
   const updating = request.method === "PUT";
   if (updating) {
     const data = await request.json().catch(() => null);
-    const { category_id, city_id, title_product, description, price, trace_id, images, fields, subway_id, ownership_id, latitude, longitude, video_id, video_autoplay, video_remove } = data ?? {};
+    const { category_id, city_id, title_product, description, price, trace_id, images, fields, subway_id, ownership_id, latitude, longitude, video_id, video_autoplay, video_remove, address, lost_at, estimated_at, reward_enabled, reward_amount } = data ?? {};
     if ((video_id != null && (typeof video_id !== "string" || !videoIdPattern.test(video_id))) ||
         [video_autoplay, video_remove].some(value => value != null && typeof value !== "boolean")) {
       return Response.json({ message: "Video məlumatını yoxlayın." }, { status: 422, headers });
@@ -36,6 +36,13 @@ async function mutateListing(request: Request, { params }: { params: Promise<{ i
         [subway_id, ownership_id].some(value => value != null && (!Number.isSafeInteger(value) || value < 1))) {
       return Response.json({ message: "Elanın məlumatlarını və şəkillərini yoxlayın." }, { status: 422, headers });
     }
+    // Address (optional) and the fields of a lost ad: the API checks them by the stored type of the ad
+    if ((address != null && (typeof address !== "string" || address.length > 500)) ||
+        [lost_at, estimated_at].some(value => value != null && typeof value !== "string") ||
+        (reward_enabled != null && typeof reward_enabled !== "boolean") ||
+        (reward_amount != null && (typeof reward_amount !== "number" || !Number.isFinite(reward_amount)))) {
+      return Response.json({ message: "Elanın ünvanını və itkin məlumatlarını yoxlayın." }, { status: 422, headers });
+    }
     const hasCoordinates = latitude != null || longitude != null;
     if (hasCoordinates && (typeof latitude !== "number" || !Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
         typeof longitude !== "number" || !Number.isFinite(longitude) || Math.abs(longitude) > 180)) {
@@ -47,6 +54,8 @@ async function mutateListing(request: Request, { params }: { params: Promise<{ i
       ...(video_id ? { video_id, video_autoplay: video_autoplay === true } : {}),
       ...(video_remove === true ? { video_remove: true } : {}),
       ...(hasCoordinates ? { latitude: latitude.toFixed(12), longitude: longitude.toFixed(12) } : {}),
+      address: typeof address === "string" && address.trim() ? address.trim() : null,
+      ...(lost_at != null ? { lost_at, estimated_at: estimated_at || null, reward_enabled: reward_enabled === true, ...(reward_enabled === true ? { reward_amount } : {}) } : {}),
     });
   }
 
