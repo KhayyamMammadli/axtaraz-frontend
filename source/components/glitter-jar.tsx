@@ -169,8 +169,9 @@ export function GlitterJar() {
       const delta = Math.max(-90, Math.min(90, window.scrollY - lastScroll));
       lastScroll = window.scrollY;
       if (!delta || !w) return;
-      const force = Math.abs(delta) * (delta > 0 ? 1 : 0.7);
-      for (const g of grains) { g.vy -= force * (0.8 + Math.random()); g.vx += (Math.random() - 0.5) * force * 1.2; }
+      // Scrolling down lifts the grains, scrolling up presses them down towards the floor.
+      const force = Math.abs(delta) * (delta > 0 ? 1 : 0.7), dir = Math.sign(delta);
+      for (const g of grains) { g.vy -= dir * force * (0.8 + Math.random()); g.vx += (Math.random() - 0.5) * force * 1.2; }
       wake();
     };
 
