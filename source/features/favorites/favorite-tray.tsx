@@ -82,7 +82,7 @@ export function FavoriteTray() {
       ref={tray}
       className={`${styles.tray} ${visible ? styles.open : ""}`}
       role="region"
-      aria-label="Seçilmişlərə əlavə olunanlar"
+      aria-label="Favoritlərə əlavə olunanlar"
       aria-hidden={!visible}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -91,7 +91,7 @@ export function FavoriteTray() {
     >
       <div className={styles.head}>
         <Heart size={16} fill="currentColor" aria-hidden="true"/>
-        <strong>Seçilmişlər</strong>
+        <strong>Favoritlər</strong>
         <span className={styles.count}>{shown.length}</span>
       </div>
       <ul className={styles.items}>
@@ -120,7 +120,7 @@ function Slot({ item, fresh, delayed, tabbable, register }: { item: TrayItem; fr
       {item.image ? <img src={item.image} alt="" /> : <span>{item.title.slice(0, 1)}</span>}
     </Link>
     <span className={styles.kind} aria-hidden="true"><Icon size={10} fill={item.kind === "products" ? "currentColor" : "none"}/></span>
-    <button className={styles.remove} type="button" tabIndex={tabbable ? 0 : -1} aria-label={`${item.title} — seçilmişlərdən çıxar`} onClick={() => void changeFavorite(item.kind, item.id, true)}><X size={10}/></button>
+    <button className={styles.remove} type="button" tabIndex={tabbable ? 0 : -1} aria-label={`${item.title} — favoritlərdən çıxar`} onClick={() => void changeFavorite(item.kind, item.id, true)}><X size={10}/></button>
   </li>;
 }
 
