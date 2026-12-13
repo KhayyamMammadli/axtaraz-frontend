@@ -30,11 +30,11 @@
 .listing-service-icon--urgent{animation:urgent-buzz 3.6s linear infinite}
 @keyframes urgent-buzz{0%,58%,92%,100%{transform:none;filter:none}60%{transform:translate(-1px,.5px) rotate(-7deg) scale(1.12);filter:drop-shadow(0 0 3px #ffbc29)}64%{transform:translate(1px,-.5px) rotate(7deg) scale(1.16)}68%{transform:translate(-1px,-.5px) rotate(-8deg) scale(1.18);filter:drop-shadow(0 0 5px #ff9d00)}72%{transform:translate(1px,.5px) rotate(8deg) scale(1.18)}76%{transform:translate(-1px,0) rotate(-6deg) scale(1.15)}80%{transform:translate(1px,0) rotate(5deg) scale(1.1);filter:drop-shadow(0 0 4px #ffbc29)}84%{transform:translate(-.5px,0) rotate(-3deg) scale(1.05)}88%{transform:translate(.5px,0) rotate(2deg)}}
 @media(prefers-reduced-motion:reduce){.listing-card--vip::after,.listing-service-icon--vip,.listing-service-icon--urgent{animation:none}}
-/* Favorite heart on the photo: a blurred glass circle with an outline heart; saved fills with the brand red and pops */
-.listing-photo .favorite-button{background:rgba(255,255,255,.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3);border:1px solid rgba(255,255,255,.55);box-shadow:none;color:#fff;transition:background .18s,transform .18s}
-.listing-photo .favorite-button:hover{background:rgba(255,255,255,.45)}
+/* Keep contrast on the heart itself so the photo shows through around it. */
+.listing-photo .favorite-button{background:transparent;border:0;box-shadow:none;color:#fff;transition:transform .18s}
+.listing-photo .favorite-button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 .listing-photo .favorite-button:active{transform:scale(.9)}
-.listing-photo .favorite-button svg{fill:none;stroke:#fff;stroke-width:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));transition:fill .18s,stroke .18s}
+.listing-photo .favorite-button svg{fill:none;stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 1px #10141bcc) drop-shadow(0 1px 1px #10141b80);transition:fill .18s,stroke .18s}
 .listing-photo .favorite-button.is-saved{color:var(--brand,#fa3a4d)}
 .listing-photo .favorite-button.is-saved svg{fill:var(--brand,#fa3a4d);stroke:var(--brand,#fa3a4d);animation:favorite-pop .38s cubic-bezier(.3,1.6,.5,1)}
 @keyframes favorite-pop{0%{transform:scale(.6)}60%{transform:scale(1.28)}100%{transform:scale(1)}}
