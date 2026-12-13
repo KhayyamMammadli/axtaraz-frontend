@@ -55,7 +55,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
   const pathname = usePathname();
   const scoped = scope !== "all";
   const pageScope = scopeFromPath(pathname);
-  const showClear = expanded && query.length > 0;
+  const showClear = (open || expanded) && query.length > 0;
 
   const closeSearch = useCallback(() => {
     setOpen(false);

@@ -16,6 +16,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useFavorite } from "@/features/favorites/favorites-store";
+import { PremiumCrown } from "@/features/listings/listing-card";
 import type { Ownership } from "@/features/ownerships/api";
 
 /** Pause between two automatic carousel steps */
@@ -52,6 +53,7 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
   const city = business.address?.split(",")[0]?.trim();
   const category = business.category?.title?.trim() || "";
   const activeListingCount = business.products_count ?? 0;
+  const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
 
   return (
     <article className="business-card bcard">
@@ -78,15 +80,16 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
           <h3>
             <Link {...linkProps} title={business.title}>{business.title}</Link>
           </h3>
-          <p className="bcard-category" title={category || undefined}>{category}</p>
         </div>
       </div>
       <div className="bcard-meta">
-        {Number.isSafeInteger(activeListingCount) && activeListingCount > 0 && (
-          <span className="bcard-listing-count">{activeListingCount} elan</span>
-        )}
+        <p className="bcard-details">
+          {category && <span className="bcard-category" title={category}>{category}</span>}
+          {category && hasActiveListings && <span aria-hidden="true">·</span>}
+          {hasActiveListings && <span className="bcard-listing-count">{activeListingCount} elan</span>}
+        </p>
         {city && (
-          <span title={business.address ?? undefined}>
+          <span className="bcard-city" title={business.address ?? undefined}>
             <MapPin size={14} aria-hidden="true" />
             {city}
           </span>
@@ -161,7 +164,7 @@ export function PremiumBusinessesCarousel({
     <section className="business-section" aria-labelledby="premium-businesses-title">
       <div className="section-heading">
         <h2 id="premium-businesses-title">
-          <span className="heading-emoji" aria-hidden="true">👑</span>
+          <span className="business-heading-crown listing-crown" aria-hidden="true"><PremiumCrown /></span>
           Premium Bizneslər
         </h2>
         <Link href="/ownerships">
