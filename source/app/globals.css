@@ -671,6 +671,44 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
 @media(max-width:640px){:root{--expanded-header-height:127px}}
 @media(prefers-reduced-motion:reduce){.site-header,.site-header .topbar,.site-header .searchbar-wrap,.site-header .compact-header{transition:none}}
 
+@media(min-width:641px){
+  :root{
+    --home-header-height:calc(var(--expanded-header-height) + (var(--compact-header-sticky-height) - var(--expanded-header-height)) * var(--home-header-progress,0));
+  }
+  .site-header.home-header{
+    /* Keep the flow height fixed so the scroll position does not move as the header shrinks. */
+    height:var(--expanded-header-height);background:none;backdrop-filter:none;
+    border-bottom:0;pointer-events:none;transition:none;
+  }
+  .site-header.home-header::before{
+    content:"";position:absolute;inset:0 0 auto;box-sizing:border-box;height:var(--home-header-height);z-index:-1;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border-bottom:1px solid #f0f0f1;
+  }
+  .site-header.home-header :is(.topbar,.searchbar-wrap,.compact-header){visibility:visible;transition:opacity 120ms ease}
+  .site-header.home-header .topbar{
+    transform:translateY(calc(-10px * var(--home-header-progress,0)));
+  }
+  .site-header.home-header .topbar :is(.main-nav,.menu-toggle){
+    opacity:clamp(0,calc(1 - var(--home-header-progress,0) * 1.6),1);
+  }
+  .site-header.home-header .searchbar-wrap{
+    transform:translateY(calc(-85px * var(--home-header-progress,0)));
+  }
+  .site-header.home-header .compact-header{transform:none}
+  .site-header.home-header .compact-search{
+    transform:translateY(calc(60px * (1 - var(--home-header-progress,0))));
+  }
+  .site-header.home-header:not(.is-compact) :is(.topbar,.searchbar-wrap),
+  .site-header.home-header.is-compact .compact-header,
+  .site-header.home-header .site-info-menu{pointer-events:auto}
+  .site-header.home-header.is-compact .site-info-menu{top:var(--home-header-height)}
+  .site-header.home-header~main{--sticky-filter-offset:var(--home-header-height)}
+  .site-header.home-header~main .feed-tabs{top:var(--sticky-filter-offset)}
+}
+@media(min-width:641px) and (prefers-reduced-motion:reduce){
+  .site-header.home-header :is(.topbar,.searchbar-wrap,.compact-header){transition:none}
+}
+
 /* Mobile app navigation: compact search at the top and five actions at the bottom. */
 .compact-menu-toggle,.mobile-bottom-nav{display:none}
 @media(max-width:640px){

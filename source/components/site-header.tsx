@@ -37,6 +37,8 @@ const scopeInfo: Record<Scope, { label: string; action: string; aria: string }> 
 };
 const scopeFromPath = (path: string): Scope => path.startsWith("/posts") ? "posts" : path.startsWith("/ownerships") ? "ownerships" : "all";
 const searchMarkSrc = "/img/logo.svg#search-mark";
+const homeHeaderStart = 12;
+const homeHeaderTravel = 64;
 function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, scope, setScope, compact = false, onMobileSearchOpen }: {
   scope: Scope;
   setScope: (value: Scope) => void;
@@ -300,6 +302,8 @@ export function SiteHeader(){
   const [scope,setScope]=useState<Scope>(scopeFromPath(pathname));
   useEffect(()=>{ setScope(scopeFromPath(pathname)); },[pathname]);
   const [navigationHidden, setNavigationHidden] = useState(false);
+  const [desktopHome, setDesktopHome] = useState(false);
+  const homePage = pathname === "/";
   const compactRef=useRef(false);
   const headerRef=useRef<HTMLElement>(null);
   const CatalogIcon = catalogOpen ? X : LayoutGrid;
@@ -352,23 +356,59 @@ export function SiteHeader(){
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [pathname, catalogOpen, mobileMenu]);
-  useEffect(()=>{
-    const onScroll=()=>{
-      const scrollY=window.scrollY;
-      if(!compactRef.current && scrollY>180){
-        compactRef.current=true;
-        setCompact(true);
-      }else if(compactRef.current && scrollY<55){
-        compactRef.current=false;
-        setCompact(false);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 641px)");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const rootStyle = document.documentElement.style;
+    let frame = 0;
+
+    function updateHeader() {
+      frame = 0;
+      const scrollY = window.scrollY;
+      let nextCompact = compactRef.current;
+      if (homePage && desktop.matches) {
+        const interacting = catalogOpen || mobileMenu || headerRef.current?.contains(document.activeElement);
+        const progress = interacting
+          ? Number(nextCompact)
+          : Math.min(1, Math.max(0, (scrollY - homeHeaderStart) / homeHeaderTravel));
+        nextCompact = progress >= 0.6;
+        rootStyle.setProperty("--home-header-progress", String(reducedMotion.matches ? Number(nextCompact) : progress));
+      } else {
+        rootStyle.removeProperty("--home-header-progress");
+        if (scrollY > 180) nextCompact = true;
+        else if (scrollY < 55) nextCompact = false;
       }
+      if (nextCompact !== compactRef.current) {
+        compactRef.current = nextCompact;
+        setCompact(nextCompact);
+      }
+    }
+
+    function scheduleUpdate() {
+      if (!frame) frame = window.requestAnimationFrame(updateHeader);
+    }
+
+    function updateViewport() {
+      setDesktopHome(homePage && desktop.matches);
+      scheduleUpdate();
+    }
+    updateViewport();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    desktop.addEventListener("change", updateViewport);
+    reducedMotion.addEventListener("change", scheduleUpdate);
+    document.addEventListener("focusin", scheduleUpdate);
+    document.addEventListener("focusout", scheduleUpdate);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scheduleUpdate);
+      desktop.removeEventListener("change", updateViewport);
+      reducedMotion.removeEventListener("change", scheduleUpdate);
+      document.removeEventListener("focusin", scheduleUpdate);
+      document.removeEventListener("focusout", scheduleUpdate);
     };
-    onScroll();
-    window.addEventListener("scroll",onScroll,{passive:true});
-    return ()=>window.removeEventListener("scroll",onScroll);
-  },[]);
-  return <><header ref={headerRef} className={`${(compact || isAuthRoute) && !pathname.startsWith("/messages") ? "site-header is-compact" : "site-header"}${pathname.startsWith("/messages") ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
-    <div className="topbar"><div className="topbar-inner page-shell-wide">
+  }, [homePage, catalogOpen, mobileMenu]);
+  return <><header ref={headerRef} className={`${(compact || isAuthRoute) && !pathname.startsWith("/messages") ? "site-header is-compact" : "site-header"}${homePage ? " home-header" : ""}${pathname.startsWith("/messages") ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
+    <div className="topbar" inert={desktopHome && compact}><div className="topbar-inner page-shell-wide">
       <Link href="/" className="brand"><img src="/img/logo.svg" alt="axtar.az"/></Link>
       <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>
       <SectionNavigation />
@@ -376,12 +416,12 @@ export function SiteHeader(){
     </div></div>
     <Suspense fallback={null}><SearchUrlSync setQuery={setQuery} setRegion={setRegion} setMetros={setMetros}/></Suspense>
     {mobileMenu && <InfoMenu close={()=>setMobileMenu(false)}/> }
-    {!pathname.startsWith("/messages")&&<div className="searchbar-wrap page-shell-wide"><div className="searchbar">
+    {!pathname.startsWith("/messages")&&<div className="searchbar-wrap page-shell-wide" inert={desktopHome && compact}><div className="searchbar">
       <button type="button" className={catalogOpen ? "catalog-button is-open" : "catalog-button"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "desktop-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={20} strokeWidth={1.8} aria-hidden="true"/>Kataloq</button>
       <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope}/>
       <CreateMenu/>
     </div>{catalogOpen&&<CatalogPanel id="desktop-catalog" close={()=>setCatalogOpen(false)}/>}</div>}
-    <div className="compact-header page-shell-wide">
+    <div className="compact-header page-shell-wide" inert={desktopHome && !compact}>
       <Link href="/" className="compact-brand" aria-label="axtar.az"><img src="/img/logo.svg" alt=""/></Link>
       {!pathname.startsWith("/messages")&&<><div className="compact-catalog-wrap">
       <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>

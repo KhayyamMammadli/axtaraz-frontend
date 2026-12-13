@@ -49,26 +49,29 @@
 }
 
 .stone::after {
-  background: linear-gradient(108deg, transparent 38%, #fff 49%, #d9f5ff 53%, transparent 65%);
+  background: linear-gradient(108deg, transparent 29%, #d9f5ff 40%, #fff 48% 53%, #b5e5ff 63%, transparent 73%);
   opacity: 0;
 }
 
 .diamond::after {
   position: absolute;
   top: 1px;
-  right: 0;
-  width: 9px;
-  height: 9px;
+  right: -1px;
+  width: 11px;
+  height: 11px;
   opacity: 0;
   clip-path: polygon(50% 0, 59% 39%, 100% 50%, 59% 60%, 50% 100%, 40% 60%, 0 50%, 40% 39%);
-  background: radial-gradient(circle, #fff 16%, #e8fbff 42%, #8bc7f4);
+  background: radial-gradient(circle, #fff 24%, #e2f7ff 48%, #73b9ec);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .diamond { --diamond-cycle: 12s; }
+  .diamond {
+    --diamond-cycle: 12s;
+    --diamond-glint-cycle: calc(var(--diamond-cycle) / 4);
+  }
   .turn { animation: turnDiamond var(--diamond-cycle) linear infinite; }
-  .stone::after { animation: facetShine var(--diamond-cycle) linear infinite; }
-  .diamond::after { animation: sparkle var(--diamond-cycle) ease-out infinite; }
+  .stone::after { animation: facetShine var(--diamond-glint-cycle) linear infinite; }
+  .diamond::after { animation: sparkle var(--diamond-glint-cycle) ease-out infinite; }
 }
 
 @keyframes turnDiamond {
@@ -76,12 +79,13 @@
 }
 
 @keyframes facetShine {
-  0%, 43% { transform: translateX(-105%); opacity: 0; }
-  46% { opacity: .38; }
-  49%, 100% { transform: translateX(105%); opacity: 0; }
+  0%, 40% { transform: translateX(-95%); opacity: 0; }
+  47%, 52% { opacity: .9; }
+  59%, 100% { transform: translateX(95%); opacity: 0; }
 }
 
 @keyframes sparkle {
-  0%, 43%, 49%, 100% { opacity: 0; transform: scale(.4); }
-  46% { opacity: .45; transform: scale(1); }
+  0%, 42% { opacity: 0; transform: scale(.4); }
+  48% { opacity: 1; transform: scale(1); }
+  57%, 100% { opacity: 0; transform: scale(.65); }
 }
