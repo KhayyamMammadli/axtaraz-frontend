@@ -123,11 +123,15 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-follow[aria-pressed="true"]{background:#fff1f3;border-color:#fff1f3}
 .bcard-follow[aria-pressed="true"]:hover{background:#ffe3e7;color:var(--brand)}
 .bcard-follow:disabled{opacity:.6;cursor:default}
-.bcard.bcard-featured{border-color:var(--brand)!important}
-.bcard.bcard-featured:hover{border-color:var(--brand-dark)!important}
+:root{--premium-frame-gradient:linear-gradient(90deg,#fb5565,#ffb3b9,#ff7582,#fb5565,#ffb3b9,#ff7582,#fb5565)}
+.bcard.bcard-featured{
+  border:2px solid transparent!important;
+  background:linear-gradient(#fff,#fff) padding-box,var(--premium-frame-gradient) border-box;
+  background-size:100% 100%,200% 100%;
+}
 .bcard-featured>.bcard-follow{
   flex:none;align-self:stretch;min-width:0;height:30px;margin:0;padding:0 10px;gap:5px;
-  border:0;border-top:1px solid #f7d5dc;border-radius:0 0 17px 17px;
+  border:0;border-top:1px solid #f7d5dc;border-radius:0 0 16px 16px;
   background:#fff1f3;color:#c42e44;font-size:11px;line-height:1;
 }
 .bcard-featured>.bcard-follow svg{width:13px;height:13px}
