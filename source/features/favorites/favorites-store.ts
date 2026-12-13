@@ -7,7 +7,7 @@ import { emptyFavorites,favoriteKinds, normalizeFavoriteIds, validFavoriteId, ty
 const legacyKey = "axtar.product-favorites.v1";
 const changeKey = "axtar.favorites.changed";
 const listeners = new Set<() => void>();
-const initial = { ids: emptyFavorites, pending: [] as string[], ready: false, error: null as { message: string } | null };
+const initial = { ids: emptyFavorites, pending: [] as string[], removing: [] as string[], ready: false, error: null as { message: string } | null };
 let state = initial;
 let initialized = false;
 let queue: Promise<unknown> = Promise.resolve();
@@ -96,20 +96,28 @@ export function changeFavorite(kind: FavoriteKind, id: number, remove = false) {
   initialize();
   const key = `${kind}:${id}`;
   if (!validFavoriteId(id) || state.pending.includes(key)) return Promise.resolve(false);
-  update({ pending: [...state.pending, key], error: null });
+  update({
+    pending: [...state.pending, key],
+    removing: remove ? [...state.removing, key] : state.removing,
+    error: null,
+  });
   return serialize(async () => {
     try {
       const ids = remove
         ? await requestIds(`/${favoriteKinds[kind].type}/${id}`, { method: "DELETE" })
         : await toggleRequest(kind, id);
       update({ ids });
+      if (remove) dropFromTray(kind, id);
       broadcastChange();
       return true;
     } catch (error) {
       update({ error: { message: error instanceof Error ? error.message : "Favorit yenilənmədi." } });
       return false;
     } finally {
-      update({ pending: state.pending.filter(value => value !== key) });
+      update({
+        pending: state.pending.filter(value => value !== key),
+        removing: state.removing.filter(value => value !== key),
+      });
     }
   });
 }
@@ -134,9 +142,6 @@ export function useFavorite(kind: FavoriteKind, id: number, preview?: FavoritePr
         return ok;
       });
     },
-    remove: () => {
-      dropFromTray(kind, id);
-      return changeFavorite(kind, id, true);
-    },
+    remove: () => changeFavorite(kind, id, true),
   };
 }

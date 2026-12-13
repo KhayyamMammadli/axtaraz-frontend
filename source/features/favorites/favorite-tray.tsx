@@ -23,12 +23,12 @@ function reducedMotion() {
 
 export function FavoriteTray() {
   const { items, open, flight } = useFavoriteTray();
-  const { ids, pending, ready } = useFavorites();
+  const { ids, pending, removing, ready } = useFavorites();
   const pathname = usePathname();
   const quiet = QUIET.some(path => pathname === path || pathname.startsWith(`${path}/`));
 
   /* an item taken back somewhere else (another tab, the favorites page) leaves the tray too */
-  const shown = items.filter(item => !ready || ids[item.kind].includes(item.id) || pending.includes(item.key));
+  const shown = items.filter(item => !removing.includes(item.key) && (!ready || ids[item.kind].includes(item.id) || pending.includes(item.key)));
   const visible = open && !quiet && shown.length > 0;
   /* the number is every favorite (the same as the heart in the header), not only the last ones kept in the tray; an item still on its way to the server counts already */
   const total = ids.products.length + ids.ownerships.length + ids.posts.length + shown.filter(item => ready && !ids[item.kind].includes(item.id)).length;

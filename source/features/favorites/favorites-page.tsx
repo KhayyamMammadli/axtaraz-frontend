@@ -23,15 +23,17 @@ type Rows = {
   ownerships: Ownership[];
   posts: BlogPost[];
 };
-type Result = { key: string; data: Rows[FavoriteKind]; lastPage: number; error?: string };
+type Result = { viewKey: string; idsKey: string; data: Rows[FavoriteKind]; lastPage: number; error?: string };
 
 export function FavoritesPage() {
   const [kind, setKind] = useState<FavoriteKind>("products");
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
-  const { ids, ready } = useFavorites();
-  const pageNumber = Math.min(page, Math.max(1, Math.ceil(ids[kind].length / favoriteKinds[kind].pageSize)));
-  const key = `${kind}:${pageNumber}:${ids[kind].join(",")}:${retry}`;
+  const { ids, ready, removing } = useFavorites();
+  const totalPages = Math.max(1, Math.ceil(ids[kind].length / favoriteKinds[kind].pageSize));
+  const pageNumber = Math.min(page, totalPages);
+  const viewKey = `${kind}:${page}:${retry}`;
+  const idsKey = ids[kind].join(",");
   const [result, setResult] = useState<Result>();
 
   useEffect(() => {
@@ -41,27 +43,35 @@ export function FavoritesPage() {
       .then(async response => {
         const payload = await response.json();
         if (!response.ok || !Array.isArray(payload.data)) throw new Error(payload.message || "Favoritlər yüklənmədi.");
-        if (!controller.signal.aborted) setResult({ key, data: payload.data, lastPage: payload.lastPage });
+        if (!controller.signal.aborted) setResult({ viewKey, idsKey, data: payload.data, lastPage: payload.lastPage });
       }).catch(error => {
-        if (!controller.signal.aborted) setResult({ key, data: [], lastPage: 1, error: error.message });
+        if (controller.signal.aborted) return;
+        setResult(previous => {
+          const retained = previous?.viewKey === viewKey ? previous : undefined;
+          return { viewKey, idsKey, data: retained?.data ?? [], lastPage: retained?.lastPage ?? 1, error: error.message };
+        });
       });
     return () => controller.abort();
-  }, [ready, kind, pageNumber, key]);
+  }, [ready, kind, pageNumber, viewKey, idsKey]);
 
-  const current = result?.key === key ? result : undefined;
-  const items = current?.data.filter(item => ids[kind].includes(Number(item.id))) ?? [];
+  const current = result?.viewKey === viewKey ? result : undefined;
+  const removals = new Set(removing);
+  const visibleIds = new Set(ids[kind].filter(id => !removals.has(`${kind}:${id}`)));
+  const items = current?.data.filter(item => visibleIds.has(Number(item.id))) ?? [];
+  const lastPage = Math.min(current?.lastPage ?? 1, totalPages);
+  const showEmpty = visibleIds.size === 0 || (current?.idsKey === idsKey && visibleIds.size === ids[kind].length);
   return <div className={`page-shell-wide ${styles.page}`}>
     <h1 className={styles.title}>Favoritlər</h1>
     <div className={styles.tabs} role="tablist" aria-label="Favorit kateqoriyaları">
       {tabs.map(tab => <button type="button" key={tab.kind} role="tab" aria-selected={kind === tab.kind}
         className={kind === tab.kind ? styles.activeTab : ""} onClick={() => { setKind(tab.kind); setPage(1); }}>
-        {tab.title}<span>{ready ? ids[tab.kind].length : "–"}</span>
+        {tab.title}<span>{ready ? ids[tab.kind].filter(id => !removals.has(`${tab.kind}:${id}`)).length : "–"}</span>
       </button>)}
     </div>
     {!current && <LoadingSpinner label="Favoritlər yüklənir" size="page"/>}
     {current?.error && <div role="alert"><p>{current.error}</p><button type="button" onClick={() => setRetry(value => value + 1)}>Yenidən cəhd et</button></div>}
-    {current && !current.error && (items.length === 0
-      ? <p className={styles.empty}>Bu bölmədə favorit yoxdur.</p>
+    {current && (items.length === 0
+      ? !current.error && showEmpty && <p className={styles.empty}>Bu bölmədə favorit yoxdur.</p>
       : kind === "products" ? <div className={`${styles.grid} listing-grid`}>
         {(items as Listing[]).map(listing => <ListingCard key={listing.id} listing={listing} favoriteRemoval/>)}
       </div> : kind === "ownerships" ? <div className={`${styles.grid} business-grid`}>
@@ -73,10 +83,10 @@ export function FavoritesPage() {
       </div> : <div className={`${styles.grid} ${styles.blogGrid}`}>
         {(items as BlogPost[]).map(post => <PostCard key={post.id} post={post} favoriteRemoval/>)}
       </div>)}
-    {current && !current.error && (current.lastPage > 1 || pageNumber > 1) && <nav className={styles.pagination} aria-label="Favorit səhifələri">
+    {current && (lastPage > 1 || pageNumber > 1) && <nav className={styles.pagination} aria-label="Favorit səhifələri">
       <button type="button" disabled={pageNumber <= 1} onClick={() => setPage(pageNumber - 1)}>Əvvəlki</button>
-      <span>{pageNumber} / {current.lastPage}</span>
-      <button type="button" disabled={pageNumber >= current.lastPage} onClick={() => setPage(pageNumber + 1)}>Növbəti</button>
+      <span>{pageNumber} / {lastPage}</span>
+      <button type="button" disabled={pageNumber >= lastPage} onClick={() => setPage(pageNumber + 1)}>Növbəti</button>
     </nav>}
   </div>;
 }
