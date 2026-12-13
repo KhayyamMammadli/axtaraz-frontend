@@ -1,18 +1,18 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PremiumBusinesses } from "./premium-businesses";
-import { getHomeFeed } from "./feed-api";
+import { getHomeData } from "./home-api";
 import { HomeListings } from "./home-listings";
-import { getPosts } from "@/features/posts/api";
 import { PostCard } from "@/features/posts/post-card";
 
 export async function HomePage() {
-  const [listings, posts] = await Promise.all([getHomeFeed("premium").catch(()=>null), getPosts()]);
+  // One Redis read (key `home`): premium feed page, blog cards, businesses. The API is called only when it is missing.
+  const { feed: listings, posts, ownerships } = await getHomeData();
 
   return (
     <div className="page-shell">
       <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
-      <PremiumBusinesses />
+      <PremiumBusinesses businesses={ownerships} />
       <HomeListings initial={listings} banner={
       <section className="infinity-promo-banner">
         <div className="infinity-promo-banner__content">

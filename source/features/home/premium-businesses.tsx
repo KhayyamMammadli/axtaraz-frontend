@@ -1,12 +1,11 @@
-import { getOwnerships } from "@/features/ownerships/api";
+import type { Ownership } from "@/features/ownerships/api";
 import { PremiumBusinessesCarousel } from "./premium-businesses-carousel";
 
-export async function PremiumBusinesses() {
-  const businesses = (await getOwnerships()).filter(
-    (business) => business.status === "active",
-  );
+/** Businesses of the home page: they come with the cached home data (features/home/home-api.ts) */
+export function PremiumBusinesses({ businesses }: { businesses: Ownership[] }) {
+  const active = businesses.filter((business) => business.status === "active");
 
-  if (businesses.length === 0) return null;
+  if (active.length === 0) return null;
 
-  return <PremiumBusinessesCarousel businesses={businesses} />;
+  return <PremiumBusinessesCarousel businesses={active} />;
 }

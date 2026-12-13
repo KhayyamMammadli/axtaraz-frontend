@@ -1,6 +1,7 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
+import { readListingCache } from "@/features/listing-cache";
 
-/** Header catalog: category tree with active ad counts (own + descendants). Cached here and in api.axtar.az for 5 minutes. */
+/** Header catalog: category tree with active ad counts (own + descendants), from the Redis cache of the site lists (key `catalog`). */
 type ApiCategory = { id: number; title: string; products_count?: number; product_total_count?: number; children?: ApiCategory[] };
 export type CatalogCategory = { id: number; title: string; count: number; children: CatalogCategory[] };
 
@@ -16,13 +17,24 @@ function clean(items: ApiCategory[]): CatalogCategory[] {
   });
 }
 
+// Read on every request from the Redis cache (flushed on every change of a category or an ad): never prerendered
+export const dynamic = "force-dynamic";
+
+async function categories(): Promise<ApiCategory[]> {
+  const cached = await readListingCache<ApiCategory[]>("catalog");
+  if (Array.isArray(cached)) return cached;
+  // Missing key: api.axtar.az builds the tree and caches it again
+  const response = await fetch(`${AXTAR_API_BASE_URL}listings/catalog`, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error("Catalog request failed");
+  const payload = await response.json();
+  if (payload.success !== true || !Array.isArray(payload.data)) throw new Error("Invalid catalog response");
+  return payload.data;
+}
+
 export async function GET() {
   try {
-    const response = await fetch(`${AXTAR_API_BASE_URL}categories`, { headers: { Accept: "application/json" }, next: { revalidate: 300 }, signal: AbortSignal.timeout(12000) });
-    if (!response.ok) throw new Error("Catalog request failed");
-    const payload = await response.json();
-    if (payload.success !== true || !Array.isArray(payload.data)) throw new Error("Invalid catalog response");
-    return Response.json({ success: true, data: clean(payload.data) }, { headers: { "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=300" } });
+    // no-cache: the browser asks again on every page load, a flushed tree is never kept anywhere but in Redis
+    return Response.json({ success: true, data: clean(await categories()) }, { headers: { "Cache-Control": "no-cache" } });
   } catch {
     return Response.json({ message: "Kateqoriyalar yüklənmədi." }, { status: 502 });
   }
