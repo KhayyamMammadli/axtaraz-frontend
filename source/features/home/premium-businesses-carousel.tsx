@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   Pencil,
   Trash2,
@@ -34,11 +34,21 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
     business.main_image ||
     business.images_full?.[0] ||
     business.images?.[0];
-  const avatarImage =
-    business.images?.[0] ||
-    business.images_full?.[0] ||
-    business.main_image ||
-    business.main_image_full;
+  const [failedAvatarUrls, setFailedAvatarUrls] = useState<string[]>([]);
+  const avatarRef = useRef<HTMLImageElement>(null);
+  const avatarImage = [
+    business.images?.[0],
+    business.images_full?.[0],
+    business.main_image,
+    business.main_image_full,
+  ].find((url): url is string => Boolean(url && !failedAvatarUrls.includes(url)));
+  useEffect(() => {
+    const image = avatarRef.current;
+    // A cached or failed image may finish before React attaches the error handler.
+    if (avatarImage && image?.complete && !image.naturalWidth) {
+      setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage]);
+    }
+  }, [avatarImage]);
   const href = `/ownerships/${business.id}`;
   const { saved, busy, toggle } = useFavorite("ownerships", business.id, { title: business.title, image: avatarImage || coverImage, href });
   const external = true;
@@ -95,7 +105,10 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
       </Link>
       <div className="bcard-head">
         <Link {...linkProps} className="bcard-avatar" aria-hidden="true" tabIndex={-1}>
-          {avatarImage ? <img src={avatarImage} alt="" loading="lazy" /> : <span>{business.title.slice(0, 1)}</span>}
+          {avatarImage ? (
+            <img key={avatarImage} ref={avatarRef} src={avatarImage} alt="" loading="lazy"
+              onError={() => setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage])} />
+          ) : <span>{business.title.slice(0, 1)}</span>}
         </Link>
         {premiumLayout ? followButton : title}
       </div>
