@@ -101,9 +101,14 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-package{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);color:#b7791f;font-size:11px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .bcard-package svg{flex:none}
 .bcard-head{display:flex;align-items:flex-start;gap:12px;padding:0 14px;margin-top:-26px;position:relative}
+.bcard-avatar-wrap{position:relative;display:flex;flex:none}
 .bcard-avatar{flex:none;width:60px;height:60px;border-radius:16px;background:#fff;padding:3px;box-shadow:0 4px 12px rgba(16,24,40,.14);overflow:hidden}
 .bcard-avatar img{width:100%;height:100%;object-fit:cover;border-radius:13px}
 .bcard-avatar span{display:grid;place-items:center;width:100%;height:100%;border-radius:13px;background:#fff1f3;color:var(--brand);font-size:24px;font-weight:800}
+.bcard-selected-badge{
+  position:absolute;right:-13px;bottom:-2px;width:20px;height:20px;padding:2px;
+  border-radius:50%;background:#fff;box-shadow:0 1px 4px #39233128;pointer-events:none;
+}
 .bcard-title{min-width:0;padding-top:32px}
 .bcard-title h3{margin:0;font-size:16px;line-height:1.25;font-weight:500;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bcard-title h3 a{color:#1d2333}
@@ -132,11 +137,7 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
   border-color:#d8c7d0!important;
   box-shadow:0 7px 18px #31232c14!important;
 }
-.bcard-featured .bcard-head>.bcard-package{
-  --premium-crown-width:16px;--premium-crown-height:14px;
-  position:static;align-self:flex-end;margin:0 0 5px auto;padding:3px 8px;gap:5px;
-  border:1px solid #f1e4cf;background:#fffaf2;color:#855616;line-height:1.2;white-space:nowrap;box-shadow:none;
-}
+.bcard-premium-mark{display:flex;flex:none;align-self:flex-end;margin:0 0 6px auto}
 .bcard-featured>.bcard-follow{
   flex:none;align-self:stretch;min-width:0;height:30px;margin:0;padding:0 10px;gap:5px;
   border:0;border-top:1px solid #f2edf0;border-radius:0 0 17px 17px;

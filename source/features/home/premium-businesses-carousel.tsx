@@ -16,7 +16,6 @@ import {
   Truck,
 } from "lucide-react";
 import { useFavorite } from "@/features/favorites/favorites-store";
-import { PremiumCrown } from "@/features/listings/premium-crown";
 import type { Ownership } from "@/features/ownerships/api";
 import { BusinessHoursStatus } from "@/features/ownerships/business-hours";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
@@ -58,7 +57,8 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
   const href = `/ownerships/${business.id}`;
   const packageBadgeId = useId();
   const activePackage = business.package?.status === "active" ? business.package : undefined;
-  const activeTier = findBusinessPackageLook(activePackage?.title)?.tier;
+  const packageLook = findBusinessPackageLook(activePackage?.title);
+  const activeTier = packageLook?.tier;
   const packageTier = premiumLayout && activeTier !== "premium" ? undefined : activeTier;
   const { saved, busy, toggle } = useFavorite("ownerships", business.id, { title: business.title, image: avatarImage || coverImage, href });
   const external = true;
@@ -127,16 +127,21 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
         )}
       </Link>
       <div className="bcard-head">
-        <Link {...linkProps} className="bcard-avatar" aria-hidden="true" tabIndex={-1}>
-          {avatarImage ? (
-            <img key={avatarImage} ref={avatarRef} src={avatarImage} alt="" loading="lazy"
-              onError={() => setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage])} />
-          ) : <span>{business.title.slice(0, 1)}</span>}
-        </Link>
+        <div className="bcard-avatar-wrap">
+          <Link {...linkProps} className="bcard-avatar" aria-hidden="true" tabIndex={-1}>
+            {avatarImage ? (
+              <img key={avatarImage} ref={avatarRef} src={avatarImage} alt="" loading="lazy"
+                onError={() => setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage])} />
+            ) : <span>{business.title.slice(0, 1)}</span>}
+          </Link>
+          {premiumLayout && (
+            <img className="bcard-selected-badge" src="/img/featured-business-badge.svg" alt="Seçilmiş biznes" width="20" height="20" />
+          )}
+        </div>
         {premiumLayout && packageTier === "premium" && (
-          <span id={packageBadgeId} className="bcard-package">
-            <PremiumCrown />
-            Premium
+          <span id={packageBadgeId} className="bcard-premium-mark" style={{ color: packageLook?.color }} title="Biznes Premium">
+            <BusinessPackageIcon tier="premium" size={22} />
+            <span className="sr-only">Biznes Premium</span>
           </span>
         )}
         {!premiumLayout && title}
