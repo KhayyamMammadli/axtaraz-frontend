@@ -14,11 +14,6 @@ services:
       # Inside the docker network 127.0.0.1 is the container itself: reach the other services by container name
       BASE_URL: ${API_BASE_URL:-http://api_axtar_az:7073/}
       SEARCH_BASE_URL: ${SEARCH_BASE_URL:-http://search_axtar_az_nginx/}
-      # Redis cache of the site lists (written by api.axtar.az, flushed by api + panel-api): the home page and the
-      # category tree are read from it directly. REDIS_PASSWORD comes from source/.env (the api.axtar.az one)
-      REDIS_HOST: ${REDIS_HOST:-axtar_az_redis}
-      REDIS_PORT: ${REDIS_PORT:-6379}
-      LISTINGS_REDIS_DB: ${LISTINGS_REDIS_DB:-7}
       # Next.js processes (Docker/node/cluster.js): one renders one page at a time, so one per CPU core it may use.
       # The production server has 4 cores shared with api.axtar.az (Octane 4 workers): 2 leaves them room
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}

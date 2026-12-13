@@ -1,5 +1,4 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
-import { readListingCache } from "@/features/listing-cache";
 import { toListing } from "@/features/listings/api";
 import type { Listing } from "@/features/listings/data";
 
@@ -17,11 +16,6 @@ export function isFeedTab(value: unknown): value is FeedTab {
  * api.axtar.az, not search.axtar.az: the home page has no typed words. Cached in Redis there, flushed on every change of an ad.
  */
 export async function getHomeFeed(tab: FeedTab, page = 1, visitor?: string): Promise<HomeFeed> {
-  // The tabs that are the same for every visitor are read from the Redis cache first (recommended depends on the visitor)
-  if (tab !== "recommended") {
-    const cached = await readListingCache<FeedPayload>(`feed:${tab}:${FEED_PAGE_SIZE}:${page}`);
-    if (cached) return toHomeFeed(cached, page);
-  }
   const params = new URLSearchParams({ tab, page: String(page), per_page: String(FEED_PAGE_SIZE) });
   if (visitor) params.set("visitor", visitor);
   const response = await fetch(`${AXTAR_API_BASE_URL}listings/feed?${params}`, {
@@ -35,7 +29,7 @@ export async function getHomeFeed(tab: FeedTab, page = 1, visitor?: string): Pro
   return toHomeFeed(payload, page);
 }
 
-/** { data: [ads], meta: { total, current_page, last_page } } of api.axtar.az: an answer or a cached page */
+/** { data: [ads], meta: { total, current_page, last_page } } of api.axtar.az */
 export type FeedPayload = { data?: unknown; meta?: { total?: unknown; current_page?: number; last_page?: number } };
 
 export function toHomeFeed(payload: FeedPayload, page = 1): HomeFeed {
