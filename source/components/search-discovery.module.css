@@ -7,7 +7,11 @@
 .fieldMark,.submitMark{display:none}
 .back:focus-visible,.clear:focus-visible,.submit:focus-visible{outline:2px solid #72a6ff;outline-offset:-2px}
 @media(min-width:641px){
-  .search>.fieldMark{display:block;flex:none}
+  .search>.fieldMark{
+    /* Match the logo's scale using the search fragment and full SVG viewBox widths. */
+    --search-mark-size:calc(var(--header-wordmark-width) * 330 / 2460);
+    display:block;flex:none;width:var(--search-mark-size);height:var(--search-mark-size);
+  }
   .search.typing>.fieldMark{visibility:hidden}
   .search.typing>.clear{margin-inline-end:0}
   .search.typing>.submit{display:grid;place-items:center;flex:none;aspect-ratio:1;height:min(40px,calc(100% - 4px));margin-inline-end:-7px;padding:0;border:1px solid #ebedf0;border-radius:50%;background:#fff;cursor:pointer}
