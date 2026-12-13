@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { getCatalogCategoryIcon } from "./catalog-category-icons";
-import { catalogIcons, categoryHref, type CatalogCategory } from "./catalog-panel-data";
+import { categoryHref, type CatalogCategory } from "./catalog-panel-data";
 import styles from "./catalog-panel-desktop.module.css";
 
 function moveWithinColumn(event: KeyboardEvent<HTMLUListElement>) {
@@ -52,7 +52,6 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
     const branch = category.children.length > 0;
     const active = path[depth]?.id === category.id;
     const Icon = getCatalogCategoryIcon(category.id, parentIcon);
-    const emoji = depth === 0 ? catalogIcons[category.id] : undefined;
     const pointerProps = {
       onPointerEnter: (event: PointerEvent<HTMLElement>) => {
         if (event.pointerType === "mouse") preview(category, depth);
@@ -70,7 +69,7 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
       },
     };
     const label = <>
-      <span className={styles.icon} aria-hidden="true">{emoji || <Icon size={18} strokeWidth={1.7} />}</span>
+      <span className={styles.icon} aria-hidden="true"><Icon size={18} strokeWidth={1.7} /></span>
       <span className={styles.name}>
         {category.title} <span className={styles.count}>({category.count})</span>
       </span>

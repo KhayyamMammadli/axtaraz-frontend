@@ -118,6 +118,15 @@
   line-height: 1;
 }
 
+.root .icon {
+  flex-basis: 28px;
+  min-block-size: 28px;
+  border-radius: 8px;
+  background: #edf1f5;
+}
+
+.root .row[data-active] .icon { background: #ffe4e9; }
+
 .name { min-inline-size: 0; overflow-wrap: anywhere; }
 .count { color: #687486; font-size: .9em; white-space: nowrap; }
 .chevron { flex: none; margin-inline-start: auto; color: #7a8594; }

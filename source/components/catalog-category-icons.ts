@@ -5,7 +5,6 @@ import {
   Baby,
   Backpack,
   BadgePercent,
-  BedDouble,
   BedSingle,
   Bike,
   Bird,
@@ -26,12 +25,12 @@ import {
   Cat,
   Cigarette,
   CircuitBoard,
-  Clapperboard,
   ClipboardList,
   Cog,
   Computer,
   Construction,
   CookingPot,
+  createLucideIcon,
   Dog,
   Drill,
   Droplets,
@@ -41,7 +40,6 @@ import {
   FileCheck2,
   FileSearch,
   Fish,
-  FlagTriangleRight,
   Flower2,
   Footprints,
   Gamepad2,
@@ -66,11 +64,11 @@ import {
   LampCeiling,
   LampDesk,
   LampFloor,
+  LandPlot,
   Languages,
   Laptop,
   Layers,
   Layers3,
-  Map,
   Megaphone,
   Milk,
   MonitorCog,
@@ -79,7 +77,6 @@ import {
   PackageCheck,
   PackageSearch,
   PaintRoller,
-  PanelsTopLeft,
   PartyPopper,
   PawPrint,
   PcCase,
@@ -134,15 +131,32 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+const AudioVideo = createLucideIcon("CatalogAudioVideo", [
+  ["path", { d: "M3.5 13v-2a8.5 8.5 0 0 1 17 0v2", key: "headband" }],
+  ["path", { d: "M3.5 13H5a1.5 1.5 0 0 1 1.5 1.5V19H5a1.5 1.5 0 0 1-1.5-1.5ZM20.5 13H19a1.5 1.5 0 0 0-1.5 1.5V19H19a1.5 1.5 0 0 0 1.5-1.5Z", key: "earcups" }],
+  ["path", { d: "M10.5 10.5v6l4.5-3z", key: "play" }],
+]);
+
+const Motorcycle = createLucideIcon("CatalogMotorcycle", [
+  ["circle", { cx: "5.2", cy: "17", r: "2.7", key: "rear-wheel" }],
+  ["circle", { cx: "18.8", cy: "17", r: "2.7", key: "front-wheel" }],
+  ["path", { d: "M5.2 17 8 12.5h5.7l1.7 4.5H9.5m-2-4.5 2.5-3h4.2l2.3 2.4M3.7 10.1h4l1.8 2.2m6.9-4.3 2.4 9m-2.4-9h2.9", key: "frame" }],
+]);
+
+const Horse = createLucideIcon("CatalogHorse", [
+  ["path", { d: "M5 12 9 8V4l3 2 3-.5 1-3 2 4.5c1.8 2 2.5 4.2 2.5 7V20H8v-2.25c0-1.4.6-2.7 1.6-3.6L11 13l-4.1 1.2A1.6 1.6 0 0 1 5 12Z", key: "profile" }],
+  ["path", { d: "M11 8.5h.01m5.4-.3c1.3 1.5 1.9 3.3 1.9 5.7", key: "eye-and-mane" }],
+]);
+
 // IDs follow the API catalog. Child mappings sit below their parent category.
 const catalogIcons: Partial<Record<number, LucideIcon>> = {
-  2: CircuitBoard, // Elektroika
+  2: CircuitBoard, // Elektronika
   65: Smartphone, // Telefonlar
   69: Laptop, // Noutbuklar və netbuklar
   30: Layers3, // Ümumi
   70: Gamepad2, // Oyunlar, pultlar və proqramlar
   72: Tv, // Televizorlar və aksesuarlar
-  66: Clapperboard, // Audio və video
+  66: AudioVideo, // Audio və video
   75: Camera, // Fototexnika
   76: Watch, // Smart saat və qolbaqlar
   78: Tablet, // Planşet və elektron kitablar
@@ -157,7 +171,7 @@ const catalogIcons: Partial<Record<number, LucideIcon>> = {
   29: Layers3, // Ümumi
   57: Car, // Avtomobillər
   56: Cog, // Ehtiyat hissələri və aksesuarlar
-  59: Bike, // Motosikletlər və mopedlər
+  59: Motorcycle, // Motosikletlər və mopedlər
   61: Truck, // Yük maşınları və qoşqular
   62: Tractor, // Aqrotexnika
   58: Construction, // Tikinti texnikası
@@ -169,7 +183,7 @@ const catalogIcons: Partial<Record<number, LucideIcon>> = {
   79: Building, // Mənzillər
   31: Layers3, // Ümumi
   80: Trees, // Həyət evləri, bağ evləri
-  81: Map, // Torpaq
+  81: LandPlot, // Torpaq
   82: Building2, // Obyektlər və ofislər
   83: Warehouse, // Qarajlar
   84: Globe, // Xaricdə əmlak
@@ -237,7 +251,7 @@ const catalogIcons: Partial<Record<number, LucideIcon>> = {
   159: Fence, // K/t heyvanları
   160: Rabbit, // Dovşanlar
   161: Rat, // Gəmiricilər
-  162: FlagTriangleRight, // Atlar
+  162: Horse, // Atlar
   163: Turtle, // Tısbağalar
   164: Squirrel, // Digər heyvanlar
 
@@ -270,9 +284,9 @@ const catalogIcons: Partial<Record<number, LucideIcon>> = {
   147: ShowerHead, // Hamam və gigiyena
   148: Milk, // Uşaq qidası və bəslənməsi
   149: PersonStanding, // Uşaq daşıyıcıları
-  150: PanelsTopLeft, // Manejlər
+  150: Fence, // Manejlər
   151: Mountain, // Sürüşkənlər və meydançalar
-  152: BedDouble, // Uşaq tekstili
+  152: Layers, // Uşaq tekstili
   153: Ellipsis, // Digər
 
   5: Phone, // Telefonlar
