@@ -16,7 +16,6 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useFavorite } from "@/features/favorites/favorites-store";
-import { PremiumCrown } from "@/features/listings/listing-card";
 import type { Ownership } from "@/features/ownerships/api";
 
 /** Pause between two automatic carousel steps */
@@ -164,7 +163,7 @@ export function PremiumBusinessesCarousel({
     <section className="business-section" aria-labelledby="premium-businesses-title">
       <div className="section-heading">
         <h2 id="premium-businesses-title">
-          <span className="business-heading-crown listing-crown" aria-hidden="true"><PremiumCrown /></span>
+          <span className="business-heading-crown" aria-hidden="true"><span>👑</span></span>
           Premium Bizneslər
         </h2>
         <Link href="/ownerships">

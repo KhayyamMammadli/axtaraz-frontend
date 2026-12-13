@@ -16,7 +16,7 @@ const LEVEL_MARKERS: Record<string, { label: string; icon: string }> = {
 };
 
 /** The premium crown: gold body with a light sweep, three dark orange tip dots that light up left to right, the whole icon turning 360° */
-export function PremiumCrown() {
+function PremiumCrown() {
   const id = useId();
   return <svg viewBox="0 0 24 20" aria-hidden="true" focusable="false">
     <defs>
