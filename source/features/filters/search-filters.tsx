@@ -18,7 +18,7 @@ const listingOptions: Record<string, string[]> = {
 const colors = ["#929292","#1717f5","#f1f2f3","#111111","#07820b","#f3f0d7","#ffeb00","#ff9800","#ffb5c4","#f20c0c","#b9362e","#8d13aa","#8ca4d5","#128c8c"];
 
 /** type "range": a min–max pair like the price (placeholders from rangeHint); swatches: the colors of a "colors" field (its values) */
-export type FilterField = { status?: string; retry?: () => void; key: string; label: string; options: string[]; icon?: "sort" | "credit" | "delivery" | "discount" | "category" | "author" | "popularity"; allOption?: string; multiple?: boolean; type?: "colors" | "price" | "range"; expandable?: boolean; toolbar?: boolean; swatches?: string[]; rangeHint?: { min?: string; max?: string } };
+export type FilterField = { status?: string; retry?: () => void; key: string; label: string; options: string[]; icon?: "sort" | "credit" | "delivery" | "discount" | "category" | "author" | "popularity"; allOption?: string; multiple?: boolean; type?: "colors" | "price" | "range"; expandable?: boolean; toolbar?: boolean; swatches?: string[]; rangeHint?: { min?: string; max?: string }; selectionTone?: "brand" };
 export type FilterConfig = { fields: FilterField[]; defaults?: Record<string, string[]>; booleanGroup?: string[]; drawerFields?: FilterField[]; showSelected?: boolean };
 export type FilterRanges = Record<string, { min: string; max: string }>;
 const icons = { sort: ArrowDownWideNarrow, credit: CreditCard, delivery: Truck, discount: Tag, category: Folder, author: UserRound, popularity: Flame };
@@ -53,7 +53,8 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const [menuActive, setMenuActive] = useState(0);
   const options = Object.fromEntries(config.fields.map(field => [field.key,field.options]));
   const labels = Object.fromEntries(config.fields.map(field => [field.key,field.label]));
-  const chips = config.fields.filter(field => field.toolbar !== false).map(field => field.key);
+  const chips = config.fields.filter(field => field.toolbar !== false);
+  const activeField = chips.find(field => field.key === active);
   useEffect(() => {
     const node = scrollRef.current;
     if (!node) return;
@@ -135,7 +136,8 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   }
 
   const menu = active && menuPosition ? createPortal(
-    <div ref={menuRef} className={styles.menu} style={{left:menuPosition.left,top:menuPosition.top,width:menuPosition.width,maxHeight:menuPosition.maxHeight}}>
+    <div ref={menuRef} className={styles.menu} data-selection-tone={values[active]?.length ? activeField?.selectionTone : undefined}
+      style={{left:menuPosition.left,top:menuPosition.top,width:menuPosition.width,maxHeight:menuPosition.maxHeight}}>
       <div className={styles.menuSearch}><Search size={16}/><input ref={menuSearchRef} value={menuQuery} onChange={event => { setMenuQuery(event.target.value); setMenuActive(0); }} onKeyDown={menuKeys} role="combobox" aria-expanded="true" aria-controls={`filter-menu-${active}`} aria-autocomplete="list" aria-activedescendant={menuOptions[menuActive] ? `filter-menu-${active}-${menuActive}` : undefined} aria-label={`${labels[active]} axtar`} placeholder="Axtar..." autoComplete="off"/>{menuQuery && <button type="button" aria-label="Axtarışı təmizlə" onClick={() => { setMenuQuery(""); setMenuActive(0); menuSearchRef.current?.focus(); }}><X size={14}/></button>}</div>
       <div id={`filter-menu-${active}`} className={styles.menuList} role="listbox" aria-label={labels[active]}>
         {menuOptions.map((option, index) => <button type="button" role="option" id={`filter-menu-${active}-${index}`} aria-selected={isChosen(active, option)} key={option} title={option}
@@ -152,13 +154,22 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       <button type="button" disabled={!canLeft} className={`${styles.arrow} ${styles.leftArrow}`} aria-label="Filterləri sola sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:-320,behavior:"smooth"})}><ChevronLeft size={24}/></button>
       <div className={styles.scroller} ref={scrollRef}>
         <div className={styles.chips}>
-          {chips.map((key) => <div className={styles.selectWrap} key={key}>
-            <button type="button" ref={(node) => {buttonRefs.current[key]=node;}} className={`${styles.select} ${active===key?styles.selected:""}`}
-              aria-expanded={active===key} aria-controls={`filter-menu-${key}`}
-              onClick={() => setActive(active===key?null:key)}>
-              {(() => { const icon = config.fields.find(field => field.key === key)?.icon; const Icon = icon ? icons[icon] : null; return Icon ? <Icon size={20} className={icon === "discount" ? styles.discountIcon : undefined}/> : null; })()}<span>{labels[key]}{config.showSelected !== false && values[key]?.length && !values[key].includes(labels[key]) && !(key === "sort" && config.booleanGroup) ? <>: <b>{values[key].join(", ")}</b></> : null}</span><ChevronDown size={19} className={active===key?styles.up:""}/>
-            </button>
-          </div>)}
+          {chips.map(({ key, label, icon, selectionTone }) => {
+            const Icon = icon ? icons[icon] : null;
+            const selectedValues = values[key] ?? [];
+            const showValue = config.showSelected !== false && selectedValues.length > 0 &&
+              !selectedValues.includes(label) && !(key === "sort" && config.booleanGroup);
+            return <div className={styles.selectWrap} key={key}>
+              <button type="button" ref={(node) => {buttonRefs.current[key]=node;}} className={`${styles.select} ${active===key?styles.selected:""}`}
+                data-selection-tone={selectedValues.length ? selectionTone : undefined}
+                aria-expanded={active===key} aria-controls={`filter-menu-${key}`}
+                onClick={() => setActive(active===key?null:key)}>
+                {Icon && <Icon size={20} className={icon === "discount" ? styles.discountIcon : undefined}/>}
+                <span>{label}{showValue && <>: <b>{selectedValues.join(", ")}</b></>}</span>
+                <ChevronDown size={19} className={active===key?styles.up:""}/>
+              </button>
+            </div>;
+          })}
         </div>
       </div>
       <button type="button" disabled={!canRight} className={`${styles.arrow} ${styles.rightArrow}`} aria-label="Filterləri sağa sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:320,behavior:"smooth"})}><ChevronRight size={24}/></button>
@@ -168,7 +179,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       <aside className={styles.drawer} role="dialog" aria-modal="true" aria-label="Filter et">
         <header className={styles.drawerHeader}><h2>Filter et</h2><button type="button" aria-label="Bağla" onClick={() => setDrawerOpen(false)}><X size={25}/></button></header>
         <div className={styles.drawerBody}>
-          {(config.drawerFields ?? config.fields).filter(field => !config.booleanGroup?.includes(field.key)).map(field => <section className={styles.filterSection} key={field.key}>
+          {(config.drawerFields ?? config.fields).filter(field => !config.booleanGroup?.includes(field.key)).map(field => <section className={styles.filterSection} data-selection-tone={field.selectionTone} key={field.key}>
             <h3>{field.label} {field.multiple && <em>({drawerValues[field.key]?.length ?? 0})</em>}</h3>{field.status && (field.retry ? <p role="alert">{field.status}<button type="button" onClick={field.retry}>Yenidən cəhd et</button></p> : <LoadingSpinner label={field.status}/>)}
             {field.type === "price" ? <div className={styles.price}><input aria-label="Minimum qiymət" placeholder="Min" inputMode="numeric" value={price.min} onChange={event => setRange("price","min",event.target.value)}/><span>—</span><input aria-label="Maksimum qiymət" placeholder="Maks" inputMode="numeric" value={price.max} onChange={event => setRange("price","max",event.target.value)}/></div> : field.type === "range" ? <div className={styles.price}><input aria-label={`${field.label}: minimum`} placeholder={field.rangeHint?.min ? `Min ${field.rangeHint.min}` : "Min"} inputMode="decimal" value={drawerRanges[field.key]?.min ?? ""} onChange={event => setRange(field.key,"min",event.target.value)}/><span>—</span><input aria-label={`${field.label}: maksimum`} placeholder={field.rangeHint?.max ? `Maks ${field.rangeHint.max}` : "Maks"} inputMode="decimal" value={drawerRanges[field.key]?.max ?? ""} onChange={event => setRange(field.key,"max",event.target.value)}/></div> : field.type === "colors" ? <div className={styles.colors}>{(field.swatches ?? colors).map((color,i) => <label key={color} aria-label={field.swatches ? color : field.options[i+1] ?? color}><input type="checkbox" checked={drawerValues[field.key]?.includes(color) ?? false} onChange={() => toggle(field,color)}/><i style={{backgroundColor:color,boxShadow:"inset 0 0 0 1px #0002"}}/></label>)}</div> : <>{field.options.filter(option => !field.multiple || option !== (field.allOption ?? "Hamısı")).slice(0,field.expandable && !expanded[field.key] ? 7 : undefined).map(option => <label className={styles.checkPill} key={option}><input type={field.multiple ? "checkbox" : "radio"} name={field.key} checked={drawerChosen(field, option)} onChange={() => toggle(field,option)}/><span>{option}</span></label>)}{field.expandable && field.options.length > 8 && <button type="button" className={styles.more} onClick={() => setExpanded(current => ({...current,[field.key]:!current[field.key]}))}><Plus size={19}/>{expanded[field.key] ? "Daha az göstər" : "Daha çox göstər"}</button>}</>}
           </section>)}
