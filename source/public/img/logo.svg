@@ -1,6 +1,12 @@
 <svg width="2460" height="515" viewBox="0 0 2460 515" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-<rect x="64.94" width="2330.12" height="515" fill="url(#pattern0_0_2)"/>
+<use xlink:href="#wordmark" clip-path="url(#without-search-a)"/>
+<g transform="matrix(0.94879518 0 0 0.99657534 61.49698795 -1.36301370)">
+<use xlink:href="#wordmark" clip-path="url(#search-a)"/>
+</g>
 <defs>
+<rect id="wordmark" x="64.94" width="2330.12" height="515" fill="url(#pattern0_0_2)"/>
+<clipPath id="without-search-a"><path clip-rule="evenodd" d="M0 0H2460V515H0Z M1020 0H1390V515H1020Z"/></clipPath>
+<clipPath id="search-a"><rect x="1020" width="370" height="515"/></clipPath>
 <pattern id="pattern0_0_2" patternContentUnits="objectBoundingBox" width="1" height="1">
 <use xlink:href="#image0_0_2" transform="matrix(0.000415703 0 0 0.00188085 -0.403252 -5.14175)"/>
 </pattern>
