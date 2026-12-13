@@ -21,8 +21,8 @@
 /* VIP ad: now and then a red ribbon runs one full lap around the box edge (red head, tail fading to a light pink) */
 @property --vip-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
 .listing-card.listing-card--vip{position:relative}
-.listing-card--vip::after{content:"";position:absolute;inset:0;z-index:5;padding:2px;border-radius:8px;pointer-events:none;opacity:0;background:conic-gradient(from var(--vip-angle),#ffd5d900 0 235deg,#ffd5d9 265deg,#ff7582 320deg,#fa3a4d 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:vip-ribbon 6s linear infinite}
-@keyframes vip-ribbon{0%{--vip-angle:0deg;opacity:0}4%,41%{opacity:1}45%,100%{--vip-angle:360deg;opacity:0}}
+.listing-card--vip::after{content:"";position:absolute;inset:0;z-index:5;padding:2px;border-radius:8px;pointer-events:none;opacity:0;background:conic-gradient(from var(--vip-angle),#ffd5d900 0 235deg,#ffd5d9 265deg,#ff7582 320deg,#fa3a4d 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:vip-ribbon 4s linear infinite}
+@keyframes vip-ribbon{0%{--vip-angle:0deg;opacity:0}6%,61.5%{opacity:1}67.5%,100%{--vip-angle:360deg;opacity:0}}
 @media(prefers-reduced-motion:reduce){.listing-card--vip::after{animation:none}}
 /* Keep contrast on the heart itself so the photo shows through around it. */
 .listing-photo .favorite-button{background:transparent;border:0;box-shadow:none;color:#fff;transition:transform .18s}
