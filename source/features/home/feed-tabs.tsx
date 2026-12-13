@@ -1,6 +1,7 @@
 "use client";
 
 import { BadgePercent, Clock3, Gem, Sparkles, Zap } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { feedTabs } from "@/features/listings/data";
 import { PremiumCrown } from "@/features/listings/premium-crown";
 import type { FeedTab } from "./feed-api";
@@ -8,8 +9,28 @@ import type { FeedTab } from "./feed-api";
 const icons = { crown: PremiumCrown, gem: Gem, zap: Zap, percent: BadgePercent, sparkles: Sparkles, clock: Clock3 };
 
 export function FeedTabs({ active, onChange }: { active: FeedTab; onChange: (tab: FeedTab) => void }) {
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const tabs = navRef.current?.querySelectorAll('[data-feed-tab]:not([data-feed-tab="premium"])');
+    if (!tabs?.length) return;
+
+    const visibleThreshold = 0.5;
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, intersectionRatio } of entries) {
+        target.toggleAttribute("data-icon-motion", intersectionRatio >= visibleThreshold);
+      }
+    }, { threshold: visibleThreshold });
+
+    tabs.forEach(tab => observer.observe(tab));
+    return () => {
+      observer.disconnect();
+      tabs.forEach(tab => tab.removeAttribute("data-icon-motion"));
+    };
+  }, []);
+
   return (
-    <nav className="feed-tabs" role="tablist" aria-label="Elan bölmələri">
+    <nav ref={navRef} className="feed-tabs" role="tablist" aria-label="Elan bölmələri">
       {feedTabs.map(tab => {
         const Icon = icons[tab.icon];
         return (

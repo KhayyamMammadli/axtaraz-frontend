@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import {
   Pencil,
   Trash2,
@@ -10,16 +10,18 @@ import {
   CreditCard,
   MapPin,
   Plus,
-  Star,
   ChevronLeft,
   ChevronRight,
   Truck,
 } from "lucide-react";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import type { Ownership } from "@/features/ownerships/api";
+import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
+import { findBusinessPackageLook, type BusinessPackageTier } from "@/features/ownerships/business-plans";
 
 /** Pause between two automatic carousel steps */
 const AUTO_SCROLL_MS = 4000;
+const packageLabels: Record<BusinessPackageTier, string> = { start: "Start", business: "Business", premium: "Premium" };
 
 export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false }: {
   business: Ownership;
@@ -50,6 +52,9 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
     }
   }, [avatarImage]);
   const href = `/ownerships/${business.id}`;
+  const packageBadgeId = useId();
+  const activePackage = business.package?.status === "active" ? business.package : undefined;
+  const packageTier = findBusinessPackageLook(activePackage?.title)?.tier;
   const { saved, busy, toggle } = useFavorite("ownerships", business.id, { title: business.title, image: avatarImage || coverImage, href });
   const external = true;
   function openBusiness(event: MouseEvent<HTMLAnchorElement>) {
@@ -92,16 +97,19 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
         {onEdit && <button type="button" onClick={onEdit} aria-label={`${business.title} — redaktə et`}><Pencil size={17}/></button>}
         {onDelete && <button type="button" onClick={onDelete} aria-label={`${business.title} — sil`}><Trash2 size={17}/></button>}
       </div>}
-      <Link {...linkProps} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}>
+      <Link {...linkProps} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
+        aria-describedby={packageTier ? packageBadgeId : undefined}>
         {coverImage ? (
           <img src={coverImage} alt="" loading="lazy" />
         ) : (
           <span className="bcard-cover-placeholder" aria-hidden="true" />
         )}
-        <span className="bcard-premium">
-          <Star size={12} fill="currentColor" aria-hidden="true" />
-          Premium
-        </span>
+        {packageTier && (
+          <span id={packageBadgeId} className="bcard-package">
+            <BusinessPackageIcon tier={packageTier} size={14} />
+            {packageLabels[packageTier]}
+          </span>
+        )}
       </Link>
       <div className="bcard-head">
         <Link {...linkProps} className="bcard-avatar" aria-hidden="true" tabIndex={-1}>

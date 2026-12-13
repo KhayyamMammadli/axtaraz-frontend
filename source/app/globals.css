@@ -98,8 +98,8 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-cover img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
 .bcard:hover .bcard-cover img{transform:scale(1.04)}
 .bcard-cover-placeholder{position:absolute;inset:0;background:linear-gradient(135deg,#ffe3e7,#fff4e0)}
-.bcard-premium{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);color:#b7791f;font-size:11px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.12)}
-.bcard-premium svg{color:var(--gold,#f5b300)}
+.bcard-package{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);color:#b7791f;font-size:11px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.bcard-package svg{flex:none}
 .bcard-head{display:flex;align-items:flex-start;gap:12px;padding:0 14px;margin-top:-26px;position:relative}
 .bcard-avatar{flex:none;width:60px;height:60px;border-radius:16px;background:#fff;padding:3px;box-shadow:0 4px 12px rgba(16,24,40,.14);overflow:hidden}
 .bcard-avatar img{width:100%;height:100%;object-fit:cover;border-radius:13px}
@@ -243,37 +243,40 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
   .feed-tab:active .feed-tab-icon{transform:scale(.94)}
   .business-section>.section-heading>a:is(:hover,:focus-visible) svg{transform:translate(2px,-2px)}
 
-  .feed-tab[data-feed-tab="vip"] .feed-tab-icon>svg{animation:feed-vip-glint 8s .3s ease-in-out infinite}
-  .feed-tab[data-feed-tab="urgent"] .feed-tab-icon>svg{animation:feed-urgent-pulse 8s 1.7s ease-in-out infinite}
-  .feed-tab[data-feed-tab="sale"] .feed-tab-icon>svg{animation:feed-sale-tilt 8s 3.1s ease-in-out infinite}
-  .feed-tab[data-feed-tab="recommended"] .feed-tab-icon>svg{animation:feed-recommended-twinkle 8s 4.5s ease-in-out infinite}
-  .feed-tab[data-feed-tab="latest"] .feed-tab-icon polyline{
+  .feed-tab[data-icon-motion][data-feed-tab="vip"] .feed-tab-icon>svg{animation:feed-vip-glint 6.4s .08s ease-in-out infinite}
+  .feed-tab[data-icon-motion][data-feed-tab="urgent"] .feed-tab-icon>svg{animation:feed-urgent-pulse 6.4s .24s ease-in-out infinite}
+  .feed-tab[data-icon-motion][data-feed-tab="sale"] .feed-tab-icon>svg{animation:feed-sale-tilt 6.4s .4s ease-in-out infinite}
+  .feed-tab[data-icon-motion][data-feed-tab="recommended"] .feed-tab-icon>svg{animation:feed-recommended-twinkle 6.4s .56s ease-in-out infinite}
+  .feed-tab[data-icon-motion][data-feed-tab="latest"] .feed-tab-icon polyline{
     transform-box:view-box;
     transform-origin:center;
-    animation:feed-clock-tick 8s 5.9s steps(4,end) infinite;
+    animation:feed-clock-tick 6.4s .72s steps(1,end) infinite;
   }
 
   @keyframes feed-vip-glint{
-    0%,15%,100%{color:inherit;filter:none;transform:none}
-    7%{color:#bd8a2c;filter:drop-shadow(0 0 2px #e9ad5155);transform:scale(1.08)}
+    0%,19%,100%{color:inherit;filter:none;transform:none}
+    8%{color:#b67a12;filter:drop-shadow(0 0 3px #ecb449b3);transform:scale(1.16)}
   }
   @keyframes feed-urgent-pulse{
-    0%,14%,100%{transform:none}
-    6%{transform:scale(1.13)}
-    10%{transform:scale(.98)}
+    0%,20%,100%{color:inherit;filter:none;transform:none}
+    5%,13%{color:#c14d1f;filter:drop-shadow(0 0 2px #ef78446b);transform:scale(1.17)}
+    9%{transform:scale(.98)}
   }
   @keyframes feed-sale-tilt{
-    0%,16%,100%{transform:none}
-    5%{transform:rotate(-8deg)}
-    10%{transform:rotate(5deg)}
+    0%,21%,100%{color:inherit;transform:none}
+    6%{color:#98611e;transform:rotate(-10deg)}
+    12%{color:#98611e;transform:rotate(6deg)}
   }
   @keyframes feed-recommended-twinkle{
-    0%,16%,100%{filter:none;transform:none}
-    8%{filter:drop-shadow(0 0 2px #8190ad77);transform:scale(1.12)}
+    0%,18%,100%{color:inherit;filter:none;transform:none}
+    8%{color:#4e6590;filter:drop-shadow(0 0 3px #819acaab);transform:scale(1.16)}
   }
   @keyframes feed-clock-tick{
-    0%{transform:rotate(0)}
-    17%,100%{transform:rotate(360deg)}
+    0%{stroke:currentColor;transform:rotate(0)}
+    4%{stroke:var(--brand-dark);transform:rotate(90deg)}
+    8%{stroke:var(--brand-dark);transform:rotate(180deg)}
+    12%{stroke:var(--brand-dark);transform:rotate(270deg)}
+    16%,100%{stroke:currentColor;transform:rotate(360deg)}
   }
 }
 .feed-tab.active{color:#20232b;font-weight:600;border-bottom-color:transparent}

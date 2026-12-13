@@ -37,7 +37,7 @@
  .businessCards :global(.bcard-title){padding-top:21px}
  .businessCards :global(.bcard-title h3){font-size:13px}
  .businessCards :global(.bcard-title p){font-size:10px}
- .businessCards :global(.bcard-premium){font-size:9px;padding:3px 7px;top:6px;right:6px}
+ .businessCards :global(.bcard-package){font-size:9px;padding:3px 7px;top:6px;right:6px}
  .businessCards :global(.bcard-meta){padding:8px 8px 0;gap:4px}
  .businessCards :global(.bcard-meta span){font-size:10px;padding:4px 6px}
  .businessCards :global(.bcard-features){margin:8px 8px 0;padding:6px 0}

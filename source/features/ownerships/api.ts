@@ -30,6 +30,7 @@ export type Ownership = {
   images?: string[];
   images_full?: string[];
   products_count?: number;
+  package?: { id: number | null; title: string | null; status: string | null; ends_at: string | null } | null;
   created_at?: string;
 };
 

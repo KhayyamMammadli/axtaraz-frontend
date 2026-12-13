@@ -7,11 +7,9 @@ import { useRouter } from "next/navigation";
 import { Check, Clock, Pencil, Plus, Store, Trash2, X } from "lucide-react";
 import { BusinessPackageDialog } from "@/features/payments/service-dialogs";
 import { BusinessCard } from "@/features/home/premium-businesses-carousel";
-import type { Ownership as PublicOwnership } from "@/features/ownerships/api";
+import type { Ownership } from "@/features/ownerships/api";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
 import { findBusinessPackageLook } from "@/features/ownerships/business-plans";
-
-type Ownership = PublicOwnership & { package?: { id: number | null; title: string | null; status: string | null; ends_at: string | null } | null };
 
 /** Package line of a business. The status is the indexed package_status of the server (a cron ends it), not a date check here. */
 function PackageState({ business, onPay }: { business: Ownership; onPay: () => void }) {
