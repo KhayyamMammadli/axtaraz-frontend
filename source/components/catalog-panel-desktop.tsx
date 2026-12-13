@@ -1,0 +1,119 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { getCatalogCategoryIcon } from "./catalog-category-icons";
+import { catalogIcons, categoryHref, type CatalogCategory } from "./catalog-panel-data";
+import styles from "./catalog-panel-desktop.module.css";
+
+function moveWithinColumn(event: KeyboardEvent<HTMLUListElement>) {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-catalog-row]")];
+  const current = rows.findIndex(row => row === document.activeElement);
+  if (current === -1) return;
+  const next = event.key === "ArrowDown" ? current + 1 : current - 1;
+  event.preventDefault();
+  rows[next]?.focus();
+}
+
+export function DesktopCatalog({ categories, close }: { categories: CatalogCategory[]; close: () => void }) {
+  const [path, setPath] = useState<CatalogCategory[]>(() => {
+    const firstBranch = categories.find(category => category.children.length > 0);
+    return firstBranch ? [firstBranch] : [];
+  });
+  const prefix = useId();
+  const levels = useRef<HTMLDivElement>(null);
+  const columnId = (id: number) => `${prefix}-catalog-column-${id}`;
+  const rowId = (id: number) => `${prefix}-catalog-row-${id}`;
+
+  function preview(category: CatalogCategory, depth: number) {
+    setPath(current => {
+      if (current[depth]?.id === category.id) return current;
+      if (category.children.length) return [...current.slice(0, depth), category];
+      return current.length > depth ? current.slice(0, depth) : current;
+    });
+  }
+
+  function openColumn(category: CatalogCategory, depth: number, focus: boolean) {
+    preview(category, depth);
+    requestAnimationFrame(() => {
+      const track = levels.current;
+      const column = document.getElementById(columnId(category.id));
+      if (!track || !column) return;
+      const right = column.offsetLeft + column.offsetWidth;
+      if (right > track.scrollLeft + track.clientWidth) track.scrollLeft = right - track.clientWidth;
+      if (column.offsetLeft < track.scrollLeft) track.scrollLeft = column.offsetLeft;
+      if (focus) column.querySelector<HTMLElement>("[data-catalog-row]")?.focus({ preventScroll: true });
+    });
+  }
+
+  function renderRow(category: CatalogCategory, depth: number, parentIcon?: LucideIcon) {
+    const branch = category.children.length > 0;
+    const active = path[depth]?.id === category.id;
+    const Icon = getCatalogCategoryIcon(category.id, parentIcon);
+    const emoji = depth === 0 ? catalogIcons[category.id] : undefined;
+    const pointerProps = {
+      onPointerEnter: (event: PointerEvent<HTMLElement>) => {
+        if (event.pointerType === "mouse") preview(category, depth);
+      },
+      onFocus: () => preview(category, depth),
+      onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+        if (event.key === "ArrowRight" && branch) {
+          event.preventDefault();
+          openColumn(category, depth, true);
+        }
+        if (event.key === "ArrowLeft" && depth > 0) {
+          event.preventDefault();
+          document.getElementById(rowId(path[depth - 1].id))?.focus();
+        }
+      },
+    };
+    const label = <>
+      <span className={styles.icon} aria-hidden="true">{emoji || <Icon size={18} strokeWidth={1.7} />}</span>
+      <span className={styles.name}>
+        {category.title} <span className={styles.count}>({category.count})</span>
+      </span>
+      {branch && <ChevronRight size={16} className={styles.chevron} aria-hidden="true" />}
+    </>;
+
+    return <li key={category.id}>
+      {branch ? (
+        <button type="button" id={rowId(category.id)} className={styles.row} data-catalog-row
+          data-active={active || undefined} aria-expanded={active} aria-controls={active ? columnId(category.id) : undefined}
+          onClick={event => openColumn(category, depth, event.detail === 0)} {...pointerProps}>
+          {label}
+        </button>
+      ) : (
+        <Link href={categoryHref(category.id)} prefetch={false} className={styles.row} data-catalog-row
+          onNavigate={close} {...pointerProps}>
+          {label}
+        </Link>
+      )}
+    </li>;
+  }
+
+  return <div className={styles.layout}>
+    <nav className={`${styles.root} ${styles.scrollbar}`} aria-label="Əsas kateqoriyalar">
+      <ul className={styles.rows} onKeyDown={moveWithinColumn}>
+        {categories.map(category => renderRow(category, 0))}
+      </ul>
+    </nav>
+    <div className={`${styles.levels} ${styles.scrollbar}`} ref={levels}>
+      {path.map((category, depth) => {
+        const parentIcon = getCatalogCategoryIcon(category.id);
+        return <section key={category.id} id={columnId(category.id)} className={styles.level} aria-label={category.title}>
+          <div className={styles.heading}>
+            <h2>{category.title}</h2>
+            <Link href={categoryHref(category.id)} prefetch={false} onNavigate={close} aria-label={`${category.title} üzrə bütün elanlar`}>
+              Hamısı <ArrowUpRight size={13} aria-hidden="true" />
+            </Link>
+          </div>
+          <ul className={`${styles.rows} ${styles.levelRows} ${styles.scrollbar}`} onKeyDown={moveWithinColumn}>
+            {category.children.map(child => renderRow(child, depth + 1, parentIcon))}
+          </ul>
+        </section>;
+      })}
+    </div>
+  </div>;
+}

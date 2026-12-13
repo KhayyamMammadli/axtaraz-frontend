@@ -9,7 +9,6 @@ const author: FilterField = {
   allOption: "Bütün müəlliflər", options: ["Bütün müəlliflər", "Tural Rzaxanov"],
 };
 export const postFilterConfig: FilterConfig = {
-  showSelected: false,
   fields: [
     { key: "sort", label: "Tarixə görə", icon: "sort", options: ["Ən yenilər", "Ən köhnələr"] },
     category,

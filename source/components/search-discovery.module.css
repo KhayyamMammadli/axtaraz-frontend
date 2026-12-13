@@ -70,3 +70,25 @@ button.scope.scopeLabel{padding:0 11px;background:#f3f4f6;color:#5b6270}
 .scopeMenu button{width:100%;text-align:left;border:0;background:transparent;padding:9px 12px;border-radius:9px;font-size:13px;color:#171c26;cursor:pointer}
 .scopeMenu button:hover,.scopeActive{background:#f5f6f8;color:var(--brand)!important}
 @media(max-width:640px){.scope{height:26px;font-size:11px}}
+
+.categoryScope {
+  flex: none;
+  max-inline-size: min(34%, 190px);
+  padding: 5px 9px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff0f3;
+  color: var(--brand-dark);
+  font-size: 12px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .categoryScope {
+    max-inline-size: 32%;
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+}

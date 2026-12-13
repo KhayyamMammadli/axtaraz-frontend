@@ -1,6 +1,5 @@
 import type { FilterConfig } from "@/features/filters/search-filters";
 export const businessFilterConfig: FilterConfig = {
-  defaults: { sort: ["Ən yenilər"] },
   booleanGroup: ["credit", "open", "delivery", "discount", "always"],
   fields: [
     { key: "sort", label: "Tarixə görə", icon: "sort", options: ["Ən yenilər", "Ən köhnələr", "Ən çox baxılanlar"] },

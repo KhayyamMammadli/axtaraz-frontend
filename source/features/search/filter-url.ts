@@ -9,6 +9,7 @@ import type { SearchFilters } from "./api";
 export type UrlParams = Record<string, string | string[] | undefined>;
 
 export const SORTS = { newest: "Ən yenilər", oldest: "Ən köhnələr", cheap: "Ən ucuz", expensive: "Ən bahalı" } as const;
+export const isSearchSort = (value: string | undefined): value is keyof typeof SORTS => value !== undefined && Object.hasOwn(SORTS, value);
 const number = (value: string | undefined) => value && /^\d+([.,]\d+)?$/.test(value.trim()) ? value.trim().replace(",", ".") : undefined;
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
 
@@ -19,10 +20,13 @@ export function parseFilters(params: UrlParams): SearchFilters {
   filters.priceFrom = number(first(params.price_from));
   filters.priceTo = number(first(params.price_to));
   const sort = first(params.sort);
-  if (sort && sort in SORTS) filters.sortBy = sort as SearchFilters["sortBy"];
+  if (isSearchSort(sort)) filters.sortBy = sort;
   for (const [key, value] of Object.entries(params)) {
     const attr = /^a(\d+)$/.exec(key), range = /^r(\d+)$/.exec(key);
-    if (attr && value !== undefined) filters.attrs![attr[1]] = [value].flat().filter(item => item && item.length <= 255).slice(0, 30);
+    if (attr && value !== undefined) {
+      const values = [...new Set([value].flat().filter(item => item && item.length <= 255))].slice(0, 30);
+      if (values.length) filters.attrs![attr[1]] = values;
+    }
     if (range && typeof first(value) === "string") {
       const [min, max] = first(value)!.split("~");
       if (number(min) || number(max)) filters.ranges![range[1]] = { min: number(min), max: number(max) };

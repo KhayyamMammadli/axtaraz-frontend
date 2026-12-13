@@ -9,6 +9,7 @@ import { useUnreadCount } from "@/features/messages/use-unread-count";
 import { Heart, LayoutGrid, Menu, MessageCircle, Search, X, Flag, FileText, Phone, Mail, MapPin, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
 import { AccountMenu } from "./account-menu";
 import { CatalogPanel } from "./catalog-panel";
+import { findCategoryTitle, loadCatalog } from "./catalog-panel-data";
 import { CreateMenu } from "./create-menu";
 import { RegionPicker } from "./region-picker";
 import { useFavorites } from "@/features/favorites/favorites-store";
@@ -25,7 +26,9 @@ const searchMarkSrc = "/img/logo.svg#search-mark";
 const headerScrollStart = 12;
 const headerScrollTravel = 64;
 const filterDirectoryPath = /^\/(?:full-search|posts|ownerships)\/?$/;
-function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, scope, setScope, compact = false, onMobileSearchOpen }: {
+const listingSearchPath = /^\/full-search\/?$/;
+function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, category, scope, setScope, compact = false, onMobileSearchOpen }: {
+  category?: { id: string; title?: string };
   scope: Scope;
   setScope: (value: Scope) => void;
   query: string;
@@ -46,6 +49,8 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
   const scoped = scope !== "all";
   const pageScope = scopeFromPath(pathname);
   const showClear = query.length > 0;
+  const searchCategory = !scoped && listingSearchPath.test(pathname) ? category : undefined;
+  const categoryPrompt = searchCategory?.title && `${searchCategory.title} üzrə axtar`;
 
   const closeSearch = useCallback(() => {
     setOpen(false);
@@ -99,6 +104,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
   const searchHref = (title: string) => {
     const params = new URLSearchParams({ title });
     if (scoped) return `${scopeInfo[scope].action}?${params}`;
+    if (searchCategory) params.set("category", searchCategory.id);
     region.forEach(value => params.append("location", value));
     metros.forEach(value => params.append("metro", value));
     return `/full-search?${params}`;
@@ -136,7 +142,8 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     <Search size={18} className={styles.searchIcon} aria-hidden="true"/>
     <img className={styles.fieldMark} src={searchMarkSrc} alt="" width="18" height="18" />
     {expanded && <button type="button" className={styles.back} onClick={closeSearch} aria-label="Axtarışı bağla"><ArrowLeft size={20} aria-hidden="true"/></button>}
-    <input ref={input} name="title" value={query} onFocus={openSearch} onClick={openSearch} onChange={e=>{setQuery(e.target.value);openSearch();}} placeholder="Axtar..." aria-label={scopeInfo[scope].aria} autoComplete="off" enterKeyHint="search" aria-expanded={open} aria-controls={compact ? "compact-search-discovery" : "search-discovery"}/>
+    <input ref={input} name="title" value={query} onFocus={openSearch} onClick={openSearch} onChange={e=>{setQuery(e.target.value);openSearch();}} placeholder={categoryPrompt || "Axtar..."} aria-label={categoryPrompt || scopeInfo[scope].aria} autoComplete="off" enterKeyHint="search" aria-expanded={open} aria-controls={compact ? "compact-search-discovery" : "search-discovery"}/>
+    {showClear && searchCategory?.title && <span className={styles.categoryScope} title={categoryPrompt}>{searchCategory.title}</span>}
     {(scoped || pageScope !== "all") && <div className={styles.scopeWrap}>
       {scoped ? <span className={styles.scope}>
         <button type="button" className={styles.scopeLabel} aria-haspopup="menu" aria-expanded={scopeMenu} onClick={()=>{setScopeMenu(!scopeMenu);setOpen(false);}}>{scopeInfo[scope].label}</button>
@@ -153,6 +160,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
       onPointerDown={event => event.preventDefault()}
       onClick={clearQuery}
     ><X size={19} aria-hidden="true"/></button>}
+    {searchCategory && <input type="hidden" name="category" value={searchCategory.id}/>}
     {!scoped && metros.map(value => <input type="hidden" name="metro" value={value} key={value}/>)}
     {!scoped && region.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
     <button type="submit" className={`search-submit ${styles.submit}`} aria-label="Axtar">
@@ -219,23 +227,39 @@ function InfoMenu({ close }: { close: () => void }) {
   </section>;
 }
 /** Restore the applied search in the header after navigation or a reload. */
-function SearchUrlSync({ setQuery, setRegion, setMetros }: {
+function SearchUrlSync({ setQuery, setRegion, setMetros, setCategory }: {
   setQuery: (query: string) => void;
   setRegion: (locations: string[]) => void;
   setMetros: (stations: string[]) => void;
+  setCategory: (category: { id: string; title?: string } | undefined) => void;
 }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const title = params.get("title");
+  const activeCategory = listingSearchPath.test(pathname) ? params.get("category") : null;
   useEffect(() => {
     if (filterDirectoryPath.test(pathname)) setQuery((title ?? "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 255));
   }, [pathname, title, setQuery]);
   useEffect(() => {
-    if (/^\/full-search\/?$/.test(pathname)) {
+    if (listingSearchPath.test(pathname)) {
       setRegion(params.getAll("location").filter(Boolean));
       setMetros(params.getAll("metro").filter(Boolean));
     }
   }, [pathname, params, setRegion, setMetros]);
+  useEffect(() => {
+    if (!activeCategory || !/^\d+$/.test(activeCategory)) {
+      setCategory(undefined);
+      return;
+    }
+
+    let current = true;
+    setCategory({ id: activeCategory });
+    loadCatalog().then(categories => {
+      if (current) setCategory({ id: activeCategory, title: findCategoryTitle(categories, activeCategory) });
+    }).catch(() => {});
+    return () => { current = false; };
+  }, [activeCategory, setCategory]);
+
   return null;
 }
 export function SiteHeader(){
@@ -247,6 +271,7 @@ export function SiteHeader(){
   const favoriteCount = favorites.products.length + favorites.ownerships.length + favorites.posts.length;
   const[query,setQuery]=useState(""),[region,setRegion]=useState<string[]>([]),[catalogOpen,setCatalogOpen]=useState(false),[mobileMenu,setMobileMenu]=useState(false),[compact,setCompact]=useState(false);
   const [metros,setMetros]=useState<string[]>([]);
+  const [category,setCategory]=useState<{ id: string; title?: string }>();
   const [scope,setScope]=useState<Scope>(scopeFromPath(pathname));
   useEffect(()=>{ setScope(scopeFromPath(pathname)); },[pathname]);
   const [navigationHidden, setNavigationHidden] = useState(false);
@@ -365,11 +390,11 @@ export function SiteHeader(){
       <SectionNavigation />
       <div className="account-actions"><><Link className="icon-button" href="/favorites" aria-label="Seçilmişlər"><Heart size={21}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link><Link className="icon-button" href="/messages" aria-label="Mesajlar"><MessageCircle size={20}/>{unreadCount>0&&<span className="favorites-badge">{unreadCount}</span>}</Link><AccountMenu/></></div>
     </div></div>
-    <Suspense fallback={null}><SearchUrlSync setQuery={setQuery} setRegion={setRegion} setMetros={setMetros}/></Suspense>
+    <Suspense fallback={null}><SearchUrlSync setQuery={setQuery} setRegion={setRegion} setMetros={setMetros} setCategory={setCategory}/></Suspense>
     {mobileMenu && <InfoMenu close={()=>setMobileMenu(false)}/> }
     {!isMessagesRoute&&<div className="searchbar-wrap page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="searchbar">
       <button type="button" className={catalogOpen ? "catalog-button is-open" : "catalog-button"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "desktop-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={20} strokeWidth={1.8} aria-hidden="true"/>Kataloq</button>
-      <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope}/>
+      <SearchForm category={category} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope}/>
       <CreateMenu/>
     </div>{catalogOpen&&<CatalogPanel id="desktop-catalog" close={()=>setCatalogOpen(false)}/>}</div>}
     <div className="compact-header page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && !compact}>
@@ -378,7 +403,7 @@ export function SiteHeader(){
       <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
         {catalogOpen&&<CatalogPanel id="compact-catalog" close={()=>setCatalogOpen(false)}/>}
       </div>
-      <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact onMobileSearchOpen={openMobileSearch}/></>}
+      <SearchForm category={category} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact onMobileSearchOpen={openMobileSearch}/></>}
       <button className="compact-menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
       {!pathname.startsWith("/messages")&&<CreateMenu compact/>}
       <Link className="compact-favorite" href="/favorites" aria-label="Seçilmişlər"><Heart size={22}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link>
