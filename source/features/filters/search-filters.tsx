@@ -3,7 +3,7 @@
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight, Filter, Plus, Search, X, ArrowDownWideNarrow, CreditCard, Truck, Tag, Folder, UserRound, Flame } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Filter, Plus, Search, SlidersHorizontal, X, ArrowDownWideNarrow, Percent, Truck, Tag, Folder, UserRound, Flame } from "lucide-react";
 import styles from "./search-filters.module.css";
 
 const listingOptions: Record<string, string[]> = {
@@ -21,7 +21,7 @@ const colors = ["#929292","#1717f5","#f1f2f3","#111111","#07820b","#f3f0d7","#ff
 export type FilterField = { status?: string; retry?: () => void; key: string; label: string; options: string[]; icon?: "sort" | "credit" | "delivery" | "discount" | "category" | "author" | "popularity"; allOption?: string; multiple?: boolean; type?: "colors" | "price" | "range"; expandable?: boolean; toolbar?: boolean; swatches?: string[]; rangeHint?: { min?: string; max?: string } };
 export type FilterConfig = { fields: FilterField[]; defaults?: Record<string, string[]>; booleanGroup?: string[]; drawerFields?: FilterField[]; showSelected?: boolean };
 export type FilterRanges = Record<string, { min: string; max: string }>;
-const icons = { sort: ArrowDownWideNarrow, credit: CreditCard, delivery: Truck, discount: Tag, category: Folder, author: UserRound, popularity: Flame };
+const icons = { sort: ArrowDownWideNarrow, credit: Percent, delivery: Truck, discount: Tag, category: Folder, author: UserRound, popularity: Flame };
 export const listingFilterConfig: FilterConfig = {
   defaults: { sort: ["Ən çox satılanlar"] },
   fields: Object.entries(listingOptions).map<FilterField>(([key, options]) => ({key, options, label: ({sort:"Çeşidlə",category:"Kateqoriya",color:"Rəng",age:"Yaş qrupu",material:"Əsas material",operation:"Əməliyyat rejimi",battery:"Batareyanın xüsusiyyəti"} as Record<string,string>)[key], multiple:key !== "sort", expandable:key === "category", type:key === "color" ? "colors" : undefined})).concat([{key:"price",label:"Qiymət",options:[],multiple:false,expandable:false,type:"price",toolbar:false}] as FilterField[])
@@ -30,7 +30,8 @@ export const listingFilterConfig: FilterConfig = {
  * initialValues / initialRanges: the selection to start from (e.g. read from the URL).
  * onApply: called with the selection when an option of a toolbar menu is picked, and when the drawer is applied or reset.
  */
-export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig, initialValues, initialRanges, onApply }: { resultCount?: number; config?: FilterConfig; initialValues?: Record<string, string[]>; initialRanges?: FilterRanges; onApply?: (values: Record<string, string[]>, ranges: FilterRanges) => void }) {
+export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig, variant, initialValues, initialRanges, onApply }: { resultCount?: number; config?: FilterConfig; variant?: "directory"; initialValues?: Record<string, string[]>; initialRanges?: FilterRanges; onApply?: (values: Record<string, string[]>, ranges: FilterRanges) => void }) {
+  const directory = variant === "directory";
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [values, setValues] = useState<Record<string, string[]>>(initialValues ?? config.defaults ?? {});
@@ -53,7 +54,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const [menuActive, setMenuActive] = useState(0);
   const options = Object.fromEntries(config.fields.map(field => [field.key,field.options]));
   const labels = Object.fromEntries(config.fields.map(field => [field.key,field.label]));
-  const chips = config.fields.filter(field => field.toolbar !== false).map(field => field.key);
+  const toolbarFields = config.fields.filter(field => field.toolbar !== false);
   useEffect(() => {
     const node = scrollRef.current;
     if (!node) return;
@@ -61,6 +62,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     update();
     const observer = new ResizeObserver(update);
     observer.observe(node);
+    if (node.firstElementChild) observer.observe(node.firstElementChild);
     node.addEventListener("scroll", update);
     return () => { observer.disconnect(); node.removeEventListener("scroll", update); };
   }, []);
@@ -135,7 +137,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   }
 
   const menu = active && menuPosition ? createPortal(
-    <div ref={menuRef} className={styles.menu} style={{left:menuPosition.left,top:menuPosition.top,width:menuPosition.width,maxHeight:menuPosition.maxHeight}}>
+    <div ref={menuRef} className={`${styles.menu}${directory ? ` ${styles.directoryMenu}` : ""}`} style={{left:menuPosition.left,top:menuPosition.top,width:menuPosition.width,maxHeight:menuPosition.maxHeight}}>
       <div className={styles.menuSearch}><Search size={16}/><input ref={menuSearchRef} value={menuQuery} onChange={event => { setMenuQuery(event.target.value); setMenuActive(0); }} onKeyDown={menuKeys} role="combobox" aria-expanded="true" aria-controls={`filter-menu-${active}`} aria-autocomplete="list" aria-activedescendant={menuOptions[menuActive] ? `filter-menu-${active}-${menuActive}` : undefined} aria-label={`${labels[active]} axtar`} placeholder="Axtar..." autoComplete="off"/>{menuQuery && <button type="button" aria-label="Axtarışı təmizlə" onClick={() => { setMenuQuery(""); setMenuActive(0); menuSearchRef.current?.focus(); }}><X size={14}/></button>}</div>
       <div id={`filter-menu-${active}`} className={styles.menuList} role="listbox" aria-label={labels[active]}>
         {menuOptions.map((option, index) => <button type="button" role="option" id={`filter-menu-${active}-${index}`} aria-selected={isChosen(active, option)} key={option} title={option}
@@ -147,26 +149,45 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   ) : null;
 
   return <>
-    <div className={styles.wrap}>
-      <button type="button" className={styles.filterButton} onClick={openDrawer}><Filter size={19}/>Filter</button>
-      <button type="button" disabled={!canLeft} className={`${styles.arrow} ${styles.leftArrow}`} aria-label="Filterləri sola sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:-320,behavior:"smooth"})}><ChevronLeft size={24}/></button>
-      <div className={styles.scroller} ref={scrollRef}>
-        <div className={styles.chips}>
-          {chips.map((key) => <div className={styles.selectWrap} key={key}>
-            <button type="button" ref={(node) => {buttonRefs.current[key]=node;}} className={`${styles.select} ${active===key?styles.selected:""}`}
-              aria-expanded={active===key} aria-controls={`filter-menu-${key}`}
-              onClick={() => setActive(active===key?null:key)}>
-              {(() => { const icon = config.fields.find(field => field.key === key)?.icon; const Icon = icon ? icons[icon] : null; return Icon ? <Icon size={20} className={icon === "discount" ? styles.discountIcon : undefined}/> : null; })()}<span>{labels[key]}{config.showSelected !== false && values[key]?.length && !values[key].includes(labels[key]) && !(key === "sort" && config.booleanGroup) ? <>: <b>{values[key].join(", ")}</b></> : null}</span><ChevronDown size={19} className={active===key?styles.up:""}/>
-            </button>
-          </div>)}
+    <div className={`${styles.wrap}${directory ? ` ${styles.directory}` : ""}`}>
+      <button type="button" className={styles.filterButton} onClick={openDrawer}>
+        {directory ? <SlidersHorizontal size={16} aria-hidden="true" /> : <Filter size={19} aria-hidden="true" />}
+        {directory ? "Filtr" : "Filter"}
+      </button>
+      <div className={styles.toolbarViewport}>
+        <button type="button" disabled={!canLeft} className={`${styles.arrow} ${styles.leftArrow}`} aria-label="Filterləri sola sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:-320,behavior:"smooth"})}><ChevronLeft size={24}/></button>
+        <div className={styles.scroller} ref={scrollRef}>
+          <div className={styles.chips}>
+            {toolbarFields.map(({ key, label, icon }) => {
+              const Icon = icon ? icons[icon] : null;
+              const chosen = values[key] ?? [];
+              const defaults = config.defaults?.[key] ?? [];
+              const applied = directory && chosen.some(value => !defaults.includes(value));
+              const showValue = config.showSelected !== false && chosen.length > 0 && !chosen.includes(label) && !(key === "sort" && config.booleanGroup);
+              const valueLabel = showValue ? chosen.join(", ") : "";
+              return (
+                <div className={styles.selectWrap} key={key}>
+                  <button type="button" ref={(node) => {buttonRefs.current[key]=node;}}
+                    className={`${styles.select}${active === key ? ` ${styles.selected}` : ""}${applied ? ` ${styles.applied}` : ""}`}
+                    title={directory && valueLabel ? `${label}: ${valueLabel}` : undefined}
+                    aria-expanded={active===key} aria-controls={`filter-menu-${key}`}
+                    onClick={() => setActive(active===key?null:key)}>
+                    {Icon && <Icon size={20} className={icon === "discount" ? styles.discountIcon : undefined} aria-hidden="true" />}
+                    <span>{label}{valueLabel && <>: <b>{valueLabel}</b></>}</span>
+                    <ChevronDown size={19} className={active===key?styles.up:""} aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
+        <button type="button" disabled={!canRight} className={`${styles.arrow} ${styles.rightArrow}`} aria-label="Filterləri sağa sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:320,behavior:"smooth"})}><ChevronRight size={24}/></button>
       </div>
-      <button type="button" disabled={!canRight} className={`${styles.arrow} ${styles.rightArrow}`} aria-label="Filterləri sağa sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:320,behavior:"smooth"})}><ChevronRight size={24}/></button>
     </div>
     {menu}
     {drawerOpen && <div className={styles.backdrop} onMouseDown={(event) => {if(event.target===event.currentTarget)setDrawerOpen(false);}}>
-      <aside className={styles.drawer} role="dialog" aria-modal="true" aria-label="Filter et">
-        <header className={styles.drawerHeader}><h2>Filter et</h2><button type="button" aria-label="Bağla" onClick={() => setDrawerOpen(false)}><X size={25}/></button></header>
+      <aside className={`${styles.drawer}${directory ? ` ${styles.directoryDrawer}` : ""}`} role="dialog" aria-modal="true" aria-label={directory ? "Filtrlər" : "Filter et"}>
+        <header className={styles.drawerHeader}><h2>{directory ? "Filtrlər" : "Filter et"}</h2><button type="button" aria-label="Bağla" onClick={() => setDrawerOpen(false)}><X size={25}/></button></header>
         <div className={styles.drawerBody}>
           {(config.drawerFields ?? config.fields).filter(field => !config.booleanGroup?.includes(field.key)).map(field => <section className={styles.filterSection} key={field.key}>
             <h3>{field.label} {field.multiple && <em>({drawerValues[field.key]?.length ?? 0})</em>}</h3>{field.status && (field.retry ? <p role="alert">{field.status}<button type="button" onClick={field.retry}>Yenidən cəhd et</button></p> : <LoadingSpinner label={field.status}/>)}

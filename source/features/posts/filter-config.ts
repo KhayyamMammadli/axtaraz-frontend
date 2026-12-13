@@ -15,7 +15,7 @@ export const postFilterConfig: FilterConfig = {
     category,
     author,
     { key: "popularity", label: "Populyarlıq", icon: "popularity", options: ["Ən populyar", "Az populyar"] },
-    { key: "status", label: "Aç", options: ["Hamısı", "Açıq", "Bağlı"] },
+    { key: "status", label: "Status", options: ["Hamısı", "Açıq", "Bağlı"] },
   ],
   drawerFields: [
     { ...category, label: "Kateqoriya" },

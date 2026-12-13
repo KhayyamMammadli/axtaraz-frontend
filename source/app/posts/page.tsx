@@ -13,7 +13,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
   const all = await getPosts();
   const posts = term ? all.filter((post) => `${post.title} ${post.short_description ?? ""}`.toLocaleLowerCase("az").includes(term)) : all;
   return <div className="page-shell directory-page posts-directory">
-    <SearchFilterBar config={postFilterConfig} resultCount={posts.length} />
+    <SearchFilterBar variant="directory" config={postFilterConfig} resultCount={posts.length} />
     <div className="blog-directory">{posts.map((post) => <PostCard post={post} key={post.id} />)}{posts.length === 0 && <p>Hazırda göstəriləcək bloq yoxdur.</p>}</div>
   </div>;
 }
