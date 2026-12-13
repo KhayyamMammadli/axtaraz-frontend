@@ -4,7 +4,7 @@ const editDestination = new RegExp(`^/ad/create\?type=(?:${AD_TYPE_VALUES.join("
 
 export function loginDestination(next: string | null) {
   return next && (
-    /^\/messages(?:\?(?:meta_id=[1-9]\d*|product_id=[1-9]\d*(?:&product_slug=[^&#]+)?))?$/.test(next) ||
+    /^\/messages(?:\?(?:meta_id=[1-9]\d*|product_id=[1-9]\d*(?:&product_slug=[^&#]+)?|view=support(?:&ticket=(?:new|[1-9]\d*))?))?$/.test(next) ||
     editDestination.test(next)
   ) ? next : "/account/listings";
 }

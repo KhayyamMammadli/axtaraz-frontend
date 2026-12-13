@@ -81,3 +81,30 @@
   .newButton{padding:0 11px;font-size:12px}
   .closeTicket{padding:0 10px;font-size:11px}
 }
+
+/* Support bot of the floating button (support-bot.tsx): above the button, below drawers and dialogs (100+) */
+.bot{position:fixed;z-index:86;right:24px;bottom:92px;width:370px;max-height:min(600px,calc(100vh - 120px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #eceef2;border-radius:18px;background:#fff;box-shadow:0 18px 48px rgba(23,27,37,.18);outline:none;animation:botIn .18s ease-out}
+@keyframes botIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.botHeader{flex:none;display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;border-bottom:1px solid #f0f1f4}
+.botHeader strong{display:flex;min-width:0;flex:1;flex-direction:column;color:#171b25;font-size:15px;font-weight:700}
+.botHeader small{color:#7b8190;font-size:12px;font-weight:400}
+.botIcon{width:34px;height:34px;flex:none;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:#4a5262;cursor:pointer}
+.botIcon:hover{background:#f5f6f8}
+.botBody{min-height:180px;flex:1;display:flex;flex-direction:column;gap:10px;overflow:auto;padding:14px;background:#fafbfc;scrollbar-width:thin;scrollbar-color:#d9dce2 transparent}
+.botStep{display:flex;flex-direction:column;gap:10px}
+.botBubble,.botMine{max-width:85%;margin:0;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.botBubble{align-self:flex-start;border:1px solid #eceef2;border-bottom-left-radius:4px;background:#fff;color:#253144}
+.botMine{align-self:flex-end;border-bottom-right-radius:4px;background:#fa3a4d;color:#fff}
+.botOptions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-top:2px}
+.botOption,.botOperator{max-width:90%;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid #f6a1ac;border-radius:18px;background:#fff;color:#e82e43;font-size:13px;font-weight:650;text-align:left;cursor:pointer}
+.botOption:hover{background:#fff4f6}
+.botOperator{border-color:#fa3a4d;background:#fa3a4d;color:#fff}
+.botOperator:hover{background:#e82e43}
+.botOption:focus-visible,.botOperator:focus-visible,.botIcon:focus-visible,.botTickets:focus-visible{outline:2px solid #fa3a4d;outline-offset:2px}
+.botTickets{flex:none;padding:11px;border-top:1px solid #f0f1f4;color:#e82e43;font-size:13px;font-weight:650;text-align:center;text-decoration:none}
+.botTickets:hover{background:#fffafb}
+:global(body:has([data-listing-editor])) .bot,:global(body:has([data-business-editor])) .bot,:global(body:has([data-post-editor])) .bot,:global(body:has([data-business-landing])) .bot{display:none}
+@media(max-width:640px){
+  .bot{right:8px;left:8px;width:auto;bottom:calc(76px + env(safe-area-inset-bottom) + 70px);max-height:calc(100vh - 170px)}
+}
+@media(prefers-reduced-motion:reduce){.bot{animation:none}}

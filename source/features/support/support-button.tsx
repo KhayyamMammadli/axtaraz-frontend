@@ -1,33 +1,43 @@
 "use client";
 
-import Link from "next/link";
+import { useCallback, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bot } from "lucide-react";
+import { Bot, X } from "lucide-react";
 import { useSession } from "@/features/auth/session";
 import { badgeCount } from "@/features/realtime/format";
+import { SupportBot } from "./support-bot";
 import { useSupportUnread } from "./use-support-unread";
 import styles from "./support.module.css";
 
 /**
- * Floating support button (bottom right) of signed-in customers. It opens the support area of the messages page,
- * so it is not shown there; editor pages hide it in CSS together with the mobile bottom nav.
+ * Floating support button (bottom right) of every visitor, guests too. It opens the support bot (the tree of the
+ * panel "Support tree"); the messages page has its own support area, so it is not shown there. Editor pages hide
+ * it in CSS together with the mobile bottom nav.
  */
 export function SupportButton() {
   const pathname = usePathname();
   const { customer, loading } = useSession();
   const unread = useSupportUnread();
-  if (loading || !customer || pathname.startsWith("/messages")) return null;
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  if (loading || pathname.startsWith("/messages")) return null;
+  const badge = customer && unread > 0 ? unread : 0;
 
   return (
-    <Link
-      href="/messages?view=support"
-      className={styles.fab}
-      aria-label={unread > 0 ? `Dəstək: ${unread} oxunmamış cavab` : "Dəstək"}
-      title="Dəstək"
-    >
-      <span className={styles.fabShine} aria-hidden="true"/>
-      <Bot aria-hidden="true"/>
-      {unread > 0 && <span className={styles.fabDot} aria-hidden="true">{badgeCount(unread)}</span>}
-    </Link>
+    <>
+      {open && <SupportBot onClose={close}/>}
+      <button
+        type="button"
+        className={styles.fab}
+        aria-expanded={open}
+        aria-label={open ? "Dəstəyi bağla" : badge > 0 ? `Dəstək: ${badge} oxunmamış cavab` : "Dəstək"}
+        title="Dəstək"
+        onClick={() => setOpen(value => !value)}
+      >
+        <span className={styles.fabShine} aria-hidden="true"/>
+        {open ? <X aria-hidden="true"/> : <Bot aria-hidden="true"/>}
+        {badge > 0 && !open && <span className={styles.fabDot} aria-hidden="true">{badgeCount(badge)}</span>}
+      </button>
+    </>
   );
 }

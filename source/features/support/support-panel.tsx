@@ -15,6 +15,7 @@ import {
   sendTicketMessage, supportApi, supportStatus, supportStatusLabels,
   type SupportMessage, type SupportStatus, type SupportTicket,
 } from "./api";
+import { takeSupportDraft } from "./support-tree";
 import styles from "./support.module.css";
 
 type Notify = (text: string, kind?: "error" | "success", retry?: boolean) => void;
@@ -126,6 +127,13 @@ function TicketList({ onBack, onOpen, onNew }: { onBack: () => void; onOpen: (id
 function TicketForm({ onBack, onCreated, notify }: { onBack: () => void; onCreated: (id: number) => void; notify: Notify }) {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  // "Operatora bağlan" of the support bot: the picked options fill the subject and the first lines of the message
+  useEffect(() => {
+    const draft = takeSupportDraft();
+    if (!draft) return;
+    setSubject(draft.subject);
+    setMessage(draft.text);
+  }, []);
   const [image, setImage] = useState<{ file: File; url: string } | null>(null);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
