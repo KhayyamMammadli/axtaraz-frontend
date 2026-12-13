@@ -20,7 +20,7 @@
 
 .auth-page{min-height:55vh;display:grid;place-items:center;padding-block:42px}.auth-card{width:min(100%,460px);padding:34px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);text-align:center}.auth-card h1{font-size:28px;letter-spacing:-.6px;margin:7px 0}.auth-card p{color:var(--muted);margin:0 0 18px}.auth-icon{width:52px;height:52px;display:grid;place-items:center;margin:0 auto 15px;background:#fff0f1;color:var(--brand);border-radius:16px}.auth-notice{padding:13px 15px;border-radius:11px;background:#f7f8fa;color:#727986;font-size:12px;line-height:1.6;margin:18px 0}.auth-card .button-primary{margin:0 auto}.empty-state{min-height:310px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px}.empty-state>span{width:54px;height:54px;border-radius:50%;background:#fff0f1;color:var(--brand);display:grid;place-items:center;font-size:28px}.empty-state h2{font-size:18px;margin:13px 0 4px}.empty-state p{color:var(--muted);margin:0 0 15px}.empty-state a{color:var(--brand);font-weight:650}.auth-card .button-primary{display:inline-flex}
 /* Source-matched Axtar.az layout */
-body{font-family:Geist,Arial,Helvetica,sans-serif}
+body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .business-section{padding-top:26px}.business-carousel{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;align-items:center;gap:8px}.business-carousel>button{width:28px;height:28px;border:1px solid #eee;border-radius:50%;background:white;color:#999}.business-grid{gap:14px}.business-card{border-radius:12px}.business-cover{height:120px}.business-avatar{top:83px;left:16px;width:68px;height:68px}.business-toolbar{top:128px}.business-body{padding:12px 16px 10px 94px}.business-body h2{font-size:15px}.business-features{display:none}
 .feed-tabs{position:sticky;top:0;z-index:20;margin:26px 0 18px;height:58px;display:flex;gap:0;border-bottom:1px solid #eee;background:#fff}
 .feed-tab{flex:1;justify-content:center;gap:8px;height:58px;border:0;border-bottom:2px solid transparent;border-radius:0;background:#fff;color:#666;font-size:14px}
@@ -812,16 +812,22 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
 @media(max-width:640px){.business-grid.directory-business-grid.bcard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 
 @font-face {
-  font-family: "Axtar Header Geist";
+  font-family: "Axtar Geist";
   src: url("geist/fonts/geist-sans/Geist-Variable.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
 }
 
-.site-header,
-.mobile-bottom-nav {
-  font-family: "Axtar Header Geist", Arial, sans-serif;
+main :is(.section-heading, .business-section > .section-heading) h2 {
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+
+.listing-card .listing-price {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
 }
 
 .site-header :is(.main-nav > a, .main-search > input[name="title"]) {
