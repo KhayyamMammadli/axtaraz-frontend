@@ -35,6 +35,7 @@ const scopeInfo: Record<Scope, { label: string; action: string; aria: string }> 
   ownerships: { label: "Biznes", action: "/ownerships", aria: "Biznes axtar" },
 };
 const scopeFromPath = (path: string): Scope => path.startsWith("/posts") ? "posts" : path.startsWith("/ownerships") ? "ownerships" : "all";
+const searchMarkSrc = "/img/logo.svg#search-mark";
 function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, scope, setScope, compact = false, onMobileSearchOpen }: {
   scope: Scope;
   setScope: (value: Scope) => void;
@@ -144,6 +145,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
       else if (event.relatedTarget) closeSearch();
     }}>
     <Search size={18} className={styles.searchIcon} aria-hidden="true"/>
+    <img className={styles.fieldMark} src={searchMarkSrc} alt="" width="18" height="18" />
     {expanded && <button type="button" className={styles.back} onClick={closeSearch} aria-label="Axtarışı bağla"><ArrowLeft size={20} aria-hidden="true"/></button>}
     <input ref={input} name="title" value={query} onFocus={openSearch} onClick={openSearch} onChange={e=>{setQuery(e.target.value);openSearch();}} placeholder="Axtar..." aria-label={scopeInfo[scope].aria} autoComplete="off" enterKeyHint="search" aria-expanded={open} aria-controls={compact ? "compact-search-discovery" : "search-discovery"}/>
     {(scoped || pageScope !== "all") && <div className={styles.scopeWrap}>
@@ -166,7 +168,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     {!scoped && region.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
     <button type="submit" className={`search-submit ${styles.submit}`} aria-label="Axtar">
       <Search size={18} className={styles.submitMagnifier} aria-hidden="true" />
-      <img className={styles.submitMark} src="/img/logo.svg#search-mark" alt="" width="18" height="18" />
+      <img className={styles.submitMark} src={searchMarkSrc} alt="" width="22" height="22" />
     </button>
     {open && !scoped && <section id={compact ? "compact-search-discovery" : "search-discovery"} className={styles.panel} aria-label="Axtarış təklifləri">
       <div className={styles.column}>{groups.map(group => <section className={styles.card} key={group.title}>
