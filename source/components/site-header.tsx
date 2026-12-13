@@ -317,10 +317,8 @@ export function SiteHeader(){
       const scrollY = window.scrollY;
       let nextCompact = compactRef.current;
       if (hasScrollLinkedHeader && desktop.matches) {
-        const focused = document.activeElement;
-        // A section link can retain focus after navigation while the user scrolls the new results.
-        const focusedControl = headerRef.current?.contains(focused) && !focused?.closest(".main-nav");
-        const interacting = catalogOpen || mobileMenu || focusedControl;
+        // Keep open controls stable without locking the header after a trigger keeps focus.
+        const interacting = headerRef.current?.querySelector('[aria-expanded="true"], dialog[open]');
         const progress = interacting
           ? Number(nextCompact)
           : Math.min(1, Math.max(0, (scrollY - headerScrollStart) / headerScrollTravel));
