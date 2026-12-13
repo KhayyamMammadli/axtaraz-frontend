@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import Link from "next/link";
 import { Heart, MapPin, Pencil, Play, Rocket, Store, Trash2 } from "lucide-react";
 import type { Listing, ListingVideo } from "./data";
 import "./listing-video.css";
+import { PremiumCrown } from "./premium-crown";
 import { AD_TYPE_CONFIG, parseAdType } from "./ad-types";
 import { useFavorite } from "@/features/favorites/favorites-store";
 
@@ -14,23 +15,6 @@ const LEVEL_MARKERS: Record<string, { label: string; icon: string }> = {
   vip: { label: "VIP", icon: "" },
   urgent: { label: "Təcili", icon: "" },
 };
-
-/** The premium crown: gold body with a light sweep, three dark orange tip dots that light up left to right, the whole icon turning 360° */
-function PremiumCrown() {
-  const id = useId();
-  return <svg viewBox="0 0 24 20" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff0a8"/><stop offset=".45" stopColor="#ffc533"/><stop offset="1" stopColor="#ff9a1a"/></linearGradient>
-      <clipPath id={`${id}c`}><path d="M3.2 7.6 8 11.2l4-5.6 4 5.6 4.8-3.6L19 16H5Z"/><rect x="5" y="17.2" width="14" height="2.2" rx="1.1"/></clipPath>
-    </defs>
-    <g fill={`url(#${id}g)`} stroke={`url(#${id}g)`} strokeWidth="1" strokeLinejoin="round"><path d="M3.2 7.6 8 11.2l4-5.6 4 5.6 4.8-3.6L19 16H5Z"/></g>
-    <rect x="5" y="17.2" width="14" height="2.2" rx="1.1" fill={`url(#${id}g)`}/>
-    <g clipPath={`url(#${id}c)`}><polygon className="crown-shine" points="0,3 4,3 0,20 -4,20" fill="#fff" opacity=".85"/></g>
-    <circle className="crown-dot" cx="2.6" cy="5.2" r="2.1"/>
-    <circle className="crown-dot crown-dot--2" cx="12" cy="2.6" r="2.1"/>
-    <circle className="crown-dot crown-dot--3" cx="21.4" cy="5.2" r="2.1"/>
-  </svg>;
-}
 
 type ListingCardProps = { listing: Listing; badges?: string[]; favoriteRemoval?: boolean; premiumBox?: boolean; onEdit?: () => void; onDelete?: () => void; onPromote?: () => void };
 
