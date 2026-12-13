@@ -68,19 +68,19 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
       <p className="listing-price">{listing.price}{listing.oldPrice && <s className="listing-old-price">{listing.oldPrice}</s>}</p><Link className="listing-title" href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}>{listing.title}</Link>
       {listing.business && <Link className="listing-business" href={`/ownerships/${listing.business.id}`} prefetch={false} target="_blank" rel="noopener noreferrer" title={listing.business.name}><Store size={13} aria-hidden="true" /><span>{listing.business.name}</span></Link>}
       <div className="listing-meta">
-        {listing.location && (
-          <span className="listing-location" title={listing.location}>
-            <MapPin size={14} aria-hidden="true" />
-            <span className="listing-location-label">{listing.location}</span>
-          </span>
-        )}
-        {listing.location && listing.age && <i aria-hidden="true" />}
-        {(listing.age || levelMarker) && (
-          <span className="listing-meta-tail">
+        {(listing.location || listing.age) && (
+          <span className="listing-meta-text">
+            {listing.location && (
+              <span className="listing-location" title={listing.location}>
+                <MapPin size={14} aria-hidden="true" />
+                <span className="listing-location-label">{listing.location}</span>
+              </span>
+            )}
+            {listing.location && listing.age && <i aria-hidden="true" />}
             {listing.age && <span className="listing-age">{listing.age}</span>}
-            {levelMarker && <span className="listing-markers"><ListingLevelIcon level={levelMarker} /></span>}
           </span>
         )}
+        {levelMarker && <span className="listing-markers"><ListingLevelIcon level={levelMarker} /></span>}
       </div>
     </div>
     {boxed && <div className="listing-premium-label">Premium</div>}
