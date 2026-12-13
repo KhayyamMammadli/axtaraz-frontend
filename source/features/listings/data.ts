@@ -70,9 +70,9 @@ export const cabinetListings: Listing[] = listings.slice(0, 8).map((listing, ind
 
 export const feedTabs = [
   { id: "premium", label: "Premium", icon: "crown" },
-  { id: "vip", label: "VIP", icon: "gem" },
-  { id: "urgent", label: "Təcili", icon: "zap" },
+  { id: "vip", label: "VIP", icon: "vip" },
+  { id: "urgent", label: "Təcili", icon: "urgent" },
   { id: "sale", label: "Endirimlər", icon: "tag" },
-  { id: "recommended", label: "Tövsiyyə edilənlər", icon: "sparkles" },
+  { id: "recommended", label: "Tövsiyə edilənlər", icon: "sparkles" },
   { id: "latest", label: "Son elanlar", icon: "clock" },
 ] as const;

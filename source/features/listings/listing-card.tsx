@@ -5,16 +5,9 @@ import Link from "next/link";
 import { Heart, MapPin, Pencil, Play, Rocket, Store, Trash2 } from "lucide-react";
 import type { Listing, ListingVideo } from "./data";
 import "./listing-video.css";
-import { PremiumCrown } from "./premium-crown";
+import { isListingLevel, ListingLevelIcon } from "./listing-level-icon";
 import { AD_TYPE_CONFIG, parseAdType } from "./ad-types";
 import { useFavorite } from "@/features/favorites/favorites-store";
-
-/** One marker per ad, by its level: premium (crown), vip (gem), urgent (bolt); simple ads have none */
-const LEVEL_MARKERS: Record<string, { label: string; icon: string }> = {
-  premium: { label: "Premium", icon: "" },
-  vip: { label: "VIP", icon: "" },
-  urgent: { label: "Təcili", icon: "" },
-};
 
 type ListingCardProps = { listing: Listing; badges?: string[]; favoriteRemoval?: boolean; premiumBox?: boolean; onEdit?: () => void; onDelete?: () => void; onPromote?: () => void };
 
@@ -40,7 +33,7 @@ function AutoplayPreview({ video }: { video: ListingVideo }) {
 export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listing.adType)].badge ? [AD_TYPE_CONFIG[parseAdType(listing.adType)].badge!] : [], favoriteRemoval = false, premiumBox = true, onEdit, onDelete, onPromote }: ListingCardProps) {
   const href = `/ad/${listing.slug}`;
   const { saved, busy, toggle, remove } = useFavorite("products", Number(listing.id), { title: listing.title, image: listing.image || listing.images?.[0], href });
-  const levelMarker = LEVEL_MARKERS[listing.level || ""];
+  const levelMarker = isListingLevel(listing.level) ? listing.level : undefined;
   /** Hover gallery: moving the mouse left-right over the photo shows the ad's first 5 images */
   const photos = Array.from(new Set([listing.image, ...(listing.images || [])].filter(Boolean))).slice(0, 5);
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -85,7 +78,7 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
         {(listing.age || levelMarker) && (
           <span className="listing-meta-tail">
             {listing.age && <span className="listing-age">{listing.age}</span>}
-            {levelMarker && <span className="listing-markers" aria-label={levelMarker.label}>{listing.level === "premium" ? <span className="listing-service-icon listing-crown" role="img" aria-label={levelMarker.label}><PremiumCrown /></span> : <span className={`listing-service-icon listing-service-icon--${listing.level}`} role="img" aria-label={levelMarker.label}>{levelMarker.icon}</span>}</span>}
+            {levelMarker && <span className="listing-markers"><ListingLevelIcon level={levelMarker} /></span>}
           </span>
         )}
       </div>

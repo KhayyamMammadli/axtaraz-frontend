@@ -23,13 +23,7 @@
 .listing-card.listing-card--vip{position:relative}
 .listing-card--vip::after{content:"";position:absolute;inset:0;z-index:5;padding:2px;border-radius:8px;pointer-events:none;opacity:0;background:conic-gradient(from var(--vip-angle),#ffd5d900 0 235deg,#ffd5d9 265deg,#ff7582 320deg,#fa3a4d 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:vip-ribbon 6s linear infinite}
 @keyframes vip-ribbon{0%{--vip-angle:0deg;opacity:0}4%,41%{opacity:1}45%,100%{--vip-angle:360deg;opacity:0}}
-/* VIP gem marker: a light band sweeps across the icon */
-.listing-service-icon--vip{background:linear-gradient(105deg,#ffbc29 0 42%,#fff6cf 50%,#ffbc29 58% 100%) 100% 0/300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 2px #ffbc2966);animation:vip-shine 2.8s ease-in-out infinite}
-@keyframes vip-shine{0%{background-position:100% 0}55%,100%{background-position:0 0}}
-/* Urgent bolt marker: now and then it charges up and vibrates, then rests */
-.listing-service-icon--urgent{animation:urgent-buzz 3.6s linear infinite}
-@keyframes urgent-buzz{0%,58%,92%,100%{transform:none;filter:none}60%{transform:translate(-1px,.5px) rotate(-7deg) scale(1.12);filter:drop-shadow(0 0 3px #ffbc29)}64%{transform:translate(1px,-.5px) rotate(7deg) scale(1.16)}68%{transform:translate(-1px,-.5px) rotate(-8deg) scale(1.18);filter:drop-shadow(0 0 5px #ff9d00)}72%{transform:translate(1px,.5px) rotate(8deg) scale(1.18)}76%{transform:translate(-1px,0) rotate(-6deg) scale(1.15)}80%{transform:translate(1px,0) rotate(5deg) scale(1.1);filter:drop-shadow(0 0 4px #ffbc29)}84%{transform:translate(-.5px,0) rotate(-3deg) scale(1.05)}88%{transform:translate(.5px,0) rotate(2deg)}}
-@media(prefers-reduced-motion:reduce){.listing-card--vip::after,.listing-service-icon--vip,.listing-service-icon--urgent{animation:none}}
+@media(prefers-reduced-motion:reduce){.listing-card--vip::after{animation:none}}
 /* Keep contrast on the heart itself so the photo shows through around it. */
 .listing-photo .favorite-button{background:transparent;border:0;box-shadow:none;color:#fff;transition:transform .18s}
 .listing-photo .favorite-button:focus-visible{outline:2px solid #fff;outline-offset:-4px}

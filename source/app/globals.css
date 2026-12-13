@@ -290,41 +290,39 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .feed-tab-icon{--premium-crown-width:100%;--premium-crown-height:100%;display:grid;place-items:center;flex:none;width:var(--feed-tab-icon-size);height:var(--feed-tab-icon-size);color:#606a79}
 .feed-tab-icon>svg{display:block;width:100%;height:100%;stroke-width:1.8}
 .feed-tab.active .feed-tab-icon{color:var(--brand-dark)}
-.feed-tab[data-feed-tab="vip"] .feed-tab-icon{color:#92610d}
-.feed-tab[data-feed-tab="urgent"] .feed-tab-icon{color:#aa4e22}
+.feed-tab-icon>.listing-service-icon{font-size:calc(var(--feed-tab-icon-size)*.9)}
+.feed-tab:not([data-icon-motion]) .feed-tab-icon>.listing-service-icon{animation-play-state:paused}
 @media(prefers-reduced-motion:no-preference){
   .feed-tab-icon,.business-section>.section-heading>a svg{transition:transform .18s ease-out}
   .feed-tab:is(:hover,:focus-visible) .feed-tab-icon{transform:translateY(-1px)}
   .feed-tab:active .feed-tab-icon{transform:scale(.94)}
   .business-section>.section-heading>a:is(:hover,:focus-visible) svg{transform:translate(2px,-2px)}
 
-  .feed-tab[data-icon-motion][data-feed-tab="vip"] .feed-tab-icon>svg{animation:feed-vip-glint 6.4s .08s ease-in-out infinite}
-  .feed-tab[data-icon-motion][data-feed-tab="urgent"] .feed-tab-icon>svg{animation:feed-urgent-pulse 6.4s .24s ease-in-out infinite}
   .feed-tab[data-icon-motion][data-feed-tab="sale"] .feed-tab-icon>svg{animation:feed-sale-tilt 6.4s .4s ease-in-out infinite}
   .feed-tab[data-icon-motion][data-feed-tab="recommended"] .feed-tab-icon>svg{animation:feed-recommended-twinkle 6.4s .56s ease-in-out infinite}
+  .feed-tab[data-icon-motion][data-feed-tab="recommended"] .feed-tab-icon>svg>path:first-child{
+    animation:feed-recommended-pearl 6.4s .56s ease-in-out infinite;
+  }
   .feed-tab[data-icon-motion][data-feed-tab="latest"] .feed-tab-icon polyline{
     transform-box:view-box;
     transform-origin:center;
     animation:feed-clock-tick 6.4s .72s steps(1,end) infinite;
   }
 
-  @keyframes feed-vip-glint{
-    0%,19%,100%{color:inherit;filter:none;transform:none}
-    8%{color:#b67a12;filter:drop-shadow(0 0 3px #ecb449b3);transform:scale(1.16)}
-  }
-  @keyframes feed-urgent-pulse{
-    0%,20%,100%{color:inherit;filter:none;transform:none}
-    5%,13%{color:#c14d1f;filter:drop-shadow(0 0 2px #ef78446b);transform:scale(1.17)}
-    9%{transform:scale(.98)}
-  }
   @keyframes feed-sale-tilt{
     0%,21%,100%{color:inherit;transform:none}
     6%{color:#98611e;transform:rotate(-10deg)}
     12%{color:#98611e;transform:rotate(6deg)}
   }
   @keyframes feed-recommended-twinkle{
-    0%,18%,100%{color:inherit;filter:none;transform:none}
-    8%{color:#4e6590;filter:drop-shadow(0 0 3px #819acaab);transform:scale(1.16)}
+    0%,18%,100%{transform:none}
+    7%{transform:translateX(1.2px) scale(1.08)}
+    12%{transform:translateX(-.6px) scale(.99)}
+  }
+  @keyframes feed-recommended-pearl{
+    0%,3%,17%,100%{stroke:currentColor;filter:none}
+    7%{stroke:#f8fbff;filter:drop-shadow(0 0 1px #65748caa)}
+    12%{stroke:#d9e3f0;filter:drop-shadow(0 0 1px #65748c66)}
   }
   @keyframes feed-clock-tick{
     0%{stroke:currentColor;transform:rotate(0)}
