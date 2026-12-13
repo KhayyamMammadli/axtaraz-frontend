@@ -247,12 +247,24 @@ function InfoMenu({ close }: { close: () => void }) {
     </div>
   </section>;
 }
-/** On a search page puts the searched word (?title=) in the search input; React escapes it as a value, never as HTML */
-function SearchTermSync({ setQuery }: { setQuery: (query: string) => void }) {
-  const pathname = usePathname(), title = useSearchParams().get("title");
+/** Restore the applied search in the header after navigation or a reload. */
+function SearchUrlSync({ setQuery, setRegion, setMetros }: {
+  setQuery: (query: string) => void;
+  setRegion: (locations: string[]) => void;
+  setMetros: (stations: string[]) => void;
+}) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const title = params.get("title");
   useEffect(() => {
     if (/^\/(full-search|posts|ownerships)\/?$/.test(pathname)) setQuery((title ?? "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 255));
   }, [pathname, title, setQuery]);
+  useEffect(() => {
+    if (/^\/full-search\/?$/.test(pathname)) {
+      setRegion(params.getAll("location").filter(Boolean));
+      setMetros(params.getAll("metro").filter(Boolean));
+    }
+  }, [pathname, params, setRegion, setMetros]);
   return null;
 }
 export function SiteHeader(){
@@ -345,7 +357,7 @@ export function SiteHeader(){
       </nav>
       <div className="account-actions"><><Link className="icon-button" href="/favorites" aria-label="Seçilmişlər"><Heart size={21}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link><Link className="icon-button" href="/messages" aria-label="Mesajlar"><MessageCircle size={20}/>{unreadCount>0&&<span className="favorites-badge">{unreadCount}</span>}</Link><AccountMenu/></></div>
     </div></div>
-    <Suspense fallback={null}><SearchTermSync setQuery={setQuery}/></Suspense>
+    <Suspense fallback={null}><SearchUrlSync setQuery={setQuery} setRegion={setRegion} setMetros={setMetros}/></Suspense>
     {mobileMenu && <InfoMenu close={()=>setMobileMenu(false)}/> }
     {!pathname.startsWith("/messages")&&<div className="searchbar-wrap page-shell-wide"><div className="searchbar">
       <button type="button" className={catalogOpen ? "catalog-button is-open" : "catalog-button"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "desktop-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={20} strokeWidth={1.8} aria-hidden="true"/>Kataloq</button>
