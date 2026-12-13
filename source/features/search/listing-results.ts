@@ -5,6 +5,9 @@ import { REAL_ESTATE_CATEGORY } from "@/features/listings/catalog-tree";
 import { searchProducts, type SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY, audioProductType, audioProductTypeOptions } from "./audio-product-types";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "./property-filter-values";
+import { getTransportOptionCatalog } from "./transport-filter-catalog";
+import { getTransportFilterFields } from "./transport-filter-fields";
+import { selectedTransportFilters, transportFilterOptions, transportMatches, withoutTransportFilters } from "./transport-filter-values";
 
 const pageSize = 60;
 const inventoryPageLimit = 5;
@@ -13,6 +16,7 @@ type ListingResults = {
   items: Listing[];
   count: number;
   audioTypes?: ReturnType<typeof audioProductTypeOptions>;
+  transportOptions?: ReturnType<typeof transportFilterOptions>;
 };
 
 export function listingSearchContext(params: { title?: string | string[]; location?: string | string[] }) {
@@ -88,6 +92,21 @@ export async function getListingResults(
     const { items, count } = await filterListingInventory(term, filters, baseFilters,
       item => propertyMatches(item, propertyFilters), inLocation, countOnly, signal);
     return { items, count };
+  }
+
+  if (getTransportFilterFields(filters.categoryId).length) {
+    const catalog = await getTransportOptionCatalog(filters.categoryId, signal);
+    const selected = selectedTransportFilters(filters, catalog);
+    const baseFilters = withoutTransportFilters({ ...filters, priceFrom: undefined, priceTo: undefined });
+    try {
+      const { items, count, inventory } = await filterListingInventory(term, filters, baseFilters,
+        item => transportMatches(item, selected, catalog), inLocation, countOnly, signal);
+      return { items, count, transportOptions: countOnly ? undefined : transportFilterOptions(filters.categoryId, inventory, catalog) };
+    } catch (error) {
+      if (selected.length || signal?.aborted) throw error;
+      // An unfiltered category can still use the regular backend listing when the complete fallback is unavailable.
+      filters = withoutTransportFilters(filters);
+    }
   }
 
   if (filters.categoryId === AUDIO_VIDEO_CATEGORY) {

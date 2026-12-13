@@ -1,5 +1,7 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { AUDIO_PRODUCT_TYPE_FIELD } from "@/features/search/audio-product-types";
+import { getPropertyFilterFields } from "@/features/search/property-filter-fields";
+import { getTransportFilterFields } from "@/features/search/transport-filter-fields";
 import { listings as fallbackListings, type Listing, type ListingVideo, type Offer, type OfferType } from "./data";
 import { parseAdType } from "./ad-types";
 import { getPublicPlaces } from "./places-api";
@@ -13,6 +15,8 @@ export type ListingProduct = {
   image: string;
   images?: string[];
   city_id?: number | string | null;
+  category_id?: number | string | null;
+  category?: { id?: number | string } | null;
   level?: string;
   ad_type?: string;
   status?: string;
@@ -64,13 +68,20 @@ function formatAge(value?: string) {
   return `${Math.floor(days / 365)} il əvvəl`;
 }
 
-function toListing(product: ListingProduct, location: string): Listing {
+function toListing(product: ListingProduct, location: string, searchCategoryId?: string): Listing {
+  const category = product.category_id ?? product.category?.id ?? searchCategoryId;
+  const categoryId = category == null ? undefined : String(category);
+  const filterIds = new Set([...getPropertyFilterFields(categoryId), ...getTransportFilterFields(categoryId)].map(field => field.id));
   const fieldValues: Record<number, string | number> = {};
+  let audioTypeFieldValue: string | number | undefined;
   for (const fields of [product.params?.fields, product.fields]) {
     if (!Array.isArray(fields)) continue;
     for (const field of fields) {
       const id = Number(field?.field_id);
-      if (Number.isSafeInteger(id) && (typeof field?.value === "number" || typeof field?.value === "string")) fieldValues[id] = field.value;
+      const value = field?.value;
+      if (typeof value !== "number" && typeof value !== "string") continue;
+      if (id === AUDIO_PRODUCT_TYPE_FIELD) audioTypeFieldValue = value;
+      if (filterIds.has(id)) fieldValues[id] = value;
     }
   }
   return {
@@ -79,7 +90,7 @@ function toListing(product: ListingProduct, location: string): Listing {
     title: product.title,
     price: formatPrice(product.price),
     priceAmount: product.price != null && product.price !== "" && Number.isFinite(Number(product.price)) ? Number(product.price) : undefined,
-    audioTypeFieldValue: fieldValues[AUDIO_PRODUCT_TYPE_FIELD],
+    audioTypeFieldValue,
     ...(Object.keys(fieldValues).length ? { formFieldValues: fieldValues } : {}),
     oldPrice: product.price_before != null && Number(product.price_before) > Number(product.price) ? formatPrice(product.price_before) : undefined,
     location,
@@ -95,14 +106,14 @@ function toListing(product: ListingProduct, location: string): Listing {
 }
 
 /** Listing batches carry city IDs without names. Resolve them all from one cached lookup. */
-export async function toListings(products: ListingProduct[]): Promise<Listing[]> {
+export async function toListings(products: ListingProduct[], searchCategoryId?: string): Promise<Listing[]> {
   const cityIds = products.map(({ city_id }) => (typeof city_id === "string" && /^\d+$/.test(city_id) ? Number(city_id) : city_id));
   const needsCities = cityIds.some(id => typeof id === "number" && Number.isSafeInteger(id) && id > 0);
   const cities = needsCities ? await getPublicPlaces("cities", 3000).catch(() => [{ id: 1, title: "Bakı" }]) : [];
   const titles = new Map(cities.map(({ id, title }) => [id, title.trim()]));
   return products.map((product, index) => {
     const cityId = cityIds[index];
-    return toListing(product, typeof cityId === "number" ? titles.get(cityId) ?? "" : "");
+    return toListing(product, typeof cityId === "number" ? titles.get(cityId) ?? "" : "", searchCategoryId);
   });
 }
 

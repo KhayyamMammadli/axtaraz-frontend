@@ -4,6 +4,8 @@ import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters }
 import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/filter-url";
 import { getListingResults, listingSearchContext } from "@/features/search/listing-results";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "@/features/search/property-filter-values";
+import { getTransportOptionCatalog } from "@/features/search/transport-filter-catalog";
+import { selectedTransportFilters, transportFilterOptions, transportMatches, withoutTransportFilters } from "@/features/search/transport-filter-values";
 import { audioProductType } from "@/features/search/audio-product-types";
 import { getListingCategoryPath } from "@/features/listings/catalog-api";
 import { categoryHref, REAL_ESTATE_CATEGORY, type CatalogCategory } from "@/features/listings/catalog-tree";
@@ -81,10 +83,12 @@ async function PhotoSearch({ token, term, match, locations, filters, category, c
   let facets: SearchFacet[] = [];
   let filterFailed = false;
   const propertyFilters = selectedPropertyFilters(filters);
+  const transportCatalog = await getTransportOptionCatalog(filters.categoryId);
+  const transportFilters = selectedTransportFilters(filters, transportCatalog);
   if (items.length) {
     const ids = items.map(item => item.id);
     const scores = new Map(items.map(item => [item.id, item.score]));
-    const upstreamFilters = propertyFilters.length ? withoutPropertyFilters(filters, propertyFilters) : filters;
+    const upstreamFilters = withoutTransportFilters(withoutPropertyFilters(filters, propertyFilters));
     const [found, facetResult] = await Promise.allSettled([searchProducts("", ids.length, upstreamFilters, ids), getSearchFacets("", filters, ids)]);
     if (found.status === "fulfilled") items = found.value.items.map(item => ({ ...item, score: scores.get(item.id) ?? 0 }));
     else if (hasFilters(filters)) { console.error("Photo search filters failed:", found.reason); filterFailed = true; items = []; }
@@ -92,13 +96,15 @@ async function PhotoSearch({ token, term, match, locations, filters, category, c
     else console.error("Photo search filter list failed:", facetResult.reason);
   }
 
+  const transportOptions = transportFilterOptions(filters.categoryId, items, transportCatalog);
   if (filters.audioType) items = items.filter(item => audioProductType(item.title, item.audioTypeFieldValue) === filters.audioType);
   if (propertyFilters.length) items = items.filter(item => propertyMatches(item, propertyFilters));
+  if (transportFilters.length) items = items.filter(item => transportMatches(item, transportFilters, transportCatalog));
 
   return (
     <div className="page-shell-wide search-page">
       {category && <ListingCategoryScope id={category.id} title={category.title} back={categoryBack} />}
-      <Suspense><ListingFilterBar resultCount={items.length} facets={facets} filters={filters} categoryTitle={category?.title} previewAvailable={false} /></Suspense>
+      <Suspense><ListingFilterBar resultCount={items.length} facets={facets} filters={filters} categoryTitle={category?.title} transportOptions={transportOptions} previewAvailable={false} /></Suspense>
       <div className="search-results">
         <h1 className="sr-only">Şəkillə axtarış{term ? `: ${term}` : ""}</h1>
         {filterFailed && <p className="empty-state" role="alert">Filtrlər hazırda işləmir, bir az sonra yenidən cəhd edin</p>}
@@ -142,7 +148,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   return (
     <div className="page-shell-wide search-page">
       {category && <><ListingCategoryScope id={category.id} title={category.title} back={categoryBack} /><CategoryHeading back={categoryBack} category={category} /></>}
-      <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} previewAvailable={Boolean(result)} /></Suspense>
+      <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} transportOptions={result?.transportOptions} previewAvailable={Boolean(result)} /></Suspense>
       <div className="search-results">
         {!category && <h1 className="sr-only">{term ? `${term} elanları` : "Elanlar"}</h1>}
         {/* Banners of the panel placement "list_feed" after every N ads */}

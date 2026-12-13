@@ -1,0 +1,137 @@
+export const TRANSPORT_ROOT_CATEGORY = "1";
+export const TRANSPORT_CARS_CATEGORY = "57";
+
+type TransportKind = "make" | "model" | "category" | "color" | "fuel" | "transmission" | "body" | "drive"
+  | "condition" | "year" | "mileage" | "engine";
+
+export type TransportFilterField = {
+  id: number;
+  label: string;
+  kind: TransportKind;
+  tier?: "advanced";
+  options?: Readonly<Record<string, string>>;
+  aliases?: Readonly<Record<string, string>>;
+  hasOfficialOptions?: true;
+};
+
+export type TransportOptionCatalog = Readonly<Record<number, Readonly<Record<string, string>>>>;
+
+// Each select uses the form option index. Some older records contain its database ID instead.
+function select(id: number, label: string, kind: TransportKind, choices: readonly (readonly [number, string, number?])[], tier?: "advanced"): TransportFilterField {
+  return {
+    id, label, kind, tier,
+    options: Object.fromEntries(choices.map(([index, title]) => [String(index), title])),
+    aliases: Object.fromEntries(choices.flatMap(([index, , databaseId]) => databaseId === undefined ? [] : [[String(databaseId), String(index)]])),
+  };
+}
+
+const condition = select(8, "Vəziyyəti", "condition", [[1, "Yeni"], [0, "Sürülmüş"]]);
+const mileage: TransportFilterField = { id: 21, label: "Yürüş, km", kind: "mileage", tier: "advanced" };
+const year: TransportFilterField = { id: 20, label: "Buraxılış ili", kind: "year" };
+const engine: TransportFilterField = { id: 16, label: "Mühərrik, sm³", kind: "engine", tier: "advanced" };
+const model: TransportFilterField = { id: 13, label: "Model", kind: "model" };
+const freeMake: TransportFilterField = { id: 11, label: "Marka", kind: "make" };
+
+const transportFields: Readonly<Record<string, readonly TransportFilterField[]>> = {
+  [TRANSPORT_ROOT_CATEGORY]: [],
+  "29": [],
+  [TRANSPORT_CARS_CATEGORY]: [
+    select(12, "Marka", "make", [
+      [3740, "Audi", 44], [3742, "BMW", 57], [3746, "BYD", 65], [4164, "Changan", 72],
+      [3750, "Chevrolet", 75], [3764, "Ford", 108], [3766, "Geely", 114], [3772, "Honda", 134],
+      [3775, "Hyundai", 141], [3788, "Kia", 174], [3792, "Land Rover", 183], [3793, "Lexus", 186],
+      [3801, "Mazda", 206], [3802, "Mercedes", 210], [7418, "Mercedes-Maybach", 211], [3807, "Mitsubishi", 217],
+      [3809, "Nissan", 226], [3813, "Opel", 229], [3820, "Porsche", 244], [3823, "Renault", 250],
+      [3837, "Subaru", 281], [3838, "Suzuki", 282], [4183, "Tesla", 287], [3841, "Toyota", 291],
+      [3844, "Volkswagen", 304], [3845, "Volvo", 305],
+    ]),
+    model, year, condition,
+    select(18, "Kuzov növü", "body", [
+      [3725, "Sedan", 366], [3726, "Universal", 367], [3727, "Hetçbek", 368], [3728, "Kupe", 369],
+      [3729, "Rodster", 370], [3730, "Mikroavtobus", 371], [3731, "Pikap", 372], [3732, "Limuzin", 373],
+      [3733, "Krosover", 374], [3734, "Miniven", 375], [3735, "Kabriolet", 376], [3736, "Offroader/SUV", 377],
+      [48626, "SUV Kupe", 378],
+    ]),
+    select(15, "Yanacaq növü", "fuel", [
+      [7688, "Benzin", 355], [7689, "Dizel", 356], [7691, "Elektro", 357],
+      [7692, "Hibrid", 358], [44274, "Plug-In Hibrid", 359], [7690, "Qaz", 360],
+    ], "advanced"),
+    select(17, "Sürətlər qutusu", "transmission", [
+      [7673, "Mexaniki", 361], [7674, "Avtomat", 362], [7675, "Robotlaşdırılmış", 363],
+      [7676, "Variator", 364], [54554, "Reduktor", 365],
+    ], "advanced"),
+    mileage, engine,
+    select(19, "Ötürücü növü", "drive", [[54985, "Arxa", 379], [54986, "Ön", 380], [54987, "Tam", 381]], "advanced"),
+    select(14, "Rəng", "color", [
+      [22036, "Ağ", 338], [22035, "Bej", 339], [22050, "Bənövşəyi", 340], [22048, "Boz", 341],
+      [22046, "Çəhrayı", 342], [22049, "Göy", 343], [22047, "Gümüşü", 344], [22038, "Mavi", 345],
+      [22045, "Narıncı", 346], [22051, "Qara", 347], [22042, "Qəhvəyi", 348], [22043, "Qırmızı", 349],
+      [22041, "Qızılı", 350], [22039, "Sarı", 351], [22037, "Tünd qırmızı", 352], [22044, "Yaş Asfalt", 353],
+      [22040, "Yaşıl", 354],
+    ], "advanced"),
+  ],
+  "56": [
+    select(10, "Məhsul kateqoriyası", "category", [
+      [4045, "Aksesuarlar", 13], [4046, "Audio və video texnika", 14], [4044, "Avto kosmetika və kimya", 15],
+      [42255, "Avtomobil üçün alətlər", 16], [7693, "Diaqnostika cihazları", 17], [4047, "Ehtiyat hissələri", 18],
+      [4043, "GPS-naviqatorlar", 19], [4050, "Şinlər, disklər və təkərlər", 20], [4048, "Siqnalizasiyalar", 21],
+      [7476, "Videoqeydiyyatçılar", 22], [4051, "Digər", 23],
+    ]),
+    freeMake, { ...condition, options: { 1: "Yeni", 0: "İşlənmiş" } },
+  ],
+  "59": [
+    select(25, "Nəqliyyat növü", "category", [
+      [4058, "Baqqi", 459], [4059, "Kvadrosikllar", 460], [4060, "Mopedlər", 461], [4061, "Motosikletlər", 462],
+      [46544, "Qolf karlar", 463], [4062, "Skuterlər", 464], [4063, "Digər", 465],
+    ]),
+    select(26, "Marka", "make", [[4089, "BMW", 477], [4090, "Honda", 516], [4093, "Suzuki", 595], [4094, "Yamaha", 618]]),
+    model, year, condition, { ...mileage, id: 28 }, { ...engine, id: 27 },
+  ],
+  "61": [
+    select(29, "Nəqliyyat növü", "category", [[37787, "Yük maşınları", 625], [37786, "Qoşqular", 626]]),
+    freeMake, { ...year, id: 32 }, condition, { ...mileage, id: 33 }, { ...engine, id: 31 },
+  ],
+  "62": [
+    select(34, "Texnika növü", "category", [
+      [7697, "Traktorlar", 627], [7698, "Kombaynlar", 628], [7699, "Köməkçi qoşqular", 629],
+      [7700, "Kultivatorlar", 630], [7701, "Motobloklar", 631], [7702, "Digər texnika", 632],
+    ]),
+    { ...freeMake, id: 35 }, { ...year, id: 36 }, condition, { ...mileage, id: 37 },
+  ],
+  "58": [
+    select(22, "Texnika növü", "category", [
+      [4065, "Avtokranlar", 382], [37788, "Buldozerlər", 383], [37864, "Çəngəlli yükləyicilər", 384],
+      [37827, "Qreyderlər", 385], [4068, "Ekskavatorlar", 386], [37855, "Tikinti yükləyiciləri", 387],
+      [37852, "Vərdənələr", 388], [4070, "Digər", 389],
+    ]),
+    select(23, "Marka", "make", [[7410, "JCB", 417], [7406, "Belarus", 391], [4086, "Kamaz", 420], [4077, "Volvo", 451]]),
+    year, condition, { ...mileage, id: 24 },
+  ],
+  "60": [],
+  "63": [
+    select(38, "Texnika növü", "category", [
+      [4052, "Hidrosikllar", 633], [4053, "Ehtiyat hissələri və aksesuarlar", 634], [4054, "Katerlər və yaxtalar", 635],
+      [4055, "Mühərrikli qayıqlar", 636], [4056, "Hava qayıqları", 637], [4057, "Digər", 638],
+    ]),
+    condition,
+  ],
+  "64": [
+    select(39, "Marka", "make", [[37766, "Mercedes-Benz", 662], [37756, "Hyundai", 649], [37762, "Kia", 657], [37777, "Toyota", 674]]),
+    year, condition,
+    select(40, "Yanacaq növü", "fuel", [[37779, "Benzin", 679], [37780, "Dizel", 680], [37782, "Elektro", 681], [37783, "Hibrid", 682], [37781, "Qaz", 683]], "advanced"),
+    mileage, engine,
+  ],
+};
+
+export function isTransportCategory(categoryId?: string): boolean {
+  return categoryId !== undefined && Object.hasOwn(transportFields, categoryId);
+}
+
+export function getTransportFilterFields(categoryId?: string, officialOptions?: TransportOptionCatalog): readonly TransportFilterField[] {
+  if (!categoryId || !isTransportCategory(categoryId)) return [];
+  const fields = transportFields[categoryId];
+  if (!officialOptions) return fields;
+  return fields.map(field => officialOptions[field.id]
+    ? { ...field, options: { ...field.options, ...officialOptions[field.id] }, hasOfficialOptions: true }
+    : field);
+}

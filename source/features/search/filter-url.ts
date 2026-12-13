@@ -2,6 +2,8 @@ import type { SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY, isAudioProductType } from "./audio-product-types";
 import { getPropertyFilterFields } from "./property-filter-fields";
 import { isPropertyOption, isPropertyRange } from "./property-filter-values";
+import { getTransportFilterFields } from "./transport-filter-fields";
+import { isTransportOption, isTransportRange } from "./transport-filter-values";
 
 /**
  * Filters of /full-search in the URL:
@@ -36,20 +38,26 @@ export function parseFilters(params: UrlParams): SearchFilters {
   const sort = first(params.sort);
   if (isSearchSort(sort)) filters.sortBy = sort;
   const propertyFields = getPropertyFilterFields(filters.categoryId);
+  const transportFields = getTransportFilterFields(filters.categoryId);
   for (const [key, value] of Object.entries(params)) {
     const attr = /^a(\d+)$/.exec(key), range = /^r(\d+)$/.exec(key);
     if (attr && value !== undefined) {
       const candidates = [...new Set([value].flat().filter(item => item && item.length <= 255))].slice(0, 30);
       const field = propertyFields.find(field => field.id === Number(attr[1]));
-      const values = field ? candidates.filter(value => isPropertyOption(field, value)) : candidates;
+      const transport = transportFields.find(field => field.id === Number(attr[1]));
+      const values = field ? candidates.filter(value => isPropertyOption(field, value)) : transport
+        ? candidates.filter(value => isTransportOption(transport, value) || Boolean(transport.options && /^\d{1,9}$/.test(value)))
+        : candidates;
       if (values.length) filters.attrs![attr[1]] = values;
     }
     if (range && typeof first(value) === "string") {
       const [from, to] = first(value)!.split("~");
       const min = number(from), max = number(to);
       const field = propertyFields.find(field => field.id === Number(range[1]));
+      const transport = transportFields.find(field => field.id === Number(range[1]));
       if (field && !isPropertyRange(field)) continue;
-      if (field && min !== undefined && max !== undefined && Number(min) > Number(max)) continue;
+      if (transport && (!isTransportRange(transport) || [min, max].some(value => value !== undefined && !Number.isSafeInteger(Number(value))))) continue;
+      if ((field || transport) && min !== undefined && max !== undefined && Number(min) > Number(max)) continue;
       if (min || max) filters.ranges![range[1]] = { min, max };
     }
   }

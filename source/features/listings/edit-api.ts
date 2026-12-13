@@ -110,13 +110,13 @@ export async function getEditableListing(id: string, token: string): Promise<Edi
   };
 }
 
-export async function getListingFieldOptions(categoryId: string): Promise<ListingFieldOption[]> {
+export async function getListingFieldOptions(categoryId: string, { revalidate, signal }: { revalidate?: number; signal?: AbortSignal } = {}): Promise<ListingFieldOption[]> {
   const url = new URL("form-elements/inputs", AXTAR_API_BASE_URL);
   url.searchParams.set("category_id", categoryId);
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(10000),
+    ...(revalidate === undefined ? { cache: "no-store" } : { next: { revalidate } }),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),
   });
   // A category without a form group has no extra inputs
   if (response.status === 404) return [];

@@ -8,6 +8,8 @@ import type { SearchFacet, SearchFilters } from "@/features/search/api";
 import { SORTS, filtersToQuery, isSearchSort } from "@/features/search/filter-url";
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
 import { getPropertyFilterFields, type PropertyFilterField } from "@/features/search/property-filter-fields";
+import { getTransportFilterFields, isTransportCategory, type TransportFilterField } from "@/features/search/transport-filter-fields";
+import type { TransportOption } from "@/features/search/transport-filter-values";
 
 const ALL = "Hamısı";
 const RELEVANCE = "Uyğunluq";
@@ -41,13 +43,34 @@ function propertyField(field: PropertyFilterField): FilterField {
   return { key: `r${field.id}`, label: field.label, options: [], type: "range", rangeUnit: field.kind === "landArea" ? "sot" : "m²" };
 }
 
+function transportField(field: TransportFilterField, observed: readonly TransportOption[], selected: string[], makeId?: number): FilterField | undefined {
+  const toolbar = field.tier !== "advanced";
+  if (field.kind === "year" || field.kind === "mileage" || field.kind === "engine") {
+    const rangeUnit = field.kind === "mileage" ? "km" : field.kind === "engine" ? "sm³" : undefined;
+    return { key: `r${field.id}`, label: field.label, options: [], type: "range", toolbar, rangeUnit, integerRange: true };
+  }
+  const valueLabels = { ...field.options, ...Object.fromEntries(observed.map(option => [option.value, option.label])) };
+  const offered = observed.length ? observed.map(option => option.value) : Object.keys(field.options ?? {});
+  const options = [...new Set([...offered, ...selected])];
+  if (!options.length) return undefined;
+  const dependency = field.kind === "model" && makeId !== undefined ? {
+    key: `a${makeId}`,
+    choices: Object.fromEntries(observed.flatMap(option => option.makeValues?.length ? [[option.value, option.makeValues] as const] : [])),
+  } : undefined;
+  return {
+    key: `a${field.id}`, label: field.label, options: [ALL, ...options], valueLabels,
+    expandable: options.length > 7, toolbar, dependency,
+  };
+}
+
 /** Static and dynamic listing filters. The URL keeps the applied selection for both text and photo search. */
-export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, categoryTitle, audioTypes = [], previewAvailable = true }: {
+export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, categoryTitle, audioTypes = [], transportOptions = {}, previewAvailable = true }: {
   resultCount?: number;
   facets?: SearchFacet[];
   filters?: SearchFilters;
   categoryTitle?: string;
   audioTypes?: { value: AudioProductType; label: string; count: number }[];
+  transportOptions?: Readonly<Record<number, readonly TransportOption[]>>;
   previewAvailable?: boolean;
 }) {
   const router = useRouter();
@@ -74,11 +97,20 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     ...audioTypes.map(option => option.value),
     ...[filters.audioType].filter(isAudioProductType),
   ])];
-  const productTypeKey = nativeAudioFacet && !filters.audioType ? `a${nativeAudioFacet.id}` : inferredAudioTypes.length ? "audioType" : undefined;
+  const audioTypeKey = nativeAudioFacet && !filters.audioType ? `a${nativeAudioFacet.id}` : inferredAudioTypes.length ? "audioType" : undefined;
   const propertyFields = getPropertyFilterFields(filters.categoryId);
   const isPropertyScope = propertyFields.length > 0 || filters.categoryId === "3" || filters.categoryId === "31";
   const transaction = propertyFields.find(field => field.kind === "transaction");
   const transactionKey = transaction && `a${transaction.id}`;
+  const transportFields = getTransportFilterFields(filters.categoryId);
+  const transportMake = transportFields.find(field => field.kind === "make");
+  const transportControls = transportFields.flatMap(field => {
+    const control = transportField(field, transportOptions[field.id] ?? [], filters.attrs?.[field.id] ?? [], transportMake?.id);
+    return control ? [{ field, control }] : [];
+  });
+  const transportModel = transportControls.find(({ field }) => field.kind === "model");
+  const transportPriority = transportControls.find(({ field }) => field.kind === "make" || field.kind === "category");
+  const hasDeclaredFilters = isPropertyScope || isTransportCategory(filters.categoryId);
 
   const fields: FilterField[] = [
     { key: "sort", label: "Çeşidlə", icon: "sort", options: [RELEVANCE, ...Object.keys(SORTS)], valueLabels: SORTS, allOption: RELEVANCE },
@@ -89,12 +121,13 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     },
     { key: "price", label: "Qiymət", options: [], type: "price", toolbar: false },
     ...propertyFields.map(propertyField),
-    ...(isPropertyScope ? [] : facets.map(facet => facetField(facet, filters.attrs?.[facet.id] ?? []))),
+    ...transportControls.map(({ control }) => control),
+    ...(hasDeclaredFilters ? [] : facets.map(facet => facetField(facet, filters.attrs?.[facet.id] ?? []))),
   ];
-  if (productTypeKey === "audioType") {
+  if (audioTypeKey === "audioType") {
     fields.push({ key: "audioType", label: "Məhsul növü", options: [ALL, ...inferredAudioTypes], valueLabels: AUDIO_PRODUCT_TYPES });
   } else if (nativeAudioFacet) {
-    const type = fields.find(field => field.key === productTypeKey);
+    const type = fields.find(field => field.key === audioTypeKey);
     if (type) type.label = "Məhsul növü";
   }
   fields.push({
@@ -118,7 +151,11 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   }
   const config: FilterConfig = {
     fields,
-    mobileListings: { productTypeKey, priorityFieldKey: transactionKey, scopeKey: filters.categoryId ? "category" : undefined },
+    mobileListings: {
+      productTypeKey: audioTypeKey ?? transportModel?.control.key,
+      priorityFieldKey: transactionKey ?? transportPriority?.control.key,
+      scopeKey: filters.categoryId ? "category" : undefined,
+    },
   };
 
   const initialValues: Record<string, string[]> = {};
