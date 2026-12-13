@@ -18,7 +18,7 @@ export async function HomePage() {
       <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
       <PremiumBusinesses businesses={[...homeBusinesses.values()]} />
       <HomeListings initial={listings} banner={
-      <section className="infinity-promo-banner">
+      <section key="home-feed-promo" className="infinity-promo-banner">
         <div className="infinity-promo-banner__content">
           <h2>Axtar.az&apos;da elan yerləşdir, satışların artsın.</h2>
           <p>Elanınızı yerləşdirin və daha çox insana çatdırın.</p>

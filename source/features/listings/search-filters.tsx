@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { SearchFilterBar, type FilterConfig, type FilterField, type FilterRanges } from "@/features/filters/search-filters";
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
+import { usePlaces } from "@/features/listings/use-places";
 import type { SearchFacet, SearchFilters } from "@/features/search/api";
 import { SORTS, filtersToQuery, isSearchSort } from "@/features/search/filter-url";
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
@@ -30,10 +31,11 @@ function facetField(facet: SearchFacet, selected: string[]): FilterField {
 }
 
 /** Static and dynamic listing filters. The URL keeps the applied selection for both text and photo search. */
-export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, audioTypes = [], previewAvailable = true }: {
+export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, categoryTitle, audioTypes = [], previewAvailable = true }: {
   resultCount?: number;
   facets?: SearchFacet[];
   filters?: SearchFilters;
+  categoryTitle?: string;
   audioTypes?: { value: AudioProductType; label: string; count: number }[];
   previewAvailable?: boolean;
 }) {
@@ -41,6 +43,10 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, a
   const searchParams = useSearchParams();
   const leafCategories = useBusinessOptions("product-categories");
   const topCategories = useBusinessOptions("categories");
+  const showLocations = Boolean(filters.categoryId) || searchParams.has("location");
+  const places = usePlaces("cities", showLocations);
+  const appliedLocations = searchParams.getAll("location").filter(Boolean);
+  const bakuTitle = places.data.find(place => place.id === 1)?.title ?? "Bakı";
   // Keep a selected top-level or not-yet-loaded category in the controls.
   const selectedTop = leafCategories.options.some(option => option.value === filters.categoryId)
     ? [] : topCategories.options.filter(option => option.value === filters.categoryId);
@@ -49,9 +55,9 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, a
   const categoryLabels = Object.fromEntries(categoryOptions.map(option => [option.value, option.label]));
   if (filters.categoryId && !categoryIds.includes(filters.categoryId)) {
     categoryIds.unshift(filters.categoryId);
-    categoryLabels[filters.categoryId] = filters.categoryId === AUDIO_VIDEO_CATEGORY ? "Audio və video" : `#${filters.categoryId}`;
+    categoryLabels[filters.categoryId] = `#${filters.categoryId}`;
   }
-  if (filters.categoryId === AUDIO_VIDEO_CATEGORY) categoryLabels[AUDIO_VIDEO_CATEGORY] = "Audio və video";
+  if (filters.categoryId && categoryTitle) categoryLabels[filters.categoryId] = categoryTitle;
 
   const nativeAudioFacet = facets.find(facet => filters.categoryId === AUDIO_VIDEO_CATEGORY && facet.id === 45 && facet.options?.length);
   const inferredAudioTypes = [...new Set([
@@ -76,6 +82,14 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, a
     const type = fields.find(field => field.key === productTypeKey);
     if (type) type.label = "Məhsul növü";
   }
+  if (showLocations) {
+    fields.push({
+      key: "location", label: "Bölgələr", options: [ALL, ...new Set([...appliedLocations, ...places.data.map(place => place.title)])],
+      expandable: true, multiple: true,
+      status: places.loading ? "Bölgələr yüklənir…" : places.error || undefined,
+      retry: places.error ? places.retry : undefined,
+    });
+  }
 
   // An applied filter can still be removed when its facet is omitted from the current results.
   const fieldKeys = new Set(fields.map(field => field.key));
@@ -95,6 +109,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, a
   if (filters.sortBy) initialValues.sort = [filters.sortBy];
   if (filters.categoryId) initialValues.category = [filters.categoryId];
   if (filters.audioType) initialValues.audioType = [filters.audioType];
+  if (showLocations && appliedLocations.length) initialValues.location = appliedLocations;
   for (const [field, values] of Object.entries(filters.attrs ?? {})) initialValues[`a${field}`] = values;
 
   const initialRanges: FilterRanges = {};
@@ -127,7 +142,14 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, a
       }
     }
 
-    return filtersToQuery(new URLSearchParams(searchParams.toString()), next);
+    const current = new URLSearchParams(searchParams.toString());
+    if (showLocations) {
+      const locations = values.location ?? [];
+      current.delete("location");
+      locations.forEach(location => current.append("location", location));
+      if (!locations.includes(bakuTitle)) current.delete("metro");
+    }
+    return filtersToQuery(current, next);
   }
 
   function apply(values: Record<string, string[]>, ranges: FilterRanges) {

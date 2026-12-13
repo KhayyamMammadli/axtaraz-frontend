@@ -59,7 +59,7 @@ const websiteSchema = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="az">
+    <html lang="az" data-scroll-behavior="smooth">
       <body>
         {/* Top 3px loading line: first page load and every route change */}
         <RouteProgress />

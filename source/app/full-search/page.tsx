@@ -3,11 +3,14 @@ import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
 import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters } from "@/features/search/api";
 import { parseFilters } from "@/features/search/filter-url";
 import { getListingResults, listingSearchContext } from "@/features/search/listing-results";
-import { AUDIO_VIDEO_CATEGORY, audioProductType } from "@/features/search/audio-product-types";
+import { audioProductType } from "@/features/search/audio-product-types";
+import { getListingCategoryPath } from "@/features/listings/catalog-api";
+import { categoryHref, REAL_ESTATE_CATEGORY, type CatalogCategory } from "@/features/listings/catalog-tree";
+import { ListingCategoryScope } from "@/features/listings/category-scope";
 import { Suspense } from "react";
 import { ListingFilterBar } from "@/features/listings/search-filters";
 import Link from "next/link";
-import { ImageOff } from "lucide-react";
+import { ChevronRight, ImageOff } from "lucide-react";
 import { getPhotoSearch, parsePhotoMatch, photoTokenPattern, type PhotoSearchResult } from "@/features/image-search/photo-search-api";
 import { PhotoSearchResults } from "@/features/image-search/photo-search-results";
 import type { PhotoMatch } from "@/features/image-search/search";
@@ -20,19 +23,35 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   const params = await searchParams;
   const { term } = listingSearchContext(params);
   if (params.photo) return { title: "Şəkillə axtarış", robots: { index: false, follow: false } };
+  const category = (await getListingCategoryPath(parseFilters(params).categoryId)).at(-1);
   return {
-    title: term ? `${term} elanları` : "Elanlar",
-    description: term ? `${term} üzrə elanlar Axtar.az-da` : "Axtar.az elanları",
+    title: category ? `${category.title}${term ? ` · ${term}` : ""}` : term ? `${term} elanları` : "Elanlar",
+    description: category ? `${category.title} üzrə elanlar Axtar.az-da` : term ? `${term} üzrə elanlar Axtar.az-da` : "Axtar.az elanları",
     alternates: { canonical: "/full-search" },
     robots: { index: !term, follow: true },
   };
+}
+
+function CategoryHeading({ path, category }: { path: CatalogCategory[]; category: CatalogCategory }) {
+  return <div className="listing-category-heading">
+    {path.length > 1 && <nav aria-label="Kateqoriya yolu" className="listing-category-path">
+      {path.slice(0, -1).map(parent => <span key={parent.id}>
+        <Link href={categoryHref(parent.id)} prefetch={false}>{parent.title}</Link>
+        <ChevronRight size={14} aria-hidden="true"/>
+      </span>)}
+    </nav>}
+    <h1>{category.title}</h1>
+    {category.children.length > 0 && <nav aria-label="Alt kateqoriyalar" className="listing-category-children">
+      {category.children.map(child => <Link key={child.id} href={categoryHref(child.id)} prefetch={false}>{child.title}</Link>)}
+    </nav>}
+  </div>;
 }
 
 const photoPercent = (score: number) => Math.round(Math.min(1, Math.max(0, score)) * 100);
 const hasFilters = (filters: SearchFilters) => Boolean(filters.categoryId || filters.priceFrom || filters.priceTo || filters.sortBy
   || filters.audioType || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
 
-async function PhotoSearch({ token, term, match, locations, filters }: { token: string; term: string; match: number; locations: string[]; filters: SearchFilters }) {
+async function PhotoSearch({ token, term, match, locations, filters, category }: { token: string; term: string; match: number; locations: string[]; filters: SearchFilters; category?: CatalogCategory }) {
   let result: PhotoSearchResult | null = null;
   let failed = false;
   try {
@@ -62,7 +81,8 @@ async function PhotoSearch({ token, term, match, locations, filters }: { token: 
 
   return (
     <div className="page-shell-wide search-page">
-      <Suspense><ListingFilterBar resultCount={items.length} facets={facets} filters={filters} previewAvailable={false} /></Suspense>
+      {category && <ListingCategoryScope id={category.id} title={category.title} />}
+      <Suspense><ListingFilterBar resultCount={items.length} facets={facets} filters={filters} categoryTitle={category?.title} previewAvailable={false} /></Suspense>
       <div className="search-results">
         <h1 className="sr-only">Şəkillə axtarış{term ? `: ${term}` : ""}</h1>
         {filterFailed && <p className="empty-state" role="alert">Filtrlər hazırda işləmir, bir az sonra yenidən cəhd edin</p>}
@@ -80,25 +100,32 @@ async function PhotoSearch({ token, term, match, locations, filters }: { token: 
 export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const { term, locations } = listingSearchContext(params);
+  const filters = parseFilters(params);
   // ?photo={token}: search by photo (from the camera button of the search bar), words and similarity can be added
   if (params.photo && photoTokenPattern.test(params.photo)) {
-    return <PhotoSearch token={params.photo} term={term} match={parsePhotoMatch(params.match)} locations={locations} filters={parseFilters(params)}/>;
+    const category = (await getListingCategoryPath(filters.categoryId)).at(-1);
+    return <PhotoSearch token={params.photo} term={term} match={parsePhotoMatch(params.match)} locations={locations} filters={filters} category={category}/>;
   }
 
-  const filters = parseFilters(params);
-  const [found, facetResult] = await Promise.allSettled([getListingResults(term, filters, locations), getSearchFacets(term, filters)]);
+  const [found, facetResult, breadcrumbs] = await Promise.allSettled([
+    getListingResults(term, filters, locations), getSearchFacets(term, filters), getListingCategoryPath(filters.categoryId),
+  ]);
   if (found.status === "rejected") console.error("Search failed:", found.reason);
   if (facetResult.status === "rejected") console.error("Search filters failed:", facetResult.reason);
   const result = found.status === "fulfilled" ? found.value : null;
-  const facets = facetResult.status === "fulfilled" ? facetResult.value : [];
-  const audio = filters.categoryId === AUDIO_VIDEO_CATEGORY;
+  const categoryPath = breadcrumbs.status === "fulfilled" ? breadcrumbs.value : [];
+  const category = categoryPath.at(-1);
+  const realEstate = categoryPath[0]?.id === REAL_ESTATE_CATEGORY;
+  // These legacy electronics fields can be inherited through the generic listings group.
+  const facets = facetResult.status === "fulfilled"
+    ? facetResult.value.filter(facet => !realEstate || (facet.id !== 1 && facet.id !== 2)) : [];
 
   return (
     <div className="page-shell-wide search-page">
-      {audio && <h1 className="listing-search-title">Audio və video</h1>}
-      <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} audioTypes={result?.audioTypes} previewAvailable={Boolean(result)} /></Suspense>
+      {category && <><ListingCategoryScope id={category.id} title={category.title} /><CategoryHeading path={categoryPath} category={category} /></>}
+      <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} previewAvailable={Boolean(result)} /></Suspense>
       <div className="search-results">
-        {!audio && <h1 className="sr-only">{term ? `${term} elanları` : "Elanlar"}</h1>}
+        {!category && <h1 className="sr-only">{term ? `${term} elanları` : "Elanlar"}</h1>}
         {/* Banners of the panel placement "list_feed" after every N ads */}
         <ListingsWithBanners items={result?.items ?? []} placement="list_feed" />
         {!result && <p className="empty-state" role="alert">Axtarış hazırda işləmir, bir az sonra yenidən cəhd edin</p>}

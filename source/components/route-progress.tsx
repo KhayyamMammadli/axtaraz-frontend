@@ -93,8 +93,12 @@ export function RouteProgress() {
     };
 
     const original = { push: window.history.pushState, replace: window.history.replaceState };
+    let active = true;
     const onUrlCommitted = () => {
-      if (loading.current && startKey.current !== null && routeKey(new URL(window.location.href)) !== startKey.current) finish();
+      // Next can write history during a React insertion effect. Finish after that commit.
+      queueMicrotask(() => {
+        if (active && loading.current && startKey.current !== null && routeKey(new URL(window.location.href)) !== startKey.current) finish();
+      });
     };
     window.history.pushState = function (...args: Parameters<History["pushState"]>) {
       original.push.apply(this, args);
@@ -116,6 +120,7 @@ export function RouteProgress() {
     document.addEventListener("click", onClick, true);
     window.addEventListener("popstate", onPopState);
     return () => {
+      active = false;
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("popstate", onPopState);
       window.history.pushState = original.push;

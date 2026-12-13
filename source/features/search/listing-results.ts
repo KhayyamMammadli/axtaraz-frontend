@@ -1,10 +1,12 @@
 import { listProducts } from "@/features/listings/listing-api";
 import type { Listing } from "@/features/listings/data";
+import { getListingCategoryPath } from "@/features/listings/catalog-api";
+import { REAL_ESTATE_CATEGORY } from "@/features/listings/catalog-tree";
 import { searchProducts, type SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY, audioProductType, audioProductTypeOptions } from "./audio-product-types";
 
 const pageSize = 60;
-const audioPageLimit = 5;
+const inventoryPageLimit = 5;
 
 type ListingResults = {
   items: Listing[];
@@ -21,7 +23,7 @@ export function listingSearchContext(params: { title?: string | string[]; locati
 }
 
 function titleTokens(text: string) {
-  return text.toLocaleLowerCase("az").normalize("NFKD").replace(/\p{M}/gu, "").replace(/ı/g, "i").match(/[\p{L}\p{N}]+/gu) ?? [];
+  return text.toLocaleLowerCase("az").normalize("NFKD").replace(/\p{M}/gu, "").replace(/ı/g, "i").replace(/ə/g, "e").match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
 function matchesTerm(title: string, query: string[]) {
@@ -36,13 +38,12 @@ function matchesPrice(item: Listing, filters: SearchFilters) {
     && item.priceAmount <= Number(filters.priceTo ?? Infinity);
 }
 
-async function audioInventory(filters: SearchFilters, signal?: AbortSignal) {
-  const withoutPrice = { ...filters, priceFrom: undefined, priceTo: undefined };
-  const first = await listProducts(pageSize, withoutPrice, { signal });
-  // Offer title-based types only when the complete inventory can be read in a bounded batch.
-  if (first.lastPage > audioPageLimit || first.total > pageSize * audioPageLimit) return null;
+async function boundedInventory(filters: SearchFilters, signal?: AbortSignal) {
+  const first = await listProducts(pageSize, filters, { signal });
+  // Only use a local fallback when the entire category can be read in a bounded batch.
+  if (first.lastPage > inventoryPageLimit || first.total > pageSize * inventoryPageLimit) return null;
   const pages = await Promise.all(Array.from({ length: Math.max(0, first.lastPage - 1) }, (_, index) =>
-    listProducts(pageSize, withoutPrice, { page: index + 2, signal })
+    listProducts(pageSize, filters, { page: index + 2, signal })
   ));
   const items = [...new Map([first, ...pages].flatMap(page => page.items).map(item => [item.id, item])).values()];
   if (items.length !== first.total) return null;
@@ -57,7 +58,7 @@ export async function getListingResults(
 
   if (filters.categoryId === AUDIO_VIDEO_CATEGORY) {
     const [inventory, indexed] = await Promise.all([
-      audioInventory(filters, signal).catch(() => null),
+      boundedInventory({ ...filters, priceFrom: undefined, priceTo: undefined }, signal).catch(() => null),
       term ? searchProducts(term, pageSize, filters, undefined, { signal, countOnly }).catch(() => null) : Promise.resolve(null),
     ]);
 
@@ -94,5 +95,16 @@ export async function getListingResults(
     ? await searchProducts(term, limit, filters, undefined, { signal, countOnly })
     : await listProducts(limit, filters, { signal });
   const items = result.items.filter(inLocation);
+  if (term && !items.length && !result.total && filters.categoryId) {
+    const [root] = await getListingCategoryPath(filters.categoryId);
+    if (root?.id === REAL_ESTATE_CATEGORY) {
+      const query = titleTokens(term);
+      if (query.length) {
+        const inventory = await boundedInventory(filters, signal).catch(() => null);
+        const matched = inventory?.filter(item => inLocation(item) && matchesTerm(item.title, query));
+        if (matched) return { items: countOnly ? [] : matched.slice(0, pageSize), count: matched.length };
+      }
+    }
+  }
   return { items: countOnly ? [] : items, count: locations.length ? items.length : result.total };
 }

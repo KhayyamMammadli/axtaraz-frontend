@@ -54,7 +54,7 @@
 }
 
 .selectWrap { flex: none; }
-.mobilePrice, .mobileResults { display: none; }
+.mobileResults { display: none; }
 
 .select,
 .filterButton {
@@ -344,6 +344,10 @@
 .priceDrawer .drawerBody { padding-block: 20px 6px; }
 .priceDrawer .drawerFooter { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
 
+@media (min-width: 641px) {
+  .priceDrawer{inset:50% auto auto 50%;margin:0;border-radius:24px;transform:translate(-50%,-50%);animation:none}
+}
+
 .drawerHeader {
   display: flex;
   flex: none;
@@ -524,7 +528,6 @@
   .appliedList li { flex: none; }
   .appliedList::-webkit-scrollbar { display: none; }
 
-  .mobileListings .mobilePrice { display: block; }
   .mobileListings .mobileHidden { display: none; }
 
   .mobileResults {
