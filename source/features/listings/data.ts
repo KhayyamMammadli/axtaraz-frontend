@@ -7,6 +7,7 @@ export type Listing = {
   price: string;
   priceAmount?: number;
   audioTypeFieldValue?: string | number;
+  apartmentTransactionValue?: string | number;
   oldPrice?: string;
   location: string;
   age: string;

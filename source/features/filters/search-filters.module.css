@@ -1,20 +1,21 @@
 .wrap,
 .menu,
 .drawer {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --filter-selected-ink: #a52d43;
-  --filter-selected-bg: #fff2f4;
-  --filter-selected-border: #f3cbd3;
+  --filter-selected-bg: #fff5f6;
+  --filter-selected-border: #f4dce1;
 }
 
 .wrap {
-  --filter-chip-height: 42px;
-  --filter-chip-padding: 12px;
+  --filter-chip-height: 39px;
+  --filter-chip-padding: 11px;
   position: sticky;
   top: var(--sticky-filter-offset, 71px);
   z-index: 25;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   padding-block: 10px;
   margin-bottom: 10px;
   background: #fff;
@@ -60,12 +61,12 @@
 .filterButton {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: var(--filter-chip-height);
   padding-inline: var(--filter-chip-padding);
   border-radius: 999px;
   font-size: 14px;
-  font-weight: 550;
+  font-weight: 400;
   line-height: 1.2;
 }
 
@@ -73,8 +74,8 @@
   width: max-content;
   max-width: min(300px, calc(100vw - 100px));
   justify-content: flex-start;
-  border: 1px solid #e9ecf0;
-  background: #f7f8fa;
+  border: 1px solid #eceef1;
+  background: #fafbfc;
   color: #283447;
   text-align: left;
   white-space: nowrap;
@@ -87,12 +88,13 @@
   text-overflow: ellipsis;
 }
 
-.select svg { flex: none; color: #647184; }
+.select svg, .filterButton svg { flex: none; stroke-width: 1.6; }
+.select svg { color: #647184; }
 .select svg:last-child { width: 14px; height: 14px; }
 .select:hover { background: #f0f2f5; border-color: #dce1e8; }
 .up { transform: rotate(180deg); }
 
-.filterButton,
+.filterButton[data-active-filters],
 .select:is(.selected, .applied) {
   border: 1px solid var(--filter-selected-border);
   background: var(--filter-selected-bg);
@@ -101,25 +103,52 @@
 
 .select:is(.selected, .applied) svg { color: currentColor; }
 
+.splitSort {
+  display: flex;
+  align-items: stretch;
+}
+
+.splitSort .select.applied {
+  border-inline-end: 0;
+  border-radius: 999px 0 0 999px;
+}
+
+.sortClear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 36px;
+  padding-inline: 8px 10px;
+  border: 1px solid var(--filter-selected-border);
+  border-radius: 0 999px 999px 0;
+  background: var(--filter-selected-bg);
+  color: var(--filter-selected-ink);
+}
+
+.sortClear:hover { background: #ffe8ed; }
+
 .filterButton {
   position: relative;
   z-index: 2;
   flex: none;
+  border: 1px solid #eceef1;
+  background: #fafbfc;
+  color: #283447;
 }
 
-.filterButton:hover { background: #ffe8ed; }
-.filterButton[data-active-filters] { border-color: #eab0bc; background: #ffe8ed; }
+.filterButton:hover { background: #f2f4f6; }
+.filterButton[data-active-filters]:hover { background: #ffedf0; }
 .filterCount {
   display: grid;
   place-items: center;
-  min-width: 19px;
-  height: 19px;
+  min-width: 16px;
+  height: 16px;
   padding-inline: 4px;
   border-radius: 999px;
-  background: var(--filter-selected-ink);
-  color: #fff;
+  background: #f5dfe4;
+  color: var(--filter-selected-ink);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .arrow {
@@ -142,7 +171,7 @@
 .arrow svg { width: 17px; height: 17px; }
 .arrow:disabled { visibility: hidden; pointer-events: none; }
 
-:is(.select, .filterButton, .arrow, .appliedChip, .appliedReset):focus-visible {
+:is(.select, .sortClear, .filterButton, .arrow, .appliedChip, .appliedReset):focus-visible {
   outline: 2px solid #d2445b;
   outline-offset: -2px;
 }
@@ -197,7 +226,7 @@
   flex: none;
   border: 0;
   background: transparent;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .appliedReset:hover { background: var(--filter-selected-bg); }
@@ -277,7 +306,8 @@
   border: 0;
   background: #fff;
   color: #20242d;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 400;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -294,7 +324,7 @@
 .menuList .optionActive {
   background: var(--filter-selected-bg);
   color: var(--filter-selected-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .menuEmpty {
@@ -361,7 +391,7 @@
 .drawerHeader h2 {
   margin: 0;
   font-size: 21px;
-  font-weight: 650;
+  font-weight: 500;
   letter-spacing: -.5px;
 }
 
@@ -391,7 +421,7 @@
   background: #f7f8fa;
   color: #526174;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 400;
 }
 
 .drawerScope svg { flex: none; }
@@ -401,7 +431,7 @@
   border-bottom: 1px solid #e6e7e9;
 }
 
-.filterSection h3 { margin: 0 0 12px; font-size: 15px; font-weight: 580; }
+.filterSection h3 { margin: 0 0 12px; font-size: 15px; font-weight: 500; }
 .filterSection h3 em { color: var(--filter-selected-ink); font-style: normal; }
 
 .checkPill {
@@ -424,7 +454,7 @@
   width: 18px;
   height: 18px;
   margin: 0;
-  border: 2px solid #e0e3e8;
+  border: 1px solid #d3d9e1;
   border-radius: 6px;
   background: #fff;
 }
@@ -498,7 +528,7 @@
   border: 0;
   border-radius: 14px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .reset { background: #f6f6f6; color: #171a22; }
@@ -515,12 +545,12 @@
 
 @media (max-width: 640px) {
   .wrap {
-    --filter-chip-height: 40px;
+    --filter-chip-height: 36px;
     --filter-chip-padding: 10px;
     gap: 5px;
     padding-block: 8px;
   }
-  .select, .filterButton { gap: 6px; font-size: 13px; }
+  .select, .filterButton { font-size: 14px; }
   .chips { gap: 6px; }
   .arrow { display: none; }
   .scroller { overscroll-behavior-x: contain; touch-action: pan-x pan-y pinch-zoom; }
@@ -543,7 +573,7 @@
     margin: 0;
     color: #526174;
     font-size: 13px;
-    font-weight: 550;
+    font-weight: 400;
   }
 
   .mobileResults .select {

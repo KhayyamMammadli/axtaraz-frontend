@@ -24,7 +24,7 @@ export type FilterConfig = {
   defaults?: Record<string, string[]>;
   booleanGroup?: string[];
   drawerFields?: FilterField[];
-  mobileListings?: { productTypeKey?: string; scopeKey?: string };
+  mobileListings?: { productTypeKey?: string; scopeKey?: string; priorityFieldKey?: string };
 };
 export type FilterRanges = Record<string, { min: string; max: string }>;
 type FilterValues = Record<string, string[]>;
@@ -76,6 +76,29 @@ function withoutRange(ranges: FilterRanges, key: string) {
   delete next[key];
   return next;
 }
+
+function restoreSortFocus(trigger: HTMLButtonElement, afterNavigation: boolean) {
+  trigger.focus({ preventScroll: true });
+  if (!afterNavigation) return;
+
+  // Changing the listing URL remounts the filter bar, including its focused button.
+  const layout = trigger.dataset.listingSortTrigger;
+  const observer = new MutationObserver(() => {
+    if (trigger.isConnected) return;
+    stop();
+    if (document.activeElement === document.body) {
+      document.querySelector<HTMLButtonElement>(`[data-listing-sort-trigger="${layout}"]`)?.focus({ preventScroll: true });
+    }
+  });
+  const timer = window.setTimeout(stop, 12000);
+  function stop() {
+    observer.disconnect();
+    window.clearTimeout(timer);
+    document.removeEventListener("focusin", stop);
+  }
+  document.addEventListener("focusin", stop);
+  observer.observe(document.body, { childList: true, subtree: true });
+}
 /**
  * initialValues / initialRanges: the selection to start from (e.g. read from the URL).
  * onApply: called with the selection when an option of a toolbar menu is picked, and when the drawer is applied or reset.
@@ -107,6 +130,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const scrollRef = useRef<HTMLDivElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const priceButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileSortButtonRef = useRef<HTMLButtonElement>(null);
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const menuOpenedByKeyboard = useRef(false);
@@ -132,9 +156,10 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const priceResetLabel = removesAppliedPrice ? "Qiyməti sil" : hasDraftPrice ? "Təmizlə" : undefined;
   const sortField = mobileListings ? toolbarFields.find(field => field.key === "sort") : undefined;
   const productTypeField = mobileListings?.productTypeKey ? toolbarFields.find(field => field.key === mobileListings.productTypeKey) : undefined;
+  const priorityField = mobileListings?.priorityFieldKey ? toolbarFields.find(field => field.key === mobileListings.priorityFieldKey) : undefined;
   const scopeField = config.fields.find(field => field.key === mobileListings?.scopeKey && values[field.key]?.length);
   const scopedValues = scopeField ? { [scopeField.key]: values[scopeField.key] } : {};
-  const appliedFields = config.fields.filter(field => field.key !== scopeField?.key);
+  const appliedFields = config.fields.filter(field => field.key !== scopeField?.key && field.key !== sortField?.key);
   const selectedValues = appliedFields.flatMap(field => (values[field.key] ?? []).map(value => ({ field, value })));
   const selectedRanges = appliedFields.flatMap(field => {
     const range = ranges[field.key];
@@ -144,7 +169,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const drawerFields = (config.drawerFields ?? config.fields)
     .filter(field => field.key !== scopeField?.key && !config.booleanGroup?.includes(field.key));
   if (mobileListings) {
-    const fieldPriority = (field: FilterField) => field.type === "price" ? 0 : field.key === productTypeField?.key ? 1 : 2;
+    const fieldPriority = (field: FilterField) => field.key === priorityField?.key ? 0 : field.type === "price" ? 1 : field.key === productTypeField?.key ? 2 : 3;
     drawerFields.sort((first, second) => fieldPriority(first) - fieldPriority(second));
   }
   const menuRendered = !!menuPosition;
@@ -263,7 +288,9 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
 
   function setValue(field: FilterField, value: string) {
     applyFilters(toggleFilterValue(values, field, value), ranges);
-    menuTriggerRef.current?.focus({ preventScroll: true });
+    const trigger = menuTriggerRef.current;
+    if (trigger && field.key === sortField?.key) restoreSortFocus(trigger, Boolean(onApply));
+    else trigger?.focus({ preventScroll: true });
   }
 
   function removeValue(field: FilterField, value: string) {
@@ -278,9 +305,15 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     filterButtonRef.current?.focus({ preventScroll: true });
   }
 
+  function valuesAfterReset(current: FilterValues) {
+    if (!sortField || !current[sortField.key]?.length) return scopedValues;
+    return { ...scopedValues, [sortField.key]: current[sortField.key] };
+  }
+
   function resetFilters() {
-    applyFilters(scopedValues, {});
-    setDrawerValues(scopedValues);
+    const next = valuesAfterReset(values);
+    applyFilters(next, {});
+    setDrawerValues(next);
     setDrawerRanges({});
     if (!drawer) filterButtonRef.current?.focus({ preventScroll: true });
   }
@@ -298,7 +331,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
 
   function resetDrawer() {
     if (mobileListings) {
-      setDrawerValues(scopedValues);
+      setDrawerValues(valuesAfterReset);
       setDrawerRanges({});
     } else resetFilters();
   }
@@ -356,17 +389,27 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   function toolbarField(field: FilterField, mobileSort = false) {
     const { key, label, icon } = field;
     const Icon = icon ? icons[icon] : null;
+    const selectedValue = values[key]?.[0];
+    const isListingSort = key === sortField?.key;
+    const sortLabel = isListingSort && selectedValue ? choiceLabel(field, selectedValue) : undefined;
     const applied = Boolean(values[key]?.length);
-    const hideOnMobile = !mobileSort && (key === sortField?.key || key === scopeField?.key);
-    return <div className={`${styles.selectWrap}${hideOnMobile ? ` ${styles.mobileHidden}` : ""}`} key={key}>
-      <button type="button" ref={mobileSort ? undefined : node => { buttonRefs.current[key] = node; }}
+    const hideOnMobile = !mobileSort && (isListingSort || key === scopeField?.key);
+    return <div className={`${styles.selectWrap}${hideOnMobile ? ` ${styles.mobileHidden}` : ""}${sortLabel ? ` ${styles.splitSort}` : ""}`} key={key}
+      role={sortLabel ? "group" : undefined} aria-label={sortLabel ? "Sıralama" : undefined}>
+      <button type="button" ref={mobileSort ? mobileSortButtonRef : node => { buttonRefs.current[key] = node; }}
         className={`${styles.select}${active === key ? ` ${styles.selected}` : ""}${applied ? ` ${styles.applied}` : ""}`}
         aria-expanded={active === key} aria-controls={`filter-menu-${key}`}
+        data-listing-sort-trigger={isListingSort ? mobileSort ? "mobile" : "desktop" : undefined}
         onClick={event => toggleMenu(key, event.currentTarget, event.detail === 0)}>
         {Icon && <Icon size={16} aria-hidden="true" />}
-        <span>{label}</span>
-        <ChevronDown size={19} className={active === key ? styles.up : ""} aria-hidden="true" />
+        <span>{sortLabel ?? label}</span>
+        {!sortLabel && <ChevronDown size={19} className={active === key ? styles.up : ""} aria-hidden="true" />}
       </button>
+      {sortLabel && <button type="button" className={styles.sortClear} aria-label="Sıralamanı sil" title="Sıralamanı sil" onClick={() => {
+        const trigger = mobileSort ? mobileSortButtonRef.current : buttonRefs.current[key];
+        applyFilters(withFilterValues(values, key, []), ranges);
+        if (trigger) restoreSortFocus(trigger, Boolean(onApply));
+      }}><X size={15} aria-hidden="true" /></button>}
     </div>;
   }
 
@@ -400,6 +443,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
           <button type="button" disabled={!canLeft} className={`${styles.arrow} ${styles.leftArrow}`} aria-label="Filterləri sola sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:-320,behavior:"smooth"})}><ChevronLeft size={24}/></button>
           <div className={styles.scroller} ref={scrollRef}>
             <div className={styles.chips}>
+              {priorityField && toolbarField(priorityField)}
               {priceField && <div className={styles.selectWrap}>
                 <button type="button" ref={priceButtonRef} onClick={() => openDrawer("price")}
                   className={`${styles.select}${ranges[priceField.key]?.min || ranges[priceField.key]?.max ? ` ${styles.applied}` : ""}`}
@@ -408,7 +452,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
                 </button>
               </div>}
               {productTypeField && toolbarField(productTypeField)}
-              {toolbarFields.filter(field => field.key !== productTypeField?.key).map(field => toolbarField(field))}
+              {toolbarFields.filter(field => field.key !== priorityField?.key && field.key !== productTypeField?.key).map(field => toolbarField(field))}
             </div>
           </div>
           <button type="button" disabled={!canRight} className={`${styles.arrow} ${styles.rightArrow}`} aria-label="Filterləri sağa sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:320,behavior:"smooth"})}><ChevronRight size={24}/></button>

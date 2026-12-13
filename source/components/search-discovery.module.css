@@ -55,10 +55,12 @@
 @media(max-width:760px){.panel{grid-template-columns:1fr;max-height:calc(100dvh - 180px);padding:14px;border-radius:19px;gap:14px;min-width:min(440px,calc(100vw - 32px))}.column{gap:14px}.card{padding:16px 12px}.card h2{font-size:17px;margin-bottom:8px}.suggestions a{padding-block:10px}.products a{gap:12px}.thumb{width:60px;height:60px}.prices>strong{font-size:19px}.banner img{height:105px}}
 @media(prefers-reduced-motion:reduce){.panel{animation:none}.banner img,.suggestions a,.products a{transition:none}}
 @media(max-width:760px){.panel{position:fixed;top:calc(100% + 8px);left:0;right:0;min-width:0;width:auto}.search:global(.compact-search) .panel{max-height:calc(100dvh - 95px)}}
-@media(max-width:640px){.search:global(.compact-search)>button:global(.search-submit){display:none}.region{margin-left:auto}}
+@media(max-width:640px){.search:global(.compact-search)>button:global(.search-submit),.search>.region{display:none}}
 
 @media(max-width:640px){
  .search>.fieldMark{display:block;flex:none;width:18px;height:18px;object-fit:contain}
+ .search.mobileCategory{border-color:#f4828e;box-shadow:0 0 0 3px #fa3a4d13}
+ .search.mobileCategory.scopeOnly:global(.compact-search)>input[name="title"]::placeholder{color:inherit}
  .search:global(.is-search-expanded)>.fieldMark{display:none}
  .search:global(.is-search-expanded)>.back{display:grid;place-items:center;flex:none;width:40px;height:38px;margin-inline:-9px -5px;padding:0;border:0;border-radius:24px;background:transparent;color:var(--ink);cursor:pointer}
 }
@@ -94,8 +96,6 @@ button.scope.scopeLabel{padding:0 11px;background:#f3f4f6;color:#5b6270}
 
 @media (max-width: 640px) {
   .categoryScope {
-    max-inline-size: 39%;
-    padding-inline-start: 7px;
-    font-size: 11px;
+    display: none;
   }
 }

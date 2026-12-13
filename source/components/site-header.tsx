@@ -28,10 +28,11 @@ const headerScrollStart = 12;
 const headerScrollTravel = 64;
 const filterDirectoryPath = /^\/(?:full-search|posts|ownerships)\/?$/;
 const listingSearchPath = /^\/full-search\/?$/;
-function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, category, listingFilters, clearCategory, scope, setScope, compact = false, onMobileSearchOpen }: {
+function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, category, listingFilters, clearCategory, backFromCategory, scope, setScope, compact = false, onMobileSearchOpen }: {
   category?: { id: string; title?: string };
   listingFilters: string;
   clearCategory: () => void;
+  backFromCategory?: () => void;
   scope: Scope;
   setScope: (value: Scope) => void;
   query: string;
@@ -53,6 +54,8 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   const pageScope = scopeFromPath(pathname);
   const hasQuery = query.length > 0;
   const searchCategory = !scoped && listingSearchPath.test(pathname) ? category : undefined;
+  const compactCategoryScope = compact && Boolean(searchCategory);
+  const wideSearch = expanded || compactCategoryScope;
   const scopedWithoutText = Boolean(searchCategory?.title && !hasQuery);
   const showClear = hasQuery || Boolean(searchCategory);
   const retainedFilters = !scoped && listingSearchPath.test(pathname) ? [...new URLSearchParams(listingFilters)] : [];
@@ -131,7 +134,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     { title: "Tez-tez axtarılanlar", items: live ? live.references.map(reference => reference.title) : suggestions.filter(matches) },
     { title: "Kateqoriyalar", items: live ? (live.categories ?? []).map(category => category.title) : categories.filter(matches) },
   ];
-  return <Form ref={root} action={scopeInfo[scope].action} prefetch={false} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${expanded ? " is-search-expanded" : ""}${showClear ? ` ${styles.typing}` : ""}${scopedWithoutText ? ` ${styles.scopeOnly}` : ""}`}
+  return <Form ref={root} action={scopeInfo[scope].action} prefetch={false} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${wideSearch ? " is-search-expanded" : ""}${compactCategoryScope ? ` ${styles.mobileCategory}` : ""}${showClear ? ` ${styles.typing}` : ""}${scopedWithoutText ? ` ${styles.scopeOnly}` : ""}`}
     onSubmit={closeSearch}
     onKeyDown={event => {
       if (event.key === "Escape" && (open || expanded)) {
@@ -146,7 +149,11 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
       else if (event.relatedTarget) closeSearch();
     }}>
     <img className={styles.fieldMark} src={searchMarkSrc} alt="" width="18" height="18" />
-    {expanded && <button type="button" className={styles.back} onClick={closeSearch} aria-label="Axtarışı bağla"><ArrowLeft size={20} aria-hidden="true"/></button>}
+    {wideSearch && <button type="button" className={styles.back}
+      onClick={compactCategoryScope ? backFromCategory : closeSearch}
+      aria-label={compactCategoryScope ? "Kateqoriyadan geri qayıt" : "Axtarışı bağla"}>
+      <ArrowLeft size={20} aria-hidden="true"/>
+    </button>}
     <input ref={input} name="title" value={query} onFocus={openSearch} onClick={openSearch} onChange={e=>{setQuery(e.target.value);openSearch();}} placeholder={categoryPrompt || "Axtar..."} aria-label={categoryPrompt || scopeInfo[scope].aria} autoComplete="off" enterKeyHint="search" aria-expanded={open} aria-controls={compact ? "compact-search-discovery" : "search-discovery"}/>
     {hasQuery && searchCategory?.title && <span className={styles.categoryScope} title={categoryPrompt}>
       <span>{searchCategory.title}</span>
@@ -292,6 +299,7 @@ export function SiteHeader(){
   const hasScrollLinkedHeader = !isAuthRoute && !isMessagesRoute && pathname !== "/ad/create" && pathname !== "/posts/create" && !pathname.startsWith("/ownerships/");
   const compactRef=useRef(false);
   const headerRef=useRef<HTMLElement>(null);
+  const catalogOrigin = useRef<string | null>(null);
   const CatalogIcon = catalogOpen ? X : LayoutGrid;
   const catalogLabel = catalogOpen ? "Kataloqu bağla" : "Kataloq";
   function clearCategory() {
@@ -309,6 +317,22 @@ export function SiteHeader(){
   function toggleCatalog() {
     setMobileMenu(false);
     setCatalogOpen(open => !open);
+  }
+  function navigateFromCatalog() {
+    const hasCategory = listingSearchPath.test(pathname) && new URLSearchParams(window.location.search).has("category");
+    if (!hasCategory || !catalogOrigin.current) catalogOrigin.current = pathname + window.location.search;
+    setCatalogOpen(false);
+  }
+  function backFromCategory() {
+    const current = pathname + window.location.search;
+    const destination = catalogOrigin.current;
+    catalogOrigin.current = null;
+    setQuery("");
+    setCategory(undefined);
+    setListingFilters("");
+    setMobileMenu(false);
+    setCatalogOpen(false);
+    router.push(destination && destination !== current ? destination : "/");
   }
   function openMobileSearch() {
     setCatalogOpen(false);
@@ -418,14 +442,14 @@ export function SiteHeader(){
       <button type="button" className={catalogOpen ? "catalog-button is-open" : "catalog-button"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "desktop-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={20} strokeWidth={1.8} aria-hidden="true"/>Kataloq</button>
       <SearchForm category={category} listingFilters={listingFilters} clearCategory={clearCategory} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope}/>
       <CreateMenu/>
-    </div>{catalogOpen&&<CatalogPanel id="desktop-catalog" close={()=>setCatalogOpen(false)}/>}</div>}
+    </div>{catalogOpen&&<CatalogPanel id="desktop-catalog" close={navigateFromCatalog}/>}</div>}
     <div className="compact-header page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && !compact}>
       <Link href="/" className="compact-brand" aria-label="axtar.az"><img src="/img/logo.svg" alt=""/></Link>
       {!pathname.startsWith("/messages")&&<><div className="compact-catalog-wrap">
       <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
-        {catalogOpen&&<CatalogPanel id="compact-catalog" close={()=>setCatalogOpen(false)}/>}
+        {catalogOpen&&<CatalogPanel id="compact-catalog" close={navigateFromCatalog}/>}
       </div>
-      <SearchForm category={category} listingFilters={listingFilters} clearCategory={clearCategory} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact onMobileSearchOpen={openMobileSearch}/></>}
+      <SearchForm category={category} listingFilters={listingFilters} clearCategory={clearCategory} backFromCategory={backFromCategory} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact onMobileSearchOpen={openMobileSearch}/></>}
       <button className="compact-menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
       {!pathname.startsWith("/messages")&&<CreateMenu compact/>}
       <Link className="compact-favorite" href="/favorites" aria-label="Seçilmişlər"><Heart size={22}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link>

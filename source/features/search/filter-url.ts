@@ -1,5 +1,6 @@
 import type { SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY, isAudioProductType } from "./audio-product-types";
+import { APARTMENTS_CATEGORY, APARTMENT_TRANSACTION_FIELD, isApartmentTransaction } from "./apartment-transaction";
 
 /**
  * Filters of /full-search in the URL:
@@ -36,7 +37,9 @@ export function parseFilters(params: UrlParams): SearchFilters {
   for (const [key, value] of Object.entries(params)) {
     const attr = /^a(\d+)$/.exec(key), range = /^r(\d+)$/.exec(key);
     if (attr && value !== undefined) {
-      const values = [...new Set([value].flat().filter(item => item && item.length <= 255))].slice(0, 30);
+      const candidates = [...new Set([value].flat().filter(item => item && item.length <= 255))].slice(0, 30);
+      const values = filters.categoryId === APARTMENTS_CATEGORY && attr[1] === String(APARTMENT_TRANSACTION_FIELD)
+        ? candidates.filter(isApartmentTransaction) : candidates;
       if (values.length) filters.attrs![attr[1]] = values;
     }
     if (range && typeof first(value) === "string") {

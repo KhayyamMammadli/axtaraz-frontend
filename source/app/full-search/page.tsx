@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
 import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters } from "@/features/search/api";
 import { parseFilters } from "@/features/search/filter-url";
-import { getListingResults, listingSearchContext } from "@/features/search/listing-results";
+import { getListingResults, listingSearchContext, selectedApartmentTransactions, withoutApartmentTransaction } from "@/features/search/listing-results";
+import { apartmentTransaction } from "@/features/search/apartment-transaction";
 import { audioProductType } from "@/features/search/audio-product-types";
 import { getListingCategoryPath } from "@/features/listings/catalog-api";
 import { categoryHref, REAL_ESTATE_CATEGORY, type CatalogCategory } from "@/features/listings/catalog-tree";
@@ -67,10 +68,12 @@ async function PhotoSearch({ token, term, match, locations, filters, category }:
     && (!locations.length || locations.includes(item.location))) ?? [];
   let facets: SearchFacet[] = [];
   let filterFailed = false;
+  const transactions = selectedApartmentTransactions(filters);
   if (items.length) {
     const ids = items.map(item => item.id);
     const scores = new Map(items.map(item => [item.id, item.score]));
-    const [found, facetResult] = await Promise.allSettled([searchProducts("", ids.length, filters, ids), getSearchFacets("", filters, ids)]);
+    const upstreamFilters = transactions.length ? withoutApartmentTransaction(filters) : filters;
+    const [found, facetResult] = await Promise.allSettled([searchProducts("", ids.length, upstreamFilters, ids), getSearchFacets("", filters, ids)]);
     if (found.status === "fulfilled") items = found.value.items.map(item => ({ ...item, score: scores.get(item.id) ?? 0 }));
     else if (hasFilters(filters)) { console.error("Photo search filters failed:", found.reason); filterFailed = true; items = []; }
     if (facetResult.status === "fulfilled") facets = facetResult.value;
@@ -78,6 +81,10 @@ async function PhotoSearch({ token, term, match, locations, filters, category }:
   }
 
   if (filters.audioType) items = items.filter(item => audioProductType(item.title, item.audioTypeFieldValue) === filters.audioType);
+  if (transactions.length) items = items.filter(item => {
+    const transaction = apartmentTransaction(item);
+    return transaction !== undefined && transactions.includes(transaction);
+  });
 
   return (
     <div className="page-shell-wide search-page">
@@ -116,6 +123,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const categoryPath = breadcrumbs.status === "fulfilled" ? breadcrumbs.value : [];
   const category = categoryPath.at(-1);
   const realEstate = categoryPath[0]?.id === REAL_ESTATE_CATEGORY;
+  const transactions = selectedApartmentTransactions(filters);
   // These legacy electronics fields can be inherited through the generic listings group.
   const facets = facetResult.status === "fulfilled"
     ? facetResult.value.filter(facet => !realEstate || (facet.id !== 1 && facet.id !== 2)) : [];
@@ -129,7 +137,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         {/* Banners of the panel placement "list_feed" after every N ads */}
         <ListingsWithBanners items={result?.items ?? []} placement="list_feed" />
         {!result && <p className="empty-state" role="alert">Axtarış hazırda işləmir, bir az sonra yenidən cəhd edin</p>}
-        {result && !result.items.length && <p className="empty-state">Elan tapılmadı</p>}
+        {result && !result.items.length && <p className="empty-state">
+          {transactions.length ? "Bu elan növünə uyğun mənzil tapılmadı." : "Elan tapılmadı"}
+        </p>}
       </div>
     </div>
   );

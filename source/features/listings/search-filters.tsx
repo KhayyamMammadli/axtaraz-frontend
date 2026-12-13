@@ -7,6 +7,7 @@ import { usePlaces } from "@/features/listings/use-places";
 import type { SearchFacet, SearchFilters } from "@/features/search/api";
 import { SORTS, filtersToQuery, isSearchSort } from "@/features/search/filter-url";
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
+import { APARTMENTS_CATEGORY, APARTMENT_TRANSACTION_FIELD, APARTMENT_TRANSACTION_LABELS } from "@/features/search/apartment-transaction";
 
 const ALL = "Hamısı";
 const RELEVANCE = "Uyğunluq";
@@ -43,8 +44,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const searchParams = useSearchParams();
   const leafCategories = useBusinessOptions("product-categories");
   const topCategories = useBusinessOptions("categories");
-  const showLocations = Boolean(filters.categoryId) || searchParams.has("location");
-  const places = usePlaces("cities", showLocations);
+  const places = usePlaces("cities");
   const appliedLocations = searchParams.getAll("location").filter(Boolean);
   const bakuTitle = places.data.find(place => place.id === 1)?.title ?? "Bakı";
   // Keep a selected top-level or not-yet-loaded category in the controls.
@@ -65,6 +65,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     ...[filters.audioType].filter(isAudioProductType),
   ])];
   const productTypeKey = nativeAudioFacet && !filters.audioType ? `a${nativeAudioFacet.id}` : inferredAudioTypes.length ? "audioType" : undefined;
+  const transactionKey = filters.categoryId === APARTMENTS_CATEGORY ? `a${APARTMENT_TRANSACTION_FIELD}` : undefined;
 
   const fields: FilterField[] = [
     { key: "sort", label: "Çeşidlə", icon: "sort", options: [RELEVANCE, ...Object.keys(SORTS)], valueLabels: SORTS, allOption: RELEVANCE },
@@ -74,22 +75,24 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       retry: leafCategories.error ? leafCategories.retry : undefined,
     },
     { key: "price", label: "Qiymət", options: [], type: "price", toolbar: false },
-    ...facets.map(facet => facetField(facet, filters.attrs?.[facet.id] ?? [])),
+    ...facets.filter(facet => `a${facet.id}` !== transactionKey).map(facet => facetField(facet, filters.attrs?.[facet.id] ?? [])),
   ];
+  if (transactionKey) fields.push({
+    key: transactionKey, label: "Elan növü", options: [ALL, ...Object.keys(APARTMENT_TRANSACTION_LABELS)],
+    valueLabels: APARTMENT_TRANSACTION_LABELS,
+  });
   if (productTypeKey === "audioType") {
     fields.push({ key: "audioType", label: "Məhsul növü", options: [ALL, ...inferredAudioTypes], valueLabels: AUDIO_PRODUCT_TYPES });
   } else if (nativeAudioFacet) {
     const type = fields.find(field => field.key === productTypeKey);
     if (type) type.label = "Məhsul növü";
   }
-  if (showLocations) {
-    fields.push({
-      key: "location", label: "Bölgələr", options: [ALL, ...new Set([...appliedLocations, ...places.data.map(place => place.title)])],
-      expandable: true, multiple: true,
-      status: places.loading ? "Bölgələr yüklənir…" : places.error || undefined,
-      retry: places.error ? places.retry : undefined,
-    });
-  }
+  fields.push({
+    key: "location", label: "Bölgələr", options: [ALL, ...new Set([...appliedLocations, ...places.data.map(place => place.title)])],
+    expandable: true, multiple: true,
+    status: places.loading ? "Bölgələr yüklənir…" : places.error || undefined,
+    retry: places.error ? places.retry : undefined,
+  });
 
   // An applied filter can still be removed when its facet is omitted from the current results.
   const fieldKeys = new Set(fields.map(field => field.key));
@@ -103,13 +106,16 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       fields.push({ key: `r${id}`, label: `Filtr #${id}`, options: [], type: "range", toolbar: false });
     }
   }
-  const config: FilterConfig = { fields, mobileListings: { productTypeKey, scopeKey: filters.categoryId ? "category" : undefined } };
+  const config: FilterConfig = {
+    fields,
+    mobileListings: { productTypeKey, priorityFieldKey: transactionKey, scopeKey: filters.categoryId ? "category" : undefined },
+  };
 
   const initialValues: Record<string, string[]> = {};
   if (filters.sortBy) initialValues.sort = [filters.sortBy];
   if (filters.categoryId) initialValues.category = [filters.categoryId];
   if (filters.audioType) initialValues.audioType = [filters.audioType];
-  if (showLocations && appliedLocations.length) initialValues.location = appliedLocations;
+  if (appliedLocations.length) initialValues.location = appliedLocations;
   for (const [field, values] of Object.entries(filters.attrs ?? {})) initialValues[`a${field}`] = values;
 
   const initialRanges: FilterRanges = {};
@@ -143,12 +149,10 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     }
 
     const current = new URLSearchParams(searchParams.toString());
-    if (showLocations) {
-      const locations = values.location ?? [];
-      current.delete("location");
-      locations.forEach(location => current.append("location", location));
-      if (!locations.includes(bakuTitle)) current.delete("metro");
-    }
+    const locations = values.location ?? [];
+    current.delete("location");
+    locations.forEach(location => current.append("location", location));
+    if (!locations.includes(bakuTitle)) current.delete("metro");
     return filtersToQuery(current, next);
   }
 
