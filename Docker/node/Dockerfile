@@ -20,6 +20,8 @@ ENV NODE_ENV=production \
 COPY --from=builder --chown=node:node /app/public ./public
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+# Several Next processes on one port (WEB_CONCURRENCY, set in docker-compose.yml): see Docker/node/cluster.js
+COPY --chown=node:node Docker/node/cluster.js ./cluster.js
 USER node
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "cluster.js"]
