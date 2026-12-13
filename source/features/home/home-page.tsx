@@ -3,16 +3,20 @@ import { ArrowRight } from "lucide-react";
 import { PremiumBusinesses } from "./premium-businesses";
 import { getHomeData } from "./home-api";
 import { HomeListings } from "./home-listings";
+import { getOwnerships } from "@/features/ownerships/api";
+import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
 import { PostCard } from "@/features/posts/post-card";
 
 export async function HomePage() {
-  // One Redis read (key `home`): premium feed page, blog cards, businesses. The API is called only when it is missing.
-  const { feed: listings, posts, ownerships } = await getHomeData();
+  const [{ feed: listings, posts, ownerships }, directory] = await Promise.all([getHomeData(), getOwnerships()]);
+  // The home API curates its own list, so also include any eligible businesses from the public directory.
+  const homeBusinesses = new Map(ownerships.map(business => [business.id, business]));
+  for (const business of directory.filter(isFeaturedBusiness)) homeBusinesses.set(business.id, business);
 
   return (
     <div className="page-shell">
       <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
-      <PremiumBusinesses businesses={ownerships} />
+      <PremiumBusinesses businesses={[...homeBusinesses.values()]} />
       <HomeListings initial={listings} banner={
       <section className="infinity-promo-banner">
         <div className="infinity-promo-banner__content">

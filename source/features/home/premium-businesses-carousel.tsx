@@ -19,23 +19,19 @@ import { useFavorite } from "@/features/favorites/favorites-store";
 import type { Ownership } from "@/features/ownerships/api";
 import { BusinessHoursStatus } from "@/features/ownerships/business-hours";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
-import { findBusinessPackageLook, type BusinessPackageTier } from "@/features/ownerships/business-plans";
+import type { BusinessPackageTier } from "@/features/ownerships/business-plans";
+import { activeBusinessTier, isFeaturedBusiness } from "@/features/ownerships/featured-business";
 import diamondStyles from "./business-premium-diamond.module.css";
 
 /** Pause between two automatic carousel steps */
 const AUTO_SCROLL_MS = 4000;
 const packageLabels: Record<BusinessPackageTier, string> = { start: "Start", business: "Business", premium: "Premium" };
 
-function activeBusinessTier(business: Ownership) {
-  if (business.package?.status !== "active") return undefined;
-  return findBusinessPackageLook(business.package.title)?.tier;
-}
-
-export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false, premiumPreview = false }: {
+export function BusinessCard({ business, onEdit, onDelete, showcase = false, premiumPreview = false }: {
   business: Ownership;
   onEdit?: () => void;
   onDelete?: () => void;
-  premiumLayout?: boolean;
+  showcase?: boolean;
   premiumPreview?: boolean;
 }) {
   const coverImage =
@@ -64,7 +60,7 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
   const href = `/ownerships/${business.id}`;
   const packageBadgeId = useId();
   const packageTier = activeBusinessTier(business);
-  const showPremiumMark = premiumLayout && (packageTier === "premium" || premiumPreview);
+  const showPremiumMark = showcase && (packageTier === "premium" || premiumPreview);
   const premiumLabel = premiumPreview ? "Biznes Premium nişanı — nümunə" : "Biznes Premium";
   const { saved, busy, toggle } = useFavorite("ownerships", business.id, { title: business.title, image: avatarImage || coverImage, href });
   const external = true;
@@ -90,9 +86,9 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
   const category = business.category?.title?.trim() || "";
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
-  const followedLabel = premiumLayout ? "İzlənilir" : "İzlənir";
-  const PaymentIcon = premiumLayout ? Percent : CreditCard;
-  const paymentLabel = premiumLayout ? "Kredit barədə məlumat göstərilməyib" : "Ödəniş üsulları";
+  const followedLabel = showcase ? "İzlənilir" : "İzlənir";
+  const PaymentIcon = showcase ? Percent : CreditCard;
+  const paymentLabel = showcase ? "Kredit barədə məlumat göstərilməyib" : "Ödəniş üsulları";
   const title = (
     <div className="bcard-title">
       <h3><Link {...linkProps} title={business.title}>{business.title}</Link></h3>
@@ -113,20 +109,20 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
 
   return (
     <article id={premiumPreview ? "premium-biznes-numune" : undefined}
-      className={`business-card bcard${premiumLayout ? " bcard-featured" : ""}`}
-      onClick={premiumLayout ? openCard : undefined}>
+      className={`business-card bcard${showcase ? " bcard-featured" : ""}`}
+      onClick={showcase ? openCard : undefined}>
       {(onEdit || onDelete) && <div className="business-owner-actions">
         {onEdit && <button type="button" onClick={onEdit} aria-label={`${business.title} — redaktə et`}><Pencil size={17}/></button>}
         {onDelete && <button type="button" onClick={onDelete} aria-label={`${business.title} — sil`}><Trash2 size={17}/></button>}
       </div>}
       <Link {...linkProps} ref={coverRef} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
-        aria-describedby={(premiumLayout ? showPremiumMark : packageTier) ? packageBadgeId : undefined}>
+        aria-describedby={(showcase ? showPremiumMark : packageTier) ? packageBadgeId : undefined}>
         {coverImage ? (
           <img src={coverImage} alt="" loading="lazy" />
         ) : (
           <span className="bcard-cover-placeholder" aria-hidden="true" />
         )}
-        {!premiumLayout && packageTier && (
+        {!showcase && packageTier && (
           <span id={packageBadgeId} className="bcard-package">
             <BusinessPackageIcon tier={packageTier} size={14} />
             {packageLabels[packageTier]}
@@ -141,7 +137,7 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
                 onError={() => setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage])} />
             ) : <span>{business.title.slice(0, 1)}</span>}
           </Link>
-          {premiumLayout && (
+          {showcase && isFeaturedBusiness(business) && (
             <img className="bcard-selected-badge" src="/img/featured-business-badge.svg" alt="Seçilmiş biznes" width="20" height="20" />
           )}
         </div>
@@ -155,13 +151,13 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
             <span className="sr-only">{premiumLabel}</span>
           </span>
         )}
-        {!premiumLayout && title}
+        {!showcase && title}
       </div>
       <div className="bcard-meta">
-        {premiumLayout && title}
+        {showcase && title}
         <p className="bcard-details">
           {category && <span className="bcard-category" title={category}>{category}</span>}
-          {premiumLayout && category && hasActiveListings && <span aria-hidden="true">·</span>}
+          {showcase && category && hasActiveListings && <span aria-hidden="true">·</span>}
           {hasActiveListings && <span className="bcard-listing-count">{activeListingCount} elan</span>}
         </p>
         {city && (
@@ -181,7 +177,7 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
         <span className="bcard-feature-payment" title={paymentLabel} aria-label={paymentLabel}>
           <PaymentIcon size={17} aria-hidden="true" />
         </span>
-        {premiumLayout ? <BusinessHoursStatus workDays={business.work_days} names={business.work_day_names} /> : (
+        {showcase ? <BusinessHoursStatus workDays={business.work_days} names={business.work_day_names} /> : (
           <span className="bcard-hours-status" title="İş saatı göstərilməyib" aria-label="İş saatı göstərilməyib">
             <i aria-hidden="true" />
           </span>
@@ -281,7 +277,7 @@ export function PremiumBusinessesCarousel({
           aria-roledescription="karusel"
         >
           {businesses.map((business) => (
-            <BusinessCard key={business.id} business={business} premiumLayout premiumPreview={business.id === premiumPreviewId} />
+            <BusinessCard key={business.id} business={business} showcase premiumPreview={business.id === premiumPreviewId} />
           ))}
         </div>
         <button

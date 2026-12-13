@@ -34,11 +34,6 @@ export type Ownership = {
   created_at?: string;
 };
 
-type OwnershipsResponse = {
-  data?: Ownership[];
-  success?: boolean;
-};
-
 const OWNERSHIPS_API_URL = `${AXTAR_API_BASE_URL}ownerships`;
 
 export async function getOwnershipById(id: string): Promise<Ownership | null> {
@@ -57,18 +52,21 @@ export async function getOwnershipById(id: string): Promise<Ownership | null> {
 }
 
 export async function getOwnerships(): Promise<Ownership[]> {
+  function loadPage(page: number) {
+    const url = page === 1 ? OWNERSHIPS_API_URL : `${OWNERSHIPS_API_URL}?page=${page}`;
+    return getOwnershipCollection<Ownership>(url);
+  }
+
   try {
-    const response = await fetch(OWNERSHIPS_API_URL, {
-      headers: { Accept: "application/json" },
-      next: { revalidate: 60 },
-    });
-
-    if (!response.ok) return [];
-
-    const payload = (await response.json()) as OwnershipsResponse;
-    return payload.success === false || !Array.isArray(payload.data)
-      ? []
-      : payload.data;
+    const first = await loadPage(1);
+    const businesses = [...first.data];
+    const lastPage = first.meta?.last_page ?? 1;
+    for (let start = 2; start <= lastPage; start += 4) {
+      const count = Math.min(4, lastPage - start + 1);
+      const pages = await Promise.all(Array.from({ length: count }, (_, index) => loadPage(start + index)));
+      for (const page of pages) businesses.push(...page.data);
+    }
+    return Array.from(new Map(businesses.map(business => [business.id, business])).values());
   } catch (error) {
     console.error("Could not load Axtar.az ownerships:", error);
     return [];

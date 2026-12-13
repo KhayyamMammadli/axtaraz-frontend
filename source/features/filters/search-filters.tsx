@@ -3,7 +3,7 @@
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight, Filter, Plus, Search, SlidersHorizontal, X, ArrowDownWideNarrow, Percent, Truck, Tag, Folder, UserRound, Flame } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, X, ArrowDownWideNarrow, Percent, Truck, Tag, Folder, UserRound, Flame } from "lucide-react";
 import styles from "./search-filters.module.css";
 
 const listingOptions: Record<string, string[]> = {
@@ -30,8 +30,7 @@ export const listingFilterConfig: FilterConfig = {
  * initialValues / initialRanges: the selection to start from (e.g. read from the URL).
  * onApply: called with the selection when an option of a toolbar menu is picked, and when the drawer is applied or reset.
  */
-export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig, variant, initialValues, initialRanges, onApply }: { resultCount?: number; config?: FilterConfig; variant?: "directory"; initialValues?: Record<string, string[]>; initialRanges?: FilterRanges; onApply?: (values: Record<string, string[]>, ranges: FilterRanges) => void }) {
-  const directory = variant === "directory";
+export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig, initialValues, initialRanges, onApply }: { resultCount?: number; config?: FilterConfig; initialValues?: Record<string, string[]>; initialRanges?: FilterRanges; onApply?: (values: Record<string, string[]>, ranges: FilterRanges) => void }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [values, setValues] = useState<Record<string, string[]>>(initialValues ?? config.defaults ?? {});
@@ -137,7 +136,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   }
 
   const menu = active && menuPosition ? createPortal(
-    <div ref={menuRef} className={`${styles.menu}${directory ? ` ${styles.directoryMenu}` : ""}`} style={{left:menuPosition.left,top:menuPosition.top,width:menuPosition.width,maxHeight:menuPosition.maxHeight}}>
+    <div ref={menuRef} className={styles.menu} style={{left:menuPosition.left,top:menuPosition.top,width:menuPosition.width,maxHeight:menuPosition.maxHeight}}>
       <div className={styles.menuSearch}><Search size={16}/><input ref={menuSearchRef} value={menuQuery} onChange={event => { setMenuQuery(event.target.value); setMenuActive(0); }} onKeyDown={menuKeys} role="combobox" aria-expanded="true" aria-controls={`filter-menu-${active}`} aria-autocomplete="list" aria-activedescendant={menuOptions[menuActive] ? `filter-menu-${active}-${menuActive}` : undefined} aria-label={`${labels[active]} axtar`} placeholder="Axtar..." autoComplete="off"/>{menuQuery && <button type="button" aria-label="Axtarışı təmizlə" onClick={() => { setMenuQuery(""); setMenuActive(0); menuSearchRef.current?.focus(); }}><X size={14}/></button>}</div>
       <div id={`filter-menu-${active}`} className={styles.menuList} role="listbox" aria-label={labels[active]}>
         {menuOptions.map((option, index) => <button type="button" role="option" id={`filter-menu-${active}-${index}`} aria-selected={isChosen(active, option)} key={option} title={option}
@@ -149,10 +148,10 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   ) : null;
 
   return <>
-    <div className={`${styles.wrap}${directory ? ` ${styles.directory}` : ""}`}>
+    <div className={styles.wrap}>
       <button type="button" className={styles.filterButton} onClick={openDrawer}>
-        {directory ? <SlidersHorizontal size={16} aria-hidden="true" /> : <Filter size={19} aria-hidden="true" />}
-        {directory ? "Filtr" : "Filter"}
+        <SlidersHorizontal size={16} aria-hidden="true" />
+        Filtr
       </button>
       <div className={styles.toolbarViewport}>
         <button type="button" disabled={!canLeft} className={`${styles.arrow} ${styles.leftArrow}`} aria-label="Filterləri sola sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:-320,behavior:"smooth"})}><ChevronLeft size={24}/></button>
@@ -162,17 +161,17 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
               const Icon = icon ? icons[icon] : null;
               const chosen = values[key] ?? [];
               const defaults = config.defaults?.[key] ?? [];
-              const applied = directory && chosen.some(value => !defaults.includes(value));
+              const applied = chosen.some(value => !defaults.includes(value));
               const showValue = config.showSelected !== false && chosen.length > 0 && !chosen.includes(label) && !(key === "sort" && config.booleanGroup);
               const valueLabel = showValue ? chosen.join(", ") : "";
               return (
                 <div className={styles.selectWrap} key={key}>
                   <button type="button" ref={(node) => {buttonRefs.current[key]=node;}}
                     className={`${styles.select}${active === key ? ` ${styles.selected}` : ""}${applied ? ` ${styles.applied}` : ""}`}
-                    title={directory && valueLabel ? `${label}: ${valueLabel}` : undefined}
+                    title={valueLabel ? `${label}: ${valueLabel}` : undefined}
                     aria-expanded={active===key} aria-controls={`filter-menu-${key}`}
                     onClick={() => setActive(active===key?null:key)}>
-                    {Icon && <Icon size={20} className={icon === "discount" ? styles.discountIcon : undefined} aria-hidden="true" />}
+                    {Icon && <Icon size={16} aria-hidden="true" />}
                     <span>{label}{valueLabel && <>: <b>{valueLabel}</b></>}</span>
                     <ChevronDown size={19} className={active===key?styles.up:""} aria-hidden="true" />
                   </button>
@@ -186,8 +185,8 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     </div>
     {menu}
     {drawerOpen && <div className={styles.backdrop} onMouseDown={(event) => {if(event.target===event.currentTarget)setDrawerOpen(false);}}>
-      <aside className={`${styles.drawer}${directory ? ` ${styles.directoryDrawer}` : ""}`} role="dialog" aria-modal="true" aria-label={directory ? "Filtrlər" : "Filter et"}>
-        <header className={styles.drawerHeader}><h2>{directory ? "Filtrlər" : "Filter et"}</h2><button type="button" aria-label="Bağla" onClick={() => setDrawerOpen(false)}><X size={25}/></button></header>
+      <aside className={styles.drawer} role="dialog" aria-modal="true" aria-label="Filtrlər">
+        <header className={styles.drawerHeader}><h2>Filtrlər</h2><button type="button" aria-label="Bağla" onClick={() => setDrawerOpen(false)}><X size={25}/></button></header>
         <div className={styles.drawerBody}>
           {(config.drawerFields ?? config.fields).filter(field => !config.booleanGroup?.includes(field.key)).map(field => <section className={styles.filterSection} key={field.key}>
             <h3>{field.label} {field.multiple && <em>({drawerValues[field.key]?.length ?? 0})</em>}</h3>{field.status && (field.retry ? <p role="alert">{field.status}<button type="button" onClick={field.retry}>Yenidən cəhd et</button></p> : <LoadingSpinner label={field.status}/>)}
