@@ -11,12 +11,12 @@ import {
   MapPin,
   Percent,
   Plus,
-  Star,
   ChevronLeft,
   ChevronRight,
   Truck,
 } from "lucide-react";
 import { useFavorite } from "@/features/favorites/favorites-store";
+import { PremiumCrown } from "@/features/listings/premium-crown";
 import type { Ownership } from "@/features/ownerships/api";
 import { BusinessHoursStatus } from "@/features/ownerships/business-hours";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
@@ -119,9 +119,9 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
         ) : (
           <span className="bcard-cover-placeholder" aria-hidden="true" />
         )}
-        {packageTier && (
+        {!premiumLayout && packageTier && (
           <span id={packageBadgeId} className="bcard-package">
-            {premiumLayout ? <Star size={12} fill="currentColor" aria-hidden="true" /> : <BusinessPackageIcon tier={packageTier} size={14} />}
+            <BusinessPackageIcon tier={packageTier} size={14} />
             {packageLabels[packageTier]}
           </span>
         )}
@@ -133,6 +133,12 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
               onError={() => setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage])} />
           ) : <span>{business.title.slice(0, 1)}</span>}
         </Link>
+        {premiumLayout && packageTier === "premium" && (
+          <span id={packageBadgeId} className="bcard-package">
+            <PremiumCrown />
+            Premium
+          </span>
+        )}
         {!premiumLayout && title}
       </div>
       <div className="bcard-meta">

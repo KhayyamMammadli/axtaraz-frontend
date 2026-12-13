@@ -132,6 +132,11 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
   border-color:#d8c7d0!important;
   box-shadow:0 7px 18px #31232c14!important;
 }
+.bcard-featured .bcard-head>.bcard-package{
+  --premium-crown-width:16px;--premium-crown-height:14px;
+  position:static;align-self:flex-end;margin:0 0 5px auto;padding:3px 8px;gap:5px;
+  border:1px solid #f1e4cf;background:#fffaf2;color:#855616;line-height:1.2;white-space:nowrap;box-shadow:none;
+}
 .bcard-featured>.bcard-follow{
   flex:none;align-self:stretch;min-width:0;height:30px;margin:0;padding:0 10px;gap:5px;
   border:0;border-top:1px solid #f2edf0;border-radius:0 0 17px 17px;
