@@ -164,7 +164,13 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     ><X size={19} aria-hidden="true"/></button>}
     {!scoped && metros.map(value => <input type="hidden" name="metro" value={value} key={value}/>)}
     {!scoped && region.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
-    <button className="search-submit" aria-label="Axtar"><Search size={18}/></button>
+    <button type="submit" className={`search-submit ${styles.submit}`} aria-label="Axtar">
+      <Search size={18} className={styles.submitMagnifier} aria-hidden="true" />
+      <span className={styles.submitLabel}>
+        <img src="/img/logo.svg#search-mark" alt="" width="16" height="16" />
+        Axtar
+      </span>
+    </button>
     {open && !scoped && <section id={compact ? "compact-search-discovery" : "search-discovery"} className={styles.panel} aria-label="Axtarış təklifləri">
       <div className={styles.column}>{groups.map(group => <section className={styles.card} key={group.title}>
         <h2>{group.title}</h2><ul className={styles.suggestions}>{group.items.map(item => <li key={item}><Link href={searchHref(item)} onClick={closeSearch}><img src="/img/search-line.svg" alt="" width="21" height="21"/><span>{item}</span><ChevronRight size={15}/></Link></li>)}</ul>

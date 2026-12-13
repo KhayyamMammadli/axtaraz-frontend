@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2460" height="515" viewBox="0 0 2460 515">
+  <view id="search-mark" viewBox="1036 174 330 311"/>
   <defs>
     <path id="letter-a" fill-rule="evenodd" d="
       M255 185 C343 185 412 248 412 331 V456 Q412 474 395 474 H363 Q346 474 346 456 V444

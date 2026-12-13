@@ -4,7 +4,17 @@
 .region{flex:none}
 .search.typing>:is(.imageTrigger,.region){display:none}
 .search.typing>.clear{display:grid;place-items:center;flex:none;width:40px;height:38px;margin-inline-end:-9px;padding:0;border:0;border-radius:24px;background:transparent;color:#5d6676;cursor:pointer}
-.back:focus-visible,.clear:focus-visible{outline:2px solid #72a6ff;outline-offset:-2px}
+.submitLabel{display:none}
+.back:focus-visible,.clear:focus-visible,.submit:focus-visible{outline:2px solid #72a6ff;outline-offset:-2px}
+@media(min-width:641px){
+  .search.typing{column-gap:5px}
+  .search.typing>.clear{margin-inline-end:0}
+  .search.typing>.submit{display:inline-flex;align-items:center;justify-content:center;flex:none;height:34px;margin-inline-end:-7px;padding:0 12px;border:1px solid #ebedf0;border-radius:18px;background:#fff;color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+  .search.typing>.submit:hover{background:#f7f7f8}
+  .submitLabel{display:inline-flex;align-items:center;gap:5px}
+  .submitLabel img{display:block;flex:none}
+  .submitMagnifier{display:none}
+}
 .panel{position:absolute;top:calc(100% + 15px);left:0;right:0;z-index:45;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:18px;padding:22px;background:linear-gradient(145deg,#fff,#f8fafc);border:1px solid #edf0f4;border-radius:24px;box-shadow:0 22px 65px #18213924;max-height:calc(100dvh - 180px);overflow-y:auto;overscroll-behavior:contain;color:#171c26;animation:appear .18s ease-out}
 .column{display:flex;flex-direction:column;gap:18px;min-width:0}
 .card{background:#f5f6f8;border:1px solid #f0f1f3;border-radius:17px;padding:21px 16px}

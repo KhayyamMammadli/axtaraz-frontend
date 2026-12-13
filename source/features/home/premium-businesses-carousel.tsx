@@ -8,19 +8,31 @@ import {
   ArrowRight,
   Check,
   CreditCard,
-  Truck,
   MapPin,
   Plus,
   Star,
   ChevronLeft,
   ChevronRight,
+  Truck,
 } from "lucide-react";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import type { Ownership } from "@/features/ownerships/api";
 
 /** Pause between two automatic carousel steps */
 const AUTO_SCROLL_MS = 4000;
-const crownAngles = [0, 45, 90, 135, 180, 225, 270, 315];
+const crownAngles = Array.from({ length: 12 }, (_, index) => index * 30);
+const crownDetails: Partial<Record<number, { point?: "front" | "side" | "back"; gem?: string }>> = {
+  0: { point: "front", gem: "#009d77" },
+  30: { gem: "#b13e9f" },
+  60: { point: "side" },
+  90: { gem: "#069b99" },
+  150: { point: "back" },
+  180: { gem: "#c78424" },
+  210: { point: "back" },
+  270: { gem: "#069b99" },
+  300: { point: "side" },
+  330: { gem: "#b13e9f" },
+};
 
 export function BusinessCard({ business, onEdit, onDelete }: { business: Ownership; onEdit?: () => void; onDelete?: () => void }) {
   const coverImage =
@@ -85,7 +97,6 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
       <div className="bcard-meta">
         <p className="bcard-details">
           {category && <span className="bcard-category" title={category}>{category}</span>}
-          {category && hasActiveListings && <span aria-hidden="true">·</span>}
           {hasActiveListings && <span className="bcard-listing-count">{activeListingCount} elan</span>}
         </p>
         {city && (
@@ -105,7 +116,7 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
         <span title="Ödəniş üsulları" aria-label="Ödəniş üsulları">
           <CreditCard size={17} aria-hidden="true" />
         </span>
-        <span className="bcard-online" title="Onlayn" aria-label="Onlayn">
+        <span className="bcard-hours-status" title="İş saatı göstərilməyib" aria-label="İş saatı göstərilməyib">
           <i aria-hidden="true" />
         </span>
       </div>
@@ -129,6 +140,7 @@ export function PremiumBusinessesCarousel({
   businesses: Ownership[];
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const crownRef = useRef<HTMLSpanElement>(null);
 
   const pausedRef = useRef(false);
 
@@ -160,15 +172,31 @@ export function PremiumBusinessesCarousel({
   const pause = () => { pausedRef.current = true; };
   const resume = () => { pausedRef.current = false; };
 
+  useEffect(() => {
+    const crown = crownRef.current;
+    if (!crown) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      crown.toggleAttribute("data-visible", entry.isIntersecting);
+    });
+    observer.observe(crown);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section className="business-section" aria-labelledby="premium-businesses-title">
       <div className="section-heading">
         <h2 id="premium-businesses-title">
-          <span className="business-heading-crown" aria-hidden="true">
+          <span ref={crownRef} className="business-heading-crown" aria-hidden="true">
             <span className="business-crown-model">
-              {crownAngles.map(angle => (
-                <span key={angle} className="business-crown-face" style={{ "--crown-angle": `${angle}deg` } as CSSProperties} />
-              ))}
+              {crownAngles.map(angle => {
+                const { point, gem } = crownDetails[angle] ?? {};
+                return (
+                  <span key={angle} className="business-crown-face" style={{ "--crown-angle": `${angle}deg`, "--crown-gem": gem } as CSSProperties}>
+                    {point && <span className="business-crown-point" data-point={point} />}
+                    {gem && <span className="business-crown-jewel" />}
+                  </span>
+                );
+              })}
             </span>
           </span>
           Premium Bizneslər
