@@ -248,34 +248,57 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
   letter-spacing:-.25px;
 }
 .business-section>.section-heading .business-heading-crown{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
+  display:block;
   flex:none;
+  width:1.24em;
+  height:1.06em;
   font-size:20px;
   line-height:1;
   perspective:70px;
 }
+.business-crown-model{
+  position:relative;
+  display:block;
+  width:100%;
+  height:100%;
+  transform:rotateX(-16deg) rotateY(-12deg);
+  transform-style:preserve-3d;
+  transform-origin:50% 75%;
+}
+.business-crown-face{
+  position:absolute;
+  left:50%;
+  bottom:.05em;
+  width:.415em;
+  height:.94em;
+  background:
+    radial-gradient(ellipse at 50% 16%,#fff4b5 0 7%,#dc681b 11%,transparent 17%),
+    radial-gradient(ellipse at 50% 65%,#fff3bf 0 3%,var(--crown-jewel,#ffdf7b) 6% 12%,#b4660e 15%,transparent 18%),
+    linear-gradient(#fff0a7 5%,var(--crown-gold,#efad30) 62%,#a6580d 76%,#ffe58c 81%,#eea32a 92%,#9c510c 100%);
+  clip-path:polygon(0 55%,28% 54%,44% 13%,50% 0,56% 13%,72% 54%,100% 55%,100% 100%,0 100%);
+  transform:translateX(-50%) rotateY(var(--crown-angle)) translateZ(.49em);
+}
+.business-crown-face:nth-child(3n+2){--crown-gold:#ffd267}
+.business-crown-face:nth-child(3n){--crown-gold:#d38a1a}
+.business-crown-face:first-child{--crown-jewel:#b42237}
 @media(max-width:600px){
   .business-section>.section-heading h2{gap:7px}
   .business-section>.section-heading .business-heading-crown{font-size:18px}
 }
 
 @media(prefers-reduced-motion:no-preference){
-  .business-heading-crown>span{
-    display:block;
-    transform-origin:50% 75%;
+  .business-crown-model{
     animation:business-crown-turn-and-sway 4.6s ease-in-out infinite;
   }
 }
 
 @keyframes business-crown-turn-and-sway {
-  0%{transform:rotateY(0) rotateZ(0)}
-  46%{transform:rotateY(360deg) rotateZ(0)}
-  55%{transform:rotateY(360deg) rotateZ(-11deg)}
-  65%{transform:rotateY(360deg) rotateZ(9deg)}
-  74%{transform:rotateY(360deg) rotateZ(-5deg)}
-  84%,100%{transform:rotateY(360deg) rotateZ(0)}
+  0%{transform:rotateX(-16deg) rotateY(-12deg) rotateZ(0)}
+  46%{transform:rotateX(-16deg) rotateY(348deg) rotateZ(0)}
+  55%{transform:rotateX(-16deg) rotateY(348deg) rotateZ(-11deg)}
+  65%{transform:rotateX(-16deg) rotateY(348deg) rotateZ(9deg)}
+  74%{transform:rotateX(-16deg) rotateY(348deg) rotateZ(-5deg)}
+  84%,100%{transform:rotateX(-16deg) rotateY(348deg) rotateZ(0)}
 }
 
 /* Shared footer layout */

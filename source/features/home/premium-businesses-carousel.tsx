@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import {
   Pencil,
   Trash2,
@@ -20,6 +20,7 @@ import type { Ownership } from "@/features/ownerships/api";
 
 /** Pause between two automatic carousel steps */
 const AUTO_SCROLL_MS = 4000;
+const crownAngles = [0, 45, 90, 135, 180, 225, 270, 315];
 
 export function BusinessCard({ business, onEdit, onDelete }: { business: Ownership; onEdit?: () => void; onDelete?: () => void }) {
   const coverImage =
@@ -163,7 +164,13 @@ export function PremiumBusinessesCarousel({
     <section className="business-section" aria-labelledby="premium-businesses-title">
       <div className="section-heading">
         <h2 id="premium-businesses-title">
-          <span className="business-heading-crown" aria-hidden="true"><span>👑</span></span>
+          <span className="business-heading-crown" aria-hidden="true">
+            <span className="business-crown-model">
+              {crownAngles.map(angle => (
+                <span key={angle} className="business-crown-face" style={{ "--crown-angle": `${angle}deg` } as CSSProperties} />
+              ))}
+            </span>
+          </span>
           Premium Bizneslər
         </h2>
         <Link href="/ownerships">
