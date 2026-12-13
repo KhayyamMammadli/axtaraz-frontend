@@ -24,6 +24,7 @@ const scopeFromPath = (path: string): Scope => path.startsWith("/posts") ? "post
 const searchMarkSrc = "/img/logo.svg#search-mark";
 const headerScrollStart = 12;
 const headerScrollTravel = 64;
+const filterDirectoryPath = /^\/(?:full-search|posts|ownerships)\/?$/;
 function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, scope, setScope, compact = false, onMobileSearchOpen }: {
   scope: Scope;
   setScope: (value: Scope) => void;
@@ -227,7 +228,7 @@ function SearchUrlSync({ setQuery, setRegion, setMetros }: {
   const params = useSearchParams();
   const title = params.get("title");
   useEffect(() => {
-    if (/^\/(full-search|posts|ownerships)\/?$/.test(pathname)) setQuery((title ?? "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 255));
+    if (filterDirectoryPath.test(pathname)) setQuery((title ?? "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 255));
   }, [pathname, title, setQuery]);
   useEffect(() => {
     if (/^\/full-search\/?$/.test(pathname)) {
@@ -252,6 +253,7 @@ export function SiteHeader(){
   const [desktopScrollLinked, setDesktopScrollLinked] = useState(false);
   const isAuthRoute = pathname === "/login" || pathname === "/register" || pathname === "/forgot-password" || pathname === "/verify-otp";
   const isMessagesRoute = pathname.startsWith("/messages");
+  const hasStickyFilters = filterDirectoryPath.test(pathname);
   const hasScrollLinkedHeader = !isAuthRoute && !isMessagesRoute && pathname !== "/ad/create" && pathname !== "/posts/create" && !pathname.startsWith("/ownerships/");
   const compactRef=useRef(false);
   const headerRef=useRef<HTMLElement>(null);
@@ -315,7 +317,10 @@ export function SiteHeader(){
       const scrollY = window.scrollY;
       let nextCompact = compactRef.current;
       if (hasScrollLinkedHeader && desktop.matches) {
-        const interacting = catalogOpen || mobileMenu || headerRef.current?.contains(document.activeElement);
+        const focused = document.activeElement;
+        // A section link can retain focus after navigation while the user scrolls the new results.
+        const focusedControl = headerRef.current?.contains(focused) && !focused?.closest(".main-nav");
+        const interacting = catalogOpen || mobileMenu || focusedControl;
         const progress = interacting
           ? Number(nextCompact)
           : Math.min(1, Math.max(0, (scrollY - headerScrollStart) / headerScrollTravel));
@@ -355,7 +360,7 @@ export function SiteHeader(){
       document.removeEventListener("focusout", scheduleUpdate);
     };
   }, [pathname, hasScrollLinkedHeader, catalogOpen, mobileMenu]);
-  return <><header ref={headerRef} className={`${(compact || isAuthRoute) && !isMessagesRoute ? "site-header is-compact" : "site-header"}${hasScrollLinkedHeader ? " scroll-linked-header" : ""}${isMessagesRoute ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
+  return <><header ref={headerRef} className={`${(compact || isAuthRoute) && !isMessagesRoute ? "site-header is-compact" : "site-header"}${hasScrollLinkedHeader ? " scroll-linked-header" : ""}${hasStickyFilters ? " has-sticky-filters" : ""}${isMessagesRoute ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
     <div className="topbar" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="topbar-inner page-shell-wide">
       <Link href="/" className="brand"><img src="/img/logo.svg" alt="axtar.az"/></Link>
       <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>

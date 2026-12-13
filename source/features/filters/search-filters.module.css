@@ -18,7 +18,6 @@
   padding-block: 10px;
   margin-bottom: 10px;
   background: #fff;
-  transition: top var(--header-motion, 320ms) var(--header-easing, ease);
 }
 
 .toolbarViewport {
@@ -422,7 +421,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wrap, .select { transition: none; }
+  .select { transition: none; }
   .drawer, .backdrop { animation: none; }
   .scroller { scroll-behavior: auto; }
 }

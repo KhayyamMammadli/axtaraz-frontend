@@ -908,12 +908,13 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
 }
 @media(max-width:640px){
   .site-header,.site-header.is-compact{transform:translateY(0);transition:transform 240ms cubic-bezier(.22,.68,.2,1)}
-  .site-header.navigation-hidden{transform:translateY(-100%);pointer-events:none}
+  .site-header.navigation-hidden:not(.has-sticky-filters){transform:translateY(-100%);pointer-events:none}
   .mobile-bottom-nav{transform:translateY(0);transition:transform 240ms cubic-bezier(.22,.68,.2,1)}
   .site-header.navigation-hidden~.mobile-bottom-nav{transform:translateY(calc(100% + 28px));pointer-events:none}
   .site-header.navigation-hidden:focus-within,.site-header.navigation-hidden~.mobile-bottom-nav:focus-within{transform:translateY(0);pointer-events:auto}
   .site-header~main,.site-header.is-compact~main{--sticky-filter-offset:64px;--mobile-navigation-offset:calc(76px + env(safe-area-inset-bottom))}
-  .site-header.navigation-hidden~main{--sticky-filter-offset:0px;--mobile-navigation-offset:env(safe-area-inset-bottom,0px)}
+  .site-header.navigation-hidden~main{--mobile-navigation-offset:env(safe-area-inset-bottom,0px)}
+  .site-header.navigation-hidden:not(.has-sticky-filters)~main{--sticky-filter-offset:0px}
   .site-header~main .feed-tabs,.site-header.is-compact~main .feed-tabs{position:sticky;top:var(--sticky-filter-offset);z-index:35;background:#fff;transition:top 240ms cubic-bezier(.22,.68,.2,1)}
   .site-header~main .feed-tabs{scroll-margin-top:64px}
 }
