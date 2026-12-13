@@ -904,11 +904,15 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
 .listing-old-price{margin-left:8px;color:#9aa0ab;font-size:.58em;font-weight:500}
 
 /* name of the business (ownership) the ad belongs to, under the title of the list card */
-.listing-business{display:flex;align-items:center;gap:4px;margin-top:4px;min-width:0;color:#3574ff;font-size:13px;font-weight:500;line-height:1.35}
-.listing-business svg{flex:none}
-.listing-business span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.listing-title--business{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 4px;min-height:38px;height:auto;overflow:visible}
+.listing-business-prefix{display:flex;align-items:baseline;gap:4px;max-inline-size:100%;min-width:0}
+.listing-business{display:flex;align-items:baseline;gap:4px;min-width:0;color:#121826;font-weight:600}
+.listing-business img{flex:none;width:14px;height:14px}
+.listing-business span{min-width:0;overflow-wrap:anywhere}
 .listing-business:hover span{text-decoration:underline}
-.listing-business+.listing-meta{margin-top:6px}
+.listing-title-separator{flex:none;color:#5d6574}
+.listing-title-link{color:inherit;font:inherit}
+.listing-title--business .listing-title-link{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-width:0;overflow:hidden}
 
 /* Hover gallery dots on list cards (first 5 photos) */
 .listing-photo-dots{position:absolute;left:10px;right:10px;bottom:8px;display:flex;gap:4px;pointer-events:none;opacity:0;transition:opacity .15s}.listing-card:hover .listing-photo-dots{opacity:1}.listing-photo-dots span{flex:1;height:3px;border-radius:2px;background:#ffffff8c;box-shadow:0 0 2px #0004}.listing-photo-dots span.is-active{background:#fff}

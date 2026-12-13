@@ -27,7 +27,7 @@ export type Listing = {
   views?: number;
   seller?: { id: number; name: string; image?: string; href: string };
   /** The business (ownership) the ad belongs to: its name is shown under the title of the list card */
-  business?: { id: number; name: string };
+  business?: { id: number; name: string; featured?: boolean };
   breadcrumb?: { id: number; title: string }[];
   /** Paid ad services from the panel "Service prices" (item_types): days and price in AZN of each offer */
   offers?: Partial<Record<OfferType, Offer[]>>;

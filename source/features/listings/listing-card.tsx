@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import Link from "next/link";
-import { Heart, MapPin, Pencil, Play, Rocket, Store, Trash2 } from "lucide-react";
+import { Heart, MapPin, Pencil, Play, Rocket, Trash2 } from "lucide-react";
 import type { Listing, ListingVideo } from "./data";
 import "./listing-video.css";
 import { isListingLevel, ListingLevelIcon } from "./listing-level-icon";
@@ -65,8 +65,16 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
       <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" aria-label={favoriteRemoval ? "Favoritlərdən sil" : saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={event => void (favoriteRemoval ? remove() : toggle(event))}><Heart size={19} fill="currentColor" /></button>
     </div>
     <div className="listing-info">
-      <p className="listing-price">{listing.price}{listing.oldPrice && <s className="listing-old-price">{listing.oldPrice}</s>}</p><Link className="listing-title" href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}>{listing.title}</Link>
-      {listing.business && <Link className="listing-business" href={`/ownerships/${listing.business.id}`} prefetch={false} target="_blank" rel="noopener noreferrer" title={listing.business.name}><Store size={13} aria-hidden="true" /><span>{listing.business.name}</span></Link>}
+      <p className="listing-price">{listing.price}{listing.oldPrice && <s className="listing-old-price">{listing.oldPrice}</s>}</p>
+      <div className={`listing-title${listing.business ? " listing-title--business" : ""}`}>
+        {listing.business && <div className="listing-business-prefix">
+          <Link className="listing-business" href={`/ownerships/${listing.business.id}`} prefetch={false} target="_blank" rel="noopener noreferrer" title={listing.business.name}>
+            {listing.business.featured && <img src="/img/featured-business-badge.svg" alt="Seçilmiş biznes" width="14" height="14" />}
+            <span>{listing.business.name}</span>
+          </Link><span className="listing-title-separator" aria-hidden="true">·</span>
+        </div>}
+        <Link className="listing-title-link" href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}>{listing.title}</Link>
+      </div>
       <div className="listing-meta">
         {(listing.location || listing.age) && (
           <span className="listing-meta-text">

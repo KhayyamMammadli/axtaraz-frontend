@@ -19,7 +19,7 @@ export async function listProducts(perPage = 60, filters: SearchFilters = {}, re
   if (!response.ok) throw new Error("Elanlar yüklənmədi.");
   const payload = await response.json();
   if (payload.success !== true || !Array.isArray(payload.data)) throw new Error("Elan cavabı düzgün deyil.");
-  const items = await toListings(payload.data.filter((product: { status?: string }) => !product.status || product.status === "active"), filters.categoryId);
+  const items = await toListings(payload.data.filter((product: { status?: string }) => !product.status || product.status === "active"), { categoryId: filters.categoryId, countOnly: request.countOnly });
   return {
     items,
     total: Number.isInteger(payload.meta?.total) ? payload.meta.total : items.length,

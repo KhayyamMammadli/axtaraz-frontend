@@ -2,6 +2,8 @@ import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { AUDIO_PRODUCT_TYPE_FIELD } from "@/features/search/audio-product-types";
 import { getPropertyFilterFields } from "@/features/search/property-filter-fields";
 import { getTransportFilterFields } from "@/features/search/transport-filter-fields";
+import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
+import { getOwnershipById } from "@/features/ownerships/public-ownership";
 import { listings as fallbackListings, type Listing, type ListingVideo, type Offer, type OfferType } from "./data";
 import { parseAdType } from "./ad-types";
 import { getPublicPlaces } from "./places-api";
@@ -22,6 +24,7 @@ export type ListingProduct = {
   status?: string;
   started_at?: string;
   price_before?: number | string | null;
+  ownership_id?: number | string | null;
   fields?: { field_id: number; value: string | number }[];
   params?: { fields?: ListingProduct["fields"] };
   ownership?: { id: number; title?: string | null } | null;
@@ -101,19 +104,47 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
     adType: parseAdType(product.ad_type),
     video: toVideo(product.video),
     description: product.description,
-    ...(product.ownership?.title?.trim() ? { business: { id: product.ownership.id, name: product.ownership.title.trim() } } : {}),
   };
 }
 
+function listingBusinessId(product: ListingProduct) {
+  const id = Number(product.ownership?.id ?? product.ownership_id);
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+}
+
+async function getListingBusinessDetails(ids: number[]) {
+  const details = new Map<number, { name: string; featured: boolean }>();
+  const deadline = AbortSignal.timeout(3500);
+  for (let start = 0; start < ids.length && !deadline.aborted; start += 8) {
+    await Promise.all(ids.slice(start, start + 8).map(async id => {
+      const business = await getOwnershipById(String(id), deadline).catch(() => null);
+      if (business) details.set(id, { name: business.title.trim(), featured: isFeaturedBusiness(business) });
+    }));
+  }
+  return details;
+}
+
 /** Listing batches carry city IDs without names. Resolve them all from one cached lookup. */
-export async function toListings(products: ListingProduct[], searchCategoryId?: string): Promise<Listing[]> {
+export async function toListings(products: ListingProduct[], { categoryId, countOnly }: { categoryId?: string; countOnly?: boolean } = {}): Promise<Listing[]> {
   const cityIds = products.map(({ city_id }) => (typeof city_id === "string" && /^\d+$/.test(city_id) ? Number(city_id) : city_id));
   const needsCities = cityIds.some(id => typeof id === "number" && Number.isSafeInteger(id) && id > 0);
-  const cities = needsCities ? await getPublicPlaces("cities", 3000).catch(() => [{ id: 1, title: "Bakı" }]) : [];
+  const businessIds = products.map(listingBusinessId);
+  const uniqueBusinessIds = [...new Set(businessIds.filter(id => id !== undefined))];
+  const [cities, businesses] = await Promise.all([
+    needsCities ? getPublicPlaces("cities", 3000).catch(() => [{ id: 1, title: "Bakı" }]) : [],
+    !countOnly && uniqueBusinessIds.length ? getListingBusinessDetails(uniqueBusinessIds) : undefined,
+  ]);
   const titles = new Map(cities.map(({ id, title }) => [id, title.trim()]));
   return products.map((product, index) => {
     const cityId = cityIds[index];
-    return toListing(product, typeof cityId === "number" ? titles.get(cityId) ?? "" : "", searchCategoryId);
+    const listing = toListing(product, typeof cityId === "number" ? titles.get(cityId) ?? "" : "", categoryId);
+    const id = businessIds[index];
+    if (id !== undefined) {
+      const business = businesses?.get(id);
+      const name = business?.name || product.ownership?.title?.trim();
+      if (name) listing.business = { id, name, featured: business?.featured };
+    }
+    return listing;
   });
 }
 
