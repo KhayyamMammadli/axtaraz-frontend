@@ -210,10 +210,10 @@ export function PremiumBusinessesCarousel({
               })}
             </span>
           </span>
-          Premium Bizneslər
+          Seçilmiş bizneslər
         </h2>
         <Link href="/ownerships">
-          Hamısına göstər <ArrowRight size={20} aria-hidden="true" />
+          Hamısını göstər <ArrowRight size={20} aria-hidden="true" />
         </Link>
       </div>
       <div
@@ -227,7 +227,7 @@ export function PremiumBusinessesCarousel({
       >
         <button
           type="button"
-          aria-label="Əvvəlki premium bizneslər"
+          aria-label="Əvvəlki seçilmiş bizneslər"
           onClick={() => scroll(-1)}
         >
           <ChevronLeft size={20} aria-hidden="true" />
@@ -236,7 +236,7 @@ export function PremiumBusinessesCarousel({
           className="business-grid"
           ref={trackRef}
           role="region"
-          aria-label="Premium bizneslər"
+          aria-label="Seçilmiş bizneslər"
           aria-roledescription="karusel"
         >
           {businesses.map((business) => (
@@ -245,7 +245,7 @@ export function PremiumBusinessesCarousel({
         </div>
         <button
           type="button"
-          aria-label="Növbəti premium bizneslər"
+          aria-label="Növbəti seçilmiş bizneslər"
           onClick={() => scroll(1)}
         >
           <ChevronRight size={20} aria-hidden="true" />
