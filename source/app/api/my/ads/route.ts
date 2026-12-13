@@ -5,7 +5,7 @@ export function POST(request: Request) { return proxyBusinessCreate(request, "/m
 export async function GET(request:Request){
  const {cookies}=await import("next/headers");
  const {sessionCookie}=await import("@/features/auth/server-session");
- const {toListing}=await import("@/features/listings/api");
+ const {toListings}=await import("@/features/listings/api");
  const headers={"Cache-Control":"no-store"};
  const query=new URL(request.url).searchParams;
  const status=query.get("status")||"ACTIVE",page=query.get("page")||"1";
@@ -18,10 +18,15 @@ export async function GET(request:Request){
   if(!response.ok||payload.success===false)return Response.json({message:payload.message||"Elanlar yüklənmədi."},{status:[401,403,422,429].includes(response.status)?response.status:502,headers});
   const data=payload.data;
   if(!data?.counts||!Array.isArray(data.products?.data)||!data.products.meta)throw new Error("Invalid products response");
-  const items=data.products.data.map((item:{id:number;id_slug:string;status:string;level:string;ad_type?:string;started_at:string;view_count:number;params:{title:string;description:string;price:number;city_id:number;image:string;images?:string[];latitude?:number;longitude?:number}})=>{
+  const products=data.products.data.map((item:{id:number;id_slug:string;status:string;level:string;ad_type?:string;started_at:string;view_count:number;params:{title:string;description:string;price:number;city_id:number;image:string;images?:string[];latitude?:number;longitude?:number}})=>{
    const params=item.params;
    if(!params||!Number.isInteger(item.id)||typeof item.id_slug!=="string"||typeof params.title!=="string")throw new Error("Invalid listing");
-   return {...toListing({...item,...params}),images:params.images,latitude:params.latitude,longitude:params.longitude,views:item.view_count};
+   return {...item,...params};
+  });
+  const listings=await toListings(products);
+  const items=listings.map((listing,index)=>{
+   const {images,latitude,longitude,view_count}=products[index];
+   return {...listing,images,latitude,longitude,views:view_count};
   });
   return Response.json({success:true,data:{counts:data.counts,items,meta:{current_page:data.products.meta.current_page,last_page:data.products.meta.last_page,total:data.products.meta.total}}},{headers});
  }catch{return Response.json({message:"Elanlar yüklənmədi. Yenidən cəhd edin."},{status:502,headers});}

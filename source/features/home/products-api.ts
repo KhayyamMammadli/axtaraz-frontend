@@ -1,5 +1,5 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
-import { toListing } from "@/features/listings/api";
+import { toListings } from "@/features/listings/api";
 import type { Listing } from "@/features/listings/data";
 export type HomeProducts={items:Listing[];total:number;nextOffset:number};
 export async function getHomeProducts(offset=0,limit=25):Promise<HomeProducts>{
@@ -15,6 +15,6 @@ export async function getHomeProducts(offset=0,limit=25):Promise<HomeProducts>{
  const start=Math.floor(offset/size)+1,end=Math.ceil(Math.min(offset+limit,total)/size);
  const pages=await Promise.all(Array.from({length:end-start+1},(_,index)=>start+index).map(number=>number===1?Promise.resolve(first):page(number)));
  const products=pages.flatMap(payload=>payload.data).slice(offset%size,offset%size+limit);
- const items:Listing[]=products.map(toListing);
+ const items=await toListings(products);
  return {items,total,nextOffset:offset+products.length};
 }

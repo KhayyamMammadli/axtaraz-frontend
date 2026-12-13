@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { sessionCookie } from "@/features/auth/server-session";
 import { clientIp } from "@/features/client-ip";
-import { toListing } from "@/features/listings/api";
+import { toListings } from "@/features/listings/api";
 import type { Listing } from "@/features/listings/data";
 
 /** The search API is search.axtar.az (Meilisearch + MySQL, logs every search into ClickHouse), not api.axtar.az */
@@ -82,8 +82,6 @@ export async function searchProducts(query: string, perPage = 60, filters: Searc
   if (!response.ok) throw new Error("Axtarış nəticələri yüklənmədi.");
   const payload = await response.json();
   if (payload.success === false || !Array.isArray(payload.data)) throw new Error("Axtarış cavabı düzgün deyil.");
-  const items: Listing[] = payload.data
-    .filter((product: { status?: string }) => !product.status || product.status === "active")
-    .map(toListing);
+  const items = await toListings(payload.data.filter((product: { status?: string }) => !product.status || product.status === "active"));
   return { items, total: Number.isInteger(payload.meta?.total) ? payload.meta.total : items.length };
 }

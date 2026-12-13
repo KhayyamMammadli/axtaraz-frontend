@@ -1,6 +1,6 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { filterParams, type SearchFilters } from "@/features/search/api";
-import { toListing } from "./api";
+import { toListings } from "./api";
 import type { Listing } from "./data";
 
 /**
@@ -18,8 +18,6 @@ export async function listProducts(perPage = 60, filters: SearchFilters = {}): P
   if (!response.ok) throw new Error("Elanlar yüklənmədi.");
   const payload = await response.json();
   if (payload.success !== true || !Array.isArray(payload.data)) throw new Error("Elan cavabı düzgün deyil.");
-  const items: Listing[] = payload.data
-    .filter((product: { status?: string }) => !product.status || product.status === "active")
-    .map(toListing);
+  const items = await toListings(payload.data.filter((product: { status?: string }) => !product.status || product.status === "active"));
   return { items, total: Number.isInteger(payload.meta?.total) ? payload.meta.total : items.length };
 }

@@ -1,5 +1,5 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
-import { toListing } from "@/features/listings/api";
+import { toListings } from "@/features/listings/api";
 import type { PhotoMatch } from "./search";
 
 export const PHOTO_SEARCH_API_URL = `${AXTAR_API_BASE_URL}photo-search`;
@@ -8,13 +8,14 @@ export const photoTokenPattern = /^[a-f0-9]{32}$/;
 export type PhotoSearchResult = { token: string; items: PhotoMatch[]; createdAt?: string };
 
 // api answer of POST photo-search and GET photo-search/{token}
-export function parsePhotoSearch(payload: any): PhotoSearchResult | null {
+export async function parsePhotoSearch(payload: any): Promise<PhotoSearchResult | null> {
   const data = payload?.data;
   if (!data || typeof data.token !== "string" || !Array.isArray(data.data)) return null;
+  const listings = await toListings(data.data);
   return {
     token: data.token,
     createdAt: data.created_at,
-    items: data.data.map((product: any) => ({ ...toListing(product), score: Number(product.score) || 0 })),
+    items: listings.map((listing, index) => ({ ...listing, score: Number(data.data[index].score) || 0 })),
   };
 }
 

@@ -1,8 +1,9 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { listings as fallbackListings, type Listing, type ListingVideo, type Offer, type OfferType } from "./data";
 import { parseAdType } from "./ad-types";
+import { getPublicPlaces } from "./places-api";
 
-type Product = {
+export type ListingProduct = {
   id: number;
   id_slug: string;
   title: string;
@@ -10,7 +11,7 @@ type Product = {
   price: number | string;
   image: string;
   images?: string[];
-  city_id?: number | null;
+  city_id?: number | string | null;
   level?: string;
   ad_type?: string;
   status?: string;
@@ -21,14 +22,14 @@ type Product = {
 };
 
 /** `video` of the product API: only a video with a playable preview is shown */
-export function toVideo(video: Product["video"]): ListingVideo | undefined {
+export function toVideo(video: ListingProduct["video"]): ListingVideo | undefined {
   const preview = video?.preview_url, poster = video?.poster_url;
   if (typeof preview !== "string" || !/^https?:\/\//.test(preview) || typeof poster !== "string") return undefined;
   return { posterUrl: poster, previewUrl: preview, ...(typeof video?.url === "string" && /^https?:\/\//.test(video.url) ? { url: video.url } : {}), autoplay: video?.autoplay === true };
 }
 
 type ProductsResponse = {
-  data?: Product[];
+  data?: ListingProduct[];
   meta?: {
     total?: number;
     per_page?: number;
@@ -60,14 +61,14 @@ function formatAge(value?: string) {
   return `${Math.floor(days / 365)} il əvvəl`;
 }
 
-export function toListing(product: Product): Listing {
+function toListing(product: ListingProduct, location: string): Listing {
   return {
     id: String(product.id),
     slug: product.id_slug,
     title: product.title,
     price: formatPrice(product.price),
     oldPrice: product.price_before != null && Number(product.price_before) > Number(product.price) ? formatPrice(product.price_before) : undefined,
-    location: product.city_id === 1 ? "Bakı" : "",
+    location,
     age: formatAge(product.started_at),
     image: product.image || product.images?.[0] || "",
     images: Array.isArray(product.images) ? product.images.filter((image) => typeof image === "string" && image) : undefined,
@@ -77,6 +78,18 @@ export function toListing(product: Product): Listing {
     description: product.description,
     ...(product.ownership?.title?.trim() ? { business: { id: product.ownership.id, name: product.ownership.title.trim() } } : {}),
   };
+}
+
+/** Listing batches carry city IDs without names. Resolve them all from one cached lookup. */
+export async function toListings(products: ListingProduct[]): Promise<Listing[]> {
+  const cityIds = products.map(({ city_id }) => (typeof city_id === "string" && /^\d+$/.test(city_id) ? Number(city_id) : city_id));
+  const needsCities = cityIds.some(id => typeof id === "number" && Number.isSafeInteger(id) && id > 0);
+  const cities = needsCities ? await getPublicPlaces("cities", 3000).catch(() => [{ id: 1, title: "Bakı" }]) : [];
+  const titles = new Map(cities.map(({ id, title }) => [id, title.trim()]));
+  return products.map((product, index) => {
+    const cityId = cityIds[index];
+    return toListing(product, typeof cityId === "number" ? titles.get(cityId) ?? "" : "");
+  });
 }
 
 /** `offers` of the product API (vip / premium / urgent rows of item_types), sorted by days */
@@ -126,7 +139,7 @@ export async function getProductBySlug(slug: string, token?: string): Promise<{ 
       offers: toOffers(payload.offers),
       ...(token && payload.inactive_notice && typeof payload.inactive_notice.status === "string" ? { inactive: { status: payload.inactive_notice.status, label: String(payload.inactive_notice.label || ""), reason: typeof payload.inactive_notice.reason === "string" ? payload.inactive_notice.reason : "" } } : {}),
     },
-    related: Array.isArray(payload.same_category) ? payload.same_category.filter((product: Product) => product.id !== payload.id && (!product.status || product.status === "active")).map(toListing) : [],
+    related: Array.isArray(payload.same_category) ? await toListings(payload.same_category.filter((product: ListingProduct) => product.id !== payload.id && (!product.status || product.status === "active"))) : [],
   };
 }
 
@@ -144,9 +157,7 @@ export async function getProducts(): Promise<Listing[]> {
       return fallbackListings;
     }
 
-    return payload.data
-      .filter((product) => !product.status || product.status === "active")
-      .map(toListing);
+    return await toListings(payload.data.filter((product) => !product.status || product.status === "active"));
   } catch (error) {
     console.error("Could not load Axtar.az products:", error);
     return fallbackListings;

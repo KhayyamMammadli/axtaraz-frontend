@@ -1,5 +1,5 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
-import { toListing } from "@/features/listings/api";
+import { toListings, type ListingProduct } from "@/features/listings/api";
 export type Ownership = {
   id: number;
   status: string;
@@ -87,7 +87,7 @@ async function getOwnershipCollection<T>(url: string | URL) {
   return payload as { data: T[]; meta?: { total: number; last_page: number; per_page: number } };
 }
 
-type OwnershipProduct = Parameters<typeof toListing>[0] & { category?: { id: number } };
+type OwnershipProduct = ListingProduct & { category?: { id: number } };
 type OfferCategory = { id: number; title: string; children?: OfferCategory[] };
 
 function descendantIds(category: OfferCategory): number[] {
@@ -107,7 +107,7 @@ export async function getOwnershipOffers(id: number, { page, query, categoryIds 
   const active = (item: OwnershipProduct) => !item.status || item.status === "active";
   if (!categoryIds) {
     return {
-      items: first.data.filter(active).map(toListing),
+      items: await toListings(first.data.filter(active)),
       total: first.meta?.total ?? first.data.length,
       lastPage: first.meta?.last_page ?? 1,
     };
@@ -125,7 +125,7 @@ export async function getOwnershipOffers(id: number, { page, query, categoryIds 
     active(item) && item.category && allowed.has(item.category.id));
   const pageSize = first.meta?.per_page || 12;
   return {
-    items: matches.slice((page - 1) * pageSize, page * pageSize).map(toListing),
+    items: await toListings(matches.slice((page - 1) * pageSize, page * pageSize)),
     total: matches.length,
     lastPage: Math.max(1, Math.ceil(matches.length / pageSize)),
   };

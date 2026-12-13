@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(30000),
     });
     if (!response.ok) throw new Error(String(response.status));
-    const result = parsePhotoSearch(await response.json());
+    const result = await parsePhotoSearch(await response.json());
     if (!result) throw new Error("bad answer");
     return Response.json({ token: result.token, total: result.items.length });
   } catch {

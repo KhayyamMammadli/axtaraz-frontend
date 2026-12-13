@@ -31,7 +31,7 @@ export async function getHomeData(): Promise<HomeData> {
 
   let feed: HomeFeed | null = null;
   try {
-    feed = payload?.feed ? toHomeFeed(payload.feed) : null;
+    feed = payload?.feed ? await toHomeFeed(payload.feed) : null;
   } catch {
     feed = null;
   }
