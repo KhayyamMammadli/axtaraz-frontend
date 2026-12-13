@@ -774,10 +774,10 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
   .listing-badges>span{height:21px;padding:0 5px;font-size:7px;gap:3px;border-radius:6px}
   .listing-badge-icon{font-size:10px}
   .listing-card:hover{transform:none}
-  .feed-tabs{justify-content:flex-start;gap:16px;margin:16px 0 12px;height:48px}
-  .feed-tab{--feed-tab-icon-size:21px;flex:none;height:48px;font-size:14px;padding:10px 0;gap:6px}
-  .business-section{padding-top:14px}
-  .business-section>.section-heading{margin:0 0 14px;gap:8px}
+  .feed-tabs{justify-content:flex-start;gap:18px;margin:26px 0 16px;height:48px}
+  .feed-tab{--feed-tab-icon-size:20px;flex:none;height:48px;font-size:14px;padding:10px 0;gap:6px}
+  .business-section{padding-top:20px}
+  .business-section>.section-heading{margin:0 0 16px;gap:8px}
   .business-section>.section-heading>a{font-size:13px;gap:5px}
   .business-section>.section-heading>a svg{width:16px;height:16px}
   .business-grid>.business-card{flex-basis:calc((100% - 14px)/2)}
