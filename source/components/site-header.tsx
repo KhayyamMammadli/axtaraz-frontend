@@ -224,6 +224,26 @@ function CatalogPanel({ id, close }: { id: string; close: () => void }) {
     </div>
   </div>;
 }
+const sectionLinks = [
+  { label: "Elanlar", href: "/full-search", match: /^\/(?:$|(?:full-search|photo-search|ad)(?:\/|$))/ },
+  { label: "Bizneslər", href: "/ownerships", match: /^\/ownerships(?:\/|$)/ },
+  { label: "Bloqlar", href: "/posts", match: /^\/posts?(?:\/|$)/ },
+];
+
+function SectionNavigation({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return (
+    <nav className={mobile ? "info-mobile-nav" : "main-nav"} aria-label="Əsas keçidlər">
+      {sectionLinks.map(({ label, href, match }) => (
+        <Link key={href} href={href} onClick={onNavigate}
+          aria-current={pathname === href ? "page" : match.test(pathname) ? "location" : undefined}>
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 function InfoMenu({ close }: { close: () => void }) {
   const pathname = usePathname();
   return <section id="site-info-menu" className="site-info-menu" aria-label="Sayt haqqında">
@@ -243,7 +263,7 @@ function InfoMenu({ close }: { close: () => void }) {
         </div>
         <div className="info-socials"><span>Sosial şəbəkələr</span><div>{["Facebook", "Instagram", "Linkedin", "WhatsApp"].map(network => <a key={network} href={network === "WhatsApp" ? "https://wa.me/994500000000" : network === "Linkedin" ? "https://www.linkedin.com/company/axtar-az/" : `https://www.${network.toLowerCase()}.com/axtar.az/`} target="_blank" rel="noreferrer" aria-label={network}><img src={`/img/${network}.svg`} alt="" width="22" height="22"/></a>)}</div></div>
       </div>
-      <nav className="info-mobile-nav" aria-label="Əsas keçidlər"><Link href="/full-search" onClick={close}>Elanlar</Link><Link href="/ownerships" onClick={close}>Bizneslər</Link><Link href="/posts" onClick={close}>Bloqlar</Link></nav>
+      <SectionNavigation mobile onNavigate={close} />
     </div>
   </section>;
 }
@@ -350,11 +370,7 @@ export function SiteHeader(){
     <div className="topbar"><div className="topbar-inner page-shell-wide">
       <Link href="/" className="brand"><img src="/img/logo.svg" alt="axtar.az"/></Link>
       <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>
-      <nav className="main-nav">
-        <Link className={pathname.startsWith("/full-search")?"active":""} href="/full-search">Elanlar</Link>
-        <Link className={pathname.startsWith("/ownership")?"active":""} href="/ownerships">Bizneslər</Link>
-        <Link className={pathname.startsWith("/post")?"active":""} href="/posts">Bloqlar</Link>
-      </nav>
+      <SectionNavigation />
       <div className="account-actions"><><Link className="icon-button" href="/favorites" aria-label="Seçilmişlər"><Heart size={21}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link><Link className="icon-button" href="/messages" aria-label="Mesajlar"><MessageCircle size={20}/>{unreadCount>0&&<span className="favorites-badge">{unreadCount}</span>}</Link><AccountMenu/></></div>
     </div></div>
     <Suspense fallback={null}><SearchUrlSync setQuery={setQuery} setRegion={setRegion} setMetros={setMetros}/></Suspense>
@@ -384,6 +400,6 @@ export function SiteHeader(){
     <Link href="/messages" aria-current={pathname.startsWith("/messages") ? "page" : undefined} className={pathname.startsWith("/messages") ? "is-active" : ""}><span className="mobile-favorite-symbol"><MessageCircle size={25} strokeWidth={1.8}/>{unreadCount>0&&<span className="favorites-badge">{unreadCount}</span>}</span><small>Mesajlarım</small></Link>
     {!loggedIn && (sessionLoading || sessionError)
       ? <span className="mobile-account-placeholder" aria-busy={sessionLoading}><UserRound size={25} strokeWidth={1.8}/><small>Hesab</small></span>
-      : <Link href={loggedIn ? "/account/listings" : "/login"} onClick={loggedIn ? undefined : loginLinkClick} aria-current={pathname.startsWith("/account") || pathname === "/login" ? "page" : undefined} className={pathname.startsWith("/account") || pathname === "/login" ? "is-active" : ""}><UserRound size={25} strokeWidth={1.8}/><small>{loggedIn ? "Kabinetim" : "Daxil ol"}</small></Link>}
+      : <Link href={loggedIn ? "/account/listings" : "/login"} onClick={loggedIn ? undefined : loginLinkClick} aria-current={pathname.startsWith("/account") || pathname === "/login" ? "page" : undefined} className={`${loggedIn ? "" : "mobile-login "}${pathname.startsWith("/account") || pathname === "/login" ? "is-active" : ""}`}><UserRound size={25} strokeWidth={1.8}/><small>{loggedIn ? "Kabinetim" : "Daxil ol"}</small></Link>}
   </nav></>;
 }
