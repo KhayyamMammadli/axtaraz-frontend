@@ -1,12 +1,12 @@
 "use client";
-import { Gem } from "lucide-react";
+import { Megaphone } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Banner } from "./types";
 import { trackBannerClick, trackBannerView } from "./track";
 import styles from "./banners.module.css";
 
 type Variant = "wide" | "side" | "inner";
-const VIP_PROMO_BANNER_ID = 4;
+const LISTING_PROMO_BANNER_ID = 4;
 
 /**
  * One banner of the panel: only an image, a card (title + text + button + image) or an iframe.
@@ -46,14 +46,14 @@ function BannerLink({ banner, className, children }: { banner: Banner; className
 
 /** The card uses the look of the home "place an announcement" banner (globals.css .infinity-promo-banner) */
 function BannerCard({ banner }: { banner: Banner }) {
-  if (banner.id === VIP_PROMO_BANNER_ID) {
-    return <section className={`${styles.card} ${styles.vipPromo}`}>
-      <div className={styles.vipCopy}>
-        <span className={styles.vipBadge} aria-hidden="true"><Gem size={13} />VIP</span>
-        <h2>{banner.title}</h2>
-        {banner.text && <p>{banner.text}</p>}
+  if (banner.id === LISTING_PROMO_BANNER_ID) {
+    return <section className={`${styles.card} ${styles.listingPromo}`}>
+      <div className={styles.listingPromoCopy}>
+        <span className={styles.listingPromoIcon} aria-hidden="true"><Megaphone size={15} /></span>
+        <h2>Elanını reklam et</h2>
+        <p>VIP, Premium və Təcili xidmətləri ilə elanını önə çıxar.</p>
       </div>
-      {banner.link && <BannerLink banner={banner} className={styles.vipAction}>Elan yerləşdir</BannerLink>}
+      <BannerLink banner={{ ...banner, link: "/account/listings?promote=1" }} className={styles.listingPromoAction}>Elan seç</BannerLink>
     </section>;
   }
 

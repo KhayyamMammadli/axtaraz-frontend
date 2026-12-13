@@ -21,19 +21,19 @@ function useModal() {
   return dialog;
 }
 
-/**
- * Paid service of an own ad: VIP / Premium / Təcili for a period. The choice is only ids; the price and the days
- * shown here are the server's, and the payment itself goes through PaymentFlow (warning -> payment center -> OK).
- */
+const serviceDescriptions = {
+  vip: "Elan VIP bölməsində göstərilir və VIP nişanı alır.",
+  premium: "Elan ana səhifədə Premium bölməsində göstərilir.",
+  urgent: "Elan Təcili bölməsində göstərilir və təcili nişanı alır.",
+};
+
 export function PromoteListingDialog({ listing, onClose, onPaid }: { listing: { id: string | number; title: string }; onClose: () => void; onPaid?: () => void }) {
-  const dialog = useModal();
   const [services, setServices] = useState<AnnouncementService[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [type, setType] = useState("");
   const [optionId, setOptionId] = useState(0);
-  const [request, setRequest] = useState<PaymentRequest | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError("");
@@ -41,29 +41,46 @@ export function PromoteListingDialog({ listing, onClose, onPaid }: { listing: { 
       if (controller.signal.aborted) return;
       const usable = data.filter(service => service.options.length);
       setServices(usable);
-      setType(current => current || usable[0]?.type || "");
+      setType(current => usable.some(item => item.type === current) ? current : usable[0]?.type || "");
     }).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Xidmətlər yüklənmədi."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [attempt]);
   const service = services.find(item => item.type === type);
   const option = service?.options.find(item => item.id === optionId) ?? service?.options[0];
+  const request: PaymentRequest | undefined = option
+    ? { purpose: "announcement_service", product_id: Number(listing.id), item_type_id: option.id }
+    : undefined;
 
-  if (request) return <PaymentFlow request={request} onClose={onClose} onPaid={() => onPaid?.()}/>;
-
-  return <dialog ref={dialog} className={styles.dialog} aria-labelledby="promote-title" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <button type="button" className={styles.close} onClick={onClose} aria-label="Bağla"><X size={19}/></button>
-    <h2 id="promote-title">Elanı irəli çək</h2>
-    <p className={styles.subject}>{listing.title}</p>
-    {loading ? <LoadingSpinner label="Xidmətlər yüklənir"/> : error ? <p className={styles.error} role="alert">{error} <button type="button" onClick={() => setAttempt(value => value + 1)}>Yenidən cəhd et</button></p> : !services.length ? <p className={styles.error}>Hazırda ödənişli xidmət yoxdur.</p> : <>
-      <div className={styles.types} role="group" aria-label="Xidmət növü">{services.map(item => <button type="button" key={item.type} data-type={item.type} aria-pressed={item.type === type} className={item.type === type ? styles.active : ""} onClick={() => { setType(item.type); setOptionId(0); }}>{item.title}</button>)}</div>
-      <div className={styles.options} role="group" aria-label="Müddət">{service?.options.map(item => <button type="button" key={item.id} aria-pressed={item.id === option?.id} className={item.id === option?.id ? styles.active : ""} onClick={() => setOptionId(item.id)}><strong>{item.days} gün</strong><span>{formatAzn(item.amount_azn)} AZN</span></button>)}</div>
-    </>}
-    <div className={styles.actions}>
-      <button type="button" onClick={onClose}>İmtina</button>
-      <button type="button" className={styles.primary} disabled={!option} onClick={() => option && setRequest({ purpose: "announcement_service", product_id: Number(listing.id), item_type_id: option.id })}>Ödənişə keç</button>
-    </div>
-  </dialog>;
+  return <PaymentFlow request={request} onClose={onClose} onPaid={onPaid} selection={{
+    title: "Elanını reklam et",
+    contents: <>
+      <p className={styles.subject}>{listing.title}</p>
+      {loading ? <LoadingSpinner label="Xidmətlər yüklənir"/> : error ? (
+        <p className={styles.error} role="alert">{error} <button type="button" onClick={() => setAttempt(value => value + 1)}>Yenidən cəhd et</button></p>
+      ) : service ? <>
+        <h3 className={styles.fieldLabel}>Xidmət</h3>
+        <div className={styles.types} role="group" aria-label="Xidmət">
+          {services.map(item => (
+            <button type="button" key={item.type} data-type={item.type} aria-pressed={item.type === type}
+              className={item.type === type ? styles.active : ""} onClick={() => { setType(item.type); setOptionId(0); }}>
+              {item.title}
+            </button>
+          ))}
+        </div>
+        <p className={styles.serviceDescription}>{serviceDescriptions[service.type]}</p>
+        <h3 className={styles.fieldLabel}>Müddət və qiymət</h3>
+        <div className={styles.options} role="group" aria-label="Müddət və qiymət">
+          {service.options.map(item => (
+            <button type="button" key={item.id} aria-pressed={item.id === option?.id}
+              className={item.id === option?.id ? styles.active : ""} onClick={() => setOptionId(item.id)}>
+              <strong>{item.days} gün</strong><span>{formatAzn(item.amount_azn)} AZN</span>
+            </button>
+          ))}
+        </div>
+      </> : <p className={styles.error} role="status">Hazırda ödənişli xidmət yoxdur.</p>}
+    </>,
+  }}/>;
 }
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CircleAlert, CreditCard, LockKeyhole, ShieldCheck, X } from "lucide-react";
 import { LoadingSpinner } from "@/components/loading-spinner";
@@ -21,12 +21,13 @@ type Stage = "notice" | "gateway" | "success";
  *   3. animated OK with the exact payment data -> back to the page the payment was started from
  * The amount and the period always come from the server; the browser sends only ids.
  */
-export function PaymentFlow({ request, prepare, preview, returnUrl, onClose, onPaid }: {
+export function PaymentFlow({ request, prepare, preview, selection, returnUrl, onClose, onPaid }: {
   /** Known target: the server quote is loaded for the warning modal */
   request?: PaymentRequest;
   /** Target which has to be created first (new business): runs on "Davam et" and returns what to pay for */
   prepare?: () => Promise<PaymentRequest>;
   preview?: PaymentPreview;
+  selection?: { title: string; contents: ReactNode };
   /** Page to come back to; the page the flow was opened on when not given */
   returnUrl?: string;
   /** Closed without a payment. prepared: the target was already created (the payment can be made later) */
@@ -38,6 +39,7 @@ export function PaymentFlow({ request, prepare, preview, returnUrl, onClose, onP
   const lock = useRef(false);
   const [stage, setStage] = useState<Stage>("notice");
   const [summary, setSummary] = useState<Summary | null>(preview ?? null);
+  const [quotedRequest, setQuotedRequest] = useState("");
   const [loading, setLoading] = useState(!preview);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -54,15 +56,20 @@ export function PaymentFlow({ request, prepare, preview, returnUrl, onClose, onP
   }, []);
 
   const requestKey = request ? JSON.stringify(request) : "";
+  const review = selection && requestKey !== quotedRequest ? null : summary;
+  const reviewingSelection = !!selection && stage === "notice";
+  const canProceed = !!review && !loading && !pending;
   useEffect(() => {
     if (preview || !requestKey) return;
-    let active = true;
-    setLoading(true); setError("");
-    quotePayment(JSON.parse(requestKey) as PaymentRequest).then(quote => {
-      if (active) setSummary({ itemTitle: quote.item_title, serviceTitle: quote.service_title, days: quote.days, amountAzn: quote.amount_azn, notice: quote.notice, startsAt: quote.starts_at, endsAt: quote.ends_at, extends: quote.extends });
-    }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Ödəniş məlumatı yüklənmədi."); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+    const controller = new AbortController();
+    setLoading(true); setError(""); setQuotedRequest("");
+    quotePayment(JSON.parse(requestKey) as PaymentRequest, controller.signal).then(quote => {
+      if (controller.signal.aborted) return;
+      setSummary({ itemTitle: quote.item_title, serviceTitle: quote.service_title, days: quote.days, amountAzn: quote.amount_azn, notice: quote.notice, startsAt: quote.starts_at, endsAt: quote.ends_at, extends: quote.extends });
+      setQuotedRequest(requestKey);
+    }).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Ödəniş məlumatı yüklənmədi."); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [preview, requestKey, attempt]);
 
   function close() {
@@ -73,7 +80,7 @@ export function PaymentFlow({ request, prepare, preview, returnUrl, onClose, onP
 
   /** "Davam et": the target is created when needed, then the payment is started with the server's own amount */
   async function proceed() {
-    if (lock.current) return;
+    if (lock.current || !canProceed) return;
     lock.current = true; setPending(true); setError("");
     try {
       const target = prepared ?? request ?? (prepare ? await prepare() : null);
@@ -116,28 +123,31 @@ export function PaymentFlow({ request, prepare, preview, returnUrl, onClose, onP
 
   const amount = summary ? `${formatAzn(summary.amountAzn)} AZN` : "";
 
-  return <dialog ref={dialog} className={styles.dialog} aria-labelledby="payment-flow-title" aria-busy={pending || loading}
+  return <dialog ref={dialog} className={reviewingSelection ? `${styles.dialog} ${styles.selectionDialog}` : styles.dialog} aria-labelledby="payment-flow-title" aria-busy={pending || (loading && (!selection || !!request))}
     onCancel={event => { event.preventDefault(); close(); }}>
     {stage !== "success" && <button type="button" className={styles.close} onClick={close} disabled={pending} aria-label="Bağla"><X size={19}/></button>}
 
     {stage === "notice" && <>
-      <div className={`${styles.icon} ${styles.warn}`}><CircleAlert size={30}/></div>
-      <h2 id="payment-flow-title">Ödənişdən əvvəl diqqət</h2>
-      {loading ? <LoadingSpinner label="Ödəniş məlumatı yüklənir"/> : summary ? <>
-        {summary.notice && <p className={styles.notice}>{summary.notice}</p>}
-        <dl className={styles.details}>
-          <div><dt>Xidmət</dt><dd>{summary.serviceTitle}</dd></div>
-          <div><dt>Nə üçün</dt><dd>{summary.itemTitle}</dd></div>
-          <div><dt>Qüvvədə qalma müddəti</dt><dd>{summary.days} gün</dd></div>
-          {summary.endsAt && <div><dt>{summary.extends ? "Uzadılır, bitmə tarixi" : "Bitmə tarixi"}</dt><dd>{summary.endsAt}</dd></div>}
+      {!selection && <div className={`${styles.icon} ${styles.warn}`}><CircleAlert size={30}/></div>}
+      <h2 id="payment-flow-title">{selection?.title ?? "Ödənişdən əvvəl diqqət"}</h2>
+      {selection && <fieldset className={styles.selectionFields} aria-label="Elan reklamı seçimləri" disabled={pending}>{selection.contents}</fieldset>}
+      {loading && (!selection || request) ? <LoadingSpinner label="Ödəniş məlumatı yüklənir"/> : review ? <>
+        {review.notice && <p className={styles.notice}>{review.notice}</p>}
+        {!selection && <dl className={styles.details}>
+          <div><dt>Xidmət</dt><dd>{review.serviceTitle}</dd></div>
+          <div><dt>Nə üçün</dt><dd>{review.itemTitle}</dd></div>
+          <div><dt>Qüvvədə qalma müddəti</dt><dd>{review.days} gün</dd></div>
+          {review.endsAt && <div><dt>{review.extends ? "Uzadılır, bitmə tarixi" : "Bitmə tarixi"}</dt><dd>{review.endsAt}</dd></div>}
           <div className={styles.total}><dt>Ödəniləcək məbləğ</dt><dd>{amount}</dd></div>
-        </dl>
-        <p className={styles.hint}><CalendarClock size={14}/>Müddət ödəniş təsdiqləndiyi andan hesablanır{summary.extends ? " və mövcud müddətin sonuna əlavə olunur" : ""}.</p>
+        </dl>}
+        <p className={styles.hint}><CalendarClock size={14}/>Müddət ödəniş təsdiqləndiyi andan hesablanır{review.extends ? " və mövcud müddətin sonuna əlavə olunur" : ""}.</p>
       </> : null}
-      {error && <p className={styles.error} role="alert">{error}{!summary && request && <button type="button" onClick={() => setAttempt(value => value + 1)}>Yenidən cəhd et</button>}</p>}
+      {error && <p className={styles.error} role="alert">{error}{!review && request && <button type="button" onClick={() => setAttempt(value => value + 1)}>Yenidən cəhd et</button>}</p>}
       <div className={styles.actions}>
         <button type="button" onClick={close} disabled={pending}>İmtina</button>
-        <button type="button" className={styles.primary} onClick={() => void proceed()} disabled={pending || loading || !summary}>{pending ? "Gözləyin…" : "Davam et"}</button>
+        <button type="button" className={styles.primary} onClick={() => void proceed()} disabled={!canProceed}>
+          {pending ? "Gözləyin…" : selection ? `Ödənişə keç${review ? ` · ${amount}` : ""}` : "Davam et"}
+        </button>
       </div>
     </>}
 

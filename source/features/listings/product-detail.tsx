@@ -3,22 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, ArrowRight, BadgeCheck, ChevronDown, ChevronRight, Clock, Eye, Heart, Maximize2, MessageCircle, MoreHorizontal, Phone, ShieldCheck, UserRound, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, BadgeCheck, ChevronDown, ChevronRight, Clock, Eye, Heart, Maximize2, MessageCircle, MoreHorizontal, Phone, Megaphone, ShieldCheck, UserRound, X } from "lucide-react";
 import { ImageViewer } from "@/components/image-viewer";
 import { LocationDialog } from "@/features/ownerships/business-location";
 import { ProductContact } from "./product-contact";
 import { ListingCard } from "./listing-card";
-import type { Listing, OfferType } from "./data";
+import type { Listing } from "./data";
 import styles from "./product-detail.module.css";
 import videoStyles from "./product-video.module.css";
 import { ImageIcon, PlayCircle } from "lucide-react";
 import { useFavorite } from "@/features/favorites/favorites-store";
-import { PaymentFlow } from "@/features/payments/payment-flow";
+import { PromoteListingDialog } from "@/features/payments/service-dialogs";
+import { openLoginModal } from "@/features/auth/login-modal-store";
+import { useSession } from "@/features/auth/session";
 import { BannerSlot } from "@/features/banners/banner-slot";
 
 function SiteIcon({ code }: { code: string }) { return <span className={styles.siteIcon} aria-hidden="true">{String.fromCodePoint(parseInt(code, 16))}</span>; }
-/** Ad tools of the menu and the item_types type whose days / prices each one shows */
-const OFFER_TYPES: Record<string, OfferType> = { "Premium et": "premium", "VIP et": "vip", "Təcili et": "urgent" };
 /** Default reason per status when the moderator wrote none */
 const INACTIVE_TEXT: Record<string, string> = {
   PENDING: "Elanınız moderator tərəfindən yoxlanılır və təsdiqləndikdən sonra yayımlanacaq.",
@@ -27,16 +27,28 @@ const INACTIVE_TEXT: Record<string, string> = {
   CANCELLED: "Elan qaydalara uyğun gəlmədiyi üçün ləğv edilib.",
   FINISHED: "Elanın müddəti bitib.",
 };
-const formatAzn =(value: number) => `${new Intl.NumberFormat("az-AZ", { maximumFractionDigits: 2 }).format(value)} ₼`;
-export function ProductDetail({ listing, related }: { listing: Listing; related: Listing[] }) {
+export function ProductDetail({ listing, related, resumePromotion = false }: { listing: Listing; related: Listing[]; resumePromotion?: boolean }) {
   const router = useRouter();
+  const session = useSession();
   const { saved, busy: favoriteBusy, toggle: toggleSaved } = useFavorite("products", Number(listing.id), { title: listing.title, image: listing.image || listing.images?.[0], href: `/ad/${listing.slug}` });
   const [menu, setMenu] = useState(false), [promote, setPromote] = useState(false), [viewer, setViewer] = useState(false), [map, setMap] = useState(false), [expanded, setExpanded] = useState(false);
-  const [modal, setModal] = useState<string | null>(null), [notice, setNotice] = useState(""), [offerId, setOfferId] = useState<number | null>(null);
-  /** item_types.id of the paid service being bought: warning modal -> payment center -> back here with the status */
-  const [paying, setPaying] = useState<number | null>(null);
-  const offers = modal && OFFER_TYPES[modal] ? listing.offers?.[OFFER_TYPES[modal]] || [] : [];
-  useEffect(() => { setOfferId(offers[0]?.id ?? null); }, [modal]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [modal, setModal] = useState<string | null>(null), [notice, setNotice] = useState("");
+  const openedPromotion = useRef<string | null>(null);
+
+  function openPromotion() {
+    if (listing.inactive) return;
+    if (session.customer) setPromote(true);
+    else openLoginModal({ next: `/ad/${encodeURIComponent(listing.slug)}?promote=1` });
+  }
+
+  useEffect(() => {
+    if (!resumePromotion || !session.customer || listing.inactive || openedPromotion.current === listing.id) return;
+    openedPromotion.current = listing.id;
+    const current = new URL(window.location.href);
+    current.searchParams.delete("promote");
+    window.history.replaceState(window.history.state, "", current);
+    setPromote(true);
+  }, [resumePromotion, session.customer, listing.id, listing.inactive]);
   const [activeImage, setActiveImage] = useState(0);
   /** The full (silent) video of the ad plays in place of the big photo after "Videoya bax" */
   const [showVideo, setShowVideo] = useState(false);
@@ -51,8 +63,8 @@ export function ProductDetail({ listing, related }: { listing: Listing; related:
   useEffect(() => { if (modal) dialog.current?.showModal(); }, [modal]);
   useEffect(() => {
     if (!menu) return;
-    const outside = (event: PointerEvent) => { if (!menuRoot.current?.contains(event.target as Node)) { setMenu(false); setPromote(false); } };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setMenu(false); setPromote(false); } };
+    const outside = (event: PointerEvent) => { if (!menuRoot.current?.contains(event.target as Node)) { setMenu(false); } };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setMenu(false); } };
     document.addEventListener("pointerdown", outside); document.addEventListener("keydown", escape);
     return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
   }, [menu]);
@@ -64,7 +76,10 @@ export function ProductDetail({ listing, related }: { listing: Listing; related:
     <div className={styles.mobileBackRow}><button type="button" className={styles.mobileBack} aria-label="Geri qayıt" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/full-search"); }}><ArrowLeft size={25}/></button></div>
     {listing.inactive && <div className={styles.inactiveNotice} role="alert"><AlertTriangle size={22}/><div><strong>Bu elan aktiv deyil{listing.inactive.label ? ` — ${listing.inactive.label}` : ""}</strong><p>{listing.inactive.reason || INACTIVE_TEXT[listing.inactive.status] || "Elan hazırda saytda göstərilmir."}</p><span>Elanı yalnız siz görürsünüz.</span></div></div>}
     <nav className={styles.breadcrumb} aria-label="Səhifə yolu"><Link href="/">Ana səhifə</Link><ChevronRight size={14}/>{listing.breadcrumb?.length ? listing.breadcrumb.map((item,index)=><span key={item.id}><Link href={`/full-search?category=${item.id}`}>{item.title}</Link>{index < listing.breadcrumb!.length - 1 && " › "}</span>) : <Link href="/full-search">{listing.category || "Elanlar"}</Link>}</nav>
-    <div className={styles.titleRow}><div className={styles.titleCopy}><p className={styles.mobilePrice}>{listing.price}</p><h1>{listing.title}</h1></div><div className={styles.topActions}><button onClick={toggleSaved} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} aria-pressed={saved}><Heart size={21} fill={saved ? "#ff3655" : "currentColor"}/></button><div ref={menuRoot} className={styles.moreWrap}><button onClick={() => setMenu(value => !value)} aria-label="Elan əməliyyatları" aria-expanded={menu}><MoreHorizontal size={23}/></button>{menu && <div className={styles.menu}><button onClick={share}><SiteIcon code="f14d"/>Paylaş</button><button onClick={() => { setMenu(false); setModal("Şikayət et"); }}><SiteIcon code="f071"/>Şikayət et</button><div className={styles.promotion} onMouseEnter={() => setPromote(true)} onMouseLeave={() => setPromote(false)}><button onClick={() => setPromote(value => !value)} aria-expanded={promote}><SiteIcon code="f1d8"/>Reklam alətləri<ChevronRight size={16}/></button>{promote && <div className={styles.submenu}>{[{ text: "Premium et", code: "f521" }, { text: "VIP et", code: "f3a5" }, { text: "Təcili et", code: "f0e7" }, { text: "İrəli çək", code: "f08d" }].map(item => <button key={item.text} onClick={() => { setModal(item.text); setMenu(false); }}><SiteIcon code={item.code}/>{item.text}</button>)}</div>}</div></div>}</div></div></div>
+    <div className={styles.titleRow}><div className={styles.titleCopy}><p className={styles.mobilePrice}>{listing.price}</p><h1>{listing.title}</h1></div><div className={styles.topActions}><button onClick={toggleSaved} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} aria-pressed={saved}><Heart size={21} fill={saved ? "#ff3655" : "currentColor"}/></button><div ref={menuRoot} className={styles.moreWrap}><button onClick={() => setMenu(value => !value)} aria-label="Elan əməliyyatları" aria-expanded={menu}><MoreHorizontal size={23}/></button>{menu && <div className={styles.menu}><button onClick={share}><SiteIcon code="f14d"/>Paylaş</button><button onClick={() => { setMenu(false); setModal("Şikayət et"); }}><SiteIcon code="f071"/>Şikayət et</button></div>}</div></div></div>
+    {!listing.inactive && <div className={styles.advertiseRow}>
+      <button type="button" className={styles.advertise} disabled={session.loading} onClick={openPromotion}><Megaphone size={17} aria-hidden="true"/>Reklam et</button>
+    </div>}
     <div className={styles.layout}><div className={styles.main}>
       {showVideo && listing.video?.url ? <div className={videoStyles.stage}><video src={listing.video.url} poster={listing.video.posterUrl} controls autoPlay muted playsInline preload="auto" aria-label={`${listing.title} — video`}/></div> : <button className={styles.hero} onClick={() => setViewer(true)} aria-label="Şəkli tam ekranda aç"><img src={images[activeImage] || listing.image} alt={listing.title}/><span className={styles.counter}><SiteIcon code="f03e"/> {activeImage + 1} / {images.length}</span><span className={styles.maximize}><Maximize2 size={18}/></span><span className={styles.watermark}>axtar.az</span></button>}
       {listing.video?.url && <button type="button" className={`${videoStyles.watch} ${showVideo ? videoStyles.watchActive : ""}`} onClick={() => setShowVideo(value => !value)} aria-pressed={showVideo}>{showVideo ? <><ImageIcon size={18}/>Şəkillərə qayıt</> : <><PlayCircle size={19}/>Videoya bax</>}</button>}
@@ -84,7 +99,7 @@ export function ProductDetail({ listing, related }: { listing: Listing; related:
     {viewer && <ImageViewer images={images.map(src=>({src,alt:listing.title}))} initialIndex={activeImage} title={listing.title} onClose={() => setViewer(false)}/>}
     {map && <LocationDialog business={location} address={address} onClose={() => setMap(false)}/>}
     {notice && <button className={styles.toast} onClick={() => setNotice("")}>{notice}<X size={15}/></button>}
-    {paying !== null && <PaymentFlow request={{ purpose: "announcement_service", product_id: Number(listing.id), item_type_id: paying }} onClose={() => setPaying(null)}/>}
-    {modal && <dialog ref={dialog} className={styles.dialog} onCancel={() => setModal(null)}><div><h2>{modal}</h2><button onClick={() => setModal(null)} aria-label="Bağla"><X size={21}/></button></div>{modal === "Şikayət et" ? <form onSubmit={event => { event.preventDefault(); setModal(null); setNotice("Demo: şikayət forması qəbul edildi."); }}><label>Şikayətin səbəbi<select required defaultValue=""><option value="" disabled>Seçin</option><option>Yanlış məlumat</option><option>Təkrar elan</option><option>Digər</option></select></label><label>Əlavə məlumat<textarea rows={3}/></label><button className={styles.confirm}>Göndər</button></form> : offers.length ? <form onSubmit={event => { event.preventDefault(); const offer = offers.find(item => item.id === offerId); setModal(null); if (offer) setPaying(offer.id); }}><fieldset className={styles.offers}><legend>Müddət seçin</legend>{offers.map(offer => <label key={offer.id} className={offerId === offer.id ? styles.offerActive : ""}><input type="radio" name="offer" value={offer.id} checked={offerId === offer.id} onChange={() => setOfferId(offer.id)}/><span>{offer.day} gün</span><strong>{formatAzn(offer.azn)}</strong></label>)}</fieldset><button className={styles.confirm} disabled={offerId === null}>Ödənişə keç{offerId !== null && ` · ${formatAzn(offers.find(item => item.id === offerId)?.azn ?? 0)}`}</button></form> : <><p>{modal === "Təhlükəsiz alış-veriş" ? "Məhsulu yoxlayın, satıcının məlumatlarını dəqiqləşdirin və tanımadığınız şəxslərə əvvəlcədən ödəniş göndərməyin." : "Bu xidmət üçün qiymət hələ təyin edilməyib."}</p><button className={styles.confirm} onClick={() => setModal(null)}>Bağla</button></>}</dialog>}
+    {promote && <PromoteListingDialog listing={listing} onClose={() => setPromote(false)}/>}
+    {modal && <dialog ref={dialog} className={styles.dialog} onCancel={() => setModal(null)}><div><h2>{modal}</h2><button onClick={() => setModal(null)} aria-label="Bağla"><X size={21}/></button></div>{modal === "Şikayət et" ? <form onSubmit={event => { event.preventDefault(); setModal(null); setNotice("Demo: şikayət forması qəbul edildi."); }}><label>Şikayətin səbəbi<select required defaultValue=""><option value="" disabled>Seçin</option><option>Yanlış məlumat</option><option>Təkrar elan</option><option>Digər</option></select></label><label>Əlavə məlumat<textarea rows={3}/></label><button className={styles.confirm}>Göndər</button></form> : <><p>Məhsulu yoxlayın, satıcının məlumatlarını dəqiqləşdirin və tanımadığınız şəxslərə əvvəlcədən ödəniş göndərməyin.</p><button className={styles.confirm} onClick={() => setModal(null)}>Bağla</button></>}</dialog>}
   </div></div>;
 }

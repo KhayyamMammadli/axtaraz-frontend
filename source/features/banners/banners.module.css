@@ -26,7 +26,7 @@
 .side .imageLink img{height:100%;max-height:none;object-fit:cover}
 .side .frame{height:100%}
 
-.vipPromo {
+.listingPromo {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -38,36 +38,33 @@
   background: #fffaf1;
 }
 
-.vipCopy { min-width: 0; }
+.listingPromoCopy { min-width: 0; }
 
-.vipBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 7px;
+.listingPromoIcon {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
   border-radius: 6px;
   background: #f7ecd2;
   color: #805b1e;
-  font-size: 10px;
-  font-weight: 650;
-  line-height: 1.3;
 }
 
-.vipPromo h2 {
+.listingPromo h2 {
   margin: 5px 0 3px;
   font-size: 22px;
   font-weight: 650;
   line-height: 1.2;
 }
 
-.vipPromo p {
+.listingPromo p {
   margin: 0;
   color: #625b51;
   font-size: 14px;
   line-height: 1.45;
 }
 
-.vipAction {
+.listingPromoAction {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -82,19 +79,19 @@
   text-align: center;
 }
 
-.vipAction:hover { background: #b82137; }
-.vipAction:focus-visible { outline: 2px solid #ce263e; outline-offset: 3px; }
+.listingPromoAction:hover { background: #b82137; }
+.listingPromoAction:focus-visible { outline: 2px solid #ce263e; outline-offset: 3px; }
 
 @media (max-width: 640px) {
-  .vipPromo {
+  .listingPromo {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
     margin-block: 24px;
     padding: 16px;
   }
-  .vipPromo h2 { font-size: 19px; }
-  .vipPromo p { font-size: 13px; }
+  .listingPromo h2 { font-size: 19px; }
+  .listingPromo p { font-size: 13px; }
 }
 
 .sideSlot{position:fixed;top:calc(var(--expanded-header-height,150px) + 24px);bottom:24px;z-index:2;width:160px;display:none;transition:top var(--header-motion,320ms) var(--header-easing,ease)}

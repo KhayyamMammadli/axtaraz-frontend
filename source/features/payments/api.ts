@@ -38,7 +38,7 @@ async function call<T>(url: string, init: RequestInit | undefined, fallback: str
 
 const post = (body?: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
 
-export const quotePayment = (request: PaymentRequest) => call<PaymentQuote>("/api/my/payments/quote", post(request), "Ödəniş məlumatı yüklənmədi.");
+export const quotePayment = (request: PaymentRequest, signal?: AbortSignal) => call<PaymentQuote>("/api/my/payments/quote", { ...post(request), signal }, "Ödəniş məlumatı yüklənmədi.");
 export const startPayment = (request: PaymentRequest, returnUrl: string) => call<PaymentStart>("/api/my/payments", post({ ...request, return_url: returnUrl }), "Ödəniş başladılmadı.");
 export const confirmPayment = (transactionId: string) => call<PaymentTransaction>(`/api/my/payments/${encodeURIComponent(transactionId)}/confirm`, post(), "Ödəniş təsdiqlənmədi.");
 export const loadPayment = (transactionId: string, signal?: AbortSignal) => call<PaymentTransaction>(`/api/my/payments/${encodeURIComponent(transactionId)}`, { signal }, "Ödəniş məlumatı yüklənmədi.");
