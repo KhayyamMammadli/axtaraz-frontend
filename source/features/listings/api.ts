@@ -1,6 +1,5 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { AUDIO_PRODUCT_TYPE_FIELD } from "@/features/search/audio-product-types";
-import { APARTMENT_TRANSACTION_FIELD } from "@/features/search/apartment-transaction";
 import { listings as fallbackListings, type Listing, type ListingVideo, type Offer, type OfferType } from "./data";
 import { parseAdType } from "./ad-types";
 import { getPublicPlaces } from "./places-api";
@@ -66,10 +65,13 @@ function formatAge(value?: string) {
 }
 
 function toListing(product: ListingProduct, location: string): Listing {
-  const fields = product.fields ?? product.params?.fields;
-  function fieldValue(id: number) {
-    const value = Array.isArray(fields) ? fields.find(field => Number(field?.field_id) === id)?.value : undefined;
-    return typeof value === "string" || typeof value === "number" ? value : undefined;
+  const fieldValues: Record<number, string | number> = {};
+  for (const fields of [product.params?.fields, product.fields]) {
+    if (!Array.isArray(fields)) continue;
+    for (const field of fields) {
+      const id = Number(field?.field_id);
+      if (Number.isSafeInteger(id) && (typeof field?.value === "number" || typeof field?.value === "string")) fieldValues[id] = field.value;
+    }
   }
   return {
     id: String(product.id),
@@ -77,8 +79,8 @@ function toListing(product: ListingProduct, location: string): Listing {
     title: product.title,
     price: formatPrice(product.price),
     priceAmount: product.price != null && product.price !== "" && Number.isFinite(Number(product.price)) ? Number(product.price) : undefined,
-    audioTypeFieldValue: fieldValue(AUDIO_PRODUCT_TYPE_FIELD),
-    apartmentTransactionValue: fieldValue(APARTMENT_TRANSACTION_FIELD),
+    audioTypeFieldValue: fieldValues[AUDIO_PRODUCT_TYPE_FIELD],
+    ...(Object.keys(fieldValues).length ? { formFieldValues: fieldValues } : {}),
     oldPrice: product.price_before != null && Number(product.price_before) > Number(product.price) ? formatPrice(product.price_before) : undefined,
     location,
     age: formatAge(product.started_at),

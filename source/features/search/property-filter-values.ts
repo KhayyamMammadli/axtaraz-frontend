@@ -1,0 +1,184 @@
+import { AD_TYPES } from "@/features/listings/ad-types";
+import type { Listing } from "@/features/listings/data";
+import type { SearchFilters } from "./api";
+import { getPropertyFilterFields, type PropertyFilterField } from "./property-filter-fields";
+
+type Bounds = { min?: string; max?: string };
+type Selection = { field: PropertyFilterField; values?: string[]; bounds?: Bounds };
+type Interval = { min: number; max: number };
+
+const optionAliases: Record<number, Record<string, string>> = {
+  69: { 841: "3722", 842: "3724" },
+  71: { 843: "3849", 844: "3850" },
+  75: { 845: "7432", 846: "7431", 847: "7433" },
+  76: { 848: "3869", 849: "3870" },
+  80: { 850: "4165", 851: "4166", 852: "4167" },
+  81: { 853: "4162", 854: "4163" },
+  82: { 855: "3873", 856: "3874", 857: "3875" },
+};
+
+function cleanText(text: string) {
+  return text.replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;|&#xa0;/gi, " ").replace(/&sup2;|&#178;|&#xb2;/gi, "²");
+}
+
+function foldText(text: string) {
+  return cleanText(text).toLocaleLowerCase("az").normalize("NFKD").replace(/\p{M}/gu, "")
+    .replace(/ə/g, "e").replace(/ı/g, "i");
+}
+
+function words(text: string) {
+  return foldText(text).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+const wanted = /\b(?:axtar(?:iram|iriq|ir|ilir|isdayam)|aliram|aliriq|almaq isteyir(?:em|ik)|(?:kiraye|icare)(?:ye)? (?:gotururem|gotururuk|goturulur|goturmek isteyir(?:em|ik)|lazimdir))\b/;
+const sold = /\b(?:satilir|satiram|satiriq|satiliq|satisdadir|satisa qoyulub|for sale)\b/;
+const notSold = /\b(?:satiliq deyil|satilmir|satmiram|satmiriq)\b/;
+const explicitRent = /\b(?:kiraye(?:ye)?|icare(?:ye)?) (?:verilir|verirem|veririk)\b|\b(?:kirayelik|for rent|to let)\b/;
+const rentalTitle = /\b(?:menzil|bag evi|heyet evi|villa|ofis|obyekt|magaza|emlak) (?:kiraye|icare)\b|\b(?:kiraye|icare) (?:menzil|\d+ otaqli menzil|bag evi|heyet evi|villa|ofis|obyekt|magaza)\b/;
+const recurringRent = /\b(?:ayliq|gunluk) (?:kiraye|icare)\b/;
+const rentalPotential = /\b(?:kiraye|icare)(?:ye)? (?:ucun|haqqi|muqavilesi|geliri|gelirli)\b/;
+const notRented = /\b(?:kiraye(?:ye)?|icare(?:ye)?) (?:verilmir|vermirem|vermirik|deyil)\b/;
+const bothTransactions = /\b(?:(?:satis|satilir|satiliq) (?:ve|ve ya) (?:kiraye|icare)|(?:kiraye|icare) (?:ve|ve ya) (?:satis|satilir|satiliq))\b/;
+
+function isPropertyOffer(item: Listing, description: string, structured: boolean) {
+  return item.adType !== AD_TYPES.WANTED && item.adType !== AD_TYPES.LOST
+    && ((structured && item.adType === AD_TYPES.OFFER) || !wanted.test(description));
+}
+
+function exclusiveMatch(text: string, patterns: readonly (readonly [string, RegExp])[]) {
+  const matches = patterns.filter(([, pattern]) => pattern.test(text));
+  return matches.length === 1 ? matches[0][0] : undefined;
+}
+
+const buildingPatterns = [
+  ["3849", /\byeni tikili\w*\b(?! deyil)/],
+  ["3850", /\bkohne tikili\w*\b(?! deyil)/],
+] as const;
+
+const housePatterns = [
+  ["7432", /\bbag evi\w*\b/],
+  ["7431", /\bheyet evi\w*\b/],
+  ["7433", /\bvilla\w*\b/],
+] as const;
+
+const premisesPatterns = [
+  ["4165", /\bofis\w*\b/],
+  ["4166", /\bobyekt\w*\b/],
+  ["4167", /\bmagaza\w*\b/],
+] as const;
+
+function transactionValue(fieldId: number, title: string, text: string) {
+  if (bothTransactions.test(text)) return undefined;
+  const sale = (sold.test(text) || /^(?:satis|satiliq)\b/.test(title)) && !notSold.test(text);
+  const rent = (explicitRent.test(text) || recurringRent.test(text) || (rentalTitle.test(title) && !rentalPotential.test(title))) && !notRented.test(text);
+  if (sale === rent) return undefined;
+  switch (fieldId) {
+    case 69: return sale ? "3722" : "3724";
+    case 76: return sale ? "3869" : "3870";
+    case 81: return sale ? "4162" : "4163";
+    case 82: return sale ? "3873" : /\bicare\w*\b/.test(text) ? "3875" : "3874";
+  }
+}
+
+function numericValue(value: string) {
+  const normalized = value.trim().replace(",", ".");
+  if (!/^(?:\d+|\d{1,3}(?:\s+\d{3})+)(?:\.\d+)?$/.test(normalized)) return undefined;
+  const amount = Number(normalized.replace(/\s+/g, ""));
+  return Number.isFinite(amount) && amount > 0 ? amount : undefined;
+}
+
+const squareMetres = /(?<![\d.,-])(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)\s*(?:[-–—]\s*(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?))?\s*(?:[mм]\s*\^?[²2]|kv\.?\s*m\.?|kvadrat\s*metr|кв\.?\s*м\.?)(?![\p{L}\p{N}])/giu;
+const sot = /(?<![\d.,-])(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)\s*(?:[-–—]\s*(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?))?\s*sot(?![\p{L}\p{N}])/giu;
+
+function textualArea(text: string, pattern: RegExp, houseArea: boolean): Interval | undefined {
+  let value: Interval | undefined;
+  const clean = cleanText(text);
+  for (const match of clean.matchAll(pattern)) {
+    const preceding = words(clean.slice(0, match.index).split(/[,;.!?\n]/).at(-1) ?? "");
+    const following = words(clean.slice(match.index + match[0].length).split(/[,;.!?\n]/)[0] ?? "");
+    if (houseArea && (/\b(?:torpaq|heyet)(?:\w* sahe\w*)?$/.test(preceding) || /^(?:torpaq|heyet)(?:\w* sahe\w*|\s|$)/.test(following))) continue;
+    const min = numericValue(match[1]);
+    const max = match[2] ? numericValue(match[2]) : min;
+    if (min === undefined || max === undefined || min > max) continue;
+    if (value && (value.min !== min || value.max !== max)) return undefined;
+    value = { min, max };
+  }
+  return value;
+}
+
+function roomCount(text: string) {
+  const normalized = foldText(text);
+  const matches = new Set([...normalized.matchAll(/(?<![\p{L}\p{N}])(\d{1,2})\s*otaq(?:li|dir)?\b/gu)]
+    .filter(match => !/\d\s*[+–—-]\s*$/.test(normalized.slice(0, match.index)))
+    .map(match => match[1]));
+  return matches.size === 1 ? [...matches][0] : undefined;
+}
+
+export function isPropertyRange(field: PropertyFilterField) {
+  return field.kind === "area" || field.kind === "landArea";
+}
+
+export function isPropertyOption(field: PropertyFilterField, value: string) {
+  return field.kind === "rooms"
+    ? /^(?:[1-9]|1\d|20)$/.test(value)
+    : Boolean(field.options && Object.hasOwn(field.options, value));
+}
+
+export function selectedPropertyFilters(filters: SearchFilters): Selection[] {
+  const selected: Selection[] = [];
+  for (const field of getPropertyFilterFields(filters.categoryId)) {
+    if (isPropertyRange(field)) {
+      const bounds = filters.ranges?.[field.id];
+      if (bounds?.min !== undefined || bounds?.max !== undefined) selected.push({ field, bounds });
+    } else {
+      const values = filters.attrs?.[field.id]?.filter(value => isPropertyOption(field, value));
+      if (values?.length) selected.push({ field, values });
+    }
+  }
+  return selected;
+}
+
+export function withoutPropertyFilters(filters: SearchFilters, selected: Selection[]): SearchFilters {
+  const attrs = { ...filters.attrs };
+  const ranges = { ...filters.ranges };
+  for (const { field } of selected) {
+    delete attrs[field.id];
+    delete ranges[field.id];
+  }
+  return { ...filters, attrs, ranges };
+}
+
+export function propertyMatches(item: Listing, selected: Selection[]) {
+  if (!selected.length) return true;
+  const title = words(item.title);
+  const details = item.description ?? "";
+  const text = `${title} ${words(details)}`;
+  return selected.every(({ field, values, bounds }) => {
+    const raw = field.native === false ? undefined : item.formFieldValues?.[field.id]?.toString().trim();
+    if (bounds) {
+      const areaPattern = field.kind === "landArea" ? sot : squareMetres;
+      const houseArea = field.id === 77;
+      const known = raw ? numericValue(raw) : undefined;
+      const area = raw
+        ? known === undefined ? textualArea(raw, areaPattern, false) : { min: known, max: known }
+        : textualArea(item.title, areaPattern, houseArea) ?? textualArea(details, areaPattern, houseArea);
+      return Boolean(area && area.max >= Number(bounds.min ?? 0) && area.min <= Number(bounds.max ?? Infinity));
+    }
+
+    if (!values) return true;
+    if (field.kind === "transaction" && !isPropertyOffer(item, text, Boolean(raw))) return false;
+    if (raw) {
+      if (field.kind === "rooms") return values.includes(String(numericValue(raw) ?? roomCount(raw) ?? ""));
+      const key = optionAliases[field.id]?.[raw] ?? raw;
+      const labelKey = Object.entries(field.options ?? {}).find(([, label]) => words(label) === words(raw))?.[0];
+      return values.includes(labelKey ?? key);
+    }
+    switch (field.kind) {
+      case "rooms": return values.includes(roomCount(item.title) ?? roomCount(details) ?? "");
+      case "building": return values.includes(exclusiveMatch(text, buildingPatterns) ?? "");
+      case "propertyType": return values.includes(exclusiveMatch(title, field.id === 75 ? housePatterns : premisesPatterns) ?? "");
+      case "transaction": return values.includes(transactionValue(field.id, title, text) ?? "");
+      default: return false;
+    }
+  });
+}

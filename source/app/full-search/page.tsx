@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
 import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters } from "@/features/search/api";
-import { parseFilters } from "@/features/search/filter-url";
-import { getListingResults, listingSearchContext, selectedApartmentTransactions, withoutApartmentTransaction } from "@/features/search/listing-results";
-import { apartmentTransaction } from "@/features/search/apartment-transaction";
+import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/filter-url";
+import { getListingResults, listingSearchContext } from "@/features/search/listing-results";
+import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "@/features/search/property-filter-values";
 import { audioProductType } from "@/features/search/audio-product-types";
 import { getListingCategoryPath } from "@/features/listings/catalog-api";
 import { categoryHref, REAL_ESTATE_CATEGORY, type CatalogCategory } from "@/features/listings/catalog-tree";
-import { ListingCategoryScope } from "@/features/listings/category-scope";
+import { ListingCategoryScope, type CategoryBack } from "@/features/listings/category-scope";
 import { Suspense } from "react";
 import { ListingFilterBar } from "@/features/listings/search-filters";
 import Link from "next/link";
-import { ChevronRight, ImageOff } from "lucide-react";
+import { ArrowLeft, ImageOff } from "lucide-react";
 import { getPhotoSearch, parsePhotoMatch, photoTokenPattern, type PhotoSearchResult } from "@/features/image-search/photo-search-api";
 import { PhotoSearchResults } from "@/features/image-search/photo-search-results";
 import type { PhotoMatch } from "@/features/image-search/search";
@@ -33,15 +33,27 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   };
 }
 
-function CategoryHeading({ path, category }: { path: CatalogCategory[]; category: CatalogCategory }) {
+function categoryBackLink(path: CatalogCategory[], params: UrlParams, { priceFrom, priceTo, sortBy }: SearchFilters): CategoryBack {
+  const parent = path.at(-2);
+  const current = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) [value].flat().forEach(item => current.append(key, item));
+  }
+  const query = filtersToQuery(current, { categoryId: parent ? String(parent.id) : undefined, priceFrom, priceTo, sortBy });
+  return {
+    href: query ? `/full-search?${query}` : "/full-search",
+    label: parent ? `${parent.title} kateqoriyasına qayıt` : "Bütün elanlara qayıt",
+  };
+}
+
+function CategoryHeading({ back, category }: { back: CategoryBack; category: CatalogCategory }) {
   return <div className="listing-category-heading">
-    {path.length > 1 && <nav aria-label="Kateqoriya yolu" className="listing-category-path">
-      {path.slice(0, -1).map(parent => <span key={parent.id}>
-        <Link href={categoryHref(parent.id)} prefetch={false}>{parent.title}</Link>
-        <ChevronRight size={14} aria-hidden="true"/>
-      </span>)}
-    </nav>}
-    <h1>{category.title}</h1>
+    <div className="listing-category-title">
+      <Link href={back.href} aria-label={back.label} title={back.label} prefetch={false} className="listing-category-back">
+        <ArrowLeft size={19} aria-hidden="true" />
+      </Link>
+      <h1>{category.title}</h1>
+    </div>
     {category.children.length > 0 && <nav aria-label="Alt kateqoriyalar" className="listing-category-children">
       {category.children.map(child => <Link key={child.id} href={categoryHref(child.id)} prefetch={false}>{child.title}</Link>)}
     </nav>}
@@ -52,7 +64,7 @@ const photoPercent = (score: number) => Math.round(Math.min(1, Math.max(0, score
 const hasFilters = (filters: SearchFilters) => Boolean(filters.categoryId || filters.priceFrom || filters.priceTo || filters.sortBy
   || filters.audioType || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
 
-async function PhotoSearch({ token, term, match, locations, filters, category }: { token: string; term: string; match: number; locations: string[]; filters: SearchFilters; category?: CatalogCategory }) {
+async function PhotoSearch({ token, term, match, locations, filters, category, categoryBack }: { token: string; term: string; match: number; locations: string[]; filters: SearchFilters; category?: CatalogCategory; categoryBack: CategoryBack }) {
   let result: PhotoSearchResult | null = null;
   let failed = false;
   try {
@@ -68,11 +80,11 @@ async function PhotoSearch({ token, term, match, locations, filters, category }:
     && (!locations.length || locations.includes(item.location))) ?? [];
   let facets: SearchFacet[] = [];
   let filterFailed = false;
-  const transactions = selectedApartmentTransactions(filters);
+  const propertyFilters = selectedPropertyFilters(filters);
   if (items.length) {
     const ids = items.map(item => item.id);
     const scores = new Map(items.map(item => [item.id, item.score]));
-    const upstreamFilters = transactions.length ? withoutApartmentTransaction(filters) : filters;
+    const upstreamFilters = propertyFilters.length ? withoutPropertyFilters(filters, propertyFilters) : filters;
     const [found, facetResult] = await Promise.allSettled([searchProducts("", ids.length, upstreamFilters, ids), getSearchFacets("", filters, ids)]);
     if (found.status === "fulfilled") items = found.value.items.map(item => ({ ...item, score: scores.get(item.id) ?? 0 }));
     else if (hasFilters(filters)) { console.error("Photo search filters failed:", found.reason); filterFailed = true; items = []; }
@@ -81,14 +93,11 @@ async function PhotoSearch({ token, term, match, locations, filters, category }:
   }
 
   if (filters.audioType) items = items.filter(item => audioProductType(item.title, item.audioTypeFieldValue) === filters.audioType);
-  if (transactions.length) items = items.filter(item => {
-    const transaction = apartmentTransaction(item);
-    return transaction !== undefined && transactions.includes(transaction);
-  });
+  if (propertyFilters.length) items = items.filter(item => propertyMatches(item, propertyFilters));
 
   return (
     <div className="page-shell-wide search-page">
-      {category && <ListingCategoryScope id={category.id} title={category.title} />}
+      {category && <ListingCategoryScope id={category.id} title={category.title} back={categoryBack} />}
       <Suspense><ListingFilterBar resultCount={items.length} facets={facets} filters={filters} categoryTitle={category?.title} previewAvailable={false} /></Suspense>
       <div className="search-results">
         <h1 className="sr-only">Şəkillə axtarış{term ? `: ${term}` : ""}</h1>
@@ -110,8 +119,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const filters = parseFilters(params);
   // ?photo={token}: search by photo (from the camera button of the search bar), words and similarity can be added
   if (params.photo && photoTokenPattern.test(params.photo)) {
-    const category = (await getListingCategoryPath(filters.categoryId)).at(-1);
-    return <PhotoSearch token={params.photo} term={term} match={parsePhotoMatch(params.match)} locations={locations} filters={filters} category={category}/>;
+    const categoryPath = await getListingCategoryPath(filters.categoryId);
+    const category = categoryPath.at(-1);
+    return <PhotoSearch token={params.photo} term={term} match={parsePhotoMatch(params.match)} locations={locations} filters={filters} category={category} categoryBack={categoryBackLink(categoryPath, params, filters)}/>;
   }
 
   const [found, facetResult, breadcrumbs] = await Promise.allSettled([
@@ -122,15 +132,16 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const result = found.status === "fulfilled" ? found.value : null;
   const categoryPath = breadcrumbs.status === "fulfilled" ? breadcrumbs.value : [];
   const category = categoryPath.at(-1);
+  const categoryBack = categoryBackLink(categoryPath, params, filters);
   const realEstate = categoryPath[0]?.id === REAL_ESTATE_CATEGORY;
-  const transactions = selectedApartmentTransactions(filters);
+  const propertyFilters = selectedPropertyFilters(filters);
   // These legacy electronics fields can be inherited through the generic listings group.
   const facets = facetResult.status === "fulfilled"
     ? facetResult.value.filter(facet => !realEstate || (facet.id !== 1 && facet.id !== 2)) : [];
 
   return (
     <div className="page-shell-wide search-page">
-      {category && <><ListingCategoryScope id={category.id} title={category.title} /><CategoryHeading path={categoryPath} category={category} /></>}
+      {category && <><ListingCategoryScope id={category.id} title={category.title} back={categoryBack} /><CategoryHeading back={categoryBack} category={category} /></>}
       <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} previewAvailable={Boolean(result)} /></Suspense>
       <div className="search-results">
         {!category && <h1 className="sr-only">{term ? `${term} elanları` : "Elanlar"}</h1>}
@@ -138,7 +149,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         <ListingsWithBanners items={result?.items ?? []} placement="list_feed" />
         {!result && <p className="empty-state" role="alert">Axtarış hazırda işləmir, bir az sonra yenidən cəhd edin</p>}
         {result && !result.items.length && <p className="empty-state">
-          {transactions.length ? "Bu elan növünə uyğun mənzil tapılmadı." : "Elan tapılmadı"}
+          {propertyFilters.length ? "Bu filtrlərə uyğun elan tapılmadı." : "Elan tapılmadı"}
         </p>}
       </div>
     </div>

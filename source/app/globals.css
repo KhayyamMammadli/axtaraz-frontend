@@ -1012,12 +1012,12 @@ main :is(.business-section > .section-heading, .blog-section .blog-heading) h2,
 }
 
 .listing-category-heading{margin-top:20px;color:var(--ink)}
+.listing-category-title{display:flex;align-items:center;gap:10px}
 .listing-category-heading h1{margin:0;font-size:24px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
-.listing-category-path{display:flex;flex-wrap:wrap;gap:4px 6px;margin-bottom:5px;color:#596579;font-size:13px}
-.listing-category-path span{display:inline-flex;align-items:center;gap:6px}
-.listing-category-path a:hover{text-decoration:underline}
+.listing-category-back{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid #eeeef0;border-radius:50%;background:#fafbfc;color:var(--ink)}
+.listing-category-back:is(:hover,:focus-visible){border-color:#edc2cb;background:#fff5f6;color:var(--brand-dark)}
 .listing-category-children{display:flex;gap:6px 8px;flex-wrap:wrap;margin:10px 0 2px}
 .listing-category-children a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid #eeeef0;border-radius:20px;color:#414c5d;font-size:13px;white-space:nowrap}
 .listing-category-children a:is(:hover,:focus-visible){border-color:#edc2cb;color:var(--brand-dark)}
-@media(max-width:640px){.listing-category-heading{margin-top:14px}.listing-category-heading h1{font-size:20px}.listing-category-path{font-size:12px}}
+@media(max-width:640px){.listing-category-heading{margin-top:14px}.listing-category-heading h1{font-size:20px}.listing-category-back{display:none}}
 @media(max-width:640px){.listing-category-children{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:3px}.listing-category-children a{flex:none}}

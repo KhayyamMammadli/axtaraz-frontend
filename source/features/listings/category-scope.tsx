@@ -2,7 +2,8 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-type CategoryScope = { id: number; title: string };
+export type CategoryBack = { href: string; label: string };
+type CategoryScope = { id: number; title: string; back: CategoryBack };
 const listeners = new Set<() => void>();
 let scope: CategoryScope | null = null;
 
@@ -21,13 +22,13 @@ export function useListingCategoryScope() {
 }
 
 // Share the result page's server-resolved category with the persistent site header.
-export function ListingCategoryScope({ id, title }: CategoryScope) {
+export function ListingCategoryScope({ id, title, back: { href, label } }: CategoryScope) {
   useEffect(() => {
-    const current = { id, title };
+    const current = { id, title, back: { href, label } };
     setScope(current);
     return () => {
       if (scope === current) setScope(null);
     };
-  }, [id, title]);
+  }, [id, title, href, label]);
   return null;
 }
