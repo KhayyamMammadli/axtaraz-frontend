@@ -22,7 +22,7 @@ const scopeInfo: Record<Scope, { label: string; action: string; aria: string }> 
   ownerships: { label: "Biznes", action: "/ownerships", aria: "Biznes axtar" },
 };
 const scopeFromPath = (path: string): Scope => path.startsWith("/posts") ? "posts" : path.startsWith("/ownerships") ? "ownerships" : "all";
-const searchMarkSrc = "/img/logo.svg#search-mark";
+const searchMarkSrc = "/img/axtar-search-mark.svg";
 const headerScrollStart = 12;
 const headerScrollTravel = 64;
 const filterDirectoryPath = /^\/(?:full-search|posts|ownerships)\/?$/;
