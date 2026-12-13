@@ -123,9 +123,17 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-follow[aria-pressed="true"]{background:#fff1f3;border-color:#fff1f3}
 .bcard-follow[aria-pressed="true"]:hover{background:#ffe3e7;color:var(--brand)}
 .bcard-follow:disabled{opacity:.6;cursor:default}
-.bcard-featured .bcard-head{gap:8px}
-.bcard-featured .bcard-head>.bcard-follow{flex:none;align-self:flex-start;min-width:0;height:30px;margin:30px 0 0 auto;padding-inline:8px;gap:4px;font-size:12px;white-space:nowrap}
-.bcard-featured .bcard-follow svg{width:14px;height:14px}
+.bcard.bcard-featured{border-color:#f5bec7!important}
+.bcard.bcard-featured:hover{border-color:#ea9dab!important}
+.bcard-featured>.bcard-follow{
+  flex:none;align-self:stretch;min-width:0;height:30px;margin:0;padding:0 10px;gap:5px;
+  border:0;border-top:1px solid #f7d5dc;border-radius:0 0 17px 17px;
+  background:#fff1f3;color:#c42e44;font-size:11px;line-height:1;
+}
+.bcard-featured>.bcard-follow svg{width:13px;height:13px}
+.bcard-featured>.bcard-follow:not(:disabled):is(:hover,:focus-visible){background:#ffe5eb}
+.bcard-featured>.bcard-follow[aria-pressed="true"]{background:#ffe7ec;border-top-color:#f4c7d0;color:#af2338}
+.bcard-featured>.bcard-follow:focus-visible{outline:2px solid #c42e44;outline-offset:-3px}
 .bcard-featured .bcard-meta{padding-top:8px;row-gap:4px}
 .bcard-featured .bcard-title{flex:0 0 100%;padding:0;text-align:center}
 .bcard-featured .bcard-title h3{min-height:0}
@@ -143,9 +151,8 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
   .bcard-features{margin:10px 12px 0;padding:7px 0}
   .bcard-features svg{width:15px;height:15px}
   .bcard-follow{margin:12px;height:34px}
-  .bcard-featured .bcard-head{padding-inline:10px;gap:5px}
-  .bcard-featured .bcard-head>.bcard-follow{height:28px;margin-top:25px;padding-inline:6px;font-size:11px}
-  .bcard-featured .bcard-follow svg{width:12px;height:12px}
+  .bcard-featured .bcard-head{padding-inline:10px}
+  .bcard-featured>.bcard-follow{height:28px}
 }
 
 /* Keep the premium cards flush with the shared container edges. */

@@ -73,6 +73,7 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
   const category = business.category?.title?.trim() || "";
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
+  const followedLabel = premiumLayout ? "İzlənilir" : "İzlənir";
   const title = (
     <div className="bcard-title">
       <h3><Link {...linkProps} title={business.title}>{business.title}</Link></h3>
@@ -87,7 +88,7 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
       onClick={event => void toggle(event)}
     >
       {saved ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-      {saved ? "İzlənir" : "İzlə"}
+      {saved ? followedLabel : "İzlə"}
     </button>
   );
 
@@ -118,7 +119,7 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
               onError={() => setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage])} />
           ) : <span>{business.title.slice(0, 1)}</span>}
         </Link>
-        {premiumLayout ? followButton : title}
+        {!premiumLayout && title}
       </div>
       <div className="bcard-meta">
         {premiumLayout && title}
@@ -148,7 +149,7 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
           <i aria-hidden="true" />
         </span>
       </div>
-      {!premiumLayout && followButton}
+      {followButton}
     </article>
   );
 }
