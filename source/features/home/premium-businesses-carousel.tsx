@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Check,
   CreditCard,
-  Grid2X2,
   Truck,
   MapPin,
   Plus,
@@ -84,10 +83,7 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
       </div>
       <div className="bcard-meta">
         {Number.isSafeInteger(activeListingCount) && activeListingCount > 0 && (
-          <span>
-            <Grid2X2 size={14} aria-hidden="true" />
-            {activeListingCount} elan
-          </span>
+          <span className="bcard-listing-count">{activeListingCount} elan</span>
         )}
         {city && (
           <span title={business.address ?? undefined}>

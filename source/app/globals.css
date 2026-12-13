@@ -67,7 +67,6 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 /* Premium business cards follow the supplied Axtar.az reference. */
 .business-section{padding-top:28px}
 .business-section>.section-heading{margin:0 6px 26px}
-.business-section>.section-heading h2{font-size:clamp(25px,2.2vw,32px);font-weight:750;letter-spacing:-.6px}
 .business-section>.section-heading>a{font-size:18px;font-weight:650;gap:10px}
 .business-carousel{grid-template-columns:32px minmax(0,1fr) 32px;gap:10px}
 .business-carousel>button{display:grid;place-items:center;width:32px;height:32px;border:1px solid #eceef1;border-radius:50%;background:#fff;color:#9096a1;transition:background .18s,color .18s,border-color .18s}
@@ -80,7 +79,6 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 @media(max-width:600px){
   .business-section{padding-top:22px}
   .business-section>.section-heading{margin:0 0 16px}
-  .business-section>.section-heading h2{font-size:22px}
   .business-section>.section-heading>a{font-size:13px}
   .business-carousel{grid-template-columns:24px minmax(0,1fr) 24px;gap:5px}
   .business-carousel>button{width:24px;height:28px;border:0}
@@ -104,9 +102,10 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-title h3{margin:0;font-size:16px;line-height:1.25;font-weight:600;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bcard-title h3 a{color:#1d2333}
 .bcard-title h3 a:hover{color:var(--brand)}
-.bcard-category{min-height:1.4em;margin:2px 0 0;font-size:12px;line-height:1.4;color:#5d6676;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcard-category{min-height:1.4em;margin:2px 0 0;font-size:13px;line-height:1.4;color:#5d6676;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bcard-meta{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;padding:12px 14px 0}
 .bcard-meta span{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:5px 9px;border-radius:8px;background:#f5f6f8;color:#5d6676;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcard-meta .bcard-listing-count{padding-inline:0;background:transparent;font-size:13px;font-variant-numeric:tabular-nums}
 .bcard-meta svg{flex:none;color:#8a92a0}
 .bcard-features{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;margin:12px 14px 0;padding:9px 0;border-top:1px solid #f0f1f4;border-bottom:1px solid #f0f1f4;color:#8a92a0}
 .bcard-features>span{display:grid;place-items:center;height:22px}
@@ -125,7 +124,6 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
   .bcard-head{margin-top:-22px;padding:0 12px;gap:10px}
   .bcard-avatar{width:50px;height:50px;border-radius:14px}
   .bcard-title{padding-top:27px}
-  .bcard-title h3{font-size:14px}
   .bcard-meta{padding:10px 12px 0}
   .bcard-features{margin:10px 12px 0;padding:7px 0}
   .bcard-features svg{width:15px;height:15px}
@@ -216,24 +214,23 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 
 /* Match the supplied Premium / VIP / Urgent feed navigation reference. */
 .feed-tabs{justify-content:flex-start;gap:27px}
-.feed-tab{flex:0 0 auto;height:58px;padding:0;gap:12px;font-size:18px;font-weight:500;color:#596171}
+.feed-tab{flex:0 0 auto;height:58px;padding:0;gap:12px;font-size:16px;font-weight:500;color:#596171}
 .feed-tab svg{width:25px;height:25px;color:#ffb900;stroke-width:2.5}
 .feed-tab.active{color:#20232b;font-weight:600;border-bottom-color:transparent}
 .feed-tab.active:after{bottom:-1px;height:4px;border-radius:4px;background:var(--brand)}
 @media(max-width:900px){
   .feed-tabs{gap:21px}
-  .feed-tab{font-size:16px;gap:9px}
+  .feed-tab{gap:9px}
   .feed-tab svg{width:22px;height:22px}
 }
 @media(max-width:600px){
   .feed-tabs{gap:20px}
-  .feed-tab{font-size:14px;gap:7px}
+  .feed-tab{gap:7px}
   .feed-tab svg{width:19px;height:19px}
 }
 
 
 /* Soften premium section typography to a medium weight. */
-.business-section>.section-heading h2,
 .business-section>.section-heading>a,
 .business-body h3,
 .business-count,
@@ -245,7 +242,6 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
   display:flex;
   align-items:center;
   gap:8px;
-  font-size:clamp(22px,1.8vw,26px);
   line-height:1.2;
   letter-spacing:-.25px;
 }
@@ -258,7 +254,7 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
   line-height:1;
 }
 @media(max-width:600px){
-  .business-section>.section-heading h2{font-size:20px;gap:7px}
+  .business-section>.section-heading h2{gap:7px}
   .business-section>.section-heading .heading-emoji{font-size:18px}
 }
 
@@ -600,7 +596,9 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
   .site-header .compact-header,.site-header.is-compact .compact-header{position:relative;inset:auto;display:flex;visibility:visible;opacity:1;pointer-events:auto;transform:none;width:100%;height:64px;min-height:64px;margin:0;padding:0 13px;gap:11px;transition:none}
   .compact-header .compact-brand,.compact-header .compact-create,.compact-header .compact-favorite,.compact-header .compact-message,.compact-header>.account-menu,.compact-header>.compact-login{display:none!important}
   .compact-catalog-wrap{flex:none}
-  .compact-catalog{width:40px;height:40px;border-radius:50%}
+  .compact-catalog{width:40px;height:40px;border:1px solid #ffdae1;border-radius:14px;background:#fff1f3;color:var(--brand)}
+  .compact-catalog.is-open{background:var(--brand);border-color:var(--brand);color:#fff}
+  .compact-catalog:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   .compact-catalog svg{width:20px;height:20px}
   .compact-search{height:40px;flex:1;min-width:0;border-radius:24px;padding:0 11px;gap:8px}
   .compact-search>svg:first-child{display:block;flex:none}
@@ -608,7 +606,7 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
   .compact-search .region-select{display:flex;margin-left:auto;padding-left:14px}
   .compact-search .region-select select{display:none}
   .compact-search .region-select svg{width:24px;height:24px}
-  .compact-menu-toggle{display:grid;place-items:center;flex:none;width:40px;height:40px;border:0;border-radius:50%;background:#f1f2f4;color:#151820}
+  .compact-menu-toggle{display:grid;place-items:center;flex:none;width:40px;height:40px;border:0;border-radius:50%;background:#f1f2f4;color:var(--brand)}
   .mobile-bottom-nav{position:fixed;z-index:80;left:0;right:0;bottom:0;width:100%;max-width:100%;height:calc(76px + env(safe-area-inset-bottom));padding:4px max(6px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px,env(safe-area-inset-left));box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;background:#fff;border-top:1px solid #e6e8ed;box-shadow:0 -5px 18px #1720330a}
   .mobile-bottom-nav>a,.mobile-bottom-nav>.mobile-account-placeholder{display:flex;min-width:0;width:100%;height:100%;align-items:center;justify-content:center;flex-direction:column;gap:5px;color:#778195;-webkit-tap-highlight-color:transparent}
   .mobile-bottom-nav>a>svg,.mobile-bottom-nav>.mobile-account-placeholder>svg{width:40px;height:32px;padding:4px 8px;border-radius:12px;flex:none}
@@ -640,6 +638,7 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
 /* Keep mobile cards and navigation within the actual viewport. */
 @media(max-width:640px){
   .page-shell,.page-shell-wide{width:calc(100% - 28px);min-width:0}
+  .bcard-title h3{font-size:15px}
   main,.search-page,.search-results,.feed-section{min-width:0;max-width:100%}
   .listing-grid,.home-listings,.search-results .listing-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px;width:100%}
   .listing-card{width:100%;min-width:0;border-radius:9px;box-shadow:0 2px 4px #17203308}
@@ -662,10 +661,9 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
   .listing-badge-icon{font-size:10px}
   .listing-card:hover{transform:none}
   .feed-tabs{justify-content:flex-start;gap:16px;margin:16px 0 12px;height:48px}
-  .feed-tab{flex:none;height:48px;font-size:13px;padding:10px 0;gap:6px}
+  .feed-tab{flex:none;height:48px;font-size:14px;padding:10px 0;gap:6px}
   .feed-tab svg{width:21px;height:21px}
   .business-section{padding-top:14px}
-  .business-section>.section-heading h2{font-size:20px}
   .business-section>.section-heading{margin:0 0 14px;gap:8px}
   .business-section>.section-heading>a{font-size:0;gap:0}
   .business-section>.section-heading>a svg{width:20px;height:20px}
@@ -822,6 +820,16 @@ main :is(.section-heading, .business-section > .section-heading) h2 {
   letter-spacing: -.025em;
 }
 
+main :is(.business-section > .section-heading, .blog-section .blog-heading) h2 {
+  font-size: 24px;
+}
+
+@media (max-width: 640px) {
+  main :is(.business-section > .section-heading, .blog-section .blog-heading) h2 {
+    font-size: 20px;
+  }
+}
+
 .listing-card .listing-price {
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -837,7 +845,11 @@ main :is(.section-heading, .business-section > .section-heading) h2 {
 }
 
 @media (min-width: 641px) {
-  .site-header :is(.main-nav > a, .main-search > input[name="title"], .login-button, .compact-login, .catalog-button, .new-button) {
+  .site-header :is(.main-nav > a, .login-button, .compact-login, .catalog-button, .new-button) {
     font-size: 14px;
+  }
+
+  .site-header .main-search > input[name="title"] {
+    font-size: 15px;
   }
 }

@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ImageSearch } from "@/features/image-search/image-search";
 import { useUnreadCount } from "@/features/messages/use-unread-count";
-import { Heart, List, Menu, MessageCircle, Search, X, Flag, FileText, Phone, Mail, MapPin, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
+import { Heart, LayoutGrid, Menu, MessageCircle, Search, X, Flag, FileText, Phone, Mail, MapPin, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
 import { AccountMenu } from "./account-menu";
 import { CreateMenu } from "./create-menu";
 import { RegionPicker } from "./region-picker";
@@ -288,7 +288,7 @@ export function SiteHeader(){
     <div className="compact-header page-shell-wide">
       <Link href="/" className="compact-brand" aria-label="axtar.az"><img src="/img/logo.svg" alt=""/></Link>
       {!pathname.startsWith("/messages")&&<><div className="compact-catalog-wrap">
-      <button className={catalogOpen?"compact-catalog is-open":"compact-catalog"} aria-expanded={catalogOpen} onClick={()=>setCatalogOpen(!catalogOpen)} aria-label="Kataloq"><List size={22}/></button>
+      <button type="button" className={catalogOpen?"compact-catalog is-open":"compact-catalog"} aria-expanded={catalogOpen} onClick={()=>setCatalogOpen(!catalogOpen)} aria-label="Kataloq"><LayoutGrid size={22} strokeWidth={1.8} aria-hidden="true"/></button>
         {catalogOpen&&<CatalogPanel close={()=>setCatalogOpen(false)}/>}
       </div>
       <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact/></>}

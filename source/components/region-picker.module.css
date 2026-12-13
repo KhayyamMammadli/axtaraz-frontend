@@ -14,7 +14,7 @@
 @media(max-width:640px){
  .trigger.selectedRegion{width:auto;max-width:94px;gap:4px;border-radius:8px;background:#fff0f4;padding:4px 5px}
  .trigger.selectedRegion>svg:first-child{width:15px;height:17px;flex:none}
- .trigger.selectedRegion>span:first-of-type{display:block;max-width:63px;font-size:10px;font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .trigger.selectedRegion>span:first-of-type{display:block;max-width:63px;font-size:12px;font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .trigger.selectedRegion>.metroSummary{display:none}
  .triggerRow{gap:4px}
  .clear{width:18px;height:24px;flex:none;padding:0}
