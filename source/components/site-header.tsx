@@ -130,7 +130,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     </section>}
   </form>;
 }
-function CatalogPanel({ close }: { close: () => void }) {
+function CatalogPanel({ id, close }: { id: string; close: () => void }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [subcategoriesOpen, setSubcategoriesOpen] = useState(false);
   const categoryButtons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -145,11 +145,11 @@ function CatalogPanel({ close }: { close: () => void }) {
     loadCatalog().then(data => { if (active) setCategories(data); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, []);
-  if (!categories?.length) return <div className="catalog-panel" aria-label="Kataloq" aria-busy={!failed}>
+  if (!categories?.length) return <div id={id} className="catalog-panel" aria-label="Kataloq" aria-busy={!failed}>
     <div className="catalog-subcategories"><span>{failed ? "Kateqoriyalar yüklənmədi." : "Yüklənir…"}</span></div>
   </div>;
   const activeCategory = categories[Math.min(activeIndex, categories.length - 1)];
-  return <div className={`catalog-panel${subcategoriesOpen ? " catalog-show-subcategories" : ""}`} aria-label="Kataloq">
+  return <div id={id} className={`catalog-panel${subcategoriesOpen ? " catalog-show-subcategories" : ""}`} aria-label="Kataloq">
     <div className="catalog-sidebar" aria-label="Kateqoriyalar">
       {categories.map((category, index) => <button key={category.id}
         ref={element => { categoryButtons.current[index] = element; }} type="button"
@@ -213,6 +213,12 @@ export function SiteHeader(){
   const [navigationHidden, setNavigationHidden] = useState(false);
   const compactRef=useRef(false);
   const headerRef=useRef<HTMLElement>(null);
+  const CatalogIcon = catalogOpen ? X : LayoutGrid;
+  const catalogLabel = catalogOpen ? "Kataloqu bağla" : "Kataloq";
+  function toggleCatalog() {
+    setMobileMenu(false);
+    setCatalogOpen(open => !open);
+  }
   useEffect(() => {
     if (!catalogOpen && !mobileMenu) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -281,15 +287,15 @@ export function SiteHeader(){
     <Suspense fallback={null}><SearchTermSync setQuery={setQuery}/></Suspense>
     {mobileMenu && <InfoMenu close={()=>setMobileMenu(false)}/> }
     {!pathname.startsWith("/messages")&&<div className="searchbar-wrap page-shell-wide"><div className="searchbar">
-      <button className={catalogOpen?"catalog-button is-open":"catalog-button"} aria-expanded={catalogOpen} onClick={()=>setCatalogOpen(!catalogOpen)}><span className="catalog-glyph">☷</span>Kataloq</button>
+      <button type="button" className={catalogOpen ? "catalog-button is-open" : "catalog-button"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "desktop-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={20} strokeWidth={1.8} aria-hidden="true"/>Kataloq</button>
       <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope}/>
       <CreateMenu/>
-    </div>{catalogOpen&&<CatalogPanel close={()=>setCatalogOpen(false)}/>}</div>}
+    </div>{catalogOpen&&<CatalogPanel id="desktop-catalog" close={()=>setCatalogOpen(false)}/>}</div>}
     <div className="compact-header page-shell-wide">
       <Link href="/" className="compact-brand" aria-label="axtar.az"><img src="/img/logo.svg" alt=""/></Link>
       {!pathname.startsWith("/messages")&&<><div className="compact-catalog-wrap">
-      <button type="button" className={catalogOpen?"compact-catalog is-open":"compact-catalog"} aria-expanded={catalogOpen} onClick={()=>setCatalogOpen(!catalogOpen)} aria-label="Kataloq"><LayoutGrid size={22} strokeWidth={1.8} aria-hidden="true"/></button>
-        {catalogOpen&&<CatalogPanel close={()=>setCatalogOpen(false)}/>}
+      <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
+        {catalogOpen&&<CatalogPanel id="compact-catalog" close={()=>setCatalogOpen(false)}/>}
       </div>
       <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact/></>}
       <button className="compact-menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
