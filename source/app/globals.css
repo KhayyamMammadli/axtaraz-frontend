@@ -126,6 +126,7 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard.bcard-featured{
   border-color:#e7dfe3!important;
   box-shadow:0 3px 10px #31232c0d!important;
+  cursor:pointer;
 }
 .bcard.bcard-featured:hover{
   border-color:#d8c7d0!important;
@@ -141,12 +142,34 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-featured>.bcard-follow:focus-visible{outline:2px solid #c42e44;outline-offset:-3px}
 .bcard-featured .bcard-meta{padding-top:8px;row-gap:4px}
 .bcard-featured .bcard-title{flex:0 0 100%;padding:0;text-align:center}
-.bcard-featured .bcard-title h3{min-height:0}
-.bcard-featured .bcard-details{display:flex;align-items:center;justify-content:center;gap:5px}
+.bcard-featured .bcard-title h3{min-height:0;font-size:17px}
+.bcard-featured .bcard-details{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px}
 .bcard-featured .bcard-category{min-width:0;color:#4f5b6e;font-weight:400}
 .bcard-featured .bcard-listing-count{flex:none;color:#626d7d}
-.bcard-featured .bcard-features{margin-bottom:0;padding-block:4px;border-bottom:0;color:#536074}
+.bcard-featured .bcard-features{position:relative;margin-bottom:0;padding-block:4px;border-bottom:0;color:#536074}
 .bcard-featured .bcard-features svg{stroke-width:1.8}
+.bcard-hours-tooltip{
+  position:absolute;z-index:1;right:0;bottom:calc(100% - 4px);width:max-content;max-width:100%;
+  visibility:hidden;padding:6px 9px;border-radius:8px;background:#293140;color:#fff;
+  font-size:12px;line-height:1.35;box-shadow:0 4px 12px #17203320;
+}
+@media (hover:hover){.bcard-hours-status:hover .bcard-hours-tooltip{visibility:visible}}
+.bcard-featured .bcard-feature-address{color:#9a4659}
+.bcard-featured .bcard-feature-delivery{color:#4c657c}
+.bcard-featured .bcard-feature-payment{color:#82576b}
+@media (prefers-reduced-motion:no-preference){
+  .bcard-featured:is(:focus-within,[data-feature-icons-visible]){--bcard-feature-animation:bcard-feature-lift}
+  .bcard-featured .bcard-features svg{animation:var(--bcard-feature-animation,none) .42s ease-out both}
+  .bcard-featured .bcard-feature-delivery svg{animation-delay:45ms}
+  .bcard-featured .bcard-feature-payment svg{animation-delay:90ms}
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover){
+  .bcard-featured:hover{--bcard-feature-animation:bcard-feature-lift}
+}
+@keyframes bcard-feature-lift{
+  0%,100%{transform:translateY(0)}
+  45%{transform:translateY(-2px)}
+}
 .business-carousel>button{box-shadow:0 4px 12px rgba(16,24,40,.12)}
 @media(max-width:600px){
   .bcard-head{margin-top:-22px;padding:0 12px;gap:10px}

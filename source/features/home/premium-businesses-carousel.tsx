@@ -8,15 +8,17 @@ import {
   ArrowUpRight,
   Check,
   CreditCard,
-  HandCoins,
   MapPin,
+  Percent,
   Plus,
+  Star,
   ChevronLeft,
   ChevronRight,
   Truck,
 } from "lucide-react";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import type { Ownership } from "@/features/ownerships/api";
+import { BusinessHoursStatus } from "@/features/ownerships/business-hours";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
 import { findBusinessPackageLook, type BusinessPackageTier } from "@/features/ownerships/business-plans";
 
@@ -39,6 +41,7 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
     business.images?.[0];
   const [failedAvatarUrls, setFailedAvatarUrls] = useState<string[]>([]);
   const avatarRef = useRef<HTMLImageElement>(null);
+  const coverRef = useRef<HTMLAnchorElement>(null);
   const avatarImage = [
     business.images?.[0],
     business.images_full?.[0],
@@ -55,13 +58,20 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
   const href = `/ownerships/${business.id}`;
   const packageBadgeId = useId();
   const activePackage = business.package?.status === "active" ? business.package : undefined;
-  const packageTier = findBusinessPackageLook(activePackage?.title)?.tier;
+  const activeTier = findBusinessPackageLook(activePackage?.title)?.tier;
+  const packageTier = premiumLayout && activeTier !== "premium" ? undefined : activeTier;
   const { saved, busy, toggle } = useFavorite("ownerships", business.id, { title: business.title, image: avatarImage || coverImage, href });
   const external = true;
   function openBusiness(event: MouseEvent<HTMLAnchorElement>) {
     if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       event.currentTarget.target = window.matchMedia("(max-width: 640px)").matches ? "_self" : "_blank";
     }
+  }
+
+  function openCard(event: MouseEvent<HTMLElement>) {
+    if (!(event.target instanceof Element) || event.target.closest("a, button")) return;
+    if (window.getSelection()?.type === "Range") return;
+    coverRef.current?.click();
   }
 
   const linkProps = {
@@ -75,7 +85,7 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
   const followedLabel = premiumLayout ? "İzlənilir" : "İzlənir";
-  const PaymentIcon = premiumLayout ? HandCoins : CreditCard;
+  const PaymentIcon = premiumLayout ? Percent : CreditCard;
   const paymentLabel = premiumLayout ? "Kredit barədə məlumat göstərilməyib" : "Ödəniş üsulları";
   const title = (
     <div className="bcard-title">
@@ -96,12 +106,13 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
   );
 
   return (
-    <article className={`business-card bcard${premiumLayout ? " bcard-featured" : ""}`}>
+    <article className={`business-card bcard${premiumLayout ? " bcard-featured" : ""}`}
+      onClick={premiumLayout ? openCard : undefined}>
       {(onEdit || onDelete) && <div className="business-owner-actions">
         {onEdit && <button type="button" onClick={onEdit} aria-label={`${business.title} — redaktə et`}><Pencil size={17}/></button>}
         {onDelete && <button type="button" onClick={onDelete} aria-label={`${business.title} — sil`}><Trash2 size={17}/></button>}
       </div>}
-      <Link {...linkProps} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
+      <Link {...linkProps} ref={coverRef} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
         aria-describedby={packageTier ? packageBadgeId : undefined}>
         {coverImage ? (
           <img src={coverImage} alt="" loading="lazy" />
@@ -110,7 +121,7 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
         )}
         {packageTier && (
           <span id={packageBadgeId} className="bcard-package">
-            <BusinessPackageIcon tier={packageTier} size={14} />
+            {premiumLayout ? <Star size={12} fill="currentColor" aria-hidden="true" /> : <BusinessPackageIcon tier={packageTier} size={14} />}
             {packageLabels[packageTier]}
           </span>
         )}
@@ -139,18 +150,20 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
         )}
       </div>
       <div className="bcard-features" aria-label="Biznes məlumatları">
-        <span title={business.address || "Ünvan"} aria-label={business.address || "Ünvan"}>
+        <span className="bcard-feature-address" title={business.address || "Ünvan"} aria-label={business.address || "Ünvan"}>
           <MapPin size={17} aria-hidden="true" />
         </span>
-        <span title="Çatdırılma" aria-label="Çatdırılma">
+        <span className="bcard-feature-delivery" title="Çatdırılma" aria-label="Çatdırılma">
           <Truck size={17} aria-hidden="true" />
         </span>
-        <span title={paymentLabel} aria-label={paymentLabel}>
+        <span className="bcard-feature-payment" title={paymentLabel} aria-label={paymentLabel}>
           <PaymentIcon size={17} aria-hidden="true" />
         </span>
-        <span className="bcard-hours-status" title="İş saatı göstərilməyib" aria-label="İş saatı göstərilməyib">
-          <i aria-hidden="true" />
-        </span>
+        {premiumLayout ? <BusinessHoursStatus workDays={business.work_days} names={business.work_day_names} /> : (
+          <span className="bcard-hours-status" title="İş saatı göstərilməyib" aria-label="İş saatı göstərilməyib">
+            <i aria-hidden="true" />
+          </span>
+        )}
       </div>
       {followButton}
     </article>
@@ -191,6 +204,22 @@ export function PremiumBusinessesCarousel({
     }, AUTO_SCROLL_MS);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || !window.matchMedia("(hover: none) and (prefers-reduced-motion: no-preference)").matches) return;
+
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, intersectionRatio } of entries) {
+        if (intersectionRatio < 0.65) continue;
+        target.setAttribute("data-feature-icons-visible", "");
+        observer.unobserve(target);
+      }
+    }, { threshold: 0.65 });
+
+    track.querySelectorAll(".bcard-featured:not([data-feature-icons-visible])").forEach(card => observer.observe(card));
+    return () => observer.disconnect();
+  }, [businesses]);
   const pause = () => { pausedRef.current = true; };
   const resume = () => { pausedRef.current = false; };
 

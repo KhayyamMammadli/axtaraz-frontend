@@ -1,12 +1,12 @@
 "use client";
 
-import { BadgePercent, Clock3, Gem, Sparkles, Zap } from "lucide-react";
+import { Clock3, Gem, Sparkles, Tag, Zap } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { feedTabs } from "@/features/listings/data";
 import { PremiumCrown } from "@/features/listings/premium-crown";
 import type { FeedTab } from "./feed-api";
 
-const icons = { crown: PremiumCrown, gem: Gem, zap: Zap, percent: BadgePercent, sparkles: Sparkles, clock: Clock3 };
+const icons = { crown: PremiumCrown, gem: Gem, zap: Zap, tag: Tag, sparkles: Sparkles, clock: Clock3 };
 
 export function FeedTabs({ active, onChange }: { active: FeedTab; onChange: (tab: FeedTab) => void }) {
   const navRef = useRef<HTMLElement>(null);
