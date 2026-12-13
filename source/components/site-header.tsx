@@ -139,7 +139,6 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
       // Mobile Safari can blur the field with no next focus target before a link is tapped.
       else if (event.relatedTarget) closeSearch();
     }}>
-    <Search size={18} className={styles.searchIcon} aria-hidden="true"/>
     <img className={styles.fieldMark} src={searchMarkSrc} alt="" width="18" height="18" />
     {expanded && <button type="button" className={styles.back} onClick={closeSearch} aria-label="Axtarışı bağla"><ArrowLeft size={20} aria-hidden="true"/></button>}
     <input ref={input} name="title" value={query} onFocus={openSearch} onClick={openSearch} onChange={e=>{setQuery(e.target.value);openSearch();}} placeholder={categoryPrompt || "Axtar..."} aria-label={categoryPrompt || scopeInfo[scope].aria} autoComplete="off" enterKeyHint="search" aria-expanded={open} aria-controls={compact ? "compact-search-discovery" : "search-discovery"}/>
