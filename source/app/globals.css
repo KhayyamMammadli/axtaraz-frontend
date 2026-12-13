@@ -853,3 +853,29 @@ main :is(.business-section > .section-heading, .blog-section .blog-heading) h2 {
     font-size: 15px;
   }
 }
+
+/* Local type-size comparison against equivalent Tap.az homepage elements. */
+.site-header :is(.login-button, .compact-login, .catalog-button, .new-button),
+.site-header .main-search > input[name="title"] {
+  font-size: 15px;
+}
+
+main :is(.business-section > .section-heading, .blog-section .blog-heading) h2,
+.listing-card .listing-price {
+  font-size: 18px;
+}
+
+@media (max-width: 640px) {
+  main :is(.business-section > .section-heading, .blog-section .blog-heading) h2,
+  .listing-card .listing-price {
+    font-size: 16px;
+  }
+
+  .listing-card .listing-title {
+    font-size: 14px;
+  }
+
+  .mobile-bottom-nav > :is(a, .mobile-account-placeholder) small {
+    font-size: 8px;
+  }
+}
