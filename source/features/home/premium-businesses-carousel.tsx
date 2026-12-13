@@ -83,7 +83,8 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
     rel: external ? "noopener noreferrer" : undefined,
     onClick: openBusiness,
   };
-  const city = business.address?.split(",")[0]?.trim();
+  const address = business.address?.trim();
+  const city = address?.split(",")[0]?.trim();
   const category = business.category?.title?.trim() || "";
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
@@ -162,15 +163,17 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
           {hasActiveListings && <span className="bcard-listing-count">{activeListingCount} elan</span>}
         </p>
         {city && (
-          <span className="bcard-city" title={business.address ?? undefined}>
+          <span className="bcard-city" title={address}>
             <MapPin size={14} aria-hidden="true" />
             {city}
           </span>
         )}
       </div>
       <div className="bcard-features" aria-label="Biznes məlumatları">
-        <span className="bcard-feature-address" title={business.address || "Ünvan"} aria-label={business.address || "Ünvan"}>
+        <span className="bcard-feature-address" role={address ? "img" : undefined} tabIndex={address ? 0 : undefined}
+          aria-label={address || undefined} aria-hidden={address ? undefined : true}>
           <MapPin size={17} aria-hidden="true" />
+          {address && <span className="bcard-address-tooltip" aria-hidden="true">{address}</span>}
         </span>
         <span className="bcard-feature-delivery" title="Çatdırılma" aria-label="Çatdırılma">
           <Truck size={17} aria-hidden="true" />

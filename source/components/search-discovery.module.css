@@ -58,7 +58,7 @@
 @media(max-width:640px){.search:global(.compact-search)>button:global(.search-submit),.search>.region{display:none}}
 
 @media(max-width:640px){
- .search>.fieldMark{display:block;flex:none;width:18px;height:18px;object-fit:contain}
+ .search>.fieldMark{display:block;flex:none;width:16px;height:16px;object-fit:contain}
  .search.mobileCategory{border-color:#f4828e;box-shadow:0 0 0 3px #fa3a4d13}
  .search.mobileCategory.scopeOnly:global(.compact-search)>input[name="title"]::placeholder{color:inherit}
  .search:global(.is-search-expanded)>.fieldMark{display:none}

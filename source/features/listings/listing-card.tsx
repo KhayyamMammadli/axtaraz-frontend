@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import Link from "next/link";
-import { Heart, MapPin, Pencil, Play, Rocket, Trash2 } from "lucide-react";
+import { Heart, Pencil, Play, Rocket, Trash2 } from "lucide-react";
 import type { Listing, ListingVideo } from "./data";
 import "./listing-video.css";
 import { isListingLevel, ListingLevelIcon } from "./listing-level-icon";
@@ -80,7 +80,6 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
           <span className="listing-meta-text">
             {listing.location && (
               <span className="listing-location" title={listing.location}>
-                <MapPin size={14} aria-hidden="true" />
                 <span className="listing-location-label">{listing.location}</span>
               </span>
             )}
