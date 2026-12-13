@@ -14,8 +14,8 @@
   }
   .search.typing>.fieldMark{visibility:hidden}
   .search.typing>.clear{margin-inline-end:0}
-  .search.typing>.submit{display:grid;place-items:center;flex:none;aspect-ratio:1;height:min(40px,calc(100% - 4px));margin-inline-end:-7px;padding:0;border:1px solid #ebedf0;border-radius:50%;background:#fff;cursor:pointer}
-  .search.typing>.submit:hover{background:#f7f7f8}
+  .search.typing>.submit{display:grid;place-items:center;flex:none;aspect-ratio:1;height:min(40px,calc(100% - 4px));margin-inline-end:-7px;padding:0;border:0;background:transparent;cursor:pointer}
+  .search.typing>.submit:hover .submitMark{opacity:.8}
   .submitMark{display:block}
   .search>.searchIcon,.submitMagnifier{display:none}
 }

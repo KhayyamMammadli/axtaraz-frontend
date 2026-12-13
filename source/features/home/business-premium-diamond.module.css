@@ -1,0 +1,87 @@
+.diamond {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  perspective: 55px;
+}
+
+.turn, .stone {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.turn {
+  filter: drop-shadow(0 1px 1px #3b75aa64);
+}
+
+.stone {
+  position: relative;
+  overflow: hidden;
+  clip-path: polygon(23% 10%, 77% 10%, 97% 38%, 50% 95%, 3% 38%);
+  background: linear-gradient(125deg, #a7d7fa 10%, #79b5df 42%, #3873ad 71%, #233f78);
+}
+
+.facets, .facets::before, .facets::after, .stone::before, .stone::after {
+  position: absolute;
+  inset: 0;
+}
+
+.facets::before, .facets::after, .stone::before, .stone::after, .diamond::after {
+  content: "";
+}
+
+.facets::before {
+  clip-path: polygon(23% 10%, 77% 10%, 86% 38%, 50% 45%, 14% 38%);
+  background: linear-gradient(158deg, #f8fdff 12%, #bdeaff 52%, #78b7e8 100%);
+}
+
+.facets::after {
+  clip-path: polygon(14% 38%, 50% 45%, 86% 38%, 50% 95%);
+  background: conic-gradient(from 322deg at 50% 46%, #d3edff 0deg 38deg, #5489c4 38deg 60deg,
+    #aad7f2 60deg 144deg, #3f78b2 144deg 193deg, #b9e6fc 193deg 360deg);
+}
+
+.stone::before {
+  clip-path: polygon(3% 38%, 26% 30%, 50% 95%);
+  background: linear-gradient(130deg, #cceeff, #5599ce 67%);
+}
+
+.stone::after {
+  background: linear-gradient(108deg, transparent 38%, #fff 49%, #d9f5ff 53%, transparent 65%);
+  opacity: 0;
+}
+
+.diamond::after {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  width: 9px;
+  height: 9px;
+  opacity: 0;
+  clip-path: polygon(50% 0, 59% 39%, 100% 50%, 59% 60%, 50% 100%, 40% 60%, 0 50%, 40% 39%);
+  background: radial-gradient(circle, #fff 16%, #e8fbff 42%, #8bc7f4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .diamond { --diamond-cycle: 12s; }
+  .turn { animation: turnDiamond var(--diamond-cycle) linear infinite; }
+  .stone::after { animation: facetShine var(--diamond-cycle) linear infinite; }
+  .diamond::after { animation: sparkle var(--diamond-cycle) ease-out infinite; }
+}
+
+@keyframes turnDiamond {
+  to { transform: rotateY(360deg); }
+}
+
+@keyframes facetShine {
+  0%, 43% { transform: translateX(-105%); opacity: 0; }
+  46% { opacity: .38; }
+  49%, 100% { transform: translateX(105%); opacity: 0; }
+}
+
+@keyframes sparkle {
+  0%, 43%, 49%, 100% { opacity: 0; transform: scale(.4); }
+  46% { opacity: .45; transform: scale(1); }
+}

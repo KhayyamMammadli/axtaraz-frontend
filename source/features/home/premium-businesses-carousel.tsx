@@ -20,16 +20,23 @@ import type { Ownership } from "@/features/ownerships/api";
 import { BusinessHoursStatus } from "@/features/ownerships/business-hours";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
 import { findBusinessPackageLook, type BusinessPackageTier } from "@/features/ownerships/business-plans";
+import diamondStyles from "./business-premium-diamond.module.css";
 
 /** Pause between two automatic carousel steps */
 const AUTO_SCROLL_MS = 4000;
 const packageLabels: Record<BusinessPackageTier, string> = { start: "Start", business: "Business", premium: "Premium" };
 
-export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false }: {
+function activeBusinessTier(business: Ownership) {
+  if (business.package?.status !== "active") return undefined;
+  return findBusinessPackageLook(business.package.title)?.tier;
+}
+
+export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false, premiumPreview = false }: {
   business: Ownership;
   onEdit?: () => void;
   onDelete?: () => void;
   premiumLayout?: boolean;
+  premiumPreview?: boolean;
 }) {
   const coverImage =
     business.cover_image_full ||
@@ -56,9 +63,9 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
   }, [avatarImage]);
   const href = `/ownerships/${business.id}`;
   const packageBadgeId = useId();
-  const activePackage = business.package?.status === "active" ? business.package : undefined;
-  const activeTier = findBusinessPackageLook(activePackage?.title)?.tier;
-  const packageTier = premiumLayout && activeTier !== "premium" ? undefined : activeTier;
+  const packageTier = activeBusinessTier(business);
+  const showPremiumMark = premiumLayout && (packageTier === "premium" || premiumPreview);
+  const premiumLabel = premiumPreview ? "Biznes Premium nişanı — nümunə" : "Biznes Premium";
   const { saved, busy, toggle } = useFavorite("ownerships", business.id, { title: business.title, image: avatarImage || coverImage, href });
   const external = true;
   function openBusiness(event: MouseEvent<HTMLAnchorElement>) {
@@ -105,14 +112,15 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
   );
 
   return (
-    <article className={`business-card bcard${premiumLayout ? " bcard-featured" : ""}`}
+    <article id={premiumPreview ? "premium-biznes-numune" : undefined}
+      className={`business-card bcard${premiumLayout ? " bcard-featured" : ""}`}
       onClick={premiumLayout ? openCard : undefined}>
       {(onEdit || onDelete) && <div className="business-owner-actions">
         {onEdit && <button type="button" onClick={onEdit} aria-label={`${business.title} — redaktə et`}><Pencil size={17}/></button>}
         {onDelete && <button type="button" onClick={onDelete} aria-label={`${business.title} — sil`}><Trash2 size={17}/></button>}
       </div>}
       <Link {...linkProps} ref={coverRef} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
-        aria-describedby={packageTier ? packageBadgeId : undefined}>
+        aria-describedby={(premiumLayout ? showPremiumMark : packageTier) ? packageBadgeId : undefined}>
         {coverImage ? (
           <img src={coverImage} alt="" loading="lazy" />
         ) : (
@@ -137,10 +145,14 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
             <img className="bcard-selected-badge" src="/img/featured-business-badge.svg" alt="Seçilmiş biznes" width="20" height="20" />
           )}
         </div>
-        {premiumLayout && packageTier === "premium" && (
-          <span id={packageBadgeId} className="bcard-premium-mark" title="Biznes Premium">
-            <span aria-hidden="true">👑</span>
-            <span className="sr-only">Biznes Premium</span>
+        {showPremiumMark && (
+          <span id={packageBadgeId} className="bcard-premium-mark" title={premiumLabel}>
+            <span className={diamondStyles.diamond} aria-hidden="true">
+              <span className={diamondStyles.turn}>
+                <span className={diamondStyles.stone}><span className={diamondStyles.facets} /></span>
+              </span>
+            </span>
+            <span className="sr-only">{premiumLabel}</span>
           </span>
         )}
         {!premiumLayout && title}
@@ -186,6 +198,10 @@ export function PremiumBusinessesCarousel({
   businesses: Ownership[];
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const premiumPreviewId = process.env.NODE_ENV === "development"
+    && !businesses.some(business => activeBusinessTier(business) === "premium")
+    ? (businesses[1] ?? businesses[0])?.id
+    : undefined;
 
   const pausedRef = useRef(false);
 
@@ -265,7 +281,7 @@ export function PremiumBusinessesCarousel({
           aria-roledescription="karusel"
         >
           {businesses.map((business) => (
-            <BusinessCard key={business.id} business={business} premiumLayout />
+            <BusinessCard key={business.id} business={business} premiumLayout premiumPreview={business.id === premiumPreviewId} />
           ))}
         </div>
         <button

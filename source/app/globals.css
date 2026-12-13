@@ -139,8 +139,8 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 }
 .bcard-premium-mark{
   display:grid;place-items:center;flex:none;align-self:flex-end;width:22px;height:22px;margin:0 0 6px auto;
-  font:20px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
 }
+#premium-biznes-numune{scroll-margin-top:150px}
 .bcard-featured>.bcard-follow{
   flex:none;align-self:stretch;min-width:0;height:30px;margin:0;padding:0 10px;gap:5px;
   border:0;border-top:1px solid #f2edf0;border-radius:0 0 17px 17px;
@@ -925,7 +925,7 @@ main :is(.business-section > .section-heading, .blog-section .blog-heading) h2 {
   letter-spacing: -.02em;
 }
 
-.site-header :is(.main-nav > a, .main-search > input[name="title"]) {
+.site-header .main-nav > a {
   font-weight: 500;
 }
 
@@ -937,16 +937,33 @@ main :is(.business-section > .section-heading, .blog-section .blog-heading) h2 {
   .site-header :is(.main-nav > a, .login-button, .compact-login, .catalog-button, .new-button) {
     font-size: 14px;
   }
-
-  .site-header .main-search > input[name="title"] {
-    font-size: 15px;
-  }
 }
 
 /* Local type-size comparison against equivalent Tap.az homepage elements. */
-.site-header :is(.login-button, .compact-login, .catalog-button, .new-button),
-.site-header .main-search > input[name="title"] {
+.site-header :is(.login-button, .compact-login, .catalog-button, .new-button) {
   font-size: 15px;
+}
+
+.site-header .main-search > input[name="title"] {
+  color: #212c3a;
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.site-header .main-search > input[name="title"]::placeholder {
+  color: #8d94ad;
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .site-header .main-search > input[name="title"] {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  .site-header .main-search > input[name="title"]::placeholder {
+    font-size: 15px;
+  }
 }
 
 main :is(.business-section > .section-heading, .blog-section .blog-heading) h2,

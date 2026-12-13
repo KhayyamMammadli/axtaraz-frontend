@@ -2,6 +2,7 @@
 import { loginLinkClick } from "@/features/auth/login-modal-store";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import Form from "next/form";
 import Link from "next/link";
 import { ImageSearch } from "@/features/image-search/image-search";
 import { useUnreadCount } from "@/features/messages/use-unread-count";
@@ -56,7 +57,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
   const pathname = usePathname();
   const scoped = scope !== "all";
   const pageScope = scopeFromPath(pathname);
-  const showClear = (open || expanded) && query.length > 0;
+  const showClear = query.length > 0;
 
   const closeSearch = useCallback(() => {
     setOpen(false);
@@ -130,7 +131,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     { title: "Tez-tez axtarılanlar", items: live ? live.references.map(reference => reference.title) : suggestions.filter(matches) },
     { title: "Kateqoriyalar", items: live ? (live.categories ?? []).map(category => category.title) : categories.filter(matches) },
   ];
-  return <form ref={root} action={scopeInfo[scope].action} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${expanded ? " is-search-expanded" : ""}${showClear ? ` ${styles.typing}` : ""}`}
+  return <Form ref={root} action={scopeInfo[scope].action} prefetch={false} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${expanded ? " is-search-expanded" : ""}${showClear ? ` ${styles.typing}` : ""}`}
     onSubmit={closeSearch}
     onKeyDown={event => {
       if (event.key === "Escape" && (open || expanded)) {
@@ -168,7 +169,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     {!scoped && region.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
     <button type="submit" className={`search-submit ${styles.submit}`} aria-label="Axtar">
       <Search size={18} className={styles.submitMagnifier} aria-hidden="true" />
-      <img className={styles.submitMark} src={searchMarkSrc} alt="" width="22" height="22" />
+      <img className={styles.submitMark} src={searchMarkSrc} alt="" width="24" height="24" />
     </button>
     {open && !scoped && <section id={compact ? "compact-search-discovery" : "search-discovery"} className={styles.panel} aria-label="Axtarış təklifləri">
       <div className={styles.column}>{groups.map(group => <section className={styles.card} key={group.title}>
@@ -184,7 +185,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
       </div>
       {query.trim() && <Link className={styles.allResults} href={searchHref(query)} onClick={closeSearch}>“{query}” üçün bütün elanlara bax <ChevronRight size={17}/></Link>}
     </section>}
-  </form>;
+  </Form>;
 }
 function CatalogPanel({ id, close }: { id: string; close: () => void }) {
   const [activeIndex, setActiveIndex] = useState(0);
