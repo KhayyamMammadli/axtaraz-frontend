@@ -1,6 +1,6 @@
 import type { Listing } from "@/features/listings/data";
 import type { SearchFilters } from "./api";
-import { getTransportFilterFields, type TransportFilterField, type TransportOptionCatalog } from "./transport-filter-fields";
+import { getTransportFilterFields, TRANSPORT_CARS_CATEGORY, type TransportFilterField, type TransportOptionCatalog } from "./transport-filter-fields";
 
 type TransportListing = Pick<Listing, "title" | "description"> & { formFieldValues?: Record<number, string | number> };
 type Bounds = { min?: string; max?: string };
@@ -338,7 +338,12 @@ export function transportFilterOptions(categoryId: string | undefined, items: re
         counts.set(choice.value, { ...choice, count });
       }
     }
-    if (counts.size) options[field.id] = [...counts.values()].sort((a, b) => a.label.localeCompare(b.label, "az", { numeric: true }));
+    if (categoryId === TRANSPORT_CARS_CATEGORY && field.kind !== "model") {
+      for (const [value, label] of Object.entries(field.options ?? {})) {
+        if (!counts.has(value)) counts.set(value, { value, label, count: 0 });
+      }
+    }
+    if (counts.size) options[field.id] = [...counts.values()].sort((a, b) => Number(b.count > 0) - Number(a.count > 0) || a.label.localeCompare(b.label, "az", { numeric: true }));
   }
   return options;
 }

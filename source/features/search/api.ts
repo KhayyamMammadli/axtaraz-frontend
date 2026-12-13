@@ -4,6 +4,7 @@ import { clientIp } from "@/features/client-ip";
 import { toListings } from "@/features/listings/api";
 import type { Listing } from "@/features/listings/data";
 import type { AudioProductType } from "./audio-product-types";
+import type { SellerType } from "./seller-types";
 
 /** The search API is search.axtar.az (Meilisearch + MySQL, logs every search into ClickHouse), not api.axtar.az */
 const searchBaseUrl = process.env.SEARCH_BASE_URL?.trim() || "https://search.axtar.az/";
@@ -31,6 +32,7 @@ export async function searchHeaders(source: "site-web" | "site-suggest" | "site-
 export type SearchFilters = {
   categoryId?: string;
   audioType?: AudioProductType;
+  sellerType?: SellerType;
   priceFrom?: string;
   priceTo?: string;
   sortBy?: "newest" | "oldest" | "cheap" | "expensive";

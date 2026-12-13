@@ -9,8 +9,8 @@ export async function GET(request: Request) {
 
   try {
     const params = searchParamsRecord(searchParams);
-    const { term, locations } = listingSearchContext(params);
-    const { count } = await getListingResults(term, parseFilters(params), locations, { countOnly: true, signal: request.signal });
+    const { term, locations, metros } = listingSearchContext(params);
+    const { count } = await getListingResults(term, parseFilters(params), locations, { countOnly: true, metros, signal: request.signal });
     return Response.json({ count }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return Response.json({ message: "Nəticə sayı yüklənmədi." }, { status: 503 });

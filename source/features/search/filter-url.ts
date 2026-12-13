@@ -1,4 +1,5 @@
 import type { SearchFilters } from "./api";
+import { isSellerType } from "./seller-types";
 import { AUDIO_VIDEO_CATEGORY, isAudioProductType } from "./audio-product-types";
 import { getPropertyFilterFields } from "./property-filter-fields";
 import { isPropertyOption, isPropertyRange } from "./property-filter-values";
@@ -7,7 +8,7 @@ import { isTransportOption, isTransportRange } from "./transport-filter-values";
 
 /**
  * Filters of /full-search in the URL:
- *   category=<id>  audio_type=<type>  price_from= price_to=  sort=newest|oldest|cheap|expensive
+ *   category=<id>  audio_type=<type>  seller=business|individual  price_from= price_to=  sort=newest|oldest|cheap|expensive
  *   a<field id>=<value> (repeated: any of them)   r<field id>=<min>~<max>
  * Other params (title, location, metro, photo, match) are kept as they are.
  */
@@ -33,6 +34,8 @@ export function parseFilters(params: UrlParams): SearchFilters {
   if (category && /^\d+$/.test(category)) filters.categoryId = category;
   const audioType = first(params.audio_type);
   if (filters.categoryId === AUDIO_VIDEO_CATEGORY && isAudioProductType(audioType)) filters.audioType = audioType;
+  const seller = first(params.seller);
+  if (isSellerType(seller)) filters.sellerType = seller;
   filters.priceFrom = number(first(params.price_from));
   filters.priceTo = number(first(params.price_to));
   const sort = first(params.sort);
@@ -68,10 +71,11 @@ export function parseFilters(params: UrlParams): SearchFilters {
 export function filtersToQuery(current: URLSearchParams, filters: SearchFilters): string {
   const next = new URLSearchParams();
   current.forEach((value, key) => {
-    if (!/^(category|audio_type|price_from|price_to|sort|a\d+|r\d+)$/.test(key)) next.append(key, value);
+    if (!/^(category|audio_type|seller|price_from|price_to|sort|a\d+|r\d+)$/.test(key)) next.append(key, value);
   });
   if (filters.categoryId) next.set("category", filters.categoryId);
   if (filters.categoryId === AUDIO_VIDEO_CATEGORY && isAudioProductType(filters.audioType)) next.set("audio_type", filters.audioType);
+  if (filters.sellerType) next.set("seller", filters.sellerType);
   if (filters.priceFrom) next.set("price_from", filters.priceFrom);
   if (filters.priceTo) next.set("price_to", filters.priceTo);
   if (filters.sortBy) next.set("sort", filters.sortBy);

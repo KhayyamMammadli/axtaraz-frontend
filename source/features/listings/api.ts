@@ -18,6 +18,7 @@ export type ListingProduct = {
   images?: string[];
   city_id?: number | string | null;
   category_id?: number | string | null;
+  subway_id?: number | string | null;
   category?: { id?: number | string } | null;
   level?: string;
   ad_type?: string;
@@ -74,6 +75,7 @@ function formatAge(value?: string) {
 function toListing(product: ListingProduct, location: string, searchCategoryId?: string): Listing {
   const category = product.category_id ?? product.category?.id ?? searchCategoryId;
   const categoryId = category == null ? undefined : String(category);
+  const subwayId = Number(product.subway_id);
   const filterIds = new Set([...getPropertyFilterFields(categoryId), ...getTransportFilterFields(categoryId)].map(field => field.id));
   const fieldValues: Record<number, string | number> = {};
   let audioTypeFieldValue: string | number | undefined;
@@ -97,6 +99,7 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
     ...(Object.keys(fieldValues).length ? { formFieldValues: fieldValues } : {}),
     oldPrice: product.price_before != null && Number(product.price_before) > Number(product.price) ? formatPrice(product.price_before) : undefined,
     location,
+    subwayId: Number.isSafeInteger(subwayId) && subwayId > 0 ? subwayId : undefined,
     age: formatAge(product.started_at),
     image: product.image || product.images?.[0] || "",
     images: Array.isArray(product.images) ? product.images.filter((image) => typeof image === "string" && image) : undefined,
@@ -143,6 +146,9 @@ export async function toListings(products: ListingProduct[], { categoryId, count
       const business = businesses?.get(id);
       const name = business?.name || product.ownership?.title?.trim();
       if (name) listing.business = { id, name, featured: business?.featured };
+      listing.sellerType = "business";
+    } else if (product.ownership_id === null || (product.ownership_id === undefined && product.ownership === null)) {
+      listing.sellerType = "individual";
     }
     return listing;
   });

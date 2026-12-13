@@ -306,8 +306,8 @@ export function SiteHeader(){
   const catalogLabel = catalogOpen ? "Kataloqu bağla" : "Kataloq";
   function clearCategory() {
     const current = new URLSearchParams(window.location.search);
-    const { priceFrom, priceTo, sortBy } = parseFilters(searchParamsRecord(current));
-    const remaining = { priceFrom, priceTo, sortBy };
+    const { priceFrom, priceTo, sellerType, sortBy } = parseFilters(searchParamsRecord(current));
+    const remaining = { priceFrom, priceTo, sellerType, sortBy };
     const title = query.trim();
     if (title) current.set("title", title);
     else current.delete("title");

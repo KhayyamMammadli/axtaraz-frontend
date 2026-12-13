@@ -30,6 +30,7 @@ export type FilterField = {
   multiple?: boolean;
   type?: "colors" | "price" | "range";
   expandable?: boolean;
+  searchable?: boolean;
   toolbar?: boolean;
   swatches?: string[];
   rangeHint?: { min?: string; max?: string };
@@ -186,6 +187,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const menuRef = useRef<HTMLDivElement>(null);
   const menuSearchRef = useRef<HTMLInputElement>(null);
   const [menuQuery, setMenuQuery] = useState("");
+  const [drawerQueries, setDrawerQueries] = useState<Record<string, string>>({});
   const [menuActive, setMenuActive] = useState(0);
   const activeField = config.fields.find(field => field.key === active);
   const activeOptions = activeField ? availableChoices(activeField, values) : [];
@@ -315,6 +317,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   function openDrawer(next: string) {
     setDrawerValues(values);
     setDrawerRanges(ranges);
+    setDrawerQueries({});
     setPreview(null);
     setDrawer(next);
     setActive(null);
@@ -416,10 +419,21 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const menuOptions = activeField ? activeOptions.filter(option => choiceLabel(activeField, option).toLocaleLowerCase("az").includes(menuQuery.trim().toLocaleLowerCase("az"))) : [];
 
   function drawerChoices(field: FilterField) {
-    const options = availableChoices(field, drawerValues).filter(option => !field.multiple || option !== (field.allOption ?? "Hamısı"));
+    const query = drawerQueries[field.key] ?? "";
+    const normalizedQuery = query.trim().toLocaleLowerCase("az");
+    const options = availableChoices(field, drawerValues).filter(option =>
+      (!field.multiple || option !== (field.allOption ?? "Hamısı"))
+      && (!normalizedQuery || choiceLabel(field, option).toLocaleLowerCase("az").includes(normalizedQuery))
+    );
     const canExpand = field.expandable && options.length > 7;
     const isExpanded = expanded[field.key];
     return <>
+      {field.searchable && <label className={`${styles.menuSearch} ${styles.drawerSearch}`}>
+        <Search size={16} aria-hidden="true" />
+        <input type="search" value={query} placeholder={`${field.label} axtar`} aria-label={`${field.label} axtar`}
+          onChange={event => setDrawerQueries(current => ({ ...current, [field.key]: event.target.value }))} />
+      </label>}
+      {!options.length && normalizedQuery && <p className={styles.drawerSearchEmpty}>Uyğun seçim tapılmadı.</p>}
       {options.slice(0, canExpand && !isExpanded ? 7 : undefined).map(option => <label className={styles.checkPill} key={option}>
         <input type="checkbox" name={field.key} checked={drawerChosen(field, option)} onChange={() => toggle(field, option)} />
         <span>{choiceLabel(field, option)}</span>

@@ -1,3 +1,4 @@
+import type { SellerType } from "@/features/search/seller-types";
 import { AD_TYPES, type AdType } from "./ad-types";
 
 export type Listing = {
@@ -6,6 +7,7 @@ export type Listing = {
   title: string;
   price: string;
   priceAmount?: number;
+  sellerType?: SellerType;
   audioTypeFieldValue?: string | number;
   formFieldValues?: Record<number, string | number>;
   oldPrice?: string;
@@ -24,6 +26,7 @@ export type Listing = {
   latitude?: number;
   longitude?: number;
   subway?: string;
+  subwayId?: number;
   views?: number;
   seller?: { id: number; name: string; image?: string; href: string };
   /** The business (ownership) the ad belongs to: its name is shown under the title of the list card */

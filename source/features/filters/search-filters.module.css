@@ -434,6 +434,9 @@
 .filterSection h3 { margin: 0 0 12px; font-size: 15px; font-weight: 500; }
 .filterSection h3 em { color: var(--filter-selected-ink); font-style: normal; }
 
+.drawerSearch { margin: 0 0 10px; }
+.drawerSearchEmpty { margin: 8px 0; font-size: 13px; }
+
 .checkPill {
   display: flex;
   align-items: center;

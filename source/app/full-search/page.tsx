@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
 import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters } from "@/features/search/api";
 import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/filter-url";
-import { getListingResults, listingSearchContext } from "@/features/search/listing-results";
+import { getListingResults, listingLocationMatcher, listingSearchContext } from "@/features/search/listing-results";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "@/features/search/property-filter-values";
 import { isPropertyCategory } from "@/features/search/property-filter-fields";
 import { getTransportOptionCatalog } from "@/features/search/transport-filter-catalog";
@@ -37,13 +37,13 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   };
 }
 
-function categoryBackLink(path: CatalogCategory[], params: UrlParams, { priceFrom, priceTo, sortBy }: SearchFilters): CategoryBack {
+function categoryBackLink(path: CatalogCategory[], params: UrlParams, { priceFrom, priceTo, sellerType, sortBy }: SearchFilters): CategoryBack {
   const parent = path.at(-2);
   const current = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined) [value].flat().forEach(item => current.append(key, item));
   }
-  const query = filtersToQuery(current, { categoryId: parent ? String(parent.id) : undefined, priceFrom, priceTo, sortBy });
+  const query = filtersToQuery(current, { categoryId: parent ? String(parent.id) : undefined, priceFrom, priceTo, sellerType, sortBy });
   return {
     href: query ? `/full-search?${query}` : "/full-search",
     label: parent ? `${parent.title} kateqoriyasına qayıt` : "Bütün elanlara qayıt",
@@ -66,14 +66,14 @@ function CategoryHeading({ back, category }: { back: CategoryBack; category: Cat
 
 const photoPercent = (score: number) => Math.round(Math.min(1, Math.max(0, score)) * 100);
 const hasFilters = (filters: SearchFilters) => Boolean(filters.categoryId || filters.priceFrom || filters.priceTo || filters.sortBy
-  || filters.audioType || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
+  || filters.audioType || filters.sellerType || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
 
 function getResultFacets(term: string, filters: SearchFilters, ids?: string[]) {
   return isPropertyCategory(filters.categoryId) || isTransportCategory(filters.categoryId)
     ? Promise.resolve([]) : getSearchFacets(term, filters, ids);
 }
 
-async function PhotoSearch({ token, term, match, locations, filters, category, categoryBack }: { token: string; term: string; match: number; locations: string[]; filters: SearchFilters; category?: CatalogCategory; categoryBack: CategoryBack }) {
+async function PhotoSearch({ token, term, match, locations, metros, filters, category, categoryBack }: { token: string; term: string; match: number; locations: string[]; metros: string[]; filters: SearchFilters; category?: CatalogCategory; categoryBack: CategoryBack }) {
   let result: PhotoSearchResult | null = null;
   let failed = false;
   try {
@@ -98,12 +98,23 @@ async function PhotoSearch({ token, term, match, locations, filters, category, c
     const upstreamFilters = withoutTransportFilters(withoutPropertyFilters(filters, propertyFilters));
     const [found, facetResult] = await Promise.allSettled([searchProducts("", ids.length, upstreamFilters, ids), getResultFacets("", filters, ids)]);
     if (found.status === "fulfilled") items = found.value.items.map(item => ({ ...item, score: scores.get(item.id) ?? 0 }));
-    else if (hasFilters(filters)) { console.error("Photo search filters failed:", found.reason); filterFailed = true; items = []; }
+    else if (metros.length || hasFilters(filters)) { console.error("Photo search filters failed:", found.reason); filterFailed = true; items = []; }
     if (facetResult.status === "fulfilled") facets = facetResult.value;
     else console.error("Photo search filter list failed:", facetResult.reason);
   }
 
+  if (metros.length && items.length) {
+    try {
+      const matchesLocation = await listingLocationMatcher(locations, metros);
+      items = items.filter(matchesLocation);
+    } catch (error) {
+      console.error("Photo search metro filter failed:", error);
+      filterFailed = true;
+      items = [];
+    }
+  }
   const transportOptions = transportFilterOptions(filters.categoryId, items, transportCatalog);
+  if (filters.sellerType) items = items.filter(item => item.sellerType === filters.sellerType);
   if (filters.audioType) items = items.filter(item => audioProductType(item.title, item.audioTypeFieldValue) === filters.audioType);
   if (propertyFilters.length) items = items.filter(item => propertyMatches(item, propertyFilters));
   if (transportFilters.length) items = items.filter(item => transportMatches(item, transportFilters, transportCatalog));
@@ -128,17 +139,17 @@ async function PhotoSearch({ token, term, match, locations, filters, category, c
 
 export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const { term, locations } = listingSearchContext(params);
+  const { term, locations, metros } = listingSearchContext(params);
   const filters = parseFilters(params);
   // ?photo={token}: search by photo (from the camera button of the search bar), words and similarity can be added
   if (params.photo && photoTokenPattern.test(params.photo)) {
     const categoryPath = await getListingCategoryPath(filters.categoryId);
     const category = categoryPath.at(-1);
-    return <PhotoSearch token={params.photo} term={term} match={parsePhotoMatch(params.match)} locations={locations} filters={filters} category={category} categoryBack={categoryBackLink(categoryPath, params, filters)}/>;
+    return <PhotoSearch token={params.photo} term={term} match={parsePhotoMatch(params.match)} locations={locations} metros={metros} filters={filters} category={category} categoryBack={categoryBackLink(categoryPath, params, filters)}/>;
   }
 
   const [found, facetResult, breadcrumbs] = await Promise.allSettled([
-    getListingResults(term, filters, locations), getResultFacets(term, filters), getListingCategoryPath(filters.categoryId),
+    getListingResults(term, filters, locations, { metros }), getResultFacets(term, filters), getListingCategoryPath(filters.categoryId),
   ]);
   if (found.status === "rejected") console.error("Search failed:", found.reason);
   if (facetResult.status === "rejected") console.error("Search filters failed:", facetResult.reason);
