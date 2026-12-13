@@ -31,7 +31,7 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .listing-photo img{object-fit:cover}
 .listing-badges{top:10px;left:10px;display:flex;gap:3px}.listing-badges span{height:24px;padding:0 8px;border-radius:14px;background:#fff;color:#ed3448;font-size:10px;font-weight:750;box-shadow:0 1px 5px #0001}.listing-badges b{display:inline-grid;place-items:center;border-radius:50%;background:var(--brand);color:#fff;width:14px;height:14px;margin-right:3px;font-size:10px}
 .favorite-button{top:10px;right:10px;width:38px;height:38px;background:#fff;color:#242831;box-shadow:0 1px 5px #0001}
-.listing-info{padding:10px 13px 13px}.listing-price{font-size:23px;color:var(--brand);margin:0 0 3px;font-weight:750;line-height:1.3}.listing-title{height:42px;font-weight:550;line-height:1.4;overflow:hidden}
+.listing-info{padding:10px 13px 13px}.listing-price{font-size:23px;color:var(--brand);margin:0 0 3px;font-weight:750;line-height:1.3}.listing-title{height:42px;font-weight:500;line-height:1.4;overflow:hidden}
 .listing-meta{display:flex;align-items:center;gap:8px;margin-top:12px;color:#727782}.listing-meta>span:first-child{display:flex;align-items:center;gap:3px}.listing-meta i{height:15px;border-left:1px solid #ddd}.listing-markers{margin-left:auto!important;display:flex;align-items:center;gap:5px;color:#f5b625}
 .home-listings{margin-bottom:38px}
 .infinity-promo-banner{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:120px;margin:36px 0;padding:20px 40px;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(125deg,#fff4f5 0,#fff4f5 11px,#ffecee 11px,#ffecee 19px)}
@@ -94,19 +94,19 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-cover img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
 .bcard:hover .bcard-cover img{transform:scale(1.04)}
 .bcard-cover-placeholder{position:absolute;inset:0;background:linear-gradient(135deg,#ffe3e7,#fff4e0)}
-.bcard-premium{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);color:#b7791f;font-size:11px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.bcard-premium{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);color:#b7791f;font-size:11px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .bcard-premium svg{color:var(--gold,#f5b300)}
 .bcard-head{display:flex;align-items:flex-start;gap:12px;padding:0 14px;margin-top:-26px;position:relative}
 .bcard-avatar{flex:none;width:60px;height:60px;border-radius:16px;background:#fff;padding:3px;box-shadow:0 4px 12px rgba(16,24,40,.14);overflow:hidden}
 .bcard-avatar img{width:100%;height:100%;object-fit:cover;border-radius:13px}
 .bcard-avatar span{display:grid;place-items:center;width:100%;height:100%;border-radius:13px;background:#fff1f3;color:var(--brand);font-size:24px;font-weight:800}
 .bcard-title{min-width:0;padding-top:32px}
-.bcard-title h3{margin:0;font-size:16px;line-height:1.25;font-weight:750;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcard-title h3{margin:0;font-size:16px;line-height:1.25;font-weight:600;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bcard-title h3 a{color:#1d2333}
 .bcard-title h3 a:hover{color:var(--brand)}
 .bcard-category{min-height:1.4em;margin:2px 0 0;font-size:12px;line-height:1.4;color:#5d6676;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bcard-meta{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;padding:12px 14px 0}
-.bcard-meta span{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:5px 9px;border-radius:8px;background:#f5f6f8;color:#5d6676;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcard-meta span{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:5px 9px;border-radius:8px;background:#f5f6f8;color:#5d6676;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bcard-meta svg{flex:none;color:#8a92a0}
 .bcard-features{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;margin:12px 14px 0;padding:9px 0;border-top:1px solid #f0f1f4;border-bottom:1px solid #f0f1f4;color:#8a92a0}
 .bcard-features>span{display:grid;place-items:center;height:22px}
@@ -115,7 +115,7 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-online i::after{content:"";position:absolute;inset:0;border-radius:50%;background:#22c55e;animation:bcard-pulse 2s ease-out infinite}
 @keyframes bcard-pulse{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.6);opacity:0}}
 @media(prefers-reduced-motion:reduce){.bcard-online i::after{animation:none}}
-.bcard-follow{display:flex;align-items:center;justify-content:center;gap:6px;margin:14px;height:38px;border:1.5px solid #ffd0d6;border-radius:11px;background:#fff;color:var(--brand);font-size:13px;font-weight:700;cursor:pointer;transition:background .18s,color .18s,border-color .18s}
+.bcard-follow{display:flex;align-items:center;justify-content:center;gap:6px;margin:14px;height:38px;border:1.5px solid #ffd0d6;border-radius:11px;background:#fff;color:var(--brand);font-size:13px;font-weight:600;cursor:pointer;transition:background .18s,color .18s,border-color .18s}
 .bcard-follow:hover{background:var(--brand);border-color:var(--brand);color:#fff}
 .bcard-follow[aria-pressed="true"]{background:#fff1f3;border-color:#fff1f3}
 .bcard-follow[aria-pressed="true"]:hover{background:#ffe3e7;color:var(--brand)}
@@ -216,9 +216,9 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 
 /* Match the supplied Premium / VIP / Urgent feed navigation reference. */
 .feed-tabs{justify-content:flex-start;gap:27px}
-.feed-tab{flex:0 0 auto;height:58px;padding:0;gap:12px;font-size:18px;font-weight:550;color:#596171}
+.feed-tab{flex:0 0 auto;height:58px;padding:0;gap:12px;font-size:18px;font-weight:500;color:#596171}
 .feed-tab svg{width:25px;height:25px;color:#ffb900;stroke-width:2.5}
-.feed-tab.active{color:#20232b;font-weight:650;border-bottom-color:transparent}
+.feed-tab.active{color:#20232b;font-weight:600;border-bottom-color:transparent}
 .feed-tab.active:after{bottom:-1px;height:4px;border-radius:4px;background:var(--brand)}
 @media(max-width:900px){
   .feed-tabs{gap:21px}
@@ -237,9 +237,7 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .business-section>.section-heading>a,
 .business-body h3,
 .business-count,
-.business-toolbar .outline-button,
-.feed-tab,
-.feed-tab.active{font-weight:500}
+.business-toolbar .outline-button{font-weight:500}
 
 
 /* Size and vertically align the premium heading with its crown icon. */
@@ -649,7 +647,7 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
   .listing-photo>a{position:absolute;inset:0}
   .listing-info{padding:8px 8px 12px}
   .listing-price{font-size:19px;line-height:1.3;margin-bottom:7px}
-  .listing-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;height:38px;line-height:19px;font-weight:500;overflow:hidden}
+  .listing-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;height:38px;line-height:19px;overflow:hidden}
   .listing-meta{gap:3px;margin-top:17px;overflow-wrap:anywhere}
   .listing-meta>span{min-width:0}
   .listing-meta>span:first-child{gap:3px}
@@ -794,7 +792,7 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
 .listing-old-price{margin-left:8px;color:#9aa0ab;font-size:.58em;font-weight:500}
 
 /* name of the business (ownership) the ad belongs to, under the title of the list card */
-.listing-business{display:flex;align-items:center;gap:4px;margin-top:4px;min-width:0;color:#3574ff;font-size:13px;font-weight:600;line-height:1.35}
+.listing-business{display:flex;align-items:center;gap:4px;margin-top:4px;min-width:0;color:#3574ff;font-size:13px;font-weight:500;line-height:1.35}
 .listing-business svg{flex:none}
 .listing-business span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .listing-business:hover span{text-decoration:underline}
