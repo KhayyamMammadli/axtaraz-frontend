@@ -117,6 +117,15 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-follow[aria-pressed="true"]{background:#fff1f3;border-color:#fff1f3}
 .bcard-follow[aria-pressed="true"]:hover{background:#ffe3e7;color:var(--brand)}
 .bcard-follow:disabled{opacity:.6;cursor:default}
+.bcard-featured .bcard-head{align-items:flex-end}
+.bcard-featured .bcard-head>.bcard-follow{flex:none;align-self:flex-end;min-width:76px;margin:0 0 3px auto;padding-inline:9px}
+.bcard-featured .bcard-meta{padding-top:8px;row-gap:4px}
+.bcard-featured .bcard-title{flex:0 0 100%;padding:0;text-align:center}
+.bcard-featured .bcard-title h3{min-height:0}
+.bcard-featured .bcard-details{display:flex;align-items:center;justify-content:center;gap:5px}
+.bcard-featured .bcard-category{min-width:0}
+.bcard-featured .bcard-listing-count{flex:none}
+.bcard-featured .bcard-features{margin-bottom:8px;border-bottom:0}
 .business-carousel>button{box-shadow:0 4px 12px rgba(16,24,40,.12)}
 @media(max-width:600px){
   .bcard-head{margin-top:-22px;padding:0 12px;gap:10px}

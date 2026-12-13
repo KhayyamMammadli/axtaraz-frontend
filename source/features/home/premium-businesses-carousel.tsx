@@ -34,7 +34,12 @@ const crownDetails: Partial<Record<number, { point?: "front" | "side" | "back"; 
   330: { gem: "#b13e9f" },
 };
 
-export function BusinessCard({ business, onEdit, onDelete }: { business: Ownership; onEdit?: () => void; onDelete?: () => void }) {
+export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false }: {
+  business: Ownership;
+  onEdit?: () => void;
+  onDelete?: () => void;
+  premiumLayout?: boolean;
+}) {
   const coverImage =
     business.cover_image_full ||
     business.cover_image ||
@@ -66,9 +71,26 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
   const category = business.category?.title?.trim() || "";
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
+  const title = (
+    <div className="bcard-title">
+      <h3><Link {...linkProps} title={business.title}>{business.title}</Link></h3>
+    </div>
+  );
+  const followButton = (
+    <button
+      type="button"
+      className="bcard-follow"
+      aria-pressed={saved}
+      disabled={busy}
+      onClick={event => void toggle(event)}
+    >
+      {saved ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+      {saved ? "İzlənir" : "İzlə"}
+    </button>
+  );
 
   return (
-    <article className="business-card bcard">
+    <article className={`business-card bcard${premiumLayout ? " bcard-featured" : ""}`}>
       {(onEdit || onDelete) && <div className="business-owner-actions">
         {onEdit && <button type="button" onClick={onEdit} aria-label={`${business.title} — redaktə et`}><Pencil size={17}/></button>}
         {onDelete && <button type="button" onClick={onDelete} aria-label={`${business.title} — sil`}><Trash2 size={17}/></button>}
@@ -88,15 +110,13 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
         <Link {...linkProps} className="bcard-avatar" aria-hidden="true" tabIndex={-1}>
           {avatarImage ? <img src={avatarImage} alt="" loading="lazy" /> : <span>{business.title.slice(0, 1)}</span>}
         </Link>
-        <div className="bcard-title">
-          <h3>
-            <Link {...linkProps} title={business.title}>{business.title}</Link>
-          </h3>
-        </div>
+        {premiumLayout ? followButton : title}
       </div>
       <div className="bcard-meta">
+        {premiumLayout && title}
         <p className="bcard-details">
           {category && <span className="bcard-category" title={category}>{category}</span>}
+          {premiumLayout && category && hasActiveListings && <span aria-hidden="true">·</span>}
           {hasActiveListings && <span className="bcard-listing-count">{activeListingCount} elan</span>}
         </p>
         {city && (
@@ -120,16 +140,7 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
           <i aria-hidden="true" />
         </span>
       </div>
-      <button
-        type="button"
-        className="bcard-follow"
-        aria-pressed={saved}
-        disabled={busy}
-        onClick={event => void toggle(event)}
-      >
-        {saved ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-        {saved ? "İzlənir" : "İzlə"}
-      </button>
+      {!premiumLayout && followButton}
     </article>
   );
 }
@@ -229,7 +240,7 @@ export function PremiumBusinessesCarousel({
           aria-roledescription="karusel"
         >
           {businesses.map((business) => (
-            <BusinessCard key={business.id} business={business} />
+            <BusinessCard key={business.id} business={business} premiumLayout />
           ))}
         </div>
         <button
