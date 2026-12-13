@@ -1,0 +1,1136 @@
+{
+  "1": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 1
+  },
+  "2": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 0
+  },
+  "3": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2
+  },
+  "4": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 3
+  },
+  "5": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 10
+  },
+  "6": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 4
+  },
+  "7": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 13
+  },
+  "8": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 5
+  },
+  "9": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 7
+  },
+  "10": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 14
+  },
+  "11": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 15
+  },
+  "12": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 0
+  },
+  "13": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 1
+  },
+  "14": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 2
+  },
+  "15": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 3
+  },
+  "16": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 4
+  },
+  "17": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 8
+  },
+  "18": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 11
+  },
+  "19": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 5
+  },
+  "20": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 12
+  },
+  "21": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 9
+  },
+  "22": {
+    "file": "/img/catalog-photos/root-a.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 6
+  },
+  "23": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 6
+  },
+  "24": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 7
+  },
+  "25": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 8
+  },
+  "26": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 9
+  },
+  "27": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 10
+  },
+  "28": {
+    "file": "/img/catalog-photos/root-b.webp",
+    "columns": 4,
+    "rows": 3,
+    "cell": 11
+  },
+  "29": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "30": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "31": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "32": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "33": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "34": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "35": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "36": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "37": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "38": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "39": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "40": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "41": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "42": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "43": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "44": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "45": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "46": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "47": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "48": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "49": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "50": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "51": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "52": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "53": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "54": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "55": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "56": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 0,
+    "trim": 0.45
+  },
+  "57": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 15,
+    "trim": 0.45
+  },
+  "58": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 4,
+    "trim": 0.45
+  },
+  "59": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 1,
+    "trim": 0.45
+  },
+  "60": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 5,
+    "trim": 0.45
+  },
+  "61": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "62": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 3,
+    "trim": 0.45
+  },
+  "63": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 6,
+    "trim": 0.45
+  },
+  "64": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 7,
+    "trim": 0.45
+  },
+  "65": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 0,
+    "trim": 0.45
+  },
+  "66": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 5,
+    "trim": 0.45
+  },
+  "67": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 9,
+    "trim": 0.45
+  },
+  "68": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 10,
+    "trim": 0.45
+  },
+  "69": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 1,
+    "trim": 0.45
+  },
+  "70": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 3,
+    "trim": 0.45
+  },
+  "71": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 14,
+    "trim": 0.45
+  },
+  "72": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 4,
+    "trim": 0.45
+  },
+  "73": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 11,
+    "trim": 0.45
+  },
+  "74": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 12,
+    "trim": 0.45
+  },
+  "75": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 6,
+    "trim": 0.45
+  },
+  "76": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 7,
+    "trim": 0.45
+  },
+  "77": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 13,
+    "trim": 0.45
+  },
+  "78": {
+    "file": "/img/catalog-photos/child-1.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 8,
+    "trim": 0.45
+  },
+  "79": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 8,
+    "trim": 0.45
+  },
+  "80": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 9,
+    "trim": 0.45
+  },
+  "81": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 10,
+    "trim": 0.45
+  },
+  "82": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 11,
+    "trim": 0.45
+  },
+  "83": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 12,
+    "trim": 0.45
+  },
+  "84": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 13,
+    "trim": 0.45
+  },
+  "85": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 14,
+    "trim": 0.45
+  },
+  "86": {
+    "file": "/img/catalog-photos/child-2.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 15,
+    "trim": 0.45
+  },
+  "87": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 0,
+    "trim": 0.45
+  },
+  "88": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 1,
+    "trim": 0.45
+  },
+  "89": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "90": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 3,
+    "trim": 0.45
+  },
+  "91": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 4,
+    "trim": 0.45
+  },
+  "92": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 5,
+    "trim": 0.45
+  },
+  "93": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 13,
+    "trim": 0.45
+  },
+  "94": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 6,
+    "trim": 0.45
+  },
+  "95": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 7,
+    "trim": 0.45
+  },
+  "96": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 14,
+    "trim": 0.45
+  },
+  "97": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 8,
+    "trim": 0.45
+  },
+  "98": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 15,
+    "trim": 0.45
+  },
+  "99": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 0,
+    "trim": 0.45
+  },
+  "100": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 1,
+    "trim": 0.45
+  },
+  "101": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "102": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 9,
+    "trim": 0.45
+  },
+  "103": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 3,
+    "trim": 0.45
+  },
+  "104": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 4,
+    "trim": 0.45
+  },
+  "105": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 5,
+    "trim": 0.45
+  },
+  "106": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 10,
+    "trim": 0.45
+  },
+  "107": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 11,
+    "trim": 0.45
+  },
+  "108": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 6,
+    "trim": 0.45
+  },
+  "109": {
+    "file": "/img/catalog-photos/child-3.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 12,
+    "trim": 0.45
+  },
+  "110": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 7,
+    "trim": 0.45
+  },
+  "111": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 9,
+    "trim": 0.45
+  },
+  "112": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 12,
+    "trim": 0.45
+  },
+  "113": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 10,
+    "trim": 0.45
+  },
+  "114": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 11,
+    "trim": 0.45
+  },
+  "115": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 13,
+    "trim": 0.45
+  },
+  "116": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 8,
+    "trim": 0.45
+  },
+  "117": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 14,
+    "trim": 0.45
+  },
+  "118": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 15,
+    "trim": 0.45
+  },
+  "119": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 5,
+    "trim": 0.45
+  },
+  "120": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 0,
+    "trim": 0.45
+  },
+  "121": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "122": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 3,
+    "trim": 0.45
+  },
+  "123": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 6,
+    "trim": 0.45
+  },
+  "124": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 7,
+    "trim": 0.45
+  },
+  "125": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 1,
+    "trim": 0.45
+  },
+  "126": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 4,
+    "trim": 0.45
+  },
+  "127": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 8,
+    "trim": 0.45
+  },
+  "128": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 9,
+    "trim": 0.45
+  },
+  "129": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 7,
+    "trim": 0.45
+  },
+  "130": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 5,
+    "trim": 0.45
+  },
+  "131": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 10,
+    "trim": 0.45
+  },
+  "132": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 6,
+    "trim": 0.45
+  },
+  "133": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 8,
+    "trim": 0.45
+  },
+  "134": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 9,
+    "trim": 0.45
+  },
+  "135": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 11,
+    "trim": 0.45
+  },
+  "136": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 12,
+    "trim": 0.45
+  },
+  "137": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 14,
+    "trim": 0.45
+  },
+  "138": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 1,
+    "trim": 0.45
+  },
+  "139": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "140": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 15,
+    "trim": 0.45
+  },
+  "141": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 13,
+    "trim": 0.45
+  },
+  "142": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 0,
+    "trim": 0.45
+  },
+  "143": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 3,
+    "trim": 0.45
+  },
+  "144": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 4,
+    "trim": 0.45
+  },
+  "145": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 5,
+    "trim": 0.45
+  },
+  "146": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 6,
+    "trim": 0.45
+  },
+  "147": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 7,
+    "trim": 0.45
+  },
+  "148": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 8,
+    "trim": 0.45
+  },
+  "149": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 9,
+    "trim": 0.45
+  },
+  "150": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 10,
+    "trim": 0.45
+  },
+  "151": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 11,
+    "trim": 0.45
+  },
+  "152": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 12,
+    "trim": 0.45
+  },
+  "153": {
+    "file": "/img/catalog-photos/child-4.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 7,
+    "trim": 0.45
+  },
+  "154": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 12,
+    "trim": 0.45
+  },
+  "155": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 10,
+    "trim": 0.45
+  },
+  "156": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 14,
+    "trim": 0.45
+  },
+  "157": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 13,
+    "trim": 0.45
+  },
+  "158": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 11,
+    "trim": 0.45
+  },
+  "159": {
+    "file": "/img/catalog-photos/child-5.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 15,
+    "trim": 0.45
+  },
+  "160": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 0,
+    "trim": 0.45
+  },
+  "161": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 1,
+    "trim": 0.45
+  },
+  "162": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 2,
+    "trim": 0.45
+  },
+  "163": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 3,
+    "trim": 0.45
+  },
+  "164": {
+    "file": "/img/catalog-photos/child-6.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 4,
+    "trim": 0.45
+  },
+  "165": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 13,
+    "trim": 0.45
+  },
+  "166": {
+    "file": "/img/catalog-photos/child-7.webp",
+    "columns": 4,
+    "rows": 4,
+    "cell": 14,
+    "trim": 0.45
+  }
+}

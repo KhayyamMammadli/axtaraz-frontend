@@ -1,18 +1,12 @@
 import {
-  Apple,
   Archive,
   Armchair,
-  Baby,
   Backpack,
-  BadgePercent,
+  Bath,
   BedSingle,
   Bike,
   Bird,
-  Blocks,
-  Bone,
   BookOpen,
-  Boxes,
-  Briefcase,
   BriefcaseBusiness,
   Brush,
   Building,
@@ -24,10 +18,7 @@ import {
   CarFront,
   Cat,
   Cigarette,
-  CircuitBoard,
-  ClipboardList,
   Cog,
-  Computer,
   Construction,
   CookingPot,
   createLucideIcon,
@@ -39,12 +30,10 @@ import {
   Fence,
   FileCheck2,
   FileSearch,
+  Forklift,
   Fish,
-  Flower2,
-  Footprints,
   Gamepad2,
   Gauge,
-  Gem,
   Glasses,
   Globe,
   GraduationCap,
@@ -52,78 +41,57 @@ import {
   Hammer,
   HandHeart,
   HandPlatter,
-  Handshake,
-  HardHat,
   Hash,
   Heart,
   HeartHandshake,
   HeartPulse,
-  House,
   Keyboard,
   KeyRound,
   LampCeiling,
-  LampDesk,
   LampFloor,
   LandPlot,
   Languages,
   Laptop,
-  Layers,
   Layers3,
   Megaphone,
   Milk,
   MonitorCog,
-  Mountain,
   Network,
   PackageCheck,
   PackageSearch,
   PaintRoller,
   PartyPopper,
-  PawPrint,
   PcCase,
-  PersonStanding,
-  Phone,
-  Pill,
   PlugZap,
   Printer,
-  Puzzle,
   Rabbit,
   Rat,
   RectangleEllipsis,
-  Refrigerator,
+  RockingChair,
   Scale,
   Scissors,
   Scroll,
-  Search,
   Server,
-  Settings,
-  Shield,
   ShieldCheck,
   Ship,
   Shirt,
   ShoppingBasket,
-  ShoppingCart,
   Shovel,
-  ShowerHead,
   Smartphone,
   Sofa,
-  Sparkles,
   Sprout,
   Squirrel,
   Stethoscope,
-  Store,
   Tablet,
   Tag,
   TentTree,
   TicketsPlane,
   ToyBrick,
   Tractor,
-  Trees,
   Truck,
   Turtle,
   Tv,
-  Utensils,
   Video,
-  Volleyball,
   Warehouse,
   WashingMachine,
   Watch,
@@ -148,9 +116,53 @@ const Horse = createLucideIcon("CatalogHorse", [
   ["path", { d: "M11 8.5h.01m5.4-.3c1.3 1.5 1.9 3.3 1.9 5.7", key: "eye-and-mane" }],
 ]);
 
-// IDs follow the API catalog. Child mappings sit below their parent category.
-const catalogIcons: Partial<Record<number, LucideIcon>> = {
-  2: CircuitBoard, // Elektronika
+const YardHome = createLucideIcon("CatalogYardHome", [
+  ["path", { d: "m2.4 12.8 5.6-4.6 5.6 4.6m-9.8-1v7.1h8.4v-7.1M7 19v-3.8h2.4", key: "house" }],
+  ["path", { d: "M18.1 19v-5m-2.9-1.2a2.9 2.9 0 1 1 5.8 0 2.9 2.9 0 0 1-5.8 0Z", key: "tree" }],
+]);
+
+const Stroller = createLucideIcon("CatalogStroller", [
+  ["path", { d: "M6.3 12h13.2c-.3 3.2-2.2 4.7-4.9 4.7h-5L5.5 8H3m9 4V5a7.2 7.2 0 0 1 7.5 7", key: "seat-and-canopy" }],
+  ["circle", { cx: "10.3", cy: "19.5", r: "1.5", key: "rear-wheel" }],
+  ["circle", { cx: "17.4", cy: "19.5", r: "1.5", key: "front-wheel" }],
+]);
+
+const HighChair = createLucideIcon("CatalogHighChair", [
+  ["path", { d: "M7.1 11.8 6 5.1h4.2l1.2 6.7m-4.3 0h9.6v3.1H7.6zm3-2.5h7.4m-8.9 5.6L6.5 21m8.5-6.1 2.3 6.1m-9-2.5h7.8", key: "chair-and-tray" }],
+]);
+
+const BabyWalker = createLucideIcon("CatalogBabyWalker", [
+  ["path", { d: "M8 10.5h8c.9 0 1.5.8 1.5 1.7v1H6.5v-1c0-.9.6-1.7 1.5-1.7Zm-.4 2.8-2.5 5.3m11.3-5.3 2.5 5.3M4 18.8h16M9.7 10V7.3c0-1.8 4.6-1.8 4.6 0V10", key: "seat-and-frame" }],
+  ["path", { d: "M6.2 19v1.2M17.8 19v1.2", key: "wheels" }],
+]);
+
+const ChildCarSeat = createLucideIcon("CatalogChildCarSeat", [
+  ["path", { d: "M8 4.3h5.1l3.3 8.5c.5 1.2 1.4 2.1 2.9 2.4v2.3H7.1l-2-9.3A3.3 3.3 0 0 1 8 4.3Zm-.4 13.2-.8 2.2h12l-.8-2.2", key: "seat" }],
+  ["path", { d: "m9.5 8 2.8 5.6 2.3-1.9", key: "harness" }],
+]);
+
+const BabyCarrier = createLucideIcon("CatalogBabyCarrier", [
+  ["path", { d: "M6.8 4.5 8.6 9m8.6-4.5L15.4 9M5 10.5l1.2 7.1a2 2 0 0 0 2 1.7h7.6a2 2 0 0 0 2-1.7l1.2-7.1-3.6-1.2a3.7 3.7 0 0 1-6.8 0Zm2 6.1h10", key: "carrier-and-straps" }],
+  ["circle", { cx: "12", cy: "9", r: "2.5", key: "child" }],
+]);
+
+const Playground = createLucideIcon("CatalogPlayground", [
+  ["path", { d: "M5.2 20V5.1h6.4v5.3l5.8 7.8H21m-15.8-8.7h6.4m-6.4 4.1h6.4m0-1.7v8.1m-6.4-1.8h6.4m.1-7.2 5.4 9h3.9M3 20h1.1", key: "ladder-and-slide" }],
+]);
+
+const PetGoods = createLucideIcon("CatalogPetGoods", [
+  ["path", { d: "M7.4 4.5h9.2l-.9 3.3 2.6 9.7a1.7 1.7 0 0 1-1.7 2.1H7.4a1.7 1.7 0 0 1-1.7-2.1l2.6-9.7zm1 3.3h7.2", key: "bag" }],
+  ["path", { d: "m9.2 13.4.1.1m2.7-.9h.01m2.6.9.1-.1m-4.2 2.6c.8-1.6 2.4-1.6 3.2 0", key: "paw" }],
+]);
+
+const Fabric = createLucideIcon("CatalogFabric", [
+  ["path", { d: "M5.1 5.5h13.8c-1.8 4.4 1.8 8.2 0 13-2-1.8-4-.2-6.4-.4-2.9-.3-5.1-1.5-7.4.4 1.5-4.9-1.5-8.5 0-13Z", key: "cloth" }],
+  ["path", { d: "M9 8.2c-.6 1.8.5 3.1.2 5.8m3.9-5.8c-.6 1.8.5 3.1.2 5.8", key: "folds" }],
+]);
+
+// IDs follow the API catalog. Grouped by parent category.
+const catalogChildIcons: Partial<Record<number, LucideIcon>> = {
+  // Elektronika
   65: Smartphone, // Telefonlar
   69: Laptop, // Noutbuklar və netbuklar
   30: Layers3, // Ümumi
@@ -167,7 +179,7 @@ const catalogIcons: Partial<Record<number, LucideIcon>> = {
   77: PcCase, // Masaüstü kompüterlər
   71: Hash, // Nömrələr və SIM-kartlar
 
-  1: CarFront, // Nəqliyyat
+  // Nəqliyyat
   29: Layers3, // Ümumi
   57: Car, // Avtomobillər
   56: Cog, // Ehtiyat hissələri və aksesuarlar
@@ -179,18 +191,18 @@ const catalogIcons: Partial<Record<number, LucideIcon>> = {
   63: Ship, // Su nəqliyyatı
   64: BusFront, // Avtobuslar
 
-  3: House, // Daşınmaz Əmlak
+  // Daşınmaz Əmlak
   79: Building, // Mənzillər
   31: Layers3, // Ümumi
-  80: Trees, // Həyət evləri, bağ evləri
+  80: YardHome, // Həyət evləri, bağ evləri
   81: LandPlot, // Torpaq
   82: Building2, // Obyektlər və ofislər
   83: Warehouse, // Qarajlar
   84: Globe, // Xaricdə əmlak
 
-  4: Handshake, // Xidmətlər
+  // Xidmətlər
   32: Layers3, // Ümumi
-  85: BriefcaseBusiness, // Biznes üçün avadanlıq
+  85: Forklift, // Biznes üçün avadanlıq
   86: ShieldCheck, // Təhlükəsizlik sistemləri
   87: Hammer, // Təmir və tikinti
   88: Wrench, // Texnika təmiri
@@ -217,7 +229,7 @@ const catalogIcons: Partial<Record<number, LucideIcon>> = {
   108: FileCheck2, // Sığorta xidmətləri
   110: Ellipsis, // Digər
 
-  6: Briefcase, // Şəxsi Əşyalar
+  // Şəxsi Əşyalar
   116: PackageSearch, // İtmiş əşyalar
   111: Shirt, // Geyim və ayaqqabılar
   113: Watch, // Saat və zinət əşyaları
@@ -226,7 +238,7 @@ const catalogIcons: Partial<Record<number, LucideIcon>> = {
   112: HeartPulse, // Sağlamlıq və gözəllik
   115: Cigarette, // Tütün qızdırıcıları və aksesuarları
 
-  8: Flower2, // Ev və bağ üçün
+  // Ev və bağ üçün
   117: WashingMachine, // Məişət texnikası
   118: Armchair, // Mebellər
   36: Layers3, // Ümumi
@@ -237,17 +249,17 @@ const catalogIcons: Partial<Record<number, LucideIcon>> = {
   126: Sprout, // Bitkilər
   119: PaintRoller, // Təmir və tikinti
   123: LampCeiling, // Ev və bağ üçün işıqlandırma
-  124: Layers, // Ev tekstili
+  124: Fabric, // Ev tekstili
   127: Droplets, // Ev təsərrüfatı malları
   128: ShoppingBasket, // Ərzaq
 
-  22: PawPrint, // Heyvanlar
+  // Heyvanlar
   155: Dog, // İtlər
   158: Cat, // Pişiklər
   154: Bird, // Quşlar
   157: Fish, // Akvariumlar və balıqlar
   50: Layers3, // Ümumi
-  156: Bone, // Heyvanlar üçün məhsullar və yemlər
+  156: PetGoods, // Heyvanlar üçün məhsullar və yemlər
   159: Fence, // K/t heyvanları
   160: Rabbit, // Dovşanlar
   161: Rat, // Gəmiricilər
@@ -255,10 +267,10 @@ const catalogIcons: Partial<Record<number, LucideIcon>> = {
   163: Turtle, // Tısbağalar
   164: Squirrel, // Digər heyvanlar
 
-  9: Refrigerator, // Məişət texnikası
+  // Məişət texnikası
   37: Layers3, // Ümumi
 
-  17: Puzzle, // Hobbi və Asudə
+  // Hobbi və Asudə
   130: Bike, // Velosipedlər
   132: Guitar, // Musiqi alətləri
   129: Dumbbell, // İdman və asudə
@@ -269,82 +281,81 @@ const catalogIcons: Partial<Record<number, LucideIcon>> = {
   135: Heart, // Tanışlıq
   136: TicketsPlane, // Biletlər və səyahət
 
-  21: Blocks, // Uşaq üçün
-  141: Baby, // Uşaq arabaları
+  // Uşaq üçün
+  141: Stroller, // Uşaq arabaları
   137: ToyBrick, // Oyuncaqlar
   140: BedSingle, // Çarpayılar və beşiklər
   142: CarFront, // Uşaq avtomobilləri
   49: Layers3, // Ümumi
   138: Shirt, // Uşaq geyimi
   139: Backpack, // Məktəblilər üçün
-  143: Armchair, // Qidalanma oturacaqları
-  144: LampDesk, // Uşaq mebeli
-  145: Footprints, // Yürütəclər
-  146: Shield, // Avtomobil oturacaqları
-  147: ShowerHead, // Hamam və gigiyena
+  143: HighChair, // Qidalanma oturacaqları
+  144: RockingChair, // Uşaq mebeli
+  145: BabyWalker, // Yürütəclər
+  146: ChildCarSeat, // Avtomobil oturacaqları
+  147: Bath, // Hamam və gigiyena
   148: Milk, // Uşaq qidası və bəslənməsi
-  149: PersonStanding, // Uşaq daşıyıcıları
+  149: BabyCarrier, // Uşaq daşıyıcıları
   150: Fence, // Manejlər
-  151: Mountain, // Sürüşkənlər və meydançalar
-  152: Layers, // Uşaq tekstili
+  151: Playground, // Sürüşkənlər və meydançalar
+  152: Fabric, // Uşaq tekstili
   153: Ellipsis, // Digər
 
-  5: Phone, // Telefonlar
+  // Telefonlar
   33: Layers3, // Ümumi
 
-  18: BriefcaseBusiness, // İş elanları
-  165: ClipboardList, // Vakansiyalar
+  // İş elanları
+  165: BriefcaseBusiness, // Vakansiyalar
   166: FileSearch, // İş axtarıram
   46: Layers3, // Ümumi
 
-  20: Search, // İtmiş əşyalar
+  // İtmiş əşyalar
   48: Layers3, // Ümumi
 
-  7: Computer, // Kompüterlər
+  // Kompüterlər
   35: Layers3, // Ümumi
 
-  10: HardHat, // Təmir tikinti
+  // Təmir tikinti
   38: Layers3, // Ümumi
 
-  11: Bone, // Zoo məhsullar
+  // Zoo məhsullar
   39: Layers3, // Ümumi
 
-  12: ShoppingCart, // Bazarlıq
+  // Bazarlıq
   40: Layers3, // Ümumi
 
-  13: Boxes, // Avadanlıqlar
+  // Avadanlıqlar
   41: Layers3, // Ümumi
 
-  14: Settings, // Ehtiyyat Hissəsləri və Aksessuarlar
+  // Ehtiyyat Hissəsləri və Aksessuarlar
   42: Layers3, // Ümumi
 
-  15: Shirt, // Geyimlər (Kişi, Qadın, Uşaq)
+  // Geyimlər (Kişi, Qadın, Uşaq)
   43: Layers3, // Ümumi
 
-  16: Sparkles, // Gözəllik və Sağlamlıq
+  // Gözəllik və Sağlamlıq
   44: Layers3, // Ümumi
 
-  19: BadgePercent, // Outlet
+  // Outlet
   47: Layers3, // Ümumi
 
-  23: Store, // Hazır Bizneslər
+  // Hazır Bizneslər
   51: Layers3, // Ümumi
 
-  24: Pill, // Tibbi Məhsullar
+  // Tibbi Məhsullar
   52: Layers3, // Ümumi
 
-  25: Gem, // Qızıl Zinət Əşyaları
+  // Qızıl Zinət Əşyaları
   53: Layers3, // Ümumi
 
-  26: Utensils, // Restoranlar, Kafelər
+  // Restoranlar, Kafelər
   54: Layers3, // Ümumi
 
-  27: Apple, // Qida Məhsulları
+  // Qida Məhsulları
   55: Layers3, // Ümumi
 
-  28: Volleyball, // İdman və əyləncə
 };
 
 export function getCatalogCategoryIcon(id: number, parentIcon?: LucideIcon): LucideIcon {
-  return catalogIcons[id] ?? parentIcon ?? Tag;
+  return catalogChildIcons[id] ?? parentIcon ?? Tag;
 }

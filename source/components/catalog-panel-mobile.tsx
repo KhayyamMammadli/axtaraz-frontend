@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { getCatalogCategoryIcon } from "./catalog-category-icons";
+import { CatalogPhotoIcon } from "./catalog-photo-icon";
+import { CatalogRootIllustration, hasCatalogRootIllustration } from "./catalog-root-illustrations";
 import { categoryHref, type CatalogCategory } from "./catalog-panel-data";
 import styles from "./catalog-panel-mobile.module.css";
 
@@ -61,10 +63,15 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
             <ul className={styles.list}>
               {items.map(category => {
                 const Icon = getCatalogCategoryIcon(category.id, parentIcon);
+                const rootIllustrated = index === 0 && hasCatalogRootIllustration(category.id);
                 const preview = category.children.slice(0, 3).map(child => child.title).join(" · ");
                 const label = (
                   <>
-                    <span className={styles.icon} aria-hidden="true"><Icon size={19} strokeWidth={1.7} /></span>
+                    <span className={styles.icon} data-root={index === 0 || undefined} aria-hidden="true">
+                      <CatalogPhotoIcon categoryId={category.id} size={index === 0 ? 31 : 27} fallback={
+                        rootIllustrated ? <CatalogRootIllustration categoryId={category.id} size={31} /> : <Icon size={index === 0 ? 22 : 19} strokeWidth={1.7} />
+                      } />
+                    </span>
                     <span className={styles.label}>
                       <span className={styles.title}>{category.title} <span className={styles.count}>({category.count})</span></span>
                       {preview && <span id={previewId(category.id)} className={styles.preview}>{preview}</span>}

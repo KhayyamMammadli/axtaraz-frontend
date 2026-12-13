@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { getCatalogCategoryIcon } from "./catalog-category-icons";
+import { CatalogPhotoIcon } from "./catalog-photo-icon";
+import { CatalogRootIllustration, hasCatalogRootIllustration } from "./catalog-root-illustrations";
 import { categoryHref, type CatalogCategory } from "./catalog-panel-data";
 import styles from "./catalog-panel-desktop.module.css";
 
@@ -52,6 +54,7 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
     const branch = category.children.length > 0;
     const active = path[depth]?.id === category.id;
     const Icon = getCatalogCategoryIcon(category.id, parentIcon);
+    const rootIllustrated = depth === 0 && hasCatalogRootIllustration(category.id);
     const pointerProps = {
       onPointerEnter: (event: PointerEvent<HTMLElement>) => {
         if (event.pointerType === "mouse") preview(category, depth);
@@ -69,7 +72,11 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
       },
     };
     const label = <>
-      <span className={styles.icon} aria-hidden="true"><Icon size={18} strokeWidth={1.7} /></span>
+      <span className={styles.icon} aria-hidden="true">
+        <CatalogPhotoIcon categoryId={category.id} size={depth === 0 ? 28 : 24} fallback={
+          rootIllustrated ? <CatalogRootIllustration categoryId={category.id} size={28} /> : <Icon size={depth === 0 ? 20 : 18} strokeWidth={1.7} />
+        } />
+      </span>
       <span className={styles.name}>
         {category.title} <span className={styles.count}>({category.count})</span>
       </span>

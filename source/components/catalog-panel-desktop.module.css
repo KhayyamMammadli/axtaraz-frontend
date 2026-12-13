@@ -118,11 +118,17 @@
   line-height: 1;
 }
 
+.icon:has(> [data-catalog-photo]) {
+  flex-basis: 24px;
+  min-block-size: 24px;
+}
+
 .root .icon {
-  flex-basis: 28px;
-  min-block-size: 28px;
+  flex-basis: 34px;
+  min-block-size: 34px;
   border-radius: 8px;
-  background: #edf1f5;
+  background: linear-gradient(145deg, #f8fafc, #edf1f5);
+  color: #344c67;
 }
 
 .root .row[data-active] .icon { background: #ffe4e9; }
