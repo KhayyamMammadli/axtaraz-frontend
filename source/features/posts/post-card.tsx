@@ -17,8 +17,9 @@ export function PostCard({ post, favoriteRemoval = false, onEdit, onDelete }: { 
   const author = getPostAuthor(post);
   const image = getPostImage(post);
   const href = `/post/${post.slug}`;
-  return <article className={`${styles.card} ${onEdit || onDelete ? styles.managedCard : ""}`}>
-    {(onEdit || onDelete) && <div className={styles.ownerActions}>
+  const isManaged = Boolean(onEdit || onDelete);
+  return <article className={`${styles.card} ${isManaged ? styles.managedCard : ""}`}>
+    {isManaged && <div className={styles.ownerActions}>
       {onEdit && <button type="button" onClick={onEdit} aria-label={`${post.title} — redaktə et`}><Pencil size={16}/></button>}
       {onDelete && <button type="button" onClick={onDelete} aria-label={`${post.title} — sil`}><Trash2 size={16}/></button>}
     </div>}
@@ -32,7 +33,7 @@ export function PostCard({ post, favoriteRemoval = false, onEdit, onDelete }: { 
       </div>
       <h2><Link href={href}>{post.title}</Link></h2>
       <p>{post.short_description || post.description || ""}</p>
-      <footer><time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time><Link href={href} className={styles.read}>{post.view_count ?? 0} baxış <ArrowRight size={17}/></Link>
+      <footer><time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time><Link href={href} className={styles.read}>{isManaged ? `${post.view_count ?? 0} baxış` : "Bloqu oxu"} <ArrowRight size={17}/></Link>
         <button className={styles.favorite} type="button" aria-pressed={saved} disabled={busy} aria-label={saved ? "Bloqu seçilmişlərdən çıxar" : "Bloqu seçilmişlərə əlavə et"} onClick={event => void toggle(event)}>
           <Heart size={17} fill={saved ? "currentColor" : "none"}/>
         </button></footer>

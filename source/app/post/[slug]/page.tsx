@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { getPostAuthor, getPostBySlug, getPostImage, getPosts } from "@/features/posts/api";
 
 import { PostDetail } from "@/features/posts/post-detail";
-import { listings } from "@/features/listings/data";
 
 type Props = { params: Promise<{ slug: string }> };
 export const revalidate = 60;
@@ -50,6 +49,6 @@ export default async function PostPage({ params }: Props) {
 
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}/>
-    <PostDetail post={post} related={listings.slice(0, 5)} similar={posts.filter(item => item.id !== post.id).slice(0, 2)}/>
+    <PostDetail post={post} similar={posts.filter(item => item.id !== post.id).slice(0, 2)}/>
   </>;
 }
