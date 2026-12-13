@@ -19,8 +19,17 @@ const colors = ["#929292","#1717f5","#f1f2f3","#111111","#07820b","#f3f0d7","#ff
 
 /** type "range": a min–max pair like the price (placeholders from rangeHint); swatches: the colors of a "colors" field (its values) */
 export type FilterField = { status?: string; retry?: () => void; key: string; label: string; options: string[]; valueLabels?: Record<string, string>; icon?: "sort" | "credit" | "delivery" | "discount" | "category" | "author" | "popularity"; allOption?: string; multiple?: boolean; type?: "colors" | "price" | "range"; expandable?: boolean; toolbar?: boolean; swatches?: string[]; rangeHint?: { min?: string; max?: string } };
-export type FilterConfig = { fields: FilterField[]; defaults?: Record<string, string[]>; booleanGroup?: string[]; drawerFields?: FilterField[] };
+export type FilterConfig = {
+  fields: FilterField[];
+  defaults?: Record<string, string[]>;
+  booleanGroup?: string[];
+  drawerFields?: FilterField[];
+  mobileListings?: { productTypeKey?: string; scopeKey?: string };
+};
 export type FilterRanges = Record<string, { min: string; max: string }>;
+type FilterValues = Record<string, string[]>;
+type GetPreviewCount = (values: FilterValues, ranges: FilterRanges, signal: AbortSignal) => Promise<number>;
+type Drawer = "filters" | "price";
 const icons = { sort: ArrowDownWideNarrow, credit: Percent, delivery: Truck, discount: Tag, category: Folder, author: UserRound, popularity: Flame };
 export const listingFilterConfig: FilterConfig = {
   fields: Object.entries(listingOptions).map<FilterField>(([key, options]) => ({key, options, label: ({sort:"Çeşidlə",category:"Kateqoriya",color:"Rəng",age:"Yaş qrupu",material:"Əsas material",operation:"Əməliyyat rejimi",battery:"Batareyanın xüsusiyyəti"} as Record<string,string>)[key], multiple:key !== "sort", expandable:key === "category", type:key === "color" ? "colors" : undefined})).concat([{key:"price",label:"Qiymət",options:[],multiple:false,expandable:false,type:"price",toolbar:false}] as FilterField[])
@@ -52,28 +61,51 @@ function rangeText(field: FilterField, { min, max }: { min: string; max: string 
   if (min && max) return `${format(min)} – ${format(max)}`;
   return min ? `Minimum ${format(min)}` : `Maksimum ${format(max)}`;
 }
+
+function priceRangeError(range?: FilterRanges[string]) {
+  if (!range) return undefined;
+  const [min, max] = [range.min.trim(), range.max.trim()];
+  if ([min, max].some(value => value && !/^\d+(?:[.,]\d{1,2})?$/.test(value))) return "Qiyməti rəqəmlə yazın.";
+  if (min && max && Number(min.replace(",", ".")) > Number(max.replace(",", "."))) {
+    return "Minimum qiymət maksimum qiymətdən böyükdür.";
+  }
+}
 /**
  * initialValues / initialRanges: the selection to start from (e.g. read from the URL).
  * onApply: called with the selection when an option of a toolbar menu is picked, and when the drawer is applied or reset.
  */
-export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig, initialValues, initialRanges, onApply }: { resultCount?: number; config?: FilterConfig; initialValues?: Record<string, string[]>; initialRanges?: FilterRanges; onApply?: (values: Record<string, string[]>, ranges: FilterRanges) => void }) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
+export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig, initialValues, initialRanges, onApply, getPreviewCount }: {
+  resultCount?: number;
+  config?: FilterConfig;
+  initialValues?: FilterValues;
+  initialRanges?: FilterRanges;
+  onApply?: (values: FilterValues, ranges: FilterRanges) => void;
+  getPreviewCount?: GetPreviewCount;
+}) {
+  const [drawer, setDrawer] = useState<Drawer | null>(null);
   const [active, setActive] = useState<string | null>(null);
-  const [values, setValues] = useState<Record<string, string[]>>(initialValues ?? config.defaults ?? {});
+  const [values, setValues] = useState<FilterValues>(initialValues ?? config.defaults ?? {});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [ranges, setRanges] = useState<FilterRanges>(initialRanges ?? {});
   // The drawer edits a copy of the applied filters: the toolbar changes only when the drawer is applied, closing it drops the copy
-  const [drawerValues, setDrawerValues] = useState<Record<string, string[]>>({});
+  const [drawerValues, setDrawerValues] = useState<FilterValues>({});
   const [drawerRanges, setDrawerRanges] = useState<FilterRanges>({});
-  const openDrawer = () => { setDrawerValues(values); setDrawerRanges(ranges); setDrawerOpen(true); setActive(null); };
-  const price = drawerRanges.price ?? { min: "", max: "" };
+  const [preview, setPreview] = useState<{ values: FilterValues; ranges: FilterRanges; count: number } | null>(null);
+  const previewFetcherRef = useRef(getPreviewCount);
+  const hasPreview = Boolean(getPreviewCount);
+  const previewCount = preview?.values === drawerValues && preview?.ranges === drawerRanges ? preview.count : undefined;
   const setRange = (key: string, side: "min" | "max", value: string) => setDrawerRanges(current => ({ ...current, [key]: { min: current[key]?.min ?? "", max: current[key]?.max ?? "", [side]: value } }));
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{left:number;top:number;width:number;maxHeight:number}|null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const priceButtonRef = useRef<HTMLButtonElement>(null);
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const menuOpenedByKeyboard = useRef(false);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuSearchRef = useRef<HTMLInputElement>(null);
   const [menuQuery, setMenuQuery] = useState("");
@@ -81,16 +113,54 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const activeField = config.fields.find(field => field.key === active);
   const activeOptionCount = activeField?.options.length ?? 0;
   const toolbarFields = config.fields.filter(field => field.toolbar !== false);
-  const selectedValues = config.fields.flatMap(field => (values[field.key] ?? []).map(value => ({ field, value })));
-  const selectedRanges = config.fields.flatMap(field => {
+  const mobileListings = config.mobileListings;
+  const hasMobileListings = Boolean(mobileListings);
+  const priceField = mobileListings ? config.fields.find(field => field.type === "price") : undefined;
+  const priceError = priceField ? priceRangeError(drawerRanges[priceField.key]) : undefined;
+  const sortField = mobileListings ? toolbarFields.find(field => field.key === "sort") : undefined;
+  const productTypeField = mobileListings?.productTypeKey ? toolbarFields.find(field => field.key === mobileListings.productTypeKey) : undefined;
+  const scopeField = config.fields.find(field => field.key === mobileListings?.scopeKey && values[field.key]?.length);
+  const scopedValues = scopeField ? { [scopeField.key]: values[scopeField.key] } : {};
+  const appliedFields = config.fields.filter(field => field.key !== scopeField?.key);
+  const selectedValues = appliedFields.flatMap(field => (values[field.key] ?? []).map(value => ({ field, value })));
+  const selectedRanges = appliedFields.flatMap(field => {
     const range = ranges[field.key];
     return range && (range.min || range.max) ? [{ field, range }] : [];
   });
   const activeFilterCount = new Set([...selectedValues, ...selectedRanges].map(({ field }) => field.key)).size;
+  const drawerFields = (config.drawerFields ?? config.fields)
+    .filter(field => field.key !== scopeField?.key && !config.booleanGroup?.includes(field.key));
+  if (mobileListings) {
+    const fieldPriority = (field: FilterField) => field.type === "price" ? 0 : field.key === productTypeField?.key ? 1 : 2;
+    drawerFields.sort((first, second) => fieldPriority(first) - fieldPriority(second));
+  }
   const menuRendered = !!menuPosition;
+  useEffect(() => { previewFetcherRef.current = getPreviewCount; }, [getPreviewCount]);
   useEffect(() => {
-    if (active && menuRendered) menuSearchRef.current?.focus({ preventScroll: true });
-  }, [active, menuRendered]);
+    if (!drawer || !hasPreview || priceError) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const count = await previewFetcherRef.current?.(drawerValues, drawerRanges, controller.signal);
+        if (!controller.signal.aborted && typeof count === "number" && Number.isFinite(count) && count >= 0) {
+          setPreview({ values: drawerValues, ranges: drawerRanges, count });
+        }
+      } catch {
+        // Filtering remains available if an optional preview fails.
+      }
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [drawer, drawerRanges, drawerValues, hasPreview, priceError]);
+  useEffect(() => {
+    if (!active || !menuRendered) return;
+    if (hasMobileListings && !menuOpenedByKeyboard.current && window.matchMedia("(pointer: coarse)").matches) {
+      const menu = menuRef.current;
+      (menu?.querySelector<HTMLButtonElement>("[aria-selected=true]") ?? menu?.querySelector<HTMLButtonElement>("[role=option]"))?.focus({ preventScroll: true });
+    } else menuSearchRef.current?.focus({ preventScroll: true });
+  }, [active, hasMobileListings, menuRendered]);
   useEffect(() => {
     const node = scrollRef.current;
     if (!node) return;
@@ -103,18 +173,21 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     return () => { observer.disconnect(); node.removeEventListener("scroll", update); };
   }, []);
   useEffect(() => {
-    if (!drawerOpen) return;
+    if (!drawer) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const close = (event: KeyboardEvent) => { if(event.key === "Escape") setDrawerOpen(false); };
-    document.addEventListener("keydown",close);
-    return () => { document.body.style.overflow = previous; document.removeEventListener("keydown",close); };
-  }, [drawerOpen]);
+    const button = drawer === "price" ? priceButtonRef.current : filterButtonRef.current;
+    drawerCloseRef.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = previous;
+      button?.focus({ preventScroll: true });
+    };
+  }, [drawer]);
   useEffect(() => {
     if (!active) { setMenuPosition(null); return; }
     const updatePosition = () => {
-      const rect = buttonRefs.current[active]?.getBoundingClientRect();
-      if (!rect) return;
+      const rect = menuTriggerRef.current?.getBoundingClientRect();
+      if (!rect?.width) { setActive(null); return; }
       const width = Math.min(Math.max(rect.width, 230), window.innerWidth - 16);
       const idealHeight = Math.min(420, activeOptionCount * 42 + 18 + 52);
       const below = window.innerHeight - rect.bottom - 8;
@@ -129,13 +202,13 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     window.addEventListener("scroll", updatePosition, true);
     const closeOnOutside = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (menuRef.current?.contains(target) || buttonRefs.current[active]?.contains(target)) return;
+      if (menuRef.current?.contains(target) || menuTriggerRef.current?.contains(target)) return;
       setActive(null);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setActive(null);
-      buttonRefs.current[active]?.focus({ preventScroll: true });
+      menuTriggerRef.current?.focus({ preventScroll: true });
     };
     document.addEventListener("pointerdown", closeOnOutside);
     document.addEventListener("keydown", closeOnEscape);
@@ -147,7 +220,15 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     };
   }, [active, activeOptionCount]);
 
-  function toggleMenu(key: string) {
+  function openDrawer(next: Drawer) {
+    setDrawerValues(values);
+    setDrawerRanges(ranges);
+    setPreview(null);
+    setDrawer(next);
+    setActive(null);
+  }
+
+  function toggleMenu(key: string, trigger: HTMLButtonElement, fromKeyboard: boolean) {
     if (active === key) {
       setActive(null);
       return;
@@ -155,10 +236,12 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     setMenuPosition(null);
     setMenuQuery("");
     setMenuActive(0);
+    menuTriggerRef.current = trigger;
+    menuOpenedByKeyboard.current = fromKeyboard;
     setActive(key);
   }
 
-  function applyFilters(nextValues: Record<string, string[]>, nextRanges: FilterRanges) {
+  function applyFilters(nextValues: FilterValues, nextRanges: FilterRanges) {
     setValues(nextValues);
     setRanges(nextRanges);
     setActive(null);
@@ -167,13 +250,14 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
 
   function setValue(field: FilterField, value: string) {
     applyFilters(toggleFilterValue(values, field, value), ranges);
-    buttonRefs.current[field.key]?.focus({ preventScroll: true });
+    menuTriggerRef.current?.focus({ preventScroll: true });
   }
 
   function removeValue(field: FilterField, value: string) {
     const next = withFilterValues(values, field.key, (values[field.key] ?? []).filter(item => item !== value));
     applyFilters(next, ranges);
-    (buttonRefs.current[field.key] ?? filterButtonRef.current)?.focus({ preventScroll: true });
+    const trigger = buttonRefs.current[field.key];
+    (trigger?.getClientRects().length ? trigger : filterButtonRef.current)?.focus({ preventScroll: true });
   }
 
   function removeRange(key: string) {
@@ -184,10 +268,38 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   }
 
   function resetFilters() {
-    applyFilters({}, {});
-    setDrawerValues({});
+    applyFilters(scopedValues, {});
+    setDrawerValues(scopedValues);
     setDrawerRanges({});
-    if (!drawerOpen) filterButtonRef.current?.focus({ preventScroll: true });
+    if (!drawer) filterButtonRef.current?.focus({ preventScroll: true });
+  }
+
+  function resetDrawer() {
+    if (drawer === "price" && priceField) {
+      setDrawerRanges(current => {
+        const next = { ...current };
+        delete next[priceField.key];
+        return next;
+      });
+    } else if (mobileListings) {
+      setDrawerValues(scopedValues);
+      setDrawerRanges({});
+    } else resetFilters();
+  }
+
+  function drawerKeys(event: ReactKeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      setDrawer(null);
+    }
+    if (event.key !== "Tab") return;
+    const tabbable = Array.from(drawerRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)") ?? []);
+    const first = tabbable[0];
+    const last = tabbable[tabbable.length - 1];
+    if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
   }
 
   function toggle(field: FilterField, option: string) {
@@ -208,6 +320,40 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     } else if (event.key === "Enter") { event.preventDefault(); if (menuOptions[menuActive]) setValue(activeField, menuOptions[menuActive]); }
   }
 
+  function rangeInputs(field: FilterField) {
+    const isPrice = field.type === "price";
+    const range = drawerRanges[field.key];
+    const error = isPrice ? priceError : undefined;
+    return <><div className={styles.price}>
+      <input aria-label={isPrice ? "Minimum qiymət" : `${field.label}: minimum`}
+        placeholder={field.rangeHint?.min ? `Min ${field.rangeHint.min}` : "Min"} inputMode="decimal"
+        aria-invalid={error ? true : undefined} aria-describedby={error ? "filter-price-error" : undefined}
+        value={range?.min ?? ""} onChange={event => setRange(field.key, "min", event.target.value)} />
+      <span aria-hidden="true">—</span>
+      <input aria-label={isPrice ? "Maksimum qiymət" : `${field.label}: maksimum`}
+        placeholder={field.rangeHint?.max ? `Maks ${field.rangeHint.max}` : "Maks"} inputMode="decimal"
+        aria-invalid={error ? true : undefined} aria-describedby={error ? "filter-price-error" : undefined}
+        value={range?.max ?? ""} onChange={event => setRange(field.key, "max", event.target.value)} />
+    </div>{error && <p id="filter-price-error" className={styles.priceError} role="alert">{error}</p>}</>;
+  }
+
+  function toolbarField(field: FilterField, mobileSort = false) {
+    const { key, label, icon } = field;
+    const Icon = icon ? icons[icon] : null;
+    const applied = Boolean(values[key]?.length);
+    const hideOnMobile = !mobileSort && (key === sortField?.key || key === scopeField?.key);
+    return <div className={`${styles.selectWrap}${hideOnMobile ? ` ${styles.mobileHidden}` : ""}`} key={key}>
+      <button type="button" ref={mobileSort ? undefined : node => { buttonRefs.current[key] = node; }}
+        className={`${styles.select}${active === key ? ` ${styles.selected}` : ""}${applied ? ` ${styles.applied}` : ""}`}
+        aria-expanded={active === key} aria-controls={`filter-menu-${key}`}
+        onClick={event => toggleMenu(key, event.currentTarget, event.detail === 0)}>
+        {Icon && <Icon size={16} aria-hidden="true" />}
+        <span>{label}</span>
+        <ChevronDown size={19} className={active === key ? styles.up : ""} aria-hidden="true" />
+      </button>
+    </div>;
+  }
+
   const menu = activeField && menuPosition ? createPortal(
     <div ref={menuRef} className={styles.menu} style={{left:menuPosition.left,top:menuPosition.top,width:menuPosition.width,maxHeight:menuPosition.maxHeight}}>
       <div className={styles.menuSearch}><Search size={16}/><input ref={menuSearchRef} value={menuQuery} onChange={event => { setMenuQuery(event.target.value); setMenuActive(0); }} onKeyDown={menuKeys} role="combobox" aria-expanded="true" aria-controls={`filter-menu-${active}`} aria-autocomplete="list" aria-activedescendant={menuOptions[menuActive] ? `filter-menu-${active}-${menuActive}` : undefined} aria-label={`${activeField.label} axtar`} placeholder="Axtar..." autoComplete="off"/>{menuQuery && <button type="button" aria-label="Axtarışı təmizlə" onClick={() => { setMenuQuery(""); setMenuActive(0); menuSearchRef.current?.focus(); }}><X size={14}/></button>}</div>
@@ -225,9 +371,10 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   ) : null;
 
   return <>
-    <div className={styles.wrap}>
+    <div className={`${styles.wrap}${mobileListings ? ` ${styles.mobileListings}` : ""}`}>
       <div className={styles.toolbar}>
-        <button type="button" ref={filterButtonRef} className={styles.filterButton} onClick={openDrawer}
+        <button type="button" ref={filterButtonRef} className={styles.filterButton} onClick={() => openDrawer("filters")}
+          aria-haspopup="dialog" aria-expanded={drawer === "filters"}
           data-active-filters={activeFilterCount || undefined} aria-label={activeFilterCount ? `Filtr, ${activeFilterCount} aktiv seçim` : undefined}>
           <SlidersHorizontal size={16} aria-hidden="true" />
           Filtr
@@ -237,22 +384,15 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
           <button type="button" disabled={!canLeft} className={`${styles.arrow} ${styles.leftArrow}`} aria-label="Filterləri sola sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:-320,behavior:"smooth"})}><ChevronLeft size={24}/></button>
           <div className={styles.scroller} ref={scrollRef}>
             <div className={styles.chips}>
-              {toolbarFields.map(({ key, label, icon }) => {
-                const Icon = icon ? icons[icon] : null;
-                const applied = Boolean(values[key]?.length);
-                return (
-                  <div className={styles.selectWrap} key={key}>
-                    <button type="button" ref={(node) => {buttonRefs.current[key]=node;}}
-                      className={`${styles.select}${active === key ? ` ${styles.selected}` : ""}${applied ? ` ${styles.applied}` : ""}`}
-                      aria-expanded={active===key} aria-controls={`filter-menu-${key}`}
-                      onClick={() => toggleMenu(key)}>
-                      {Icon && <Icon size={16} aria-hidden="true" />}
-                      <span>{label}</span>
-                      <ChevronDown size={19} className={active===key?styles.up:""} aria-hidden="true" />
-                    </button>
-                  </div>
-                );
-              })}
+              {priceField && <div className={`${styles.selectWrap} ${styles.mobilePrice}`}>
+                <button type="button" ref={priceButtonRef} onClick={() => openDrawer("price")}
+                  className={`${styles.select}${ranges[priceField.key]?.min || ranges[priceField.key]?.max ? ` ${styles.applied}` : ""}`}
+                  aria-haspopup="dialog" aria-expanded={drawer === "price"}>
+                  <span>{priceField.label}</span><ChevronDown size={14} aria-hidden="true" />
+                </button>
+              </div>}
+              {productTypeField && toolbarField(productTypeField)}
+              {toolbarFields.filter(field => field.key !== productTypeField?.key).map(field => toolbarField(field))}
             </div>
           </div>
           <button type="button" disabled={!canRight} className={`${styles.arrow} ${styles.rightArrow}`} aria-label="Filterləri sağa sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:320,behavior:"smooth"})}><ChevronRight size={24}/></button>
@@ -280,21 +420,32 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
         </ul>
         <button type="button" className={styles.appliedReset} onClick={resetFilters}>Sıfırla</button>
       </div>}
+      {mobileListings && <div className={styles.mobileResults}>
+        <p className={styles.resultCount} aria-live="polite">{resultCount.toLocaleString("az-AZ")} elan</p>
+        {sortField && toolbarField(sortField, true)}
+      </div>}
     </div>
     {menu}
-    {drawerOpen && <div className={styles.backdrop} onMouseDown={(event) => {if(event.target===event.currentTarget)setDrawerOpen(false);}}>
-      <aside className={styles.drawer} role="dialog" aria-modal="true" aria-label="Filtrlər">
-        <header className={styles.drawerHeader}><h2>Filtrlər</h2><button type="button" aria-label="Bağla" onClick={() => setDrawerOpen(false)}><X size={25}/></button></header>
+    {drawer && createPortal(<div className={`${styles.backdrop}${drawer === "price" ? ` ${styles.priceBackdrop}` : ""}`} onClick={event => { if (event.target === event.currentTarget) setDrawer(null); }}>
+      <aside ref={drawerRef} onKeyDown={drawerKeys} className={`${styles.drawer}${drawer === "price" ? ` ${styles.priceDrawer}` : ""}`} role="dialog" aria-modal="true" aria-label={drawer === "price" ? "Qiymət" : "Filtrlər"}>
+        <header className={styles.drawerHeader}><h2>{drawer === "price" ? "Qiymət" : "Filtrlər"}</h2><button type="button" ref={drawerCloseRef} aria-label="Bağla" onClick={() => setDrawer(null)}><X size={25}/></button></header>
         <div className={styles.drawerBody}>
-          {(config.drawerFields ?? config.fields).filter(field => !config.booleanGroup?.includes(field.key)).map(field => <section className={styles.filterSection} key={field.key}>
+          {drawer === "price" && priceField && rangeInputs(priceField)}
+          {drawer === "filters" && scopeField && <p className={styles.drawerScope}><Folder size={16} aria-hidden="true" />{values[scopeField.key].map(value => choiceLabel(scopeField, value)).join(", ")}</p>}
+          {drawer === "filters" && drawerFields.map(field => <section className={styles.filterSection} key={field.key}>
             <h3>{field.label} {field.multiple && <em>({drawerValues[field.key]?.length ?? 0})</em>}</h3>{field.status && (field.retry ? <p role="alert">{field.status}<button type="button" onClick={field.retry}>Yenidən cəhd et</button></p> : <LoadingSpinner label={field.status}/>)}
-            {field.type === "price" ? <div className={styles.price}><input aria-label="Minimum qiymət" placeholder="Min" inputMode="numeric" value={price.min} onChange={event => setRange("price","min",event.target.value)}/><span>—</span><input aria-label="Maksimum qiymət" placeholder="Maks" inputMode="numeric" value={price.max} onChange={event => setRange("price","max",event.target.value)}/></div> : field.type === "range" ? <div className={styles.price}><input aria-label={`${field.label}: minimum`} placeholder={field.rangeHint?.min ? `Min ${field.rangeHint.min}` : "Min"} inputMode="decimal" value={drawerRanges[field.key]?.min ?? ""} onChange={event => setRange(field.key,"min",event.target.value)}/><span>—</span><input aria-label={`${field.label}: maksimum`} placeholder={field.rangeHint?.max ? `Maks ${field.rangeHint.max}` : "Maks"} inputMode="decimal" value={drawerRanges[field.key]?.max ?? ""} onChange={event => setRange(field.key,"max",event.target.value)}/></div> : field.type === "colors" ? <div className={styles.colors}>{(field.swatches ?? colors).map(color => <label key={color} aria-label={choiceLabel(field, color)}><input type="checkbox" checked={drawerValues[field.key]?.includes(color) ?? false} onChange={() => toggle(field,color)}/><i style={{backgroundColor:color,boxShadow:"inset 0 0 0 1px #0002"}}/></label>)}</div> : <>{field.options.filter(option => !field.multiple || option !== (field.allOption ?? "Hamısı")).slice(0,field.expandable && !expanded[field.key] ? 7 : undefined).map(option => <label className={styles.checkPill} key={option}><input type="checkbox" name={field.key} checked={drawerChosen(field, option)} onChange={() => toggle(field,option)}/><span>{choiceLabel(field, option)}</span></label>)}{field.expandable && field.options.length > 8 && <button type="button" className={styles.more} onClick={() => setExpanded(current => ({...current,[field.key]:!current[field.key]}))}><Plus size={19}/>{expanded[field.key] ? "Daha az göstər" : "Daha çox göstər"}</button>}</>}
+            {field.type === "price" || field.type === "range" ? rangeInputs(field) : field.type === "colors" ? <div className={styles.colors}>{(field.swatches ?? colors).map(color => <label key={color} aria-label={choiceLabel(field, color)}><input type="checkbox" checked={drawerValues[field.key]?.includes(color) ?? false} onChange={() => toggle(field,color)}/><i style={{backgroundColor:color,boxShadow:"inset 0 0 0 1px #0002"}}/></label>)}</div> : <>{field.options.filter(option => !field.multiple || option !== (field.allOption ?? "Hamısı")).slice(0,field.expandable && !expanded[field.key] ? 7 : undefined).map(option => <label className={styles.checkPill} key={option}><input type="checkbox" name={field.key} checked={drawerChosen(field, option)} onChange={() => toggle(field,option)}/><span>{choiceLabel(field, option)}</span></label>)}{field.expandable && field.options.length > 7 && <button type="button" className={styles.more} onClick={() => setExpanded(current => ({...current,[field.key]:!current[field.key]}))}><Plus size={19}/>{expanded[field.key] ? "Daha az göstər" : "Daha çox göstər"}</button>}</>}
           </section>)}
-          {config.booleanGroup && <section className={styles.filterSection}><h3>Biznes filtrləri</h3>{config.booleanGroup.map(key => { const field = config.fields.find(field => field.key === key)!; return <label className={styles.checkPill} key={key}><input type="checkbox" checked={!!drawerValues[key]?.length} onChange={() => toggle({...field,multiple:true},field.label)}/><span>{field.label}</span></label>; })}</section>}
+          {drawer === "filters" && config.booleanGroup && <section className={styles.filterSection}><h3>Biznes filtrləri</h3>{config.booleanGroup.map(key => { const field = config.fields.find(field => field.key === key)!; return <label className={styles.checkPill} key={key}><input type="checkbox" checked={!!drawerValues[key]?.length} onChange={() => toggle({...field,multiple:true},field.label)}/><span>{field.label}</span></label>; })}</section>}
 
         </div>
-        <footer className={styles.drawerFooter}><button type="button" className={styles.reset} onClick={resetFilters}>Sıfırla</button><button type="button" className={styles.results} onClick={() => { setDrawerOpen(false); applyFilters(drawerValues, drawerRanges); }}>{onApply ? "Nəticələri göstər" : `${resultCount} nəticə`}</button></footer>
+        <footer className={styles.drawerFooter}>
+          <button type="button" className={styles.reset} onClick={resetDrawer}>Sıfırla</button>
+          <button type="button" className={styles.results} disabled={Boolean(priceError)} aria-live={hasPreview ? "polite" : undefined} onClick={() => { setDrawer(null); applyFilters(drawerValues, drawerRanges); }}>
+            {previewCount !== undefined ? `${previewCount.toLocaleString("az-AZ")} nəticə göstər` : onApply ? "Nəticələri göstər" : `${resultCount} nəticə`}
+          </button>
+        </footer>
       </aside>
-    </div>}
+    </div>, document.body)}
   </>;
 }

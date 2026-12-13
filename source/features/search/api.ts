@@ -3,13 +3,14 @@ import { sessionCookie } from "@/features/auth/server-session";
 import { clientIp } from "@/features/client-ip";
 import { toListings } from "@/features/listings/api";
 import type { Listing } from "@/features/listings/data";
+import type { AudioProductType } from "./audio-product-types";
 
 /** The search API is search.axtar.az (Meilisearch + MySQL, logs every search into ClickHouse), not api.axtar.az */
 const searchBaseUrl = process.env.SEARCH_BASE_URL?.trim() || "https://search.axtar.az/";
 export const SEARCH_API_BASE_URL = searchBaseUrl.endsWith("/") ? searchBaseUrl : `${searchBaseUrl}/`;
 
 /** Headers of a search call: where it comes from (search logs), who searched (optional token) and the visitor's ip / browser */
-export async function searchHeaders(source: "site-web" | "site-suggest"): Promise<Record<string, string>> {
+export async function searchHeaders(source: "site-web" | "site-suggest" | "site-filter-preview"): Promise<Record<string, string>> {
   const result: Record<string, string> = { Accept: "application/json", "X-Search-Source": source };
   const token = (await cookies()).get(sessionCookie)?.value;
   if (token) result.Authorization = `Bearer ${token}`;
@@ -29,12 +30,15 @@ export async function searchHeaders(source: "site-web" | "site-suggest"): Promis
  */
 export type SearchFilters = {
   categoryId?: string;
+  audioType?: AudioProductType;
   priceFrom?: string;
   priceTo?: string;
   sortBy?: "newest" | "oldest" | "cheap" | "expensive";
   attrs?: Record<string, string[]>;
   ranges?: Record<string, { min?: string; max?: string }>;
 };
+
+export type ProductRequest = { page?: number; signal?: AbortSignal; countOnly?: boolean };
 
 /** One dynamic filter of GET {search}/search/filters */
 export type SearchFacet = { id: number; title: string; kind: "options" | "color" | "boolean" | "range"; options?: { value: string; label: string; count: number }[]; min?: number; max?: number };
@@ -71,13 +75,14 @@ export async function getSearchFacets(query: string, filters: SearchFilters = {}
 }
 
 /** GET {search}/search/products: the answer is { data: [...], meta: { total, ... }, success } */
-export async function searchProducts(query: string, perPage = 60, filters: SearchFilters = {}, ids?: string[]): Promise<{ items: Listing[]; total: number }> {
+export async function searchProducts(query: string, perPage = 60, filters: SearchFilters = {}, ids?: string[], request: ProductRequest = {}): Promise<{ items: Listing[]; total: number }> {
   const params = filterParams(query, filters, true, ids);
   params.set("per_page", String(perPage));
+  if (request.page) params.set("page", String(request.page));
   const response = await fetch(`${SEARCH_API_BASE_URL}search/products?${params}`, {
-    headers: await searchHeaders("site-web"),
+    headers: await searchHeaders(request.countOnly ? "site-filter-preview" : "site-web"),
     cache: "no-store",
-    signal: AbortSignal.timeout(12000),
+    signal: request.signal ? AbortSignal.any([request.signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
   });
   if (!response.ok) throw new Error("Axtarış nəticələri yüklənmədi.");
   const payload = await response.json();

@@ -54,6 +54,7 @@
 }
 
 .selectWrap { flex: none; }
+.mobilePrice, .mobileResults { display: none; }
 
 .select,
 .filterButton {
@@ -325,6 +326,23 @@
 
 @keyframes drawerSlideIn { from { transform: translateX(-100%); } }
 @keyframes drawerBackdropIn { from { background: transparent; } }
+@keyframes priceSlideIn { from { transform: translateY(100%); } }
+
+.priceBackdrop { background: #17203358; }
+
+.priceDrawer {
+  inset: auto 0 0;
+  width: min(100%, 480px);
+  max-height: calc(100dvh - 24px);
+  margin-inline: auto;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -14px 42px #17203326;
+  overflow: hidden;
+  animation: priceSlideIn 240ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.priceDrawer .drawerBody { padding-block: 20px 6px; }
+.priceDrawer .drawerFooter { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
 
 .drawerHeader {
   display: flex;
@@ -358,6 +376,21 @@
   padding: 6px 22px 20px;
   overflow: auto;
 }
+
+.drawerScope {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f7f8fa;
+  color: #526174;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.drawerScope svg { flex: none; }
 
 .filterSection {
   padding: 14px 0 16px;
@@ -436,6 +469,7 @@
 .colors input:focus-visible + i { outline: 2px solid var(--filter-selected-ink); outline-offset: 3px; }
 
 .price { display: flex; align-items: center; gap: 12px; }
+.priceError { margin: 8px 0 0; color: var(--filter-selected-ink); font-size: 13px; }
 .price input {
   flex: 1;
   min-width: 0;
@@ -465,6 +499,7 @@
 
 .reset { background: #f6f6f6; color: #171a22; }
 .results { background: #fa3a4d; color: #fff; }
+.results:disabled { opacity: .55; cursor: default; }
 
 @media (max-width: 900px) {
   .wrap { gap: 6px; padding-block: 9px; }
@@ -488,6 +523,38 @@
   .appliedList { flex-wrap: nowrap; scrollbar-width: none; }
   .appliedList li { flex: none; }
   .appliedList::-webkit-scrollbar { display: none; }
+
+  .mobileListings .mobilePrice { display: block; }
+  .mobileListings .mobileHidden { display: none; }
+
+  .mobileResults {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 38px;
+    padding-top: 2px;
+  }
+
+  .resultCount {
+    margin: 0;
+    color: #526174;
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  .mobileResults .select {
+    min-height: 36px;
+    height: auto;
+    padding-inline: 9px;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .mobileResults .select:is(.selected, .applied) {
+    border-color: var(--filter-selected-border);
+    background: var(--filter-selected-bg);
+  }
 }
 
 @media (max-width: 600px) {

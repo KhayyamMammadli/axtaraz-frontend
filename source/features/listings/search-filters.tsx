@@ -5,6 +5,7 @@ import { SearchFilterBar, type FilterConfig, type FilterField, type FilterRanges
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
 import type { SearchFacet, SearchFilters } from "@/features/search/api";
 import { SORTS, filtersToQuery, isSearchSort } from "@/features/search/filter-url";
+import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
 
 const ALL = "Hamısı";
 const RELEVANCE = "Uyğunluq";
@@ -29,7 +30,13 @@ function facetField(facet: SearchFacet, selected: string[]): FilterField {
 }
 
 /** Static and dynamic listing filters. The URL keeps the applied selection for both text and photo search. */
-export function ListingFilterBar({ resultCount = 0, facets = [], filters = {} }: { resultCount?: number; facets?: SearchFacet[]; filters?: SearchFilters }) {
+export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, audioTypes = [], previewAvailable = true }: {
+  resultCount?: number;
+  facets?: SearchFacet[];
+  filters?: SearchFilters;
+  audioTypes?: { value: AudioProductType; label: string; count: number }[];
+  previewAvailable?: boolean;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const leafCategories = useBusinessOptions("product-categories");
@@ -42,8 +49,16 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {} }:
   const categoryLabels = Object.fromEntries(categoryOptions.map(option => [option.value, option.label]));
   if (filters.categoryId && !categoryIds.includes(filters.categoryId)) {
     categoryIds.unshift(filters.categoryId);
-    categoryLabels[filters.categoryId] = `#${filters.categoryId}`;
+    categoryLabels[filters.categoryId] = filters.categoryId === AUDIO_VIDEO_CATEGORY ? "Audio və video" : `#${filters.categoryId}`;
   }
+  if (filters.categoryId === AUDIO_VIDEO_CATEGORY) categoryLabels[AUDIO_VIDEO_CATEGORY] = "Audio və video";
+
+  const nativeAudioFacet = facets.find(facet => filters.categoryId === AUDIO_VIDEO_CATEGORY && facet.id === 45 && facet.options?.length);
+  const inferredAudioTypes = [...new Set([
+    ...audioTypes.map(option => option.value),
+    ...[filters.audioType].filter(isAudioProductType),
+  ])];
+  const productTypeKey = nativeAudioFacet && !filters.audioType ? `a${nativeAudioFacet.id}` : inferredAudioTypes.length ? "audioType" : undefined;
 
   const fields: FilterField[] = [
     { key: "sort", label: "Çeşidlə", icon: "sort", options: [RELEVANCE, ...Object.keys(SORTS)], valueLabels: SORTS, allOption: RELEVANCE },
@@ -55,6 +70,12 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {} }:
     { key: "price", label: "Qiymət", options: [], type: "price", toolbar: false },
     ...facets.map(facet => facetField(facet, filters.attrs?.[facet.id] ?? [])),
   ];
+  if (productTypeKey === "audioType") {
+    fields.push({ key: "audioType", label: "Məhsul növü", options: [ALL, ...inferredAudioTypes], valueLabels: AUDIO_PRODUCT_TYPES });
+  } else if (nativeAudioFacet) {
+    const type = fields.find(field => field.key === productTypeKey);
+    if (type) type.label = "Məhsul növü";
+  }
 
   // An applied filter can still be removed when its facet is omitted from the current results.
   const fieldKeys = new Set(fields.map(field => field.key));
@@ -68,18 +89,19 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {} }:
       fields.push({ key: `r${id}`, label: `Filtr #${id}`, options: [], type: "range", toolbar: false });
     }
   }
-  const config: FilterConfig = { fields };
+  const config: FilterConfig = { fields, mobileListings: { productTypeKey, scopeKey: filters.categoryId ? "category" : undefined } };
 
   const initialValues: Record<string, string[]> = {};
   if (filters.sortBy) initialValues.sort = [filters.sortBy];
   if (filters.categoryId) initialValues.category = [filters.categoryId];
+  if (filters.audioType) initialValues.audioType = [filters.audioType];
   for (const [field, values] of Object.entries(filters.attrs ?? {})) initialValues[`a${field}`] = values;
 
   const initialRanges: FilterRanges = {};
   if (filters.priceFrom || filters.priceTo) initialRanges.price = { min: filters.priceFrom ?? "", max: filters.priceTo ?? "" };
   for (const [field, range] of Object.entries(filters.ranges ?? {})) initialRanges[`r${field}`] = { min: range.min ?? "", max: range.max ?? "" };
 
-  function apply(values: Record<string, string[]>, ranges: FilterRanges) {
+  function filterQuery(values: Record<string, string[]>, ranges: FilterRanges) {
     const sort = values.sort?.[0];
     const next: SearchFilters = {
       sortBy: isSearchSort(sort) ? sort : undefined,
@@ -90,6 +112,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {} }:
 
     // A category change replaces the old category's form fields.
     if (next.categoryId === filters.categoryId) {
+      if (next.categoryId === AUDIO_VIDEO_CATEGORY && isAudioProductType(values.audioType?.[0])) next.audioType = values.audioType[0];
       next.attrs = {};
       next.ranges = {};
       for (const [key, selected] of Object.entries(values)) {
@@ -104,11 +127,23 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {} }:
       }
     }
 
-    const current = searchParams.toString();
-    const query = filtersToQuery(new URLSearchParams(current), next);
-    if (query !== current) router.push(query ? `/full-search?${query}` : "/full-search", { scroll: false });
+    return filtersToQuery(new URLSearchParams(searchParams.toString()), next);
+  }
+
+  function apply(values: Record<string, string[]>, ranges: FilterRanges) {
+    const query = filterQuery(values, ranges);
+    if (query !== searchParams.toString()) router.push(query ? `/full-search?${query}` : "/full-search", { scroll: false });
+  }
+
+  async function getPreviewCount(values: Record<string, string[]>, ranges: FilterRanges, signal: AbortSignal) {
+    const response = await fetch(`/api/search/result-count?${filterQuery(values, ranges)}`, { signal, cache: "no-store" });
+    if (!response.ok) throw new Error("Nəticə sayı yüklənmədi.");
+    const payload = await response.json();
+    if (!Number.isSafeInteger(payload.count) || payload.count < 0) throw new Error("Nəticə sayı düzgün deyil.");
+    return payload.count as number;
   }
 
   return <SearchFilterBar key={`${searchParams.toString()}|${facets.map(facet => facet.id).join(",")}`}
-    resultCount={resultCount} config={config} initialValues={initialValues} initialRanges={initialRanges} onApply={apply}/>;
+    resultCount={resultCount} config={config} initialValues={initialValues} initialRanges={initialRanges} onApply={apply}
+    getPreviewCount={previewAvailable ? getPreviewCount : undefined}/>;
 }

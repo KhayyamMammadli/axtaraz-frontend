@@ -1,4 +1,5 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
+import { AUDIO_PRODUCT_TYPE_FIELD } from "@/features/search/audio-product-types";
 import { listings as fallbackListings, type Listing, type ListingVideo, type Offer, type OfferType } from "./data";
 import { parseAdType } from "./ad-types";
 import { getPublicPlaces } from "./places-api";
@@ -17,6 +18,7 @@ export type ListingProduct = {
   status?: string;
   started_at?: string;
   price_before?: number | string | null;
+  fields?: { field_id: number; value: string | number }[];
   ownership?: { id: number; title?: string | null } | null;
   video?: { poster_url?: string | null; preview_url?: string | null; url?: string | null; autoplay?: boolean } | null;
 };
@@ -62,11 +64,16 @@ function formatAge(value?: string) {
 }
 
 function toListing(product: ListingProduct, location: string): Listing {
+  const audioTypeFieldValue = Array.isArray(product.fields)
+    ? product.fields.find(field => field?.field_id === AUDIO_PRODUCT_TYPE_FIELD)?.value
+    : undefined;
   return {
     id: String(product.id),
     slug: product.id_slug,
     title: product.title,
     price: formatPrice(product.price),
+    priceAmount: product.price != null && product.price !== "" && Number.isFinite(Number(product.price)) ? Number(product.price) : undefined,
+    audioTypeFieldValue: typeof audioTypeFieldValue === "string" || typeof audioTypeFieldValue === "number" ? audioTypeFieldValue : undefined,
     oldPrice: product.price_before != null && Number(product.price_before) > Number(product.price) ? formatPrice(product.price_before) : undefined,
     location,
     age: formatAge(product.started_at),

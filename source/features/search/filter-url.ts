@@ -1,8 +1,9 @@
 import type { SearchFilters } from "./api";
+import { AUDIO_VIDEO_CATEGORY, isAudioProductType } from "./audio-product-types";
 
 /**
  * Filters of /full-search in the URL:
- *   category=<id>  price_from= price_to=  sort=newest|oldest|cheap|expensive
+ *   category=<id>  audio_type=<type>  price_from= price_to=  sort=newest|oldest|cheap|expensive
  *   a<field id>=<value> (repeated: any of them)   r<field id>=<min>~<max>
  * Other params (title, location, metro, photo, match) are kept as they are.
  */
@@ -13,10 +14,21 @@ export const isSearchSort = (value: string | undefined): value is keyof typeof S
 const number = (value: string | undefined) => value && /^\d+([.,]\d+)?$/.test(value.trim()) ? value.trim().replace(",", ".") : undefined;
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
 
+export function searchParamsRecord(params: URLSearchParams): UrlParams {
+  const result: UrlParams = Object.create(null);
+  params.forEach((value, key) => {
+    const existing = result[key];
+    result[key] = existing === undefined ? value : [existing, value].flat();
+  });
+  return result;
+}
+
 export function parseFilters(params: UrlParams): SearchFilters {
   const filters: SearchFilters = { attrs: {}, ranges: {} };
   const category = first(params.category);
   if (category && /^\d+$/.test(category)) filters.categoryId = category;
+  const audioType = first(params.audio_type);
+  if (filters.categoryId === AUDIO_VIDEO_CATEGORY && isAudioProductType(audioType)) filters.audioType = audioType;
   filters.priceFrom = number(first(params.price_from));
   filters.priceTo = number(first(params.price_to));
   const sort = first(params.sort);
@@ -39,9 +51,10 @@ export function parseFilters(params: UrlParams): SearchFilters {
 export function filtersToQuery(current: URLSearchParams, filters: SearchFilters): string {
   const next = new URLSearchParams();
   current.forEach((value, key) => {
-    if (!/^(category|price_from|price_to|sort|a\d+|r\d+)$/.test(key)) next.append(key, value);
+    if (!/^(category|audio_type|price_from|price_to|sort|a\d+|r\d+)$/.test(key)) next.append(key, value);
   });
   if (filters.categoryId) next.set("category", filters.categoryId);
+  if (filters.categoryId === AUDIO_VIDEO_CATEGORY && isAudioProductType(filters.audioType)) next.set("audio_type", filters.audioType);
   if (filters.priceFrom) next.set("price_from", filters.priceFrom);
   if (filters.priceTo) next.set("price_to", filters.priceTo);
   if (filters.sortBy) next.set("sort", filters.sortBy);

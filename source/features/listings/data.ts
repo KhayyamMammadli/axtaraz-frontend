@@ -5,6 +5,8 @@ export type Listing = {
   slug: string;
   title: string;
   price: string;
+  priceAmount?: number;
+  audioTypeFieldValue?: string | number;
   oldPrice?: string;
   location: string;
   age: string;
