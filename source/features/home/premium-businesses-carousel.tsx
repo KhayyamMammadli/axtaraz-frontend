@@ -57,8 +57,7 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
   const href = `/ownerships/${business.id}`;
   const packageBadgeId = useId();
   const activePackage = business.package?.status === "active" ? business.package : undefined;
-  const packageLook = findBusinessPackageLook(activePackage?.title);
-  const activeTier = packageLook?.tier;
+  const activeTier = findBusinessPackageLook(activePackage?.title)?.tier;
   const packageTier = premiumLayout && activeTier !== "premium" ? undefined : activeTier;
   const { saved, busy, toggle } = useFavorite("ownerships", business.id, { title: business.title, image: avatarImage || coverImage, href });
   const external = true;
@@ -139,8 +138,8 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
           )}
         </div>
         {premiumLayout && packageTier === "premium" && (
-          <span id={packageBadgeId} className="bcard-premium-mark" style={{ color: packageLook?.color }} title="Biznes Premium">
-            <BusinessPackageIcon tier="premium" size={22} />
+          <span id={packageBadgeId} className="bcard-premium-mark" title="Biznes Premium">
+            <span aria-hidden="true">👑</span>
             <span className="sr-only">Biznes Premium</span>
           </span>
         )}
