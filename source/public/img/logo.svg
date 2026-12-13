@@ -1,12 +1,21 @@
 <svg width="2460" height="515" viewBox="0 0 2460 515" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <use xlink:href="#wordmark" clip-path="url(#without-search-a)"/>
+<g clip-path="url(#search-a-foot)">
+<g transform="translate(946)">
+<use xlink:href="#wordmark" clip-path="url(#first-a)"/>
+</g>
+</g>
+<g clip-path="url(#search-a-glint)">
 <g transform="matrix(0.94879518 0 0 0.99657534 61.49698795 -1.36301370)">
-<use xlink:href="#wordmark" clip-path="url(#search-a)"/>
+<use xlink:href="#wordmark"/>
+</g>
 </g>
 <defs>
 <rect id="wordmark" x="64.94" width="2330.12" height="515" fill="url(#pattern0_0_2)"/>
 <clipPath id="without-search-a"><path clip-rule="evenodd" d="M0 0H2460V515H0Z M1020 0H1390V515H1020Z"/></clipPath>
-<clipPath id="search-a"><rect x="1020" width="370" height="515"/></clipPath>
+<clipPath id="first-a"><rect x="85" y="172" width="340" height="312"/></clipPath>
+<clipPath id="search-a-foot"><path clip-rule="evenodd" d="M1020 0H1390V515H1020Z M1250 408Q1242 399 1251 391L1265 379Q1273 372 1282 382L1370 481L1293 485Q1294 464 1285 445Z"/></clipPath>
+<clipPath id="search-a-glint"><path d="M1166 248L1192 245L1208 249L1212 256V269L1200 278L1172 288L1151 312L1135 314L1122 307L1120 296L1126 279L1141 264Z"/></clipPath>
 <pattern id="pattern0_0_2" patternContentUnits="objectBoundingBox" width="1" height="1">
 <use xlink:href="#image0_0_2" transform="matrix(0.000415703 0 0 0.00188085 -0.403252 -5.14175)"/>
 </pattern>
