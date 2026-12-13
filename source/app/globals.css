@@ -128,11 +128,10 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-featured>.bcard-follow{
   flex:none;align-self:stretch;min-width:0;height:30px;margin:0;padding:0 10px;gap:5px;
   border:0;border-top:1px solid #f2edf0;border-radius:0 0 17px 17px;
-  background:#fff;color:#c42e44;font-size:11px;line-height:1;
+  background:#fff;color:var(--brand);font-size:11px;line-height:1;
 }
 .bcard-featured>.bcard-follow svg{width:13px;height:13px}
-.bcard-featured>.bcard-follow:is(:hover,[aria-pressed="true"]){background:#fff}
-.bcard-featured>.bcard-follow[aria-pressed="true"]{color:#af2338}
+.bcard-featured>.bcard-follow:is(:hover,[aria-pressed="true"]){background:#fff;color:var(--brand)}
 .bcard-featured>.bcard-follow:focus-visible{outline:2px solid #c42e44;outline-offset:-3px}
 .bcard-featured .bcard-meta{padding-top:8px;row-gap:4px}
 .bcard-featured .bcard-title{flex:0 0 100%;padding:0;text-align:center}
