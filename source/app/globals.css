@@ -810,3 +810,30 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
 .business-grid.directory-business-grid.bcard-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;overflow:visible;scroll-snap-type:none}
 .business-grid.directory-business-grid.bcard-grid>.business-card{flex:none;width:auto}
 @media(max-width:640px){.business-grid.directory-business-grid.bcard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+
+@font-face {
+  font-family: "Axtar Header Geist";
+  src: url("geist/fonts/geist-sans/Geist-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.site-header,
+.mobile-bottom-nav {
+  font-family: "Axtar Header Geist", Arial, sans-serif;
+}
+
+.site-header :is(.main-nav > a, .main-search > input[name="title"]) {
+  font-weight: 500;
+}
+
+.site-header :is(.login-button, .compact-login, .catalog-button, .new-button) {
+  font-weight: 600;
+}
+
+@media (min-width: 641px) {
+  .site-header :is(.main-nav > a, .main-search > input[name="title"], .login-button, .compact-login, .catalog-button, .new-button) {
+    font-size: 14px;
+  }
+}

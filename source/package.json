@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "geist": "1.10.0",
     "ioredis": "^5.11.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.468.0",
