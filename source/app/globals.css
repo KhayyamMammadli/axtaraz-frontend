@@ -206,6 +206,7 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 /* Keep the premium cards flush with the shared container edges. */
 .business-carousel{display:block;position:relative}
 .business-carousel>.business-grid{width:100%;margin:0}
+.business-carousel>.business-grid>.business-card:last-child:nth-child(odd){display:flex}
 .business-carousel>button{position:absolute;top:50%;z-index:5;transform:translateY(-50%)}
 .business-carousel>button:first-child{left:-12px}
 .business-carousel>button:last-child{right:-12px}

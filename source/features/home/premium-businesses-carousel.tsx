@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   Pencil,
   Trash2,
@@ -194,38 +195,58 @@ export function PremiumBusinessesCarousel({
   businesses: Ownership[];
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const [start, setStart] = useState(0);
+  const touching = useRef(false);
+  const resumeAfter = useRef(0);
   const premiumPreviewId = process.env.NODE_ENV === "development"
     && !businesses.some(business => activeBusinessTier(business) === "premium")
     ? (businesses[1] ?? businesses[0])?.id
     : undefined;
 
-  const pausedRef = useRef(false);
-
-  const scroll = (direction: -1 | 1) => {
+  const scroll = useCallback((direction: -1 | 1, automatic = false) => {
     const track = trackRef.current;
-    if (!track) return;
+    const first = track?.children[0];
+    const second = track?.children[1];
+    if (!track || !first || !second) return;
+
+    const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    const max = track.scrollWidth - track.clientWidth;
+    if (step <= 0 || max <= 1) return;
+
+    const position = Math.min(max, Math.max(0, track.scrollLeft));
+    const room = direction === 1 ? max - position : position;
+    if (room <= 2) {
+      const offscreen = direction === 1 ? position : max - position;
+      const count = Math.floor((offscreen + 1) / step);
+      if (!count) return;
+
+      // Move only offscreen cards and keep the same visible card in the same place before the next step.
+      const offset = direction * count;
+      const snap = track.style.scrollSnapType;
+      track.style.scrollSnapType = "none";
+      flushSync(() => setStart(current => (current + offset + businesses.length) % businesses.length));
+      track.scrollTo({ left: position - offset * step, behavior: "instant" });
+      track.style.scrollSnapType = snap;
+    }
+
     track.scrollBy({
-      left: direction * Math.max(track.clientWidth * 0.85, 260),
-      behavior: "smooth",
+      left: direction * (automatic ? step : Math.max(track.clientWidth * 0.85, 260)),
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
-  };
+  }, [businesses.length]);
 
-  /* Auto-scroll one card at a time; back to the start at the end; paused on hover / focus / touch */
   useEffect(() => {
-    const track = trackRef.current;
-    if (!track || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const canHover = window.matchMedia("(hover: hover)");
     const timer = window.setInterval(() => {
-      if (pausedRef.current || document.hidden || track.scrollWidth <= track.clientWidth + 1) return;
-      if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 2) {
-        track.scrollTo({ left: 0, behavior: "smooth" });
-        return;
-      }
-      const card = track.querySelector<HTMLElement>(".business-card");
-      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-      track.scrollBy({ left: (card?.offsetWidth ?? 260) + gap, behavior: "smooth" });
+      const carousel = carouselRef.current;
+      if (!carousel || reducedMotion.matches || document.hidden || touching.current || performance.now() < resumeAfter.current) return;
+      if (carousel.matches(":focus-within") || (canHover.matches && carousel.matches(":hover"))) return;
+      scroll(1, true);
     }, AUTO_SCROLL_MS);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [scroll]);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -242,8 +263,13 @@ export function PremiumBusinessesCarousel({
     track.querySelectorAll(".bcard-featured:not([data-feature-icons-visible])").forEach(card => observer.observe(card));
     return () => observer.disconnect();
   }, [businesses]);
-  const pause = () => { pausedRef.current = true; };
-  const resume = () => { pausedRef.current = false; };
+  const deferAutoplay = () => { resumeAfter.current = performance.now() + AUTO_SCROLL_MS; };
+  const endTouch = () => {
+    touching.current = false;
+    deferAutoplay();
+  };
+  const startIndex = start % Math.max(1, businesses.length);
+  const orderedBusinesses = [...businesses.slice(startIndex), ...businesses.slice(0, startIndex)];
 
   return (
     <section className="business-section" aria-labelledby="premium-businesses-title">
@@ -255,12 +281,11 @@ export function PremiumBusinessesCarousel({
       </div>
       <div
         className="business-carousel"
-        onMouseEnter={pause}
-        onMouseLeave={resume}
-        onFocusCapture={pause}
-        onBlurCapture={resume}
-        onTouchStart={pause}
-        onTouchEnd={resume}
+        ref={carouselRef}
+        onTouchStart={() => { touching.current = true; }}
+        onTouchEnd={endTouch}
+        onTouchCancel={endTouch}
+        onWheel={deferAutoplay}
       >
         <button
           type="button"
@@ -276,7 +301,7 @@ export function PremiumBusinessesCarousel({
           aria-label="Seçilmiş bizneslər"
           aria-roledescription="karusel"
         >
-          {businesses.map((business) => (
+          {orderedBusinesses.map((business) => (
             <BusinessCard key={business.id} business={business} showcase premiumPreview={business.id === premiumPreviewId} />
           ))}
         </div>
