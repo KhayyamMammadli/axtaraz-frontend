@@ -31,8 +31,19 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .listing-photo img{object-fit:cover}
 .listing-badges{top:10px;left:10px;display:flex;gap:3px}.listing-badges span{height:24px;padding:0 8px;border-radius:14px;background:#fff;color:#ed3448;font-size:10px;font-weight:750;box-shadow:0 1px 5px #0001}.listing-badges b{display:inline-grid;place-items:center;border-radius:50%;background:var(--brand);color:#fff;width:14px;height:14px;margin-right:3px;font-size:10px}
 .favorite-button{top:10px;right:10px;width:38px;height:38px;background:#fff;color:#242831;box-shadow:0 1px 5px #0001}
-.listing-info{padding:10px 13px 13px}.listing-price{font-size:23px;color:var(--brand);margin:0 0 3px;font-weight:750;line-height:1.3}.listing-title{height:42px;line-height:1.4;overflow:hidden}
-.listing-meta{display:flex;align-items:center;gap:8px;margin-top:12px;color:#727782}.listing-meta>span:first-child{display:flex;align-items:center;gap:3px}.listing-meta i{height:15px;border-left:1px solid #ddd}.listing-markers{margin-left:auto!important;display:flex;align-items:center;gap:5px;color:#f5b625}
+.listing-info{padding:10px 13px 13px}.listing-price{font-size:23px;color:var(--brand);margin:0 0 3px;font-weight:750;line-height:1.3}
+.listing-title{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  height:38px;line-height:19px;white-space:normal;overflow:hidden;overflow-wrap:anywhere;
+}
+.listing-meta{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin-top:6px;color:#727782}
+.listing-location{display:flex;align-items:center;gap:3px;min-width:0}
+.listing-location-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.listing-meta-tail{display:flex;align-items:center;flex:1 0 auto;gap:6px;min-width:0}
+.listing-location svg,.listing-age,.listing-meta>i{flex:none}
+.listing-age{white-space:nowrap}
+.listing-meta i{height:15px;border-left:1px solid #ddd}
+.listing-markers{margin-left:auto!important;display:flex;align-items:center;gap:5px;color:#f5b625}
 .home-listings{margin-bottom:38px}
 .infinity-promo-banner{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:120px;margin:36px 0;padding:20px 40px;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(125deg,#fff4f5 0,#fff4f5 11px,#ffecee 11px,#ffecee 19px)}
 .infinity-promo-banner__content{position:relative;z-index:1;max-width:60%}.infinity-promo-banner__content h2{margin:0 0 6px;font-size:21px}.infinity-promo-banner__content p{color:#666;max-width:540px;margin:0 0 12px;font-size:13px}.infinity-promo-banner__button{display:inline-flex;align-items:center;gap:8px;padding:7px 18px;border-radius:8px;background:linear-gradient(90deg,#168bea,#20bb70);color:white}.infinity-promo-banner__button img{width:15px;filter:brightness(0) invert(1)}.infinity-promo-banner__visual{position:absolute;right:30px;bottom:0;height:100%;width:35%}.infinity-promo-banner__image{height:100%;width:100%;object-fit:contain;object-position:right bottom}
@@ -809,12 +820,11 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
   .listing-photo>a{position:absolute;inset:0}
   .listing-info{padding:8px 8px 12px}
   .listing-price{font-size:19px;line-height:1.3;margin-bottom:7px}
-  .listing-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;height:38px;line-height:19px;overflow:hidden}
-  .listing-meta{gap:3px;margin-top:17px;overflow-wrap:anywhere}
-  .listing-meta>span{min-width:0}
-  .listing-meta>span:first-child{gap:3px}
-  .listing-meta>span:first-child svg{width:10px;height:12px;flex:none}
-  .listing-meta i{height:12px}
+  .listing-meta{flex-wrap:wrap;gap:2px 6px;margin-top:7px}
+  .listing-location{flex:none;max-width:100%}
+  .listing-location svg{width:10px;height:12px}
+  .listing-meta-tail{max-width:100%;gap:3px}
+  .listing-meta>i{display:none}
   .listing-markers{gap:3px;flex:none}
   .listing-service-icon{font-size:12px}
   .favorite-button{top:8px;right:8px;width:33px;height:33px}

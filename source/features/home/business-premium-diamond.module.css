@@ -67,7 +67,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .diamond {
     --diamond-cycle: 12s;
-    --diamond-glint-cycle: 1s;
+    --diamond-glint-cycle: 2s;
   }
   .turn { animation: turnDiamond var(--diamond-cycle) linear infinite; }
   .stone::after { animation: facetShine var(--diamond-glint-cycle) linear infinite; }
