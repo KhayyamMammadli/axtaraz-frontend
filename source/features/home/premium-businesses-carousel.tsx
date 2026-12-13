@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Check,
   CreditCard,
+  HandCoins,
   MapPin,
   Plus,
   ChevronLeft,
@@ -74,6 +75,8 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
   const followedLabel = premiumLayout ? "İzlənilir" : "İzlənir";
+  const PaymentIcon = premiumLayout ? HandCoins : CreditCard;
+  const paymentLabel = premiumLayout ? "Kredit barədə məlumat göstərilməyib" : "Ödəniş üsulları";
   const title = (
     <div className="bcard-title">
       <h3><Link {...linkProps} title={business.title}>{business.title}</Link></h3>
@@ -142,8 +145,8 @@ export function BusinessCard({ business, onEdit, onDelete, premiumLayout = false
         <span title="Çatdırılma" aria-label="Çatdırılma">
           <Truck size={17} aria-hidden="true" />
         </span>
-        <span title="Ödəniş üsulları" aria-label="Ödəniş üsulları">
-          <CreditCard size={17} aria-hidden="true" />
+        <span title={paymentLabel} aria-label={paymentLabel}>
+          <PaymentIcon size={17} aria-hidden="true" />
         </span>
         <span className="bcard-hours-status" title="İş saatı göstərilməyib" aria-label="İş saatı göstərilməyib">
           <i aria-hidden="true" />
