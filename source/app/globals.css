@@ -259,6 +259,20 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
   .business-section>.section-heading .heading-emoji{font-size:18px}
 }
 
+@media(prefers-reduced-motion:no-preference){
+  .business-section>.section-heading .heading-emoji{
+    transform-origin:50% 80%;
+    animation:premium-crown-sway 2.4s ease-in-out .2s both;
+  }
+}
+
+@keyframes premium-crown-sway {
+  0%,100%{transform:translate(0,0) rotate(0)}
+  22%{transform:translate(-1px,-3px) rotate(-12deg)}
+  44%{transform:translate(1px,-1px) rotate(11deg)}
+  64%{transform:translate(0,-2px) rotate(-6deg)}
+}
+
 
 
 /* Shared footer layout */
