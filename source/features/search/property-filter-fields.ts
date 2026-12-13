@@ -19,7 +19,7 @@ const areaWithoutFormField: PropertyFilterField = { id: 72, label: "Sahə, m²",
 const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> = {
   "79": [
     { id: 69, label: "Elan növü", kind: "transaction", options: { "3722": "Satılır", "3724": "Kirayə verilir" } },
-    { id: 71, label: "Binanın tipi", kind: "building", options: { "3849": "Yeni tikili", "3850": "Köhnə tikili" } },
+    { id: 71, label: "Bina tipi", kind: "building", options: { "3849": "Yeni tikili", "3850": "Köhnə tikili" } },
     rooms,
     { id: 72, label: "Sahə, m²", kind: "area" },
   ],
@@ -48,4 +48,8 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
 export function getPropertyFilterFields(categoryId?: string): readonly PropertyFilterField[] {
   if (!categoryId || !Object.hasOwn(propertyFields, categoryId)) return [];
   return propertyFields[categoryId];
+}
+
+export function isPropertyCategory(categoryId?: string) {
+  return categoryId === "3" || categoryId === "31" || getPropertyFilterFields(categoryId).length > 0;
 }

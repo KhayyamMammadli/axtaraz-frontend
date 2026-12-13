@@ -4,11 +4,13 @@ import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters }
 import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/filter-url";
 import { getListingResults, listingSearchContext } from "@/features/search/listing-results";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "@/features/search/property-filter-values";
+import { isPropertyCategory } from "@/features/search/property-filter-fields";
 import { getTransportOptionCatalog } from "@/features/search/transport-filter-catalog";
+import { isTransportCategory } from "@/features/search/transport-filter-fields";
 import { selectedTransportFilters, transportFilterOptions, transportMatches, withoutTransportFilters } from "@/features/search/transport-filter-values";
 import { audioProductType } from "@/features/search/audio-product-types";
 import { getListingCategoryPath } from "@/features/listings/catalog-api";
-import { categoryHref, REAL_ESTATE_CATEGORY, type CatalogCategory } from "@/features/listings/catalog-tree";
+import { categoryHref, type CatalogCategory } from "@/features/listings/catalog-tree";
 import { ListingCategoryScope, type CategoryBack } from "@/features/listings/category-scope";
 import { Suspense } from "react";
 import { ListingFilterBar } from "@/features/listings/search-filters";
@@ -66,6 +68,11 @@ const photoPercent = (score: number) => Math.round(Math.min(1, Math.max(0, score
 const hasFilters = (filters: SearchFilters) => Boolean(filters.categoryId || filters.priceFrom || filters.priceTo || filters.sortBy
   || filters.audioType || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
 
+function getResultFacets(term: string, filters: SearchFilters, ids?: string[]) {
+  return isPropertyCategory(filters.categoryId) || isTransportCategory(filters.categoryId)
+    ? Promise.resolve([]) : getSearchFacets(term, filters, ids);
+}
+
 async function PhotoSearch({ token, term, match, locations, filters, category, categoryBack }: { token: string; term: string; match: number; locations: string[]; filters: SearchFilters; category?: CatalogCategory; categoryBack: CategoryBack }) {
   let result: PhotoSearchResult | null = null;
   let failed = false;
@@ -89,7 +96,7 @@ async function PhotoSearch({ token, term, match, locations, filters, category, c
     const ids = items.map(item => item.id);
     const scores = new Map(items.map(item => [item.id, item.score]));
     const upstreamFilters = withoutTransportFilters(withoutPropertyFilters(filters, propertyFilters));
-    const [found, facetResult] = await Promise.allSettled([searchProducts("", ids.length, upstreamFilters, ids), getSearchFacets("", filters, ids)]);
+    const [found, facetResult] = await Promise.allSettled([searchProducts("", ids.length, upstreamFilters, ids), getResultFacets("", filters, ids)]);
     if (found.status === "fulfilled") items = found.value.items.map(item => ({ ...item, score: scores.get(item.id) ?? 0 }));
     else if (hasFilters(filters)) { console.error("Photo search filters failed:", found.reason); filterFailed = true; items = []; }
     if (facetResult.status === "fulfilled") facets = facetResult.value;
@@ -131,7 +138,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   }
 
   const [found, facetResult, breadcrumbs] = await Promise.allSettled([
-    getListingResults(term, filters, locations), getSearchFacets(term, filters), getListingCategoryPath(filters.categoryId),
+    getListingResults(term, filters, locations), getResultFacets(term, filters), getListingCategoryPath(filters.categoryId),
   ]);
   if (found.status === "rejected") console.error("Search failed:", found.reason);
   if (facetResult.status === "rejected") console.error("Search filters failed:", facetResult.reason);
@@ -139,11 +146,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const categoryPath = breadcrumbs.status === "fulfilled" ? breadcrumbs.value : [];
   const category = categoryPath.at(-1);
   const categoryBack = categoryBackLink(categoryPath, params, filters);
-  const realEstate = categoryPath[0]?.id === REAL_ESTATE_CATEGORY;
   const propertyFilters = selectedPropertyFilters(filters);
-  // These legacy electronics fields can be inherited through the generic listings group.
-  const facets = facetResult.status === "fulfilled"
-    ? facetResult.value.filter(facet => !realEstate || (facet.id !== 1 && facet.id !== 2)) : [];
+  const facets = facetResult.status === "fulfilled" ? facetResult.value : [];
 
   return (
     <div className="page-shell-wide search-page">

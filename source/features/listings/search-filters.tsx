@@ -7,7 +7,7 @@ import { usePlaces } from "@/features/listings/use-places";
 import type { SearchFacet, SearchFilters } from "@/features/search/api";
 import { SORTS, filtersToQuery, isSearchSort } from "@/features/search/filter-url";
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
-import { getPropertyFilterFields, type PropertyFilterField } from "@/features/search/property-filter-fields";
+import { getPropertyFilterFields, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
 import { getTransportFilterFields, isTransportCategory, type TransportFilterField } from "@/features/search/transport-filter-fields";
 import type { TransportOption } from "@/features/search/transport-filter-values";
 
@@ -99,7 +99,6 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   ])];
   const audioTypeKey = nativeAudioFacet && !filters.audioType ? `a${nativeAudioFacet.id}` : inferredAudioTypes.length ? "audioType" : undefined;
   const propertyFields = getPropertyFilterFields(filters.categoryId);
-  const isPropertyScope = propertyFields.length > 0 || filters.categoryId === "3" || filters.categoryId === "31";
   const transaction = propertyFields.find(field => field.kind === "transaction");
   const transactionKey = transaction && `a${transaction.id}`;
   const transportFields = getTransportFilterFields(filters.categoryId);
@@ -110,7 +109,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   });
   const transportModel = transportControls.find(({ field }) => field.kind === "model");
   const transportPriority = transportControls.find(({ field }) => field.kind === "make" || field.kind === "category");
-  const hasDeclaredFilters = isPropertyScope || isTransportCategory(filters.categoryId);
+  const hasDeclaredFilters = isPropertyCategory(filters.categoryId) || isTransportCategory(filters.categoryId);
 
   const fields: FilterField[] = [
     { key: "sort", label: "Çeşidlə", icon: "sort", options: [RELEVANCE, ...Object.keys(SORTS)], valueLabels: SORTS, allOption: RELEVANCE },
