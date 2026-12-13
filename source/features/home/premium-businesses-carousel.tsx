@@ -51,7 +51,8 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
     onClick: openBusiness,
   };
   const city = business.address?.split(",")[0]?.trim();
-  const subtitle = business.category?.title || business.slogan;
+  const category = business.category?.title?.trim() || "";
+  const activeListingCount = business.products_count ?? 0;
 
   return (
     <article className="business-card bcard">
@@ -76,16 +77,18 @@ export function BusinessCard({ business, onEdit, onDelete }: { business: Ownersh
         </Link>
         <div className="bcard-title">
           <h3>
-            <Link {...linkProps}>{business.title}</Link>
+            <Link {...linkProps} title={business.title}>{business.title}</Link>
           </h3>
-          {subtitle && <p>{subtitle}</p>}
+          <p className="bcard-category" title={category || undefined}>{category}</p>
         </div>
       </div>
       <div className="bcard-meta">
-        <span>
-          <Grid2X2 size={14} aria-hidden="true" />
-          {business.products_count ?? 0} elan
-        </span>
+        {Number.isSafeInteger(activeListingCount) && activeListingCount > 0 && (
+          <span>
+            <Grid2X2 size={14} aria-hidden="true" />
+            {activeListingCount} elan
+          </span>
+        )}
         {city && (
           <span title={business.address ?? undefined}>
             <MapPin size={14} aria-hidden="true" />
