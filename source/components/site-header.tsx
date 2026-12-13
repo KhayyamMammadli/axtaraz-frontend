@@ -55,6 +55,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
   const pathname = usePathname();
   const scoped = scope !== "all";
   const pageScope = scopeFromPath(pathname);
+  const showClear = expanded && query.length > 0;
 
   const closeSearch = useCallback(() => {
     setOpen(false);
@@ -75,6 +76,14 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
   // Real suggestions (api /search/suggestions through /api/search/suggestions): typo tolerant, logged as site-suggest
   type LiveSuggestions = { items: { id: number; slug: string; title: string; highlight: string; price: number | string | null; image: string; category: string }[]; references: { title: string; highlight: string }[]; categories: { title: string; highlight: string }[] };
   const [live, setLive] = useState<LiveSuggestions | null>(null);
+
+  function clearQuery() {
+    setQuery("");
+    setLive(null);
+    input.current?.focus();
+    openSearch();
+  }
+
   useEffect(() => {
     const word = query.trim();
     if (word.length < 2) { setLive(null); return; }
@@ -82,7 +91,9 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     const timer = setTimeout(() => {
       fetch(`/api/search/suggestions?${new URLSearchParams({ q: word })}`, { signal: controller.signal, cache: "no-store" })
         .then(response => response.ok ? response.json() : null)
-        .then(data => setLive(data && Array.isArray(data.items) ? data : null))
+        .then(data => {
+          if (!controller.signal.aborted) setLive(data && Array.isArray(data.items) ? data : null);
+        })
         .catch(() => {});
     }, 300);
     return () => { clearTimeout(timer); controller.abort(); };
@@ -118,7 +129,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     { title: "Tez-tez axtarılanlar", items: live ? live.references.map(reference => reference.title) : suggestions.filter(matches) },
     { title: "Kateqoriyalar", items: live ? (live.categories ?? []).map(category => category.title) : categories.filter(matches) },
   ];
-  return <form ref={root} action={scopeInfo[scope].action} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${expanded ? " is-search-expanded" : ""}`}
+  return <form ref={root} action={scopeInfo[scope].action} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${expanded ? " is-search-expanded" : ""}${showClear ? ` ${styles.typing}` : ""}`}
     onSubmit={closeSearch}
     onKeyDown={event => {
       if (event.key === "Escape" && (open || expanded)) {
@@ -142,8 +153,15 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
       </span> : <button type="button" className={`${styles.scope} ${styles.scopeLabel}`} aria-haspopup="menu" aria-expanded={scopeMenu} onClick={()=>{setScopeMenu(!scopeMenu);setOpen(false);}}>Hər yerdə</button>}
       {scopeMenu && <ul className={styles.scopeMenu} role="menu">{(["all", "posts", "ownerships"] as Scope[]).map(item => <li key={item} role="none"><button type="button" role="menuitemradio" aria-checked={item === scope} className={item === scope ? styles.scopeActive : ""} onClick={()=>{setScope(item);setScopeMenu(false);}}>{item === "all" ? "Hər yerdə (elanlar)" : scopeInfo[item].label}</button></li>)}</ul>}
     </div>}
-    <ImageSearch onOpen={() => setOpen(false)}/>
+    <ImageSearch triggerClassName={styles.imageTrigger} onOpen={() => setOpen(false)}/>
     <div className={styles.region} onFocusCapture={()=>setOpen(false)} onPointerDown={()=>setOpen(false)}><RegionPicker value={region} onChange={setRegion} metros={metros} onMetrosChange={setMetros}/></div>
+    {showClear && <button
+      type="button"
+      className={styles.clear}
+      aria-label="Mətni təmizlə"
+      onPointerDown={event => event.preventDefault()}
+      onClick={clearQuery}
+    ><X size={19} aria-hidden="true"/></button>}
     {!scoped && metros.map(value => <input type="hidden" name="metro" value={value} key={value}/>)}
     {!scoped && region.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
     <button className="search-submit" aria-label="Axtar"><Search size={18}/></button>

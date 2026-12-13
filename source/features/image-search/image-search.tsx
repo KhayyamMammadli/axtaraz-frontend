@@ -10,7 +10,7 @@ import styles from "./image-search.module.css";
 
 const maxImageBytes = 20 * 1024 * 1024;
 
-export function ImageSearch({ onOpen }: { onOpen: () => void }) {
+export function ImageSearch({ onOpen, triggerClassName = "" }: { onOpen: () => void; triggerClassName?: string }) {
   const router = useRouter();
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -72,7 +72,7 @@ export function ImageSearch({ onOpen }: { onOpen: () => void }) {
   }
 
   return <>
-    <button type="button" className={styles.trigger} aria-label="Şəkillə axtar" title="Şəkillə axtar"
+    <button type="button" className={`${styles.trigger} ${triggerClassName}`} aria-label="Şəkillə axtar" title="Şəkillə axtar"
       onClick={() => { onOpen(); dialog.current?.showModal(); }}>
       <Camera size={21} aria-hidden="true"/>
     </button>
