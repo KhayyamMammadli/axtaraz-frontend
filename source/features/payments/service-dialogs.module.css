@@ -6,6 +6,9 @@
 .types{display:flex;gap:8px;margin-bottom:12px}
 .types button{flex:1;height:42px;border:1px solid #e3e6ea;border-radius:12px;background:#fff;font-size:13.5px;font-weight:700;color:#3c4350;cursor:pointer}
 .types .active{border-color:#fa3a4d;background:#fff0f3;color:#e82e43}
+.packageTypes button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
+.packageTypes button>svg{flex:none}
+@media(max-width:440px){.packageTypes button{flex-direction:column;gap:3px;height:50px;font-size:12px}}
 .options{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .options button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 6px;border:1px solid #e3e6ea;border-radius:12px;background:#fff;cursor:pointer;color:#3c4350}
 .options strong{font-size:13.5px}

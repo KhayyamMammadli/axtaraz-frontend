@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CustomSelect } from "@/components/custom-select";
 import { EditorPreview } from "@/components/editor-preview";
-import { ArrowLeft, ArrowRight, Check, ChartNoAxesColumnIncreasing, Headphones, LockKeyhole, ImageIcon, UploadCloud, Trash2, Plus, MapPin, Phone, Eye, Star, ShoppingBag, Gem, Users, Send, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Headphones, LockKeyhole, ImageIcon, UploadCloud, Trash2, Plus, MapPin, Phone, Eye, Star, ShoppingBag, Gem, Users, Send, X } from "lucide-react";
 import { businessPlanLook, planPrice } from "./business-plans";
+import { BusinessPackageIcon } from "./business-package-icon";
 import { featureLabel, formatAzn, packageGalleryLimit, type PaymentRequest } from "@/features/payments/api";
 import { useBusinessPackages } from "@/features/payments/use-business-packages";
 import { PaymentFlow } from "@/features/payments/payment-flow";
@@ -80,6 +81,7 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
   const plans = packages.plans;
   const chosenPlan = plans.find(item => item.slug === planId) ?? plans[0];
   const plan = plans.find(item => item.slug === viewedPlanId) ?? chosenPlan;
+  const planLook = plan && businessPlanLook(plan);
   const planParent = plans.find(item => item.id === plan?.parent_id);
   const periods = chosenPlan?.prices.map(price => price.days) ?? [];
   const activePeriod = periods.includes(period) ? period : periods[0] ?? period;
@@ -242,7 +244,7 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
     <div className={styles.layout}>
       <aside className={`${styles.panel} ${styles.packages}`}><h2>1. Paket seçim</h2><p>Ehtiyacınıza ən uyğun paketi seçərək başlayın.</p><div className={styles.planTabs}>{plans.map(item=><button type="button" key={item.id} aria-pressed={item.id===chosenPlan?.id} className={item.id===chosenPlan?.id?styles.active:""} onClick={()=>setViewedPlanId(item.slug)}>{item.title}</button>)}</div>
         {packages.loading ? <LoadingSpinner label="Paketlər yüklənir"/> : packages.error ? <p className={styles.message} role="alert">{packages.error} <button type="button" onClick={packages.retry}>Yenidən cəhd et</button></p> : null}
-        {plan && <div className={styles.planCard} style={{"--plan-color":businessPlanLook(plan).color} as React.CSSProperties}><div className={styles.planHead}><ChartNoAxesColumnIncreasing size={43}/><div><h3>{plan.title}</h3><strong>{planPrice(plan, activePeriod) ? `${formatAzn(planPrice(plan, activePeriod)!)} AZN` : "—"}<small>/ {activePeriod} gün</small></strong></div></div><ul>{planParent&&<li><Check size={15}/>{planParent.title} paketin bütün imkanları</li>}{plan.features.filter(feature=>!(feature.value_type==="boolean"&&feature.value!=="1")&&!(planParent&&feature.inherited)).map(feature=><li key={feature.feature_id}><Check size={15}/>{featureLabel(feature)}</li>)}</ul><button type="button" className={styles.chosen} aria-pressed={chosenPlan?.id === plan.id} disabled={!planPrice(plan, activePeriod)} onClick={() => selectPlan(plan.slug)}>{chosenPlan?.id === plan.id ? <>Seçildi <Check size={17}/></> : "Seç"}</button></div>}
+        {plan && planLook && <div className={styles.planCard} style={{"--plan-color":planLook.color} as React.CSSProperties}><div className={styles.planHead}><BusinessPackageIcon tier={planLook.tier}/><div><h3>{plan.title}</h3><strong>{planPrice(plan, activePeriod) ? `${formatAzn(planPrice(plan, activePeriod)!)} AZN` : "—"}<small>/ {activePeriod} gün</small></strong></div></div><ul>{planParent&&<li><Check size={15}/>{planParent.title} paketin bütün imkanları</li>}{plan.features.filter(feature=>!(feature.value_type==="boolean"&&feature.value!=="1")&&!(planParent&&feature.inherited)).map(feature=><li key={feature.feature_id}><Check size={15}/>{featureLabel(feature)}</li>)}</ul><button type="button" className={styles.chosen} aria-pressed={chosenPlan?.id === plan.id} disabled={!planPrice(plan, activePeriod)} onClick={() => selectPlan(plan.slug)}>{chosenPlan?.id === plan.id ? <>Seçildi <Check size={17}/></> : "Seç"}</button></div>}
         <div className={styles.periods}>{periods.map(value=><button type="button" key={value} aria-pressed={activePeriod===value} className={activePeriod===value?styles.active:""} onClick={()=>setPeriod(value)}>{value} gün{value===activePeriod&&<span>seçili</span>}</button>)}</div>
         <div className={styles.secure}><LockKeyhole size={13}/>Ödəniş təhlükəsizdir və məlumatlarınız qorunur.</div><a href="https://axtar.az/contact" className={styles.help}><Headphones size={27}/><div><strong>Yardıma ehtiyacınız var?</strong><p>Bizə yazın, sizə kömək edək.</p></div></a>
       </aside>

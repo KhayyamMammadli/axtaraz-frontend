@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { LoadingSpinner } from "@/components/loading-spinner";
+import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
+import { businessPlanLook } from "@/features/ownerships/business-plans";
 import { formatAzn, loadAnnouncementServices, packageListings, type AnnouncementService, type PaymentRequest } from "./api";
 import { useBusinessPackages } from "./use-business-packages";
 import { PaymentFlow } from "./payment-flow";
@@ -86,7 +88,16 @@ export function BusinessPackageDialog({ business, onClose, onPaid }: {
     <h2 id="package-title">Biznes paketi</h2>
     <p className={styles.subject}>{business.title}</p>
     {loading ? <LoadingSpinner label="Paketlər yüklənir"/> : error ? <p className={styles.error} role="alert">{error} <button type="button" onClick={retry}>Yenidən cəhd et</button></p> : !plans.length ? <p className={styles.error}>Hazırda aktiv paket yoxdur.</p> : <>
-      <div className={styles.types} role="group" aria-label="Paket">{plans.map(item => <button type="button" key={item.id} aria-pressed={item.id === plan?.id} className={item.id === plan?.id ? styles.active : ""} onClick={() => setPlanId(item.id)}>{item.title}</button>)}</div>
+      <div className={`${styles.types} ${styles.packageTypes}`} role="group" aria-label="Paket">
+        {plans.map(item => {
+          const look = businessPlanLook(item);
+          const selected = item.id === plan?.id;
+          return <button type="button" key={item.id} aria-pressed={selected} className={selected ? styles.active : ""}
+            onClick={() => setPlanId(item.id)}>
+            <BusinessPackageIcon tier={look.tier} size={17}/>{item.title}
+          </button>;
+        })}
+      </div>
       <div className={styles.options} role="group" aria-label="Müddət">{plan?.prices.map(item => <button type="button" key={item.days} aria-pressed={item.days === price?.days} className={item.days === price?.days ? styles.active : ""} onClick={() => setDays(item.days)}><strong>{item.days} gün</strong><span>{formatAzn(item.price)} AZN</span></button>)}</div>
       {business.package?.status === "active" && business.package.id === plan?.id && <p className={styles.hint}>Bu paket hazırda aktivdir: yeni müddət mövcud müddətin sonuna əlavə olunacaq.</p>}
       {business.package?.status === "active" && business.package.id !== plan?.id && <div className={styles.hint}>

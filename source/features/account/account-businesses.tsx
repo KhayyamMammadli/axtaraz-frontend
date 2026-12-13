@@ -4,10 +4,12 @@ import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Clock, Package, Pencil, Plus, Store, Trash2, X } from "lucide-react";
+import { Check, Clock, Pencil, Plus, Store, Trash2, X } from "lucide-react";
 import { BusinessPackageDialog } from "@/features/payments/service-dialogs";
 import { BusinessCard } from "@/features/home/premium-businesses-carousel";
 import type { Ownership as PublicOwnership } from "@/features/ownerships/api";
+import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
+import { findBusinessPackageLook } from "@/features/ownerships/business-plans";
 
 type Ownership = PublicOwnership & { package?: { id: number | null; title: string | null; status: string | null; ends_at: string | null } | null };
 
@@ -15,8 +17,9 @@ type Ownership = PublicOwnership & { package?: { id: number | null; title: strin
 function PackageState({ business, onPay }: { business: Ownership; onPay: () => void }) {
   const state = business.package;
   const active = state?.status === "active";
+  const look = findBusinessPackageLook(state?.title);
   return <div className={styles.packageState}>
-    <span className={`${styles.businessStatus} ${active ? styles.statusActive : styles.statusPending}`}><Package size={14}/>{state?.id ? `${state.title ?? "Paket"}: ${active ? `aktiv${state.ends_at ? `, ${state.ends_at} tarixinədək` : ""}` : "ödənilməyib / bitib"}` : "Paket seçilməyib"}</span>
+    <span className={`${styles.businessStatus} ${active ? styles.statusActive : styles.statusPending}`}><BusinessPackageIcon tier={look?.tier} size={14}/>{state?.id ? `${state.title ?? "Paket"}: ${active ? `aktiv${state.ends_at ? `, ${state.ends_at} tarixinədək` : ""}` : "ödənilməyib / bitib"}` : "Paket seçilməyib"}</span>
     <button type="button" onClick={onPay}>{active ? "Paketi dəyiş" : "Paketi ödə"}</button>
   </div>;
 }

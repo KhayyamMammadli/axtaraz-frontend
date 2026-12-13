@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Geist } from "next/font/google";
 import styles from "./business-landing.module.css";
 import { businessPlanLook, planPrice } from "./business-plans";
+import { BusinessPackageIcon } from "./business-package-icon";
 import { featureLabel, formatAzn } from "@/features/payments/api";
 import { useBusinessPackages } from "@/features/payments/use-business-packages";
 import { LoadingSpinner } from "@/components/loading-spinner";
@@ -49,7 +50,7 @@ export function BusinessLanding() {
           {look.badge && <span className={styles.badge}>{look.badge}</span>}
           {active && <span className={styles.selectedLabel}>Seçilmiş paket</span>}
           <h3>{plan.title}</h3><div className={styles.price}><strong>{price ? `${formatAzn(price)} AZN` : "—"}</strong><span>/ {period} gün</span></div>
-          <div className={styles.planIcon}><Icon code={look.icon}/></div>
+          <div className={styles.planIcon}><BusinessPackageIcon tier={look.tier} size={36}/></div>
           <ul>{parent && <li><Icon code={check}/>{parent.title} paketin bütün imkanları</li>}{features.map(feature => <li key={feature.feature_id}><Icon code={"\uf00c"}/>{featureLabel(feature)}</li>)}</ul>
           <button type="button" aria-pressed={active} disabled={!price} onClick={() => setSelected(plan.slug)}>{active ? "Seçildi" : "Seç"}</button>
         </article>;
