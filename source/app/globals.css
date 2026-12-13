@@ -705,6 +705,9 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
   .site-header.home-header~main{--sticky-filter-offset:var(--home-header-height)}
   .site-header.home-header~main .feed-tabs{top:var(--sticky-filter-offset)}
 }
+@media(min-width:901px){
+  .site-header.home-header .compact-search{height:44px;border-radius:24px}
+}
 @media(min-width:641px) and (prefers-reduced-motion:reduce){
   .site-header.home-header :is(.topbar,.searchbar-wrap,.compact-header){transition:none}
 }
