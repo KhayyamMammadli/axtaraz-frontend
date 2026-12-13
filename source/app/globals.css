@@ -145,7 +145,7 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-featured .bcard-details{display:flex;align-items:center;justify-content:center;gap:5px}
 .bcard-featured .bcard-category{min-width:0;color:#4f5b6e;font-weight:400}
 .bcard-featured .bcard-listing-count{flex:none;color:#626d7d}
-.bcard-featured .bcard-features{margin-bottom:8px;border-bottom:0;color:#536074}
+.bcard-featured .bcard-features{margin-bottom:0;padding-block:4px;border-bottom:0;color:#536074}
 .bcard-featured .bcard-features svg{stroke-width:1.8}
 .business-carousel>button{box-shadow:0 4px 12px rgba(16,24,40,.12)}
 @media(max-width:600px){
