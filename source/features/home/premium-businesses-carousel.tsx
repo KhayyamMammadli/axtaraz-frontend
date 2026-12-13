@@ -236,10 +236,7 @@ export function PremiumBusinessesCarousel({
   return (
     <section className="business-section" aria-labelledby="premium-businesses-title">
       <div className="section-heading">
-        <h2 id="premium-businesses-title">
-          <img className="business-heading-badge" src="/img/featured-business-badge.svg" alt="" width="28" height="28" />
-          Seçilmiş bizneslər
-        </h2>
+        <h2 id="premium-businesses-title">Seçilmiş bizneslər</h2>
         <Link href="/ownerships">
           Hamısı <ArrowUpRight size={18} aria-hidden="true" />
         </Link>

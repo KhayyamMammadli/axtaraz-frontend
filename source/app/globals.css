@@ -342,22 +342,9 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .business-toolbar .outline-button{font-weight:500}
 
 
-/* Align the featured business badge with the heading. */
 .business-section>.section-heading h2{
-  display:flex;
-  align-items:center;
-  gap:8px;
   line-height:1.2;
   letter-spacing:-.25px;
-}
-.business-section>.section-heading .business-heading-badge{
-  flex:none;
-  width:28px;
-  height:28px;
-}
-@media(max-width:640px){
-  .business-section>.section-heading h2{gap:7px}
-  .business-section>.section-heading .business-heading-badge{width:24px;height:24px}
 }
 
 /* Shared footer layout */
