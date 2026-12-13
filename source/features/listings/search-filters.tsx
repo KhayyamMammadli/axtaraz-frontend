@@ -5,9 +5,9 @@ import { SearchFilterBar, type FilterConfig, type FilterField, type FilterRanges
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
 import { usePlaces } from "@/features/listings/use-places";
 import type { SearchFacet, SearchFilters } from "@/features/search/api";
-import { SORTS, filtersToQuery, isSearchSort } from "@/features/search/filter-url";
+import { SORTS, attributeFilterKey, filtersToQuery, isSearchSort, rangeFilterKey } from "@/features/search/filter-url";
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
-import { getPropertyFilterFields, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
+import { APARTMENTS_CATEGORY, APARTMENT_TRANSACTION_FIELD, getPropertyFilterFields, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
 import { getTransportFilterFields, isTransportCategory, type TransportFilterField } from "@/features/search/transport-filter-fields";
 import type { TransportOption } from "@/features/search/transport-filter-values";
 import { isSellerType, SELLER_TYPES } from "@/features/search/seller-types";
@@ -38,8 +38,15 @@ function propertyField(field: PropertyFilterField): FilterField {
   if (field.options) {
     return {
       key: `a${field.id}`, label: field.label, options: [ALL, ...Object.keys(field.options)], valueLabels: field.options,
-      multiple: field.kind === "rooms", expandable: field.kind === "rooms",
+      multiple: field.kind === "rooms" || field.kind === "floorPosition", expandable: field.kind === "rooms",
+      visibleWhen: field.requires && { key: `a${field.requires.id}`, value: field.requires.value },
+      compactChoices: field.id === APARTMENT_TRANSACTION_FIELD || field.kind === "rentPeriod" || field.kind === "floorPosition" || field.kind === "deed",
+      toolbar: field.kind !== "floorPosition",
+      conflicts: field.kind === "floorPosition" ? { "only-last": ["not-last"], "not-last": ["only-last"] } : undefined,
     };
+  }
+  if (field.kind === "floor") {
+    return { key: `r${field.id}`, label: field.label, options: [], type: "range", integerRange: true, rangeMinimum: 1, rangeChoicesKey: "afloor_position" };
   }
   return { key: `r${field.id}`, label: field.label, options: [], type: "range", rangeUnit: field.kind === "landArea" ? "sot" : "m²" };
 }
@@ -115,8 +122,9 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const transportPriority = transportControls.find(({ field }) => field.kind === "make" || field.kind === "category");
   const hasDeclaredFilters = isPropertyCategory(filters.categoryId) || isTransportCategory(filters.categoryId);
 
+  const sortField: FilterField = { key: "sort", label: "Çeşidlə", icon: "sort", options: [RELEVANCE, ...Object.keys(SORTS)], valueLabels: SORTS, allOption: RELEVANCE };
   const fields: FilterField[] = [
-    { key: "sort", label: "Çeşidlə", icon: "sort", options: [RELEVANCE, ...Object.keys(SORTS)], valueLabels: SORTS, allOption: RELEVANCE },
+    sortField,
     {
       key: "category", label: "Kateqoriya", icon: "category", expandable: true, options: [ALL, ...categoryIds], valueLabels: categoryLabels,
       status: leafCategories.loading ? "Kateqoriyalar yüklənir…" : leafCategories.error || undefined,
@@ -165,6 +173,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   }
   const config: FilterConfig = {
     fields,
+    drawerFields: filters.categoryId === APARTMENTS_CATEGORY ? [...fields.filter(field => field !== sortField), sortField] : undefined,
     mobileListings: {
       productTypeKey: audioTypeKey ?? transportModel?.control.key,
       priorityFieldKey: transactionKey ?? transportPriority?.control.key,
@@ -202,11 +211,11 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       next.attrs = {};
       next.ranges = {};
       for (const [key, selected] of Object.entries(values)) {
-        const field = /^a(\d+)$/.exec(key)?.[1];
+        const field = attributeFilterKey.exec(key)?.[1];
         if (field && selected.length) next.attrs[field] = selected;
       }
       for (const [key, range] of Object.entries(ranges)) {
-        const field = /^r(\d+)$/.exec(key)?.[1];
+        const field = rangeFilterKey.exec(key)?.[1];
         const min = range.min.trim() || undefined;
         const max = range.max.trim() || undefined;
         if (field && (min || max)) next.ranges[field] = { min, max };

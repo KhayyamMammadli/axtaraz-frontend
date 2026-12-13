@@ -435,6 +435,19 @@
 .filterSection h3 em { color: var(--filter-selected-ink); font-style: normal; }
 
 .drawerSearch { margin: 0 0 10px; }
+
+.compactChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.compactChoices .checkPill {
+  min-height: 36px;
+  margin-bottom: 0;
+}
+
+.rangeChoices { margin-top: 12px; }
 .drawerSearchEmpty { margin: 8px 0; font-size: 13px; }
 
 .checkPill {

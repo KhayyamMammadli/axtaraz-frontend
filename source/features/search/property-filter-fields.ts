@@ -1,7 +1,14 @@
+export const APARTMENTS_CATEGORY = "79";
+export const APARTMENT_TRANSACTION_FIELD = 69;
+export const APARTMENT_RENT_OPTION = "3724";
+export const RENT_PERIOD_FIELD = 70;
+export const RENT_PERIODS = { daily: "Günlük", monthly: "Aylıq" } as const;
+
 export type PropertyFilterField = {
-  id: number;
+  id: number | "floor" | "floor_position" | "deed";
   label: string;
-  kind: "transaction" | "building" | "propertyType" | "rooms" | "area" | "landArea";
+  kind: "transaction" | "rentPeriod" | "building" | "propertyType" | "rooms" | "area" | "landArea" | "floor" | "floorPosition" | "deed";
+  requires?: { id: number; value: string };
   options?: Record<string, string>;
   native?: false;
 };
@@ -15,13 +22,23 @@ const rooms: PropertyFilterField = {
 
 const areaWithoutFormField: PropertyFilterField = { id: 72, label: "Sahə, m²", kind: "area", native: false };
 
-// Option values are the form schema's `index` values, which the API expects for filtering.
+// Numeric option keys follow the ad form schema. Named IDs are search filters for existing listing text.
 const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> = {
-  "79": [
-    { id: 69, label: "Elan növü", kind: "transaction", options: { "3722": "Satılır", "3724": "Kirayə verilir" } },
+  [APARTMENTS_CATEGORY]: [
+    { id: APARTMENT_TRANSACTION_FIELD, label: "Elan növü", kind: "transaction", options: { "3722": "Satılır", [APARTMENT_RENT_OPTION]: "Kirayə verilir" } },
+    {
+      id: RENT_PERIOD_FIELD, label: "Kirayə müddəti", kind: "rentPeriod", options: RENT_PERIODS,
+      requires: { id: APARTMENT_TRANSACTION_FIELD, value: APARTMENT_RENT_OPTION },
+    },
     { id: 71, label: "Bina tipi", kind: "building", options: { "3849": "Yeni tikili", "3850": "Köhnə tikili" } },
     rooms,
     { id: 72, label: "Sahə, m²", kind: "area" },
+    { id: "floor", label: "Mərtəbə", kind: "floor", native: false },
+    {
+      id: "floor_position", label: "Mərtəbə seçimi", kind: "floorPosition", native: false,
+      options: { "not-first": "1-ci olmasın", "not-last": "Ən üst olmasın", "only-last": "Yalnız ən üst" },
+    },
+    { id: "deed", label: "Çıxarış", kind: "deed", native: false, options: { yes: "Var", no: "Yoxdur" } },
   ],
   "80": [
     { id: 76, label: "Elan növü", kind: "transaction", options: { "3869": "Satış", "3870": "Kirayə" } },

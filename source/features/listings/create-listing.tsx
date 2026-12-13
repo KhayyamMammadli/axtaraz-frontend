@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
+import { APARTMENTS_CATEGORY, APARTMENT_RENT_OPTION, APARTMENT_TRANSACTION_FIELD, RENT_PERIOD_FIELD, RENT_PERIODS } from "@/features/search/property-filter-fields";
 import { CityMetroFields } from "./city-metro-fields";
 import { AddressPicker, type Coordinates } from "./address-picker";
 import { uploadImage } from "@/features/uploads/upload-image";
@@ -21,6 +22,7 @@ const days = ["Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cüm�
 type Photo = { id: string; url: string; name: string; file?: File; uploadedName?: string; existingName?: string };
 /** A stable default: a new [] on every render would restart the loading of the category inputs */
 const NO_FIELD_OPTIONS: ListingFieldOption[] = [];
+const rentalPeriodOptions = Object.values<string>(RENT_PERIODS).map(value => ({ value, label: value }));
 export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initialFieldOptions = NO_FIELD_OPTIONS }: {
   variant?: AdType;
   initialListing?: EditableListing;
@@ -121,6 +123,9 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     const value = fieldValues[option.id] ?? "";
     return option.options.find(item => item.index === value || item.value === value)?.index ?? "";
   };
+  const apartmentTransaction = fieldOptions.find(option => option.id === APARTMENT_TRANSACTION_FIELD);
+  const apartmentRental = data.category === APARTMENTS_CATEGORY
+    && apartmentTransaction !== undefined && selectedIndex(apartmentTransaction) === APARTMENT_RENT_OPTION;
   const checked = (option: ListingFieldOption) => ["1", "true", "on", "yes"].includes((fieldValues[option.id] ?? "").trim().toLowerCase());
   const [stores,setStores]=useState<{id:number;title:string}[]>([]);
   const [storesLoading,setStoresLoading]=useState(false);
@@ -323,6 +328,15 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
             : <div className={styles.fields}>{fieldOptions.map(option => {
               const id = `listing-field-${option.id}`;
               const mark = option.required && <em>*</em>;
+              if (apartmentRental && option.id === RENT_PERIOD_FIELD && !option.options.length) {
+                const current = fieldValues[option.id] ?? "";
+                const options = current && !rentalPeriodOptions.some(option => option.value === current)
+                  ? [...rentalPeriodOptions, { value: current, label: current }] : rentalPeriodOptions;
+                return <div key={option.id}><label htmlFor={id}>{option.title} {mark}</label>
+                  <CustomSelect id={id} name={`field_${option.id}`} label={option.title} required={option.required}
+                    value={current} onChange={value => setFieldValue(option.id, value)} options={options} />
+                </div>;
+              }
               if (option.type === "checkbox") return <label key={option.id} className={styles.check}><input id={id} type="checkbox" checked={checked(option)} onChange={event => setFieldValue(option.id, event.target.checked ? "1" : "")}/>{option.title} {mark}</label>;
               if (option.options.length) return <div key={option.id}><label htmlFor={id}>{option.title} {mark}</label><CustomSelect id={id} name={`field_${option.id}`} label={option.title} required={option.required}
                 value={selectedIndex(option)} onChange={value => setFieldValue(option.id, value)}
