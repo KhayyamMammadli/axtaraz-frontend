@@ -30,6 +30,8 @@ export function FavoriteTray() {
   /* an item taken back somewhere else (another tab, the favorites page) leaves the tray too */
   const shown = items.filter(item => !ready || ids[item.kind].includes(item.id) || pending.includes(item.key));
   const visible = open && !quiet && shown.length > 0;
+  /* the number is every favorite (the same as the heart in the header), not only the last ones kept in the tray; an item still on its way to the server counts already */
+  const total = ids.products.length + ids.ownerships.length + ids.posts.length + shown.filter(item => ready && !ids[item.kind].includes(item.id)).length;
 
   /* auto hide, paused while the visitor points at / tabs into the tray */
   const [hovered, setHovered] = useState(false);
@@ -92,7 +94,7 @@ export function FavoriteTray() {
       <div className={styles.head}>
         <Heart size={16} fill="currentColor" aria-hidden="true"/>
         <strong>Favoritlər</strong>
-        <span className={styles.count}>{shown.length}</span>
+        <span className={styles.count}>{ready ? total : shown.length}</span>
       </div>
       <ul className={styles.items}>
         {shown.map(item => <Slot

@@ -10,7 +10,12 @@ import styles from "./business-profile.module.css";
 export function BusinessLocation({ business }: { business: Ownership }) {
   const [open, setOpen] = useState(false);
   const address = business.address?.trim();
-  return <div className={styles.location}><MapPin size={21}/><span>{address || "Qeyd edilməyib"}</span>{address && <button type="button" onClick={() => setOpen(true)} aria-label="Ünvanı xəritədə göstər"><ExternalLink size={20}/></button>}{open && <LocationDialog business={business} address={address!} onClose={() => setOpen(false)}/>}</div>;
+  return <div className={styles.block}>
+    <h2>Ünvan</h2>
+    {address ? <p className={styles.address}><MapPin size={18}/>{address}</p> : <p className={styles.blank}>Ünvan qeyd edilməyib</p>}
+    {address && <button type="button" className={styles.mapButton} onClick={() => setOpen(true)}>Xəritədə bax<ExternalLink size={15}/></button>}
+    {open && <LocationDialog business={business} address={address!} onClose={() => setOpen(false)}/>}
+  </div>;
 }
 export function LocationDialog({ business, address, onClose }: { business: Ownership; address: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
