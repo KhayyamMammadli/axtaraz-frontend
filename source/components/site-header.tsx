@@ -8,27 +8,12 @@ import { ImageSearch } from "@/features/image-search/image-search";
 import { useUnreadCount } from "@/features/messages/use-unread-count";
 import { Heart, LayoutGrid, Menu, MessageCircle, Search, X, Flag, FileText, Phone, Mail, MapPin, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
 import { AccountMenu } from "./account-menu";
+import { CatalogPanel } from "./catalog-panel";
 import { CreateMenu } from "./create-menu";
 import { RegionPicker } from "./region-picker";
 import { useFavorites } from "@/features/favorites/favorites-store";
 import { useSession } from "@/features/auth/session";
 import styles from "./search-discovery.module.css";
-type CatalogCategory = { id: number; title: string; count: number; children: CatalogCategory[] };
-const catalogIcons: Record<number, string> = {
-  1: "🚗", 2: "📺", 3: "🏡", 4: "🛠️", 5: "📱", 6: "👜", 7: "💻", 8: "🪴", 9: "🧺", 10: "🧱", 11: "🦴", 12: "🛒", 13: "⚙️", 14: "🔩",
-  15: "👕", 16: "💄", 17: "🎨", 18: "💼", 19: "🏷️", 20: "🔍", 21: "🧸", 22: "🐾", 23: "🏢", 24: "🏥", 25: "💍", 26: "🍽️", 27: "🧃", 28: "⚽",
-};
-/** Loaded once per page and kept in memory: opening the catalog again does not request it again (the route itself is cached for 5 minutes). */
-let catalogRequest: Promise<CatalogCategory[]> | null = null;
-function loadCatalog(): Promise<CatalogCategory[]> {
-  catalogRequest ??= fetch("/api/catalog").then(async response => {
-    const payload = await response.json();
-    if (!response.ok || !Array.isArray(payload.data)) throw new Error("Catalog failed");
-    return payload.data as CatalogCategory[];
-  }).catch(error => { catalogRequest = null; throw error; });
-  return catalogRequest;
-}
-
 type Scope = "all" | "posts" | "ownerships";
 const scopeInfo: Record<Scope, { label: string; action: string; aria: string }> = {
   all: { label: "Elanlar", action: "/full-search", aria: "Elan axtar" },
@@ -37,8 +22,8 @@ const scopeInfo: Record<Scope, { label: string; action: string; aria: string }> 
 };
 const scopeFromPath = (path: string): Scope => path.startsWith("/posts") ? "posts" : path.startsWith("/ownerships") ? "ownerships" : "all";
 const searchMarkSrc = "/img/logo.svg#search-mark";
-const homeHeaderStart = 12;
-const homeHeaderTravel = 64;
+const headerScrollStart = 12;
+const headerScrollTravel = 64;
 function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, scope, setScope, compact = false, onMobileSearchOpen }: {
   scope: Scope;
   setScope: (value: Scope) => void;
@@ -189,44 +174,6 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     </section>}
   </Form>;
 }
-function CatalogPanel({ id, close }: { id: string; close: () => void }) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [subcategoriesOpen, setSubcategoriesOpen] = useState(false);
-  const categoryButtons = useRef<(HTMLButtonElement | null)[]>([]);
-  const backButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (subcategoriesOpen && window.matchMedia("(max-width: 640px)").matches) backButton.current?.focus({ preventScroll: true });
-  }, [subcategoriesOpen]);
-  const [categories, setCategories] = useState<CatalogCategory[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    loadCatalog().then(data => { if (active) setCategories(data); }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
-  }, []);
-  if (!categories?.length) return <div id={id} className="catalog-panel" aria-label="Kataloq" aria-busy={!failed}>
-    <div className="catalog-subcategories"><span>{failed ? "Kateqoriyalar yüklənmədi." : "Yüklənir…"}</span></div>
-  </div>;
-  const activeCategory = categories[Math.min(activeIndex, categories.length - 1)];
-  return <div id={id} className={`catalog-panel${subcategoriesOpen ? " catalog-show-subcategories" : ""}`} aria-label="Kataloq">
-    <div className="catalog-sidebar" aria-label="Kateqoriyalar">
-      {categories.map((category, index) => <button key={category.id}
-        ref={element => { categoryButtons.current[index] = element; }} type="button"
-        className={index === activeIndex ? "catalog-category is-active" : "catalog-category"}
-        onMouseEnter={() => setActiveIndex(index)} onFocus={() => setActiveIndex(index)}
-        onClick={() => { setActiveIndex(index); setSubcategoriesOpen(true); }} aria-pressed={index === activeIndex}>
-        <span className="catalog-category-icon" aria-hidden="true">{catalogIcons[category.id] ?? "🏷️"}</span><span>{category.title} <span className="catalog-count">({category.count})</span></span><ChevronRight className="catalog-mobile-chevron" size={18}/>
-      </button>)}
-    </div>
-    <div className="catalog-subcategories" aria-label={activeCategory.title}>
-      <div className="catalog-mobile-heading"><button ref={backButton} type="button" onClick={() => { setSubcategoriesOpen(false); categoryButtons.current[activeIndex]?.focus({ preventScroll: true }); }} aria-label="Kateqoriyalara qayıt"><ArrowLeft size={20}/></button><strong>{activeCategory.title}</strong></div>
-      {(activeCategory.children.length ? activeCategory.children : [activeCategory]).map(item => <Link key={item.id}
-        href={`/full-search?category=${item.id}`} onClick={close}>
-        {item.title} <span>({item.count})</span>
-      </Link>)}
-    </div>
-  </div>;
-}
 const sectionLinks = [
   { label: "Elanlar", href: "/full-search", match: /^\/(?:$|(?:full-search|photo-search|ad)(?:\/|$))/ },
   { label: "Bizneslər", href: "/ownerships", match: /^\/ownerships(?:\/|$)/ },
@@ -302,8 +249,10 @@ export function SiteHeader(){
   const [scope,setScope]=useState<Scope>(scopeFromPath(pathname));
   useEffect(()=>{ setScope(scopeFromPath(pathname)); },[pathname]);
   const [navigationHidden, setNavigationHidden] = useState(false);
-  const [desktopHome, setDesktopHome] = useState(false);
-  const homePage = pathname === "/";
+  const [desktopScrollLinked, setDesktopScrollLinked] = useState(false);
+  const isAuthRoute = pathname === "/login" || pathname === "/register" || pathname === "/forgot-password" || pathname === "/verify-otp";
+  const isMessagesRoute = pathname.startsWith("/messages");
+  const hasScrollLinkedHeader = !isAuthRoute && !isMessagesRoute && pathname !== "/ad/create" && pathname !== "/posts/create" && !pathname.startsWith("/ownerships/");
   const compactRef=useRef(false);
   const headerRef=useRef<HTMLElement>(null);
   const CatalogIcon = catalogOpen ? X : LayoutGrid;
@@ -333,7 +282,6 @@ export function SiteHeader(){
     };
   }, [catalogOpen, mobileMenu]);
   useEffect(() => { setCatalogOpen(false); setMobileMenu(false); }, [pathname]);
-  const isAuthRoute = pathname === "/login" || pathname === "/register" || pathname === "/forgot-password" || pathname === "/verify-otp";
   useEffect(() => {
     setNavigationHidden(false);
     let previousY = window.scrollY;
@@ -366,15 +314,15 @@ export function SiteHeader(){
       frame = 0;
       const scrollY = window.scrollY;
       let nextCompact = compactRef.current;
-      if (homePage && desktop.matches) {
+      if (hasScrollLinkedHeader && desktop.matches) {
         const interacting = catalogOpen || mobileMenu || headerRef.current?.contains(document.activeElement);
         const progress = interacting
           ? Number(nextCompact)
-          : Math.min(1, Math.max(0, (scrollY - homeHeaderStart) / homeHeaderTravel));
+          : Math.min(1, Math.max(0, (scrollY - headerScrollStart) / headerScrollTravel));
         nextCompact = progress >= 0.6;
-        rootStyle.setProperty("--home-header-progress", String(reducedMotion.matches ? Number(nextCompact) : progress));
+        rootStyle.setProperty("--header-scroll-progress", String(reducedMotion.matches ? Number(nextCompact) : progress));
       } else {
-        rootStyle.removeProperty("--home-header-progress");
+        rootStyle.removeProperty("--header-scroll-progress");
         if (scrollY > 180) nextCompact = true;
         else if (scrollY < 55) nextCompact = false;
       }
@@ -389,7 +337,7 @@ export function SiteHeader(){
     }
 
     function updateViewport() {
-      setDesktopHome(homePage && desktop.matches);
+      setDesktopScrollLinked(hasScrollLinkedHeader && desktop.matches);
       scheduleUpdate();
     }
     updateViewport();
@@ -406,9 +354,9 @@ export function SiteHeader(){
       document.removeEventListener("focusin", scheduleUpdate);
       document.removeEventListener("focusout", scheduleUpdate);
     };
-  }, [homePage, catalogOpen, mobileMenu]);
-  return <><header ref={headerRef} className={`${(compact || isAuthRoute) && !pathname.startsWith("/messages") ? "site-header is-compact" : "site-header"}${homePage ? " home-header" : ""}${pathname.startsWith("/messages") ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
-    <div className="topbar" inert={desktopHome && compact}><div className="topbar-inner page-shell-wide">
+  }, [pathname, hasScrollLinkedHeader, catalogOpen, mobileMenu]);
+  return <><header ref={headerRef} className={`${(compact || isAuthRoute) && !isMessagesRoute ? "site-header is-compact" : "site-header"}${hasScrollLinkedHeader ? " scroll-linked-header" : ""}${isMessagesRoute ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
+    <div className="topbar" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="topbar-inner page-shell-wide">
       <Link href="/" className="brand"><img src="/img/logo.svg" alt="axtar.az"/></Link>
       <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>
       <SectionNavigation />
@@ -416,12 +364,12 @@ export function SiteHeader(){
     </div></div>
     <Suspense fallback={null}><SearchUrlSync setQuery={setQuery} setRegion={setRegion} setMetros={setMetros}/></Suspense>
     {mobileMenu && <InfoMenu close={()=>setMobileMenu(false)}/> }
-    {!pathname.startsWith("/messages")&&<div className="searchbar-wrap page-shell-wide" inert={desktopHome && compact}><div className="searchbar">
+    {!isMessagesRoute&&<div className="searchbar-wrap page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="searchbar">
       <button type="button" className={catalogOpen ? "catalog-button is-open" : "catalog-button"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "desktop-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={20} strokeWidth={1.8} aria-hidden="true"/>Kataloq</button>
       <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope}/>
       <CreateMenu/>
     </div>{catalogOpen&&<CatalogPanel id="desktop-catalog" close={()=>setCatalogOpen(false)}/>}</div>}
-    <div className="compact-header page-shell-wide" inert={desktopHome && !compact}>
+    <div className="compact-header page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && !compact}>
       <Link href="/" className="compact-brand" aria-label="axtar.az"><img src="/img/logo.svg" alt=""/></Link>
       {!pathname.startsWith("/messages")&&<><div className="compact-catalog-wrap">
       <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
