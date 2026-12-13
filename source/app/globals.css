@@ -600,6 +600,8 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
   .compact-catalog{width:40px;height:40px}
   .compact-catalog svg{width:20px;height:20px}
   .compact-search{height:40px;flex:1;min-width:0;border-radius:24px;padding:0 11px;gap:8px}
+  .compact-header:has(>.compact-search.is-search-expanded){gap:0}
+  .compact-header:has(>.compact-search.is-search-expanded)>:is(.compact-catalog-wrap,.compact-menu-toggle){display:none}
   .compact-search>svg:first-child{display:block;flex:none}
   .compact-search input{font-size:16px;width:0;flex:1}
   .compact-search .region-select{display:flex;margin-left:auto;padding-left:14px}

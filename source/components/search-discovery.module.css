@@ -1,5 +1,6 @@
 .search{position:relative}
 .search.active{border-color:#72a6ff;box-shadow:0 0 0 3px #edf4ff,0 4px 18px #172b4d08}
+.back{display:none}
 .region{flex:none}
 .panel{position:absolute;top:calc(100% + 15px);left:0;right:0;z-index:45;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:18px;padding:22px;background:linear-gradient(145deg,#fff,#f8fafc);border:1px solid #edf0f4;border-radius:24px;box-shadow:0 22px 65px #18213924;max-height:calc(100dvh - 180px);overflow-y:auto;overscroll-behavior:contain;color:#171c26;animation:appear .18s ease-out}
 .column{display:flex;flex-direction:column;gap:18px;min-width:0}
@@ -36,6 +37,12 @@
 @media(prefers-reduced-motion:reduce){.panel{animation:none}.banner img,.suggestions a,.products a{transition:none}}
 @media(max-width:760px){.panel{position:fixed;top:calc(100% + 8px);left:0;right:0;min-width:0;width:auto}.search:global(.compact-search) .panel{max-height:calc(100dvh - 95px)}}
 @media(max-width:640px){.search:global(.compact-search)>button:global(.search-submit){display:none}.region{margin-left:auto}}
+
+@media(max-width:640px){
+ .search:global(.is-search-expanded)>.searchIcon{display:none}
+ .search:global(.is-search-expanded)>.back{display:grid;place-items:center;flex:none;width:40px;height:38px;margin-inline:-9px -5px;padding:0;border:0;border-radius:24px;background:transparent;color:var(--ink);cursor:pointer}
+ .back:focus-visible{outline:2px solid #72a6ff;outline-offset:-2px}
+}
 
 .scopeWrap{position:relative;flex:none}
 .scope{display:inline-flex;align-items:center;gap:2px;height:28px;border-radius:14px;background:#fff1f3;color:var(--brand);font-size:12px;font-weight:650;white-space:nowrap}

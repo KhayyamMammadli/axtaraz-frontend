@@ -1,6 +1,6 @@
 "use client";
 import { loginLinkClick } from "@/features/auth/login-modal-store";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ImageSearch } from "@/features/image-search/image-search";
@@ -35,7 +35,7 @@ const scopeInfo: Record<Scope, { label: string; action: string; aria: string }> 
   ownerships: { label: "Biznes", action: "/ownerships", aria: "Biznes axtar" },
 };
 const scopeFromPath = (path: string): Scope => path.startsWith("/posts") ? "posts" : path.startsWith("/ownerships") ? "ownerships" : "all";
-function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, scope, setScope, compact = false }: {
+function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, scope, setScope, compact = false, onMobileSearchOpen }: {
   scope: Scope;
   setScope: (value: Scope) => void;
   query: string;
@@ -45,14 +45,33 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
   metros: string[];
   setMetros: (value: string[]) => void;
   compact?: boolean;
+  onMobileSearchOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [scopeMenu, setScopeMenu] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const root = useRef<HTMLFormElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const pathname = usePathname();
   const scoped = scope !== "all";
   const pageScope = scopeFromPath(pathname);
-  useEffect(() => { setOpen(false); setScopeMenu(false); }, [pathname, compact]);
+
+  const closeSearch = useCallback(() => {
+    setOpen(false);
+    setScopeMenu(false);
+    setExpanded(false);
+    if (compact && window.matchMedia("(max-width: 640px)").matches) input.current?.blur();
+  }, [compact]);
+
+  function openSearch() {
+    setOpen(true);
+    if (!expanded && compact && window.matchMedia("(max-width: 640px)").matches) {
+      setExpanded(true);
+      onMobileSearchOpen?.();
+    }
+  }
+
+  useEffect(closeSearch, [pathname, closeSearch]);
   // Real suggestions (api /search/suggestions through /api/search/suggestions): typo tolerant, logged as site-suggest
   type LiveSuggestions = { items: { id: number; slug: string; title: string; highlight: string; price: number | string | null; image: string; category: string }[]; references: { title: string; highlight: string }[]; categories: { title: string; highlight: string }[] };
   const [live, setLive] = useState<LiveSuggestions | null>(null);
@@ -69,11 +88,13 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     return () => { clearTimeout(timer); controller.abort(); };
   }, [query]);
   useEffect(() => {
-    if (!open && !scopeMenu) return;
-    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) { setOpen(false); setScopeMenu(false); } };
+    if (!open && !scopeMenu && !expanded) return;
+    const outside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) closeSearch();
+    };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
-  }, [open, scopeMenu]);
+  }, [open, scopeMenu, expanded, closeSearch]);
   const searchHref = (title: string) => {
     const params = new URLSearchParams({ title });
     if (scoped) return `${scopeInfo[scope].action}?${params}`;
@@ -97,11 +118,23 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     { title: "Tez-tez axtarılanlar", items: live ? live.references.map(reference => reference.title) : suggestions.filter(matches) },
     { title: "Kateqoriyalar", items: live ? (live.categories ?? []).map(category => category.title) : categories.filter(matches) },
   ];
-  return <form ref={root} action={scopeInfo[scope].action} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}`}
-    onSubmit={() => setOpen(false)} onKeyDown={event => { if (event.key === "Escape" && open) { event.stopPropagation(); setOpen(false); } }}
-    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false); }}>
-    <Search size={18}/>
-    <input name="title" value={query} onFocus={()=>setOpen(true)} onClick={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}} placeholder="Axtar..." aria-label={scopeInfo[scope].aria} autoComplete="off" aria-expanded={open} aria-controls={compact ? "compact-search-discovery" : "search-discovery"}/>
+  return <form ref={root} action={scopeInfo[scope].action} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${expanded ? " is-search-expanded" : ""}`}
+    onSubmit={closeSearch}
+    onKeyDown={event => {
+      if (event.key === "Escape" && (open || expanded)) {
+        event.stopPropagation();
+        closeSearch();
+      }
+    }}
+    onBlur={event => {
+      if (event.currentTarget.contains(event.relatedTarget)) return;
+      if (!expanded) setOpen(false);
+      // Mobile Safari can blur the field with no next focus target before a link is tapped.
+      else if (event.relatedTarget) closeSearch();
+    }}>
+    <Search size={18} className={styles.searchIcon} aria-hidden="true"/>
+    {expanded && <button type="button" className={styles.back} onClick={closeSearch} aria-label="Axtarışı bağla"><ArrowLeft size={20} aria-hidden="true"/></button>}
+    <input ref={input} name="title" value={query} onFocus={openSearch} onClick={openSearch} onChange={e=>{setQuery(e.target.value);openSearch();}} placeholder="Axtar..." aria-label={scopeInfo[scope].aria} autoComplete="off" enterKeyHint="search" aria-expanded={open} aria-controls={compact ? "compact-search-discovery" : "search-discovery"}/>
     {(scoped || pageScope !== "all") && <div className={styles.scopeWrap}>
       {scoped ? <span className={styles.scope}>
         <button type="button" className={styles.scopeLabel} aria-haspopup="menu" aria-expanded={scopeMenu} onClick={()=>{setScopeMenu(!scopeMenu);setOpen(false);}}>{scopeInfo[scope].label}</button>
@@ -116,17 +149,17 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, sco
     <button className="search-submit" aria-label="Axtar"><Search size={18}/></button>
     {open && !scoped && <section id={compact ? "compact-search-discovery" : "search-discovery"} className={styles.panel} aria-label="Axtarış təklifləri">
       <div className={styles.column}>{groups.map(group => <section className={styles.card} key={group.title}>
-        <h2>{group.title}</h2><ul className={styles.suggestions}>{group.items.map(item => <li key={item}><Link href={searchHref(item)} onClick={()=>setOpen(false)}><img src="/img/search-line.svg" alt="" width="21" height="21"/><span>{item}</span><ChevronRight size={15}/></Link></li>)}</ul>
+        <h2>{group.title}</h2><ul className={styles.suggestions}>{group.items.map(item => <li key={item}><Link href={searchHref(item)} onClick={closeSearch}><img src="/img/search-line.svg" alt="" width="21" height="21"/><span>{item}</span><ChevronRight size={15}/></Link></li>)}</ul>
         {!group.items.length && <p className={styles.empty}>Uyğun təklif tapılmadı</p>}
       </section>)}</div>
-      <div className={styles.column}><section className={styles.card}><h2>Məhsullar</h2><ul className={styles.products}>{visibleProducts.map(product => <li key={product.key}><Link href={searchHref(product.query)} onClick={()=>setOpen(false)}>
+      <div className={styles.column}><section className={styles.card}><h2>Məhsullar</h2><ul className={styles.products}>{visibleProducts.map(product => <li key={product.key}><Link href={searchHref(product.query)} onClick={closeSearch}>
         <span className={styles.thumb}><img src={product.image} alt="" width="72" height="72"/></span>
         <span className={styles.copy}><small>{product.category}</small><strong>{product.title}</strong></span>
         <span className={styles.prices}>{product.oldPrice && <del>{product.oldPrice} AZN</del>}<strong>{product.price} <small>AZN</small></strong></span>
       </Link></li>)}</ul>{!visibleProducts.length && <p className={styles.empty}>Uyğun məhsul tapılmadı</p>}</section>
-      <Link href={searchHref("Məişət texnikası")} className={styles.banner} onClick={()=>setOpen(false)} aria-label="Məişət texnikasına bax"><img src="/img/banner/household.webp" alt="Məişət texnikası"/></Link>
+      <Link href={searchHref("Məişət texnikası")} className={styles.banner} onClick={closeSearch} aria-label="Məişət texnikasına bax"><img src="/img/banner/household.webp" alt="Məişət texnikası"/></Link>
       </div>
-      {query.trim() && <Link className={styles.allResults} href={searchHref(query)} onClick={()=>setOpen(false)}>“{query}” üçün bütün elanlara bax <ChevronRight size={17}/></Link>}
+      {query.trim() && <Link className={styles.allResults} href={searchHref(query)} onClick={closeSearch}>“{query}” üçün bütün elanlara bax <ChevronRight size={17}/></Link>}
     </section>}
   </form>;
 }
@@ -219,6 +252,11 @@ export function SiteHeader(){
     setMobileMenu(false);
     setCatalogOpen(open => !open);
   }
+  function openMobileSearch() {
+    setCatalogOpen(false);
+    setMobileMenu(false);
+    setNavigationHidden(false);
+  }
   useEffect(() => {
     if (!catalogOpen && !mobileMenu) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -297,7 +335,7 @@ export function SiteHeader(){
       <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
         {catalogOpen&&<CatalogPanel id="compact-catalog" close={()=>setCatalogOpen(false)}/>}
       </div>
-      <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact/></>}
+      <SearchForm query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact onMobileSearchOpen={openMobileSearch}/></>}
       <button className="compact-menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
       {!pathname.startsWith("/messages")&&<CreateMenu compact/>}
       <Link className="compact-favorite" href="/favorites" aria-label="Seçilmişlər"><Heart size={22}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link>
