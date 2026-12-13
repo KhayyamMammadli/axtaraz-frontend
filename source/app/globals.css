@@ -289,6 +289,7 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .feed-tab{--feed-tab-icon-size:24px;flex:0 0 auto;height:58px;padding:0;gap:10px;font-size:16px;font-weight:500;color:#596171}
 .feed-tab-icon{--premium-crown-width:100%;--premium-crown-height:100%;display:grid;place-items:center;flex:none;width:var(--feed-tab-icon-size);height:var(--feed-tab-icon-size);color:#606a79}
 .feed-tab-icon>svg{display:block;width:100%;height:100%;stroke-width:1.8}
+.feed-tab[data-feed-tab="sale"] .feed-tab-icon{color:#a52d43}
 .feed-tab.active .feed-tab-icon{color:var(--brand-dark)}
 .feed-tab-icon>.listing-service-icon{font-size:calc(var(--feed-tab-icon-size)*.9)}
 .feed-tab:not([data-icon-motion]) .feed-tab-icon>.listing-service-icon{animation-play-state:paused}
@@ -310,9 +311,10 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
   }
 
   @keyframes feed-sale-tilt{
-    0%,21%,100%{color:inherit;transform:none}
-    6%{color:#98611e;transform:rotate(-10deg)}
-    12%{color:#98611e;transform:rotate(6deg)}
+    0%,18%,100%{transform:none}
+    5%{transform:translateY(-1px) rotate(-12deg)}
+    10%{transform:rotate(7deg)}
+    14%{transform:rotate(-3deg)}
   }
   @keyframes feed-recommended-twinkle{
     0%,18%,100%{transform:none}
