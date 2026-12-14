@@ -3,6 +3,7 @@ export const HOUSES_CATEGORY = "80";
 export const LAND_CATEGORY = "81";
 export const PREMISES_CATEGORY = "82";
 export const GARAGES_CATEGORY = "83";
+export const FOREIGN_PROPERTY_CATEGORY = "84";
 export const PREMISES_TYPE_FIELD = 80;
 export const OFFICE_OPTION = "4165";
 export const HOUSE_TRANSACTION_FIELD = 76;
@@ -15,9 +16,9 @@ export const RENT_PERIOD_FIELD = 70;
 export const RENT_PERIODS = { daily: "Günlük", monthly: "Aylıq" } as const;
 
 export type PropertyFilterField = {
-  id: number | "floor" | "building_floors" | "floor_position" | "deed" | "repair" | "office_building";
+  id: number | "floor" | "building_floors" | "floor_position" | "deed" | "repair" | "furnished" | "office_building";
   label: string;
-  kind: "transaction" | "rentPeriod" | "building" | "propertyType" | "rooms" | "area" | "landArea" | "floor" | "buildingFloors" | "floorPosition" | "deed" | "repair" | "officeBuilding";
+  kind: "transaction" | "rentPeriod" | "building" | "propertyType" | "rooms" | "area" | "landArea" | "floor" | "buildingFloors" | "floorPosition" | "deed" | "repair" | "furnished" | "officeBuilding";
   requires?: { id: number; value: string };
   options?: Record<string, string>;
   native?: false;
@@ -32,9 +33,10 @@ const rooms: PropertyFilterField = {
 
 const areaWithoutFormField: PropertyFilterField = { id: 72, label: "Sahə, m²", kind: "area", native: false };
 const deed: PropertyFilterField = { id: "deed", label: "Çıxarış", kind: "deed", native: false, options: { yes: "Var", no: "Yoxdur" } };
+const floor: PropertyFilterField = { id: "floor", label: "Mərtəbə", kind: "floor", native: false };
 const repair: PropertyFilterField = { id: "repair", label: "Təmir", kind: "repair", native: false, options: { renovated: "Təmirli", unrenovated: "Təmirsiz" } };
 const officeScope = { id: PREMISES_TYPE_FIELD, value: OFFICE_OPTION };
-
+const apartmentRentalScope = { id: APARTMENT_TRANSACTION_FIELD, value: APARTMENT_RENT_OPTION };
 
 // Numeric option keys follow the ad form schema. Named IDs are search filters for existing listing text.
 const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> = {
@@ -42,12 +44,16 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
     { id: APARTMENT_TRANSACTION_FIELD, label: "Elan növü", kind: "transaction", options: { [APARTMENT_SALE_OPTION]: "Satılır", [APARTMENT_RENT_OPTION]: "Kirayə verilir" } },
     {
       id: RENT_PERIOD_FIELD, label: "Kirayə müddəti", kind: "rentPeriod", options: RENT_PERIODS,
-      requires: { id: APARTMENT_TRANSACTION_FIELD, value: APARTMENT_RENT_OPTION },
+      requires: apartmentRentalScope,
+    },
+    {
+      id: "furnished", label: "Əşya vəziyyəti", kind: "furnished", native: false, requires: apartmentRentalScope,
+      options: { yes: "Əşyalı", no: "Əşyasız" },
     },
     { id: 71, label: "Bina tipi", kind: "building", options: { "3849": "Yeni tikili", "3850": "Köhnə tikili" } },
     rooms,
     { id: 72, label: "Sahə, m²", kind: "area" },
-    { id: "floor", label: "Mərtəbə", kind: "floor", native: false },
+    floor,
     { id: "building_floors", label: "Binanın mərtəbə sayı", kind: "buildingFloors", native: false },
     {
       id: "floor_position", label: "Mərtəbə seçimi", kind: "floorPosition", native: false,
@@ -82,10 +88,11 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
       id: "office_building", label: "Bina tipi", kind: "officeBuilding", native: false, requires: officeScope,
       options: { business_center: "Biznes mərkəzi", apartment: "Ev / Mənzil", villa: "Villa" },
     },
+    floor,
     repair,
   ],
   [GARAGES_CATEGORY]: [areaWithoutFormField],
-  "84": [
+  [FOREIGN_PROPERTY_CATEGORY]: [
     { id: 82, label: "Elan növü", kind: "transaction", options: { "3873": "Satış", "3874": "Kirayə", "3875": "İcarə" } },
     { id: 83, label: "Sahə, m²", kind: "area" },
   ],
@@ -118,6 +125,10 @@ const propertyFilterLayouts: Readonly<Record<string, PropertyFilterLayout>> = {
   [PREMISES_CATEGORY]: {
     quick: ["a80", "price", "a81", "a73", "r72", "location"],
     primary: ["a80", "a81", "price", "a73", "aoffice_building", "r72", "location"],
+  },
+  [FOREIGN_PROPERTY_CATEGORY]: {
+    quick: ["a82", "price", "r83"],
+    primary: ["a82", "price", "r83", "seller"],
   },
 };
 

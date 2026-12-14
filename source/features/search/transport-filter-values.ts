@@ -5,7 +5,7 @@ import {
   getTransportFilterFields, PARTS_PRODUCT_FIELD, TRANSPORT_CARS_CATEGORY, WHEELS_PRODUCT_OPTION,
   type TransportFilterField, type TransportFilterId, type TransportOptionCatalog,
 } from "./transport-filter-fields";
-import { isWheelDiameter, wheelMeasurements, wheelSizeOption } from "./wheel-measurements";
+import { isTyreProfile, isTyreWidth, isWheelDiameter, wheelMeasurements, wheelSizeOption, type WheelSize } from "./wheel-measurements";
 
 type TransportListing = Pick<Listing, "title" | "description" | "adType" | "formFieldValues">;
 type Bounds = { min?: string; max?: string };
@@ -28,7 +28,7 @@ function optionSlug(label: string) {
 }
 
 export function isTransportRange(field: TransportFilterField): boolean {
-  return field.kind === "year" || field.kind === "mileage" || field.kind === "engine";
+  return field.range !== undefined;
 }
 
 function isFreeTextChoice(field: TransportFilterField) {
@@ -38,6 +38,8 @@ function isFreeTextChoice(field: TransportFilterField) {
 export function isTransportOption(field: TransportFilterField, value: string): boolean {
   if (field.options && Object.hasOwn(field.options, value)) return true;
   if (field.kind === "wheelSize") return wheelSizeOption(value)?.value === value;
+  if (field.kind === "tyreWidth") return isTyreWidth(value);
+  if (field.kind === "tyreProfile") return isTyreProfile(value);
   if (field.kind === "wheelDiameter") return isWheelDiameter(value);
   if (field.kind === "make" && field.options) return !field.hasOfficialOptions && /^\d{1,8}$/.test(value);
   return isFreeTextChoice(field) && value.length <= 80
@@ -247,6 +249,42 @@ function engineCc(title: string, description: string) {
   }));
 }
 
+function readings(text: string, pattern: RegExp) {
+  return [...text.matchAll(pattern)].flatMap(match => {
+    const valueStart = match.index + match[0].indexOf(match[1]);
+    const before = text.slice(0, valueStart);
+    const after = text.slice(valueStart + match[1].length);
+    if (/\d(?:[ .,\u00a0\u202f]|\s*[-–—~]\s*)$/u.test(before) || /^\s*[-–—~]\s*\d/u.test(after)) return [];
+    return [numberValue(match[1])];
+  });
+}
+
+function explicitRangeValue(item: TransportListing, field: TransportFilterField) {
+  const title = cleanText(item.title);
+  const description = cleanText(item.description ?? "");
+  const text = `${title}. ${description}`;
+
+  switch (field.kind) {
+    case "workHours":
+      return uniqueNumber([
+        ...readings(text, /(?<![\d.,-])(\d+(?:[ .\u00a0\u202f]\d{3})*)\s*moto\s*saat(?:ı)?(?![\p{L}\p{N}])/giu),
+        ...readings(text, /(?:moto\s*saat|işləmə saatı)\s*[:=]?\s*(\d+(?:[ .\u00a0\u202f]\d{3})*)(?![\d:]|[ .,\u00a0\u202f]\d)/giu),
+      ]);
+    case "vesselLength":
+      return uniqueNumber([
+        ...readings(title, /(?:qayıq|kater|yaxta|gəmi)\s*[:–—-]?\s*(\d+(?:[.,]\d+)?)\s*(?:m|metr)(?![\p{L}\p{N}])/giu),
+        ...readings(description, /uzunlu(?:q|ğu)\s*[:=–—-]?\s*(\d+(?:[.,]\d+)?)\s*(?:m|metr)(?![\p{L}\p{N}])/giu),
+      ]);
+    case "vesselPower":
+      return uniqueNumber(readings(text, /(?<![\d.,-])(\d+(?:[.,]\d+)?)\s*(?:at\s+güc(?:ündə|ü)?|a\.\s*g\.|hp)(?![\p{L}\p{N}])/giu));
+    case "seatCount":
+      return uniqueNumber([
+        ...readings(text, /(?<![\d.,-])(\d{1,3})\s*yerlik(?![\p{L}\p{N}])/giu),
+        ...readings(text, /(?:oturacaq|yer)\s+sayı\s*[:=]?\s*(\d{1,3})(?![\d:]|[.,]\d)/giu),
+      ]);
+  }
+}
+
 function rangeValue(item: TransportListing, field: TransportFilterField) {
   const raw = typeof field.id === "number" ? item.formFieldValues?.[field.id]?.toString().trim() : undefined;
   if (raw) {
@@ -259,6 +297,10 @@ function rangeValue(item: TransportListing, field: TransportFilterField) {
   if (field.kind === "year") return modelYear(words(item.title), words(details));
   if (field.kind === "mileage") return mileageKm(item.title, details);
   if (field.kind === "engine") return engineCc(item.title, details);
+  const value = explicitRangeValue(item, field);
+  if (value === undefined || value < (field.range?.minimum ?? 0)) return;
+  if (field.range?.integer && !Number.isSafeInteger(value)) return;
+  return value;
 }
 
 function dumpTruck(text: string): FieldValue | undefined {
@@ -272,6 +314,16 @@ function deliveryValue(title: string, details: string) {
   const unavailable = clauses.some(clause => negativeDelivery.test(clause));
   const available = clauses.some(clause => positiveDelivery.test(clause));
   return available === unavailable ? undefined : available ? "1" : "0";
+}
+
+function saleConditionValue(text: string, kind: "credit" | "barter") {
+  const term = kind === "credit" ? "kredit(?:i)?" : "barter";
+  const additional = kind === "credit" ? "(?:barter|lizinq)" : "(?:kredit(?:i)?|lizinq)";
+  const clauses = cleanText(text).split(/[.!?;\n]+/).map(words);
+  const unavailable = new RegExp(`\\b${term} (?:yoxdur|yox|mumkun deyil|teklif (?:edilmir|olunmur)|qebul edilmir)\\b`);
+  if (clauses.some(clause => unavailable.test(clause))) return;
+  const available = new RegExp(`\\b${term}(?: ve (?:ya )?${additional})? (?:mumkundur|var|movcuddur|teklif (?:edilir|olunur)|qebul olunur)\\b`);
+  if (clauses.some(clause => available.test(clause))) return "1";
 }
 
 function storedChoice(raw: string, field: TransportFilterField): FieldValue | undefined {
@@ -307,7 +359,7 @@ function choiceValue(item: TransportListing, field: TransportFilterField, catego
     const parent = fields.find(candidate => candidate.id === requirement.id);
     if (!parent || choiceValue(item, parent, categoryId, fields)?.value !== requirement.value) return;
   }
-  if (field.kind === "delivery" && item.adType && item.adType !== AD_TYPES.OFFER) return;
+  if ((field.kind === "delivery" || field.kind === "credit" || field.kind === "barter") && item.adType && item.adType !== AD_TYPES.OFFER) return;
   const raw = typeof field.id === "number" ? item.formFieldValues?.[field.id]?.toString().trim() : undefined;
   if (raw) return storedChoice(raw, field);
   const title = words(item.title);
@@ -330,6 +382,8 @@ function choiceValue(item: TransportListing, field: TransportFilterField, catego
     }
     case "truckBody": return dumpTruck(item.title);
     case "delivery": value = deliveryValue(item.title, item.description ?? ""); break;
+    case "credit":
+    case "barter": value = saleConditionValue(`${item.title}. ${item.description ?? ""}`, field.kind); break;
     case "category": value = classifyCategory(field, title, details, cleanText(item.title)); break;
     case "fuel": value = fuelValue(field, text); break;
     case "transmission": value = transmissionValue(details) ?? transmissionValue(title); break;
@@ -349,14 +403,18 @@ function choiceValue(item: TransportListing, field: TransportFilterField, catego
   return value !== undefined && label !== undefined ? { value, label } : undefined;
 }
 
+function isWheelMeasurement(field: TransportFilterField) {
+  return field.kind === "wheelSize" || field.kind === "tyreWidth" || field.kind === "tyreProfile" || field.kind === "wheelDiameter";
+}
+
 function isWheelField(field: TransportFilterField) {
-  return field.kind === "wheelSize" || field.kind === "wheelDiameter" || field.kind === "tireSeason";
+  return isWheelMeasurement(field) || field.kind === "tireSeason";
 }
 
 function tyreSeason(title: string, details: string) {
   const text = `${words(title)} ${words(details)}`;
   const tyreMention = /\b(?:sin|teker|tyre|tire)/;
-  if (!tyreMention.test(text) && !wheelMeasurements(title).sizes.some(size => !size.value.startsWith("rim-"))) return undefined;
+  if (!tyreMention.test(text) && !wheelMeasurements(title).sizes.some(size => size.tyre)) return undefined;
 
   if (/\b(?:4 fesil|dord fesil|butun fesiller|all seasons?|all weather)\b/.test(text)) return "all-season";
   const namedSeason = exclusiveMatch(words(title), [
@@ -377,18 +435,42 @@ function wheelProfile(item: TransportListing, categoryId: string, fields: readon
   return { ...wheelMeasurements(`${title} ${description}`), season: tyreSeason(title, description) };
 }
 
-function wheelOptions(field: TransportFilterField, profile: ReturnType<typeof wheelProfile>, selectedSizes?: string[]): FieldValue[] {
+function measurementValue(size: WheelSize, field: TransportFilterField) {
+  switch (field.kind) {
+    case "wheelSize": return size.value;
+    case "tyreWidth": return size.tyre?.width;
+    case "tyreProfile": return size.tyre?.profile;
+    case "wheelDiameter": return size.diameter;
+  }
+}
+
+function wheelOptions(field: TransportFilterField, profile: ReturnType<typeof wheelProfile>): FieldValue[] {
   if (!profile) return [];
   if (field.kind === "wheelSize") return profile.sizes;
-  if (field.kind === "wheelDiameter") {
-    const diameters = selectedSizes?.length
-      ? [...new Set(profile.sizes.filter(size => selectedSizes.includes(size.value)).map(size => size.diameter))]
-      : profile.diameters;
-    return diameters.map(value => ({ value, label: `${value}″` }));
+  if (field.kind === "wheelDiameter") return profile.diameters.map(value => ({ value, label: `${value}″` }));
+  if (field.kind === "tyreWidth" || field.kind === "tyreProfile") {
+    const values = new Set(profile.sizes.map(size => measurementValue(size, field)));
+    const unit = field.kind === "tyreWidth" ? " mm" : "%";
+    return [...values].flatMap(value => value === undefined ? [] : [{ value, label: `${value}${unit}` }]);
   }
   const value = profile.season;
   const label = value && field.options?.[value];
   return value && label ? [{ value, label }] : [];
+}
+
+function matchesWheelMeasurements(profile: ReturnType<typeof wheelProfile>, selected: readonly TransportSelection[]) {
+  if (!selected.length) return true;
+  if (!profile) return false;
+
+  const [first] = selected;
+  // A standalone diameter such as R17 is enough only when diameter is the sole measurement filter.
+  if (selected.length === 1 && first.field.kind === "wheelDiameter") {
+    return profile.diameters.some(diameter => first.values?.includes(diameter));
+  }
+  return profile.sizes.some(size => selected.every(({ field, values }) => {
+    const measurement = measurementValue(size, field);
+    return measurement !== undefined && values?.includes(measurement);
+  }));
 }
 
 export function transportMatches(item: TransportListing, selected: readonly TransportSelection[], officialOptions?: TransportOptionCatalog): boolean {
@@ -396,13 +478,15 @@ export function transportMatches(item: TransportListing, selected: readonly Tran
   const categoryId = selected[0].categoryId;
   const fields = getTransportFilterFields(categoryId, officialOptions);
   const profile = selected.some(({ field }) => isWheelField(field)) ? wheelProfile(item, categoryId, fields) : undefined;
-  const selectedSizes = selected.find(({ field }) => field.kind === "wheelSize")?.values;
+  const measurements = selected.filter(({ field }) => isWheelMeasurement(field));
+  if (!matchesWheelMeasurements(profile, measurements)) return false;
   return selected.every(({ field, bounds, values }) => {
+    if (isWheelMeasurement(field)) return true;
     if (bounds) {
       const value = rangeValue(item, field);
       return value !== undefined && value >= Number(bounds.min ?? 0) && value <= Number(bounds.max ?? Infinity);
     }
-    if (isWheelField(field)) return wheelOptions(field, profile, selectedSizes).some(choice => values?.includes(choice.value));
+    if (field.kind === "tireSeason") return profile?.season !== undefined && Boolean(values?.includes(profile.season));
     const choice = choiceValue(item, field, categoryId, fields);
     return choice !== undefined && Boolean(values?.includes(choice.value));
   });

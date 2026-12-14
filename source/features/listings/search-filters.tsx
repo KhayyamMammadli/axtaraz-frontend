@@ -7,7 +7,7 @@ import { usePlaces } from "@/features/listings/use-places";
 import type { SearchFacet, SearchFilters } from "@/features/search/api";
 import { SORTS, attributeFilterKey, filtersToQuery, isSearchSort, rangeFilterKey } from "@/features/search/filter-url";
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
-import { getPropertyFilterFields, getPropertyFilterLayout, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
+import { FOREIGN_PROPERTY_CATEGORY, getPropertyFilterFields, getPropertyFilterLayout, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
 import { isPropertyFloorRange } from "@/features/search/property-filter-values";
 import {
   PARTS_PRODUCT_FIELD, TRANSPORT_CARS_CATEGORY, TRANSPORT_MOTORCYCLES_CATEGORY, TRANSPORT_PARTS_CATEGORY,
@@ -63,9 +63,10 @@ function transportField(
   const isCars = categoryId === TRANSPORT_CARS_CATEGORY;
   const toolbar = isCars ? ["make", "model", "year"].includes(field.kind) : field.tier !== "advanced";
   const modelRequiresMake = field.kind === "model" && (isCars || categoryId === TRANSPORT_MOTORCYCLES_CATEGORY);
-  if (field.kind === "year" || field.kind === "mileage" || field.kind === "engine") {
-    const rangeUnit = field.kind === "mileage" ? "km" : field.kind === "engine" ? "sm³" : undefined;
-    return { key: `r${field.id}`, label: field.label, options: [], type: "range", toolbar, rangeUnit, integerRange: true };
+  if (field.range) {
+    const { unit, integer, minimum } = field.range;
+    return { key: `r${field.id}`, label: field.label, options: [], type: "range", toolbar, rangeUnit: unit,
+      integerRange: integer, rangeMinimum: minimum };
   }
   const valueLabels = { ...field.options, ...Object.fromEntries(observed.map(option => [option.value, option.label])) };
   const offered = observed.length ? observed.map(option => option.value) : Object.keys(field.options ?? {});
@@ -99,12 +100,13 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const searchParams = useSearchParams();
   const leafCategories = useBusinessOptions("product-categories");
   const topCategories = useBusinessOptions("categories");
-  const places = usePlaces("cities");
+  const domesticLocations = filters.categoryId !== FOREIGN_PROPERTY_CATEGORY;
+  const places = usePlaces("cities", domesticLocations);
   const appliedLocations = searchParams.getAll("location").filter(Boolean);
   const bakuTitle = places.data.find(place => place.id === 1)?.title ?? "Bakı";
   const appliedMetros = searchParams.getAll("metro").filter(Boolean);
-  const showMetro = isPropertyCategory(filters.categoryId) || appliedMetros.length > 0;
-  const stations = usePlaces("subways/1", showMetro);
+  const showMetro = (isPropertyCategory(filters.categoryId) && domesticLocations) || appliedMetros.length > 0;
+  const stations = usePlaces("subways/1", showMetro && domesticLocations);
   // Keep a selected top-level or not-yet-loaded category in the controls.
   const selectedTop = leafCategories.options.some(option => option.value === filters.categoryId)
     ? [] : topCategories.options.filter(option => option.value === filters.categoryId);
@@ -130,7 +132,9 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const isCars = filters.categoryId === TRANSPORT_CARS_CATEGORY;
   const isMotorcycles = filters.categoryId === TRANSPORT_MOTORCYCLES_CATEGORY;
   const isParts = filters.categoryId === TRANSPORT_PARTS_CATEGORY;
-  const groupedLayout = isCars || isParts || Boolean(propertyLayout);
+  const transportCategory = isTransportCategory(filters.categoryId);
+  const propertyCategory = isPropertyCategory(filters.categoryId);
+  const groupedLayout = transportCategory || propertyCategory;
   const partsQuick = [`a${PARTS_PRODUCT_FIELD}`, "price", "atire_size", "arim_diameter", "atire_season", "location"];
   const transportFields = getTransportFilterFields(filters.categoryId);
   const transportMake = transportFields.find(field => field.kind === "make");
@@ -143,7 +147,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   });
   const transportProductType = transportControls.find(({ field }) => field.kind === (isMotorcycles ? "make" : "model"));
   const transportPriority = transportControls.find(({ field }) => field.kind === "make" || field.kind === "category");
-  const hasDeclaredFilters = isPropertyCategory(filters.categoryId) || isTransportCategory(filters.categoryId);
+  const hasDeclaredFilters = groupedLayout;
 
   const sortField: FilterField = { key: "sort", label: "Çeşidlə", icon: "sort", options: [RELEVANCE, ...Object.keys(SORTS)], valueLabels: SORTS, allOption: RELEVANCE };
   const fields: FilterField[] = [
@@ -166,7 +170,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     const type = fields.find(field => field.key === audioTypeKey);
     if (type) type.label = "Məhsul növü";
   }
-  fields.push({
+  if (domesticLocations || appliedLocations.length) fields.push({
     key: "location", label: "Bölgələr", options: [ALL, ...new Set([...appliedLocations, ...places.data.map(place => place.title)])],
     expandable: true, multiple: true, compactChoices: groupedLayout, searchable: groupedLayout,
     status: places.loading ? "Bölgələr yüklənir…" : places.error || undefined,
@@ -179,6 +183,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       key: "metro", label: "Metro", options: [ALL, ...options], expandable: true, multiple: true,
       searchable: Boolean(propertyLayout), compactChoices: Boolean(propertyLayout),
       dependency: { key: "location", choices: Object.fromEntries(options.map(option => [option, [bakuTitle]])) },
+      visibleWhen: { key: "location", value: bakuTitle, allowEmpty: true },
       status: stations.loading ? "Metrolar yüklənir…" : stations.error || undefined,
       retry: stations.error ? stations.retry : undefined,
     });
@@ -198,10 +203,28 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   }
   let drawerFields: FilterField[] | undefined;
   let advancedDrawer: FilterConfig["advancedDrawer"];
+  let toolbarOrder: readonly string[] | undefined;
   if (groupedLayout) {
-    const carKeys = new Map(transportControls.map(({ field, control }) => [field.kind, control.key]));
-    const carPrimary = [carKeys.get("make"), carKeys.get("model"), "price", carKeys.get("year"), "location", carKeys.get("condition"), "seller"];
-    const primaryKeys = propertyLayout?.primary ?? (isParts ? partsQuick : carPrimary);
+    const keys = new Map(transportControls.map(({ field, control }) => [field.kind, control.key]));
+    const categoryKey = keys.get("category");
+    const make = keys.get("make"), model = keys.get("model"), year = keys.get("year"), condition = keys.get("condition");
+    const common = ["price", "location", "seller"];
+    const vehicleQuick = [categoryKey, make, model, "price", year, "location"];
+    let primaryKeys: readonly (string | undefined)[] = common;
+    if (propertyLayout) {
+      primaryKeys = propertyLayout.primary;
+      toolbarOrder = propertyLayout.quick;
+    } else if (isParts) {
+      primaryKeys = [`a${PARTS_PRODUCT_FIELD}`, "price", "atire_size", "atire_width", "atire_profile", "arim_diameter", "atire_season", "location", condition];
+      toolbarOrder = partsQuick;
+    } else if (transportCategory) {
+      primaryKeys = [categoryKey, keys.get("truckBody"), make, model, "price", year, "location", condition,
+        keys.get("vesselLength"), keys.get("seatCount"), keys.get("workHours"), "seller"];
+      toolbarOrder = vehicleQuick.filter((key): key is string => key !== undefined);
+    } else {
+      primaryKeys = [transactionKey, "price", "location", ...propertyFields.filter(field => isPropertyFloorRange(field) || field.kind === "area").map(field => `r${field.id}`), "seller"];
+      toolbarOrder = primaryKeys.filter((key): key is string => key !== undefined);
+    }
     const byKey = new Map(fields.map(field => [field.key, field]));
     const primaryFields = primaryKeys.flatMap(key => {
       const field = key === undefined ? undefined : byKey.get(key);
@@ -221,7 +244,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       priorityFieldKey: transactionKey ?? transportPriority?.control.key,
       scopeKey: filters.categoryId ? "category" : undefined,
       sortInResults: groupedLayout,
-      toolbarOrder: propertyLayout?.quick ?? (isParts ? partsQuick : undefined),
+      toolbarOrder,
     },
   };
 

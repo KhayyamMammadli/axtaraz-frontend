@@ -13,8 +13,9 @@ import { isTransportOption, isTransportRange } from "./transport-filter-values";
  * Filters of /full-search in the URL:
  *   category=<id>  audio_type=<type>  seller=business|individual  price_from= price_to=  sort=newest|oldest|cheap|expensive
  *   a<field id>=<value> (repeated: any of them)   r<field id>=<min>~<max>
- *   rfloor=<min>~<max>   rbuilding_floors=<min>~<max>   afloor_position=<choice>   adeed=yes|no   arepair=<choice>   aoffice_building=<choice>
- *   atire_size=<measurement>   arim_diameter=<inches>   atire_season=<choice>
+ *   rfloor=<min>~<max>   rbuilding_floors=<min>~<max>   afloor_position=<choice>   adeed=yes|no   arepair=<choice>   afurnished=yes|no   aoffice_building=<choice>
+ *   atire_size=<measurement>   atire_width=<mm>   atire_profile=<percent>   arim_diameter=<inches>   atire_season=<choice>
+ *   avehicle_credit=1   avehicle_barter=1   rwork_hours=<min>~<max>   rvessel_length=<min>~<max>   rvessel_power=<min>~<max>   rseat_count=<min>~<max>
  *   plate_region=<code>   plate_series=<letters>   plate_serial=<digits or pattern>
  * Other params (title, location, metro, photo, match) are kept as they are.
  */
@@ -23,8 +24,8 @@ export type UrlParams = Record<string, string | string[] | undefined>;
 export const SORTS = { newest: "Ən yenilər", oldest: "Ən köhnələr", cheap: "Ən ucuz", expensive: "Ən bahalı" } as const;
 export const isSearchSort = (value: string | undefined): value is keyof typeof SORTS => value !== undefined && Object.hasOwn(SORTS, value);
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
-export const attributeFilterKey = /^a(\d+|floor_position|deed|repair|office_building|tire_size|rim_diameter|tire_season)$/;
-export const rangeFilterKey = /^r(\d+|floor|building_floors)$/;
+export const attributeFilterKey = /^a(\d+|floor_position|deed|repair|furnished|office_building|tire_size|tire_width|tire_profile|rim_diameter|tire_season|vehicle_credit|vehicle_barter)$/;
+export const rangeFilterKey = /^r(\d+|floor|building_floors|work_hours|vessel_length|vessel_power|seat_count)$/;
 
 export function searchParamsRecord(params: URLSearchParams): UrlParams {
   const result: UrlParams = Object.create(null);
@@ -68,14 +69,15 @@ export function parseFilters(params: UrlParams): SearchFilters {
       if (parts.length !== 2) continue;
       const [from, to] = parts;
       const field = propertyFields.find(field => String(field.id) === range[1]);
-      if (!field && !/^\d+$/.test(range[1])) continue;
-      const transport = transportFields.find(field => field.id === Number(range[1]));
+      const transport = transportFields.find(field => String(field.id) === range[1]);
+      if (!field && !transport && !/^\d+$/.test(range[1])) continue;
       if ((field && !isPropertyRange(field)) || (transport && !isTransportRange(transport))) continue;
       const floor = field && isPropertyFloorRange(field);
-      const format = floor || transport ? "integer" : "decimal";
+      const format = floor || transport?.range?.integer ? "integer" : "decimal";
       const min = normalizeFilterNumber(from, format), max = normalizeFilterNumber(to, format);
       if ((from.trim() && min === undefined) || (to.trim() && max === undefined)) continue;
-      if (floor && (Number(min) === 0 || Number(max) === 0)) continue;
+      const minimum = floor ? 1 : transport?.range?.minimum;
+      if (minimum !== undefined && (Number(min) < minimum || Number(max) < minimum)) continue;
       if (min !== undefined && max !== undefined && Number(min) > Number(max)) continue;
       if (min || max) filters.ranges![range[1]] = { min, max };
     }

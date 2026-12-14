@@ -165,8 +165,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const categoryPath = breadcrumbs.status === "fulfilled" ? breadcrumbs.value : [];
   const category = categoryPath.at(-1);
   const categoryBack = categoryBackLink(categoryPath, params, filters);
-  const propertyFilters = selectedPropertyFilters(filters);
   const facets = facetResult.status === "fulfilled" ? facetResult.value : [];
+  const narrowed = Boolean(term || locations.length || metros.length || filters.priceFrom || filters.priceTo || filters.sellerType
+    || filters.audioType || filters.registrationPlate || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
 
   return (
     <div className="page-shell-wide search-page">
@@ -181,7 +182,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         <ListingsWithBanners items={result?.items ?? []} placement="list_feed" />
         {!result && <p className="empty-state" role="alert">Axtarış hazırda işləmir, bir az sonra yenidən cəhd edin</p>}
         {result && !result.items.length && <p className="empty-state">
-          {propertyFilters.length || filters.registrationPlate ? "Bu filtrlərə uyğun elan tapılmadı." : "Elan tapılmadı"}
+          {narrowed ? "Bu filtrlərə uyğun elan tapılmadı." : category ? "Bu kateqoriyada hələ elan yoxdur." : "Elan tapılmadı"}
         </p>}
       </div>
     </div>

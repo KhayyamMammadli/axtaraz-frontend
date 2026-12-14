@@ -5,12 +5,15 @@ export const TRANSPORT_PARTS_CATEGORY = "56";
 export const PARTS_PRODUCT_FIELD = 10;
 export const WHEELS_PRODUCT_OPTION = "4050";
 
-export type TransportFilterId = number | "tire_size" | "rim_diameter" | "tire_season";
+export type TransportFilterId = number
+  | "tire_size" | "tire_width" | "tire_profile" | "rim_diameter" | "tire_season"
+  | "vehicle_credit" | "vehicle_barter" | "work_hours" | "vessel_length" | "vessel_power" | "seat_count";
 const wheelsScope = { id: PARTS_PRODUCT_FIELD, value: WHEELS_PRODUCT_OPTION };
 
 type TransportKind = "make" | "model" | "category" | "color" | "fuel" | "transmission" | "body" | "drive"
   | "condition" | "delivery" | "truckBody" | "year" | "mileage" | "engine"
-  | "wheelSize" | "wheelDiameter" | "tireSeason";
+  | "wheelSize" | "tyreWidth" | "tyreProfile" | "wheelDiameter" | "tireSeason"
+  | "credit" | "barter" | "workHours" | "vesselLength" | "vesselPower" | "seatCount";
 
 export type TransportFilterField = {
   id: TransportFilterId;
@@ -18,6 +21,7 @@ export type TransportFilterField = {
   requires?: { id: number; value: string };
   kind: TransportKind;
   tier?: "advanced";
+  range?: { unit?: string; integer?: boolean; minimum?: number };
   options?: Readonly<Record<string, string>>;
   aliases?: Readonly<Record<string, string>>;
   hasOfficialOptions?: true;
@@ -35,9 +39,9 @@ function select(id: number, label: string, kind: TransportKind, choices: readonl
 }
 
 const condition = select(8, "Vəziyyəti", "condition", [[1, "Yeni"], [0, "Sürülmüş"]]);
-const mileage: TransportFilterField = { id: 21, label: "Yürüş, km", kind: "mileage", tier: "advanced" };
-const year: TransportFilterField = { id: 20, label: "Buraxılış ili", kind: "year" };
-const engine: TransportFilterField = { id: 16, label: "Mühərrik, sm³", kind: "engine", tier: "advanced" };
+const mileage: TransportFilterField = { id: 21, label: "Yürüş, km", kind: "mileage", tier: "advanced", range: { unit: "km", integer: true } };
+const year: TransportFilterField = { id: 20, label: "Buraxılış ili", kind: "year", range: { integer: true } };
+const engine: TransportFilterField = { id: 16, label: "Mühərrik, sm³", kind: "engine", tier: "advanced", range: { unit: "sm³", integer: true } };
 const model: TransportFilterField = { id: 13, label: "Model", kind: "model" };
 const freeMake: TransportFilterField = { id: 11, label: "Marka", kind: "make" };
 
@@ -78,6 +82,8 @@ const transportFields: Readonly<Record<string, readonly TransportFilterField[]>>
       [22041, "Qızılı", 350], [22039, "Sarı", 351], [22037, "Tünd qırmızı", 352], [22044, "Yaş Asfalt", 353],
       [22040, "Yaşıl", 354],
     ], "advanced"),
+    { id: "vehicle_credit", label: "Kredit", kind: "credit", tier: "advanced", options: { "1": "Mümkündür" } },
+    { id: "vehicle_barter", label: "Barter", kind: "barter", tier: "advanced", options: { "1": "Mümkündür" } },
   ],
   [TRANSPORT_PARTS_CATEGORY]: [
     select(PARTS_PRODUCT_FIELD, "Məhsul növü", "category", [
@@ -87,6 +93,8 @@ const transportFields: Readonly<Record<string, readonly TransportFilterField[]>>
       [7476, "Videoqeydiyyatçılar", 22], [4051, "Digər", 23],
     ]),
     { id: "tire_size", label: "Ölçü", kind: "wheelSize", requires: wheelsScope },
+    { id: "tire_width", label: "Şinin eni", kind: "tyreWidth", requires: wheelsScope },
+    { id: "tire_profile", label: "Profil, %", kind: "tyreProfile", requires: wheelsScope },
     { id: "rim_diameter", label: "Diametr", kind: "wheelDiameter", requires: wheelsScope },
     {
       id: "tire_season", label: "Mövsüm", kind: "tireSeason", requires: wheelsScope,
@@ -123,6 +131,7 @@ const transportFields: Readonly<Record<string, readonly TransportFilterField[]>>
     ]),
     select(23, "Marka", "make", [[7410, "JCB", 417], [7406, "Belarus", 391], [4086, "Kamaz", 420], [4077, "Volvo", 451]]),
     year, condition, { ...mileage, id: 24 },
+    { id: "work_hours", label: "İşləmə saatı", kind: "workHours", tier: "advanced", range: { unit: "saat", integer: true } },
   ],
   "60": [],
   "63": [
@@ -131,12 +140,15 @@ const transportFields: Readonly<Record<string, readonly TransportFilterField[]>>
       [4055, "Mühərrikli qayıqlar", 636], [4056, "Hava qayıqları", 637], [4057, "Digər", 638],
     ]),
     condition,
+    { id: "vessel_length", label: "Uzunluq, m", kind: "vesselLength", tier: "advanced", range: { unit: "m" } },
+    { id: "vessel_power", label: "Mühərrikin gücü, a.g.", kind: "vesselPower", tier: "advanced", range: { unit: "a.g." } },
   ],
   "64": [
     select(39, "Marka", "make", [[37766, "Mercedes-Benz", 662], [37756, "Hyundai", 649], [37762, "Kia", 657], [37777, "Toyota", 674]]),
     year, condition,
     select(40, "Yanacaq növü", "fuel", [[37779, "Benzin", 679], [37780, "Dizel", 680], [37782, "Elektro", 681], [37783, "Hibrid", 682], [37781, "Qaz", 683]], "advanced"),
     mileage, engine,
+    { id: "seat_count", label: "Oturacaq sayı", kind: "seatCount", tier: "advanced", range: { integer: true, minimum: 1 } },
   ],
 };
 

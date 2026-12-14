@@ -82,6 +82,10 @@ const repairPatterns = [
   ["unrenovated", /\b(?:temirsiz(?:dir)?|temire ehtiyac(?:i)? var|temirli deyil)\b(?! deyil)/],
 ] as const;
 
+const furnishingPatterns = [
+  ["yes", /\b(?:esyali(?:dir)?|mebelli(?:dir)?|(?:esyalari|mebel) ile birlikde)\b(?! (?:deyil|verilmir|olmayacaq))/],
+  ["no", /\b(?:esyasiz(?:dir)?|mebelsiz(?:dir)?|(?:esyali|mebelli) deyil)\b(?! (?:deyil|verilmir|olmayacaq))/],
+] as const;
 
 function transactionValue(fieldId: number, item: Listing, title: string, text: string) {
   if (bothTransactions.test(text)) return undefined;
@@ -279,7 +283,8 @@ ${details}`) : undefined;
     }
 
     if (!values) return true;
-    if ((field.kind === "transaction" || field.kind === "deed") && !isPropertyOffer(item, text, Boolean(raw))) return false;
+    if ((field.kind === "transaction" || field.kind === "deed" || field.kind === "furnished")
+        && !isPropertyOffer(item, text, Boolean(raw))) return false;
     if (field.kind === "rentPeriod") return rentPeriods(raw || `${item.title}. ${details}`, Boolean(raw)).some(period => values.includes(period));
     if (raw && typeof field.id === "number") {
       if (field.kind === "rooms") return values.includes(String(numericValue(raw) ?? roomCount(raw) ?? ""));
@@ -294,6 +299,7 @@ ${details}`) : undefined;
       case "transaction": return typeof field.id === "number" && values.includes(transactionValue(field.id, item, title, text) ?? "");
       case "deed": return values.includes(deedValue(text) ?? "");
       case "repair": return values.includes(exclusiveMatch(text, repairPatterns) ?? "");
+      case "furnished": return values.includes(exclusiveMatch(text, furnishingPatterns) ?? "");
       case "officeBuilding": return values.includes(exclusiveMatch(text, officeBuildingPatterns) ?? "");
       case "floorPosition":
         return values.every(value => {

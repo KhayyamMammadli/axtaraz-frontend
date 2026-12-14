@@ -1,4 +1,9 @@
-type WheelSize = { value: string; label: string; diameter: string };
+export type WheelSize = {
+  value: string;
+  label: string;
+  diameter: string;
+  tyre?: { width: string; profile: string };
+};
 
 const tyrePattern = /(?<![\p{L}\p{N}])(\d{3})(?:\s*[/.-]\s*|\s+)(\d{2})(?:\s*[/.-]?\s*[z]?[rр]\s*|\s*\/\s*)(\d{2}(?:[.,]5)?)(?:c)?(?![\p{L}\p{N}]|[.,]\d)/giu;
 const rimWidthFirst = /(?<![\d.,])(\d{1,2}(?:[.,]\d{1,2})?)\s*j{1,2}\s*[x×х]\s*(\d{2}(?:[.,]5)?)(?!\d|[.,]\d)/giu;
@@ -13,9 +18,22 @@ function validDiameter(value: number) {
   return value >= 10 && value <= 30 && Number.isInteger(value * 2);
 }
 
+function validTyreWidth(width: number) {
+  return Number.isInteger(width) && width >= 105 && width <= 405;
+}
+
+function validTyreProfile(profile: number) {
+  return Number.isInteger(profile) && profile >= 20 && profile <= 95;
+}
+
 function tyreSize(width: number, profile: number, diameter: number): WheelSize | undefined {
-  if (width < 105 || width > 405 || profile < 20 || profile > 95 || !validDiameter(diameter)) return undefined;
-  return { value: `${width}-${profile}-r${diameter}`, label: `${width}/${profile} R${diameter}`, diameter: String(diameter) };
+  if (!validTyreWidth(width) || !validTyreProfile(profile) || !validDiameter(diameter)) return undefined;
+  return {
+    value: `${width}-${profile}-r${diameter}`,
+    label: `${width}/${profile} R${diameter}`,
+    diameter: String(diameter),
+    tyre: { width: String(width), profile: String(profile) },
+  };
 }
 
 function rimSize(width: number, diameter: number): WheelSize | undefined {
@@ -28,6 +46,14 @@ export function wheelSizeOption(value: string): WheelSize | undefined {
   if (tyre) return tyreSize(Number(tyre[1]), Number(tyre[2]), Number(tyre[3]));
   const rim = /^rim-(\d{1,2}(?:\.\d{1,2})?)-(\d{2}(?:\.5)?)$/.exec(value);
   if (rim) return rimSize(Number(rim[1]), Number(rim[2]));
+}
+
+export function isTyreWidth(value: string) {
+  return /^\d{3}$/.test(value) && validTyreWidth(Number(value));
+}
+
+export function isTyreProfile(value: string) {
+  return /^\d{2}$/.test(value) && validTyreProfile(Number(value));
 }
 
 export function isWheelDiameter(value: string) {

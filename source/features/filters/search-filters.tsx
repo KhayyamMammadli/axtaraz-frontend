@@ -43,7 +43,7 @@ export type FilterField = {
   rangeMinimum?: number;
   rangeChoicesKey?: string;
   compactChoices?: boolean;
-  visibleWhen?: { key: string; value?: string };
+  visibleWhen?: { key: string; value?: string; allowEmpty?: boolean };
   conflicts?: Readonly<Record<string, readonly string[]>>;
   dependency?: { key: string; choices: Readonly<Record<string, readonly string[]>>; matchRequired?: boolean };
 };
@@ -105,7 +105,14 @@ function fieldIsVisible(field: FilterField, values: FilterValues) {
   const requirement = field.visibleWhen;
   if (!requirement) return true;
   const selected = values[requirement.key] ?? [];
+  if (!selected.length) return requirement.allowEmpty === true;
   return requirement.value === undefined ? selected.length > 0 : selected.includes(requirement.value);
+}
+
+function fieldHasControls(field: FilterField, values: FilterValues) {
+  if (field.type === "price" || field.type === "range" || values[field.key]?.length) return true;
+  if (field.type === "colors") return Boolean((field.swatches ?? field.options).length);
+  return availableChoices(field, values).some(option => option !== (field.allOption ?? "Hamısı"));
 }
 
 function clearIncompatibleChoices(fields: FilterField[], values: FilterValues, changedKey: string) {
@@ -211,6 +218,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const menuOpenedByKeyboard = useRef(false);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
+  const drawerBodyRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuSearchRef = useRef<HTMLInputElement>(null);
   const [menuQuery, setMenuQuery] = useState("");
@@ -219,7 +227,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const activeField = config.fields.find(field => field.key === active);
   const activeOptions = activeField ? availableChoices(activeField, values) : [];
   const activeOptionCount = activeOptions.length;
-  const toolbarFields = config.fields.filter(field => field.toolbar !== false && fieldIsVisible(field, values));
+  const toolbarFields = config.fields.filter(field => field.toolbar !== false && fieldIsVisible(field, values) && fieldHasControls(field, values));
   const mobileListings = config.mobileListings;
   const sortInResults = mobileListings?.sortInResults;
   const advancedDrawer = config.advancedDrawer;
@@ -251,7 +259,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const orderedToolbarFields = mobileListings?.toolbarOrder
     ? mobileListings.toolbarOrder.flatMap(key => {
       const field = config.fields.find(item => item.key === key);
-      return field && fieldIsVisible(field, values) ? [field] : [];
+      return field && fieldIsVisible(field, values) && fieldHasControls(field, values) ? [field] : [];
     })
     : [
       ...[priorityField, ...dependentQuickFields, priceField, productTypeField].filter((field): field is FilterField => Boolean(field)),
@@ -270,7 +278,8 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const activeFilterCount = new Set([...selectedValues, ...selectedRanges].map(({ field }) => field.key)).size;
   const drawerFields = (config.drawerFields ?? config.fields)
     .filter(field => field.key !== scopeField?.key && !config.booleanGroup?.includes(field.key)
-      && !rangeChoiceFields.has(field.key) && fieldIsVisible(field, drawerValues));
+      && !rangeChoiceFields.has(field.key) && fieldIsVisible(field, drawerValues)
+      && (field.status || fieldHasControls(field, drawerValues)));
   if (mobileListings && !advancedDrawer) {
     const fieldPriority = (field: FilterField) => {
       if (field.key === priorityField?.key) return 0;
@@ -282,8 +291,11 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   }
   const advancedFields = advancedDrawer ? drawerFields.filter(field => advancedDrawer.keys.has(field.key)) : [];
   const primaryFields = advancedDrawer ? drawerFields.filter(field => !advancedDrawer.keys.has(field.key)) : drawerFields;
-  const advancedCount = advancedFields.filter(({ key }) => drawerValues[key]?.length || drawerRanges[key]?.min || drawerRanges[key]?.max).length;
+  const advancedCount = advancedFields.filter(({ key, rangeChoicesKey }) =>
+    drawerValues[key]?.length || drawerRanges[key]?.min || drawerRanges[key]?.max || (rangeChoicesKey && drawerValues[rangeChoicesKey]?.length)).length;
   const hasAdvancedError = advancedFields.some(({ key }) => rangeErrors.has(key));
+  const showingAdvanced = advancedOpen && advancedFields.length > 0;
+  const hasHiddenRangeError = showingAdvanced ? primaryFields.some(({ key }) => rangeErrors.has(key)) : hasAdvancedError;
   const menuRendered = !!menuPosition;
   useEffect(() => { previewFetcherRef.current = getPreviewCount; }, [getPreviewCount]);
   useEffect(() => {
@@ -452,6 +464,11 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     } else resetFilters();
   }
 
+  function showFilterGroup(advanced: boolean) {
+    setAdvancedOpen(advanced);
+    if (drawerBodyRef.current) drawerBodyRef.current.scrollTop = 0;
+  }
+
   function drawerKeys(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key === "Escape") {
       event.stopPropagation();
@@ -485,6 +502,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     );
     const canExpand = field.expandable && options.length > 7;
     const isExpanded = expanded[field.key];
+    if (!options.length && !normalizedQuery && field.status) return null;
     return <>
       {field.searchable && <label className={`${styles.menuSearch} ${styles.drawerSearch}`}>
         <Search size={16} aria-hidden="true" />
@@ -493,12 +511,12 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       </label>}
       {!options.length && (normalizedQuery || field.dependency?.matchRequired) &&
         <p className={styles.drawerSearchEmpty}>Uyğun seçim tapılmadı.</p>}
-      <div className={field.compactChoices ? styles.compactChoices : undefined}>
+      {options.length > 0 && <div className={field.compactChoices ? styles.compactChoices : undefined}>
         {options.slice(0, canExpand && !isExpanded ? 7 : undefined).map(option => <label className={styles.checkPill} key={option}>
           <input type="checkbox" name={field.key} checked={drawerChosen(field, option)} onChange={() => toggle(field, option)} />
           <span>{choiceLabel(field, option)}</span>
         </label>)}
-      </div>
+      </div>}
       {canExpand && <button type="button" className={styles.more} onClick={() => setExpanded(current => ({ ...current, [field.key]: !current[field.key] }))}>
         <Plus size={19} />{isExpanded ? "Daha az göstər" : "Daha çox göstər"}
       </button>}
@@ -583,8 +601,10 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   }
 
   function drawerField(field: FilterField) {
-    return <section className={styles.filterSection} key={field.key}>
-      <h3>{field.label} {field.multiple && <em>({drawerValues[field.key]?.length ?? 0})</em>}</h3>
+    const selected = drawerValues[field.key]?.length ?? 0;
+    const wide = field.searchable || (field.expandable && availableChoices(field, drawerValues).length > 7);
+    return <section className={styles.filterSection} data-wide={wide || undefined} key={field.key}>
+      <h3>{field.label} {field.multiple && selected > 0 && <em>({selected})</em>}</h3>
       {field.status && (field.retry
         ? <p role="alert">{field.status}<button type="button" onClick={field.retry}>Yenidən cəhd et</button></p>
         : <LoadingSpinner label={field.status} />)}
@@ -673,24 +693,20 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     {drawer && createPortal(<div className={`${styles.backdrop}${quickRangeField ? ` ${styles.priceBackdrop}` : ""}`} onClick={event => { if (event.target === event.currentTarget) setDrawer(null); }}>
       <aside id={quickRangeField ? "filter-range-dialog" : undefined} ref={drawerRef} onKeyDown={drawerKeys} className={`${styles.drawer}${quickRangeField ? ` ${styles.priceDrawer}` : advancedDrawer ? ` ${styles.groupedDrawer}` : ""}`} role="dialog" aria-modal="true" aria-label={quickRangeField?.label ?? "Filtrlər"}>
         <header className={styles.drawerHeader}><h2>{quickRangeField?.label ?? "Filtrlər"}</h2><button type="button" ref={drawerCloseRef} aria-label="Bağla" onClick={() => setDrawer(null)}><X size={25}/></button></header>
-        <div className={styles.drawerBody}>
+        <div className={styles.drawerBody} ref={drawerBodyRef}>
           {quickRangeField && rangeInputs(quickRangeField)}
           {drawer === "filters" && scopeField && <p className={styles.drawerScope}><Folder size={16} aria-hidden="true" />{values[scopeField.key].map(value => choiceLabel(scopeField, value)).join(", ")}</p>}
           {drawer === "filters" && (advancedDrawer ? <>
-            <h3 className={styles.drawerGroupTitle}>Əsas filtrlər</h3>
-            <div className={styles.drawerFieldGrid}>{primaryFields.map(drawerField)}</div>
-            {advancedFields.length > 0 && <div className={styles.advancedDrawer}>
-              <button type="button" className={styles.advancedToggle} aria-expanded={advancedOpen} aria-controls={advancedDrawerId}
-                onClick={() => setAdvancedOpen(open => !open)}>
-                <span>{advancedDrawer.label}</span>
+            {advancedFields.length > 0 && <div className={styles.drawerGroups} role="group" aria-label="Filtr bölmələri">
+              <button type="button" aria-pressed={!showingAdvanced} aria-controls={advancedDrawerId}
+                onClick={() => showFilterGroup(false)}>Əsas filtrlər</button>
+              <button type="button" aria-pressed={showingAdvanced} aria-controls={advancedDrawerId}
+                onClick={() => showFilterGroup(true)}>{advancedDrawer.label}
                 {advancedCount > 0 && <span className={styles.filterCount} aria-label={`${advancedCount} aktiv seçim`}>{advancedCount}</span>}
-                <ChevronDown size={18} className={advancedOpen ? styles.up : undefined} aria-hidden="true" />
               </button>
-              {!advancedOpen && hasAdvancedError && <p className={styles.priceError} role="alert">Minimum və maksimum dəyərləri yoxlayın.</p>}
-              <div id={advancedDrawerId} hidden={!advancedOpen}>
-                {advancedOpen && <div className={styles.drawerFieldGrid}>{advancedFields.map(drawerField)}</div>}
-              </div>
             </div>}
+            {hasHiddenRangeError && <p className={styles.priceError} role="alert">Digər bölmədə minimum və maksimum dəyərləri yoxlayın.</p>}
+            <div id={advancedDrawerId} className={styles.drawerFieldGrid}>{(showingAdvanced ? advancedFields : primaryFields).map(drawerField)}</div>
           </> : primaryFields.map(drawerField))}
           {drawer === "filters" && config.booleanGroup && <section className={styles.filterSection}><h3>Biznes filtrləri</h3>{config.booleanGroup.map(key => { const field = config.fields.find(field => field.key === key)!; return <label className={styles.checkPill} key={key}><input type="checkbox" checked={!!drawerValues[key]?.length} onChange={() => toggle({...field,multiple:true},field.label)}/><span>{field.label}</span></label>; })}</section>}
 
