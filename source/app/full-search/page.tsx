@@ -44,14 +44,15 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
 
 function categoryBackLink(path: CatalogCategory[], params: UrlParams, { priceFrom, priceTo, sellerType, sortBy }: SearchFilters): CategoryBack {
   const parent = path.at(-2);
+  if (!parent) return { href: "/", label: "Ana səhifəyə qayıt" };
   const current = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined) [value].flat().forEach(item => current.append(key, item));
   }
-  const query = filtersToQuery(current, { categoryId: parent ? String(parent.id) : undefined, priceFrom, priceTo, sellerType, sortBy });
+  const query = filtersToQuery(current, { categoryId: String(parent.id), priceFrom, priceTo, sellerType, sortBy });
   return {
-    href: query ? `/full-search?${query}` : "/full-search",
-    label: parent ? `${parent.title} kateqoriyasına qayıt` : "Bütün elanlara qayıt",
+    href: `/full-search?${query}`,
+    label: `${parent.title} kateqoriyasına qayıt`,
   };
 }
 

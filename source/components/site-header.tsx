@@ -269,10 +269,6 @@ function searchResultsBack(params: URLSearchParams, title: string, category?: Se
     label = "Şəkilsiz nəticələrə qayıt";
   } else if (category?.back) {
     return category.back;
-  } else if (category) {
-    const { priceFrom, priceTo, sellerType, sortBy } = parseFilters(searchParamsRecord(params));
-    query = filtersToQuery(params, { priceFrom, priceTo, sellerType, sortBy });
-    label = "Bütün elanlara qayıt";
   } else {
     return { href: "/", label: "Ana səhifəyə qayıt" };
   }
@@ -306,6 +302,10 @@ function SearchUrlSync({ setQuery, setRegion, setMetros, setCategory, setListing
       setListingFilters(filtersToQuery(new URLSearchParams(), parseFilters(searchParamsRecord(new URLSearchParams(params.toString())))));
     } else {
       setListingFilters("");
+      if (pathname === "/") {
+        setRegion([]);
+        setMetros([]);
+      }
     }
   }, [pathname, params, setRegion, setMetros, setListingFilters]);
   useEffect(() => {
