@@ -1,23 +1,37 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { getCatalogCategoryIcon } from "./catalog-category-icons";
 import { CatalogPhotoIcon } from "./catalog-photo-icon";
 import { CatalogRootIllustration, hasCatalogRootIllustration } from "./catalog-root-illustrations";
 import { categoryHref, type CatalogCategory } from "./catalog-panel-data";
 import styles from "./catalog-panel-mobile.module.css";
 
+function CatalogLinkStatus() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className={styles.pending} role="status">Yüklənir…</span> : null;
+}
+
 export function MobileCatalog({ categories, close }: { categories: CatalogCategory[]; close: () => void }) {
   const [depth, setDepth] = useState(0);
   const [path, setPath] = useState<CatalogCategory[]>([]);
   const prefix = useId();
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const currentHref = search ? `${pathname}?${search}` : pathname;
+  const openedAt = useRef(currentHref);
   const track = useRef<HTMLDivElement>(null);
   const nextFocus = useRef<string | null>(null);
   const rowId = (categoryId: number) => `${prefix}-category-${categoryId}`;
   const backId = (categoryId: number) => `${prefix}-back-${categoryId}`;
   const previewId = (categoryId: number) => `${prefix}-preview-${categoryId}`;
+
+  useEffect(() => {
+    if (currentHref !== openedAt.current) close();
+  }, [currentHref, close]);
 
   useLayoutEffect(() => {
     const id = nextFocus.current;
@@ -38,14 +52,19 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
     setDepth(depth - 1);
   }
 
+  function selectResult(categoryId: number) {
+    // The same URL has no navigation commit to dismiss the panel.
+    if (categoryHref(categoryId) === currentHref) close();
+  }
+
   return (
-    <div className={styles.track} ref={track} style={{ transform: `translate3d(${-depth * 100}%, 0, 0)` }}>
+    <div className={styles.track} ref={track}>
       {[null, ...path].map((parent, index) => {
         const items = parent?.children ?? categories;
         const parentIcon = parent ? getCatalogCategoryIcon(parent.id) : undefined;
 
         return (
-          <section key={parent?.id ?? "root"} className={styles.pane} style={{ insetInlineStart: `${index * 100}%` }}
+          <section key={parent?.id ?? "root"} className={styles.pane}
             aria-label={parent?.title ?? "Əsas kateqoriyalar"} inert={index !== depth}>
             {parent && (
               <div className={styles.heading}>
@@ -54,9 +73,9 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
                   <ChevronLeft size={20} strokeWidth={1.8} aria-hidden="true" />
                 </button>
                 <h2>{parent.title}</h2>
-                <Link href={categoryHref(parent.id)} prefetch={false} onNavigate={close}
+                <Link href={categoryHref(parent.id)} prefetch={false} onNavigate={() => selectResult(parent.id)}
                   aria-label={`${parent.title} üzrə bütün elanlar`} className={styles.all}>
-                  Hamısı
+                  Hamısı <CatalogLinkStatus />
                 </Link>
               </div>
             )}
@@ -64,6 +83,7 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
               {items.map(category => {
                 const Icon = getCatalogCategoryIcon(category.id, parentIcon);
                 const rootIllustrated = index === 0 && hasCatalogRootIllustration(category.id);
+                const hasChildren = category.children.length > 0;
                 const preview = category.children.slice(0, 3).map(child => child.title).join(" · ");
                 const label = (
                   <>
@@ -76,20 +96,22 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
                       <span className={styles.title}>{category.title} <span className={styles.count}>({category.count})</span></span>
                       {preview && <span id={previewId(category.id)} className={styles.preview}>{preview}</span>}
                     </span>
-                    {preview && <ChevronRight size={20} strokeWidth={1.8} className={styles.chevron} aria-hidden="true" />}
+                    {hasChildren && <ChevronRight size={20} strokeWidth={1.8} className={styles.chevron} aria-hidden="true" />}
                   </>
                 );
 
                 return (
                   <li key={category.id}>
-                    {preview ? (
+                    {hasChildren ? (
                       <button type="button" id={rowId(category.id)} className={styles.row} aria-label={category.title}
-                        aria-describedby={previewId(category.id)}
+                        aria-describedby={preview ? previewId(category.id) : undefined}
                         onClick={() => openCategory(category)}>
                         {label}
                       </button>
                     ) : (
-                      <Link href={categoryHref(category.id)} prefetch={false} onNavigate={close} className={styles.row}>{label}</Link>
+                      <Link href={categoryHref(category.id)} prefetch={false} onNavigate={() => selectResult(category.id)} className={styles.row}>
+                        {label} <CatalogLinkStatus />
+                      </Link>
                     )}
                   </li>
                 );
