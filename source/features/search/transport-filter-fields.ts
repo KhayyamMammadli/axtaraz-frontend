@@ -39,6 +39,8 @@ function select(id: number, label: string, kind: TransportKind, choices: readonl
 }
 
 const condition = select(8, "Vəziyyəti", "condition", [[1, "Yeni"], [0, "Sürülmüş"]]);
+const productCondition = select(8, "Vəziyyəti", "condition", [[1, "Yeni"], [0, "İşlənmiş"]]);
+const delivery = select(9, "Çatdırılma", "delivery", [[1, "Var"], [0, "Yoxdur"]]);
 const mileage: TransportFilterField = { id: 21, label: "Yürüş, km", kind: "mileage", tier: "advanced", range: { unit: "km", integer: true } };
 const year: TransportFilterField = { id: 20, label: "Buraxılış ili", kind: "year", range: { integer: true } };
 const engine: TransportFilterField = { id: 16, label: "Mühərrik, sm³", kind: "engine", tier: "advanced", range: { unit: "sm³", integer: true } };
@@ -47,7 +49,7 @@ const freeMake: TransportFilterField = { id: 11, label: "Marka", kind: "make" };
 
 const transportFields: Readonly<Record<string, readonly TransportFilterField[]>> = {
   [TRANSPORT_ROOT_CATEGORY]: [],
-  "29": [],
+  "29": [productCondition, delivery],
   [TRANSPORT_CARS_CATEGORY]: [
     select(12, "Marka", "make", [
       [3740, "Audi", 44], [3742, "BMW", 57], [3746, "BYD", 65], [4164, "Changan", 72],
@@ -101,8 +103,7 @@ const transportFields: Readonly<Record<string, readonly TransportFilterField[]>>
       id: "tire_season", label: "Mövsüm", kind: "tireSeason", requires: wheelsScope,
       options: { winter: "Qış", summer: "Yay", "all-season": "Dörd fəsil" },
     },
-    freeMake, { ...condition, options: { 1: "Yeni", 0: "İşlənmiş" } },
-    select(9, "Çatdırılma", "delivery", [[1, "Var"], [0, "Yoxdur"]]),
+    freeMake, productCondition, delivery,
   ],
   [TRANSPORT_MOTORCYCLES_CATEGORY]: [
     select(25, "Nəqliyyat növü", "category", [
