@@ -52,7 +52,7 @@ export type FilterConfig = {
   booleanGroup?: string[];
   drawerFields?: FilterField[];
   advancedDrawer?: { label: string; keys: ReadonlySet<string> };
-  mobileListings?: { productTypeKey?: string; scopeKey?: string; priorityFieldKey?: string; sortInResults?: boolean };
+  mobileListings?: { productTypeKey?: string; scopeKey?: string; priorityFieldKey?: string; sortInResults?: boolean; toolbarOrder?: readonly string[] };
 };
 export type FilterRanges = Record<string, { min: string; max: string }>;
 type FilterValues = Record<string, string[]>;
@@ -251,6 +251,16 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const productTypeField = mobileListings?.productTypeKey ? toolbarFields.find(field => field.key === mobileListings.productTypeKey) : undefined;
   const priorityField = mobileListings?.priorityFieldKey ? toolbarFields.find(field => field.key === mobileListings.priorityFieldKey) : undefined;
   const dependentQuickFields = toolbarFields.filter(field => field.visibleWhen?.key === priorityField?.key && field.visibleWhen);
+  const orderedToolbarFields = mobileListings?.toolbarOrder
+    ? mobileListings.toolbarOrder.flatMap(key => {
+      const field = config.fields.find(item => item.key === key);
+      return field && fieldIsVisible(field, values) ? [field] : [];
+    })
+    : [
+      ...[priorityField, ...dependentQuickFields, priceField, productTypeField].filter((field): field is FilterField => Boolean(field)),
+      ...toolbarFields.filter(field => field !== priorityField && field !== productTypeField && field !== priceField
+        && !(sortInResults && field === sortField) && !dependentQuickFields.includes(field)),
+    ];
   const rangeChoiceFields = new Set(config.fields.flatMap(field => field.rangeChoicesKey ? [field.rangeChoicesKey] : []));
   const scopeField = config.fields.find(field => field.key === mobileListings?.scopeKey && values[field.key]?.length);
   const scopedValues = scopeField ? { [scopeField.key]: values[scopeField.key] } : {};
@@ -623,11 +633,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
           <button type="button" disabled={!canLeft} className={`${styles.arrow} ${styles.leftArrow}`} aria-label="Filterləri sola sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:-320,behavior:"smooth"})}><ChevronLeft size={24}/></button>
           <div className={styles.scroller} ref={scrollRef}>
             <div className={styles.chips}>
-              {priorityField && toolbarField(priorityField)}
-              {dependentQuickFields.map(field => toolbarField(field))}
-              {priceField && toolbarField(priceField)}
-              {productTypeField && toolbarField(productTypeField)}
-              {toolbarFields.filter(field => field.key !== priorityField?.key && field.key !== productTypeField?.key && field.key !== priceField?.key && !(sortInResults && field === sortField) && !dependentQuickFields.includes(field)).map(field => toolbarField(field))}
+              {orderedToolbarFields.map(field => toolbarField(field))}
             </div>
           </div>
           <button type="button" disabled={!canRight} className={`${styles.arrow} ${styles.rightArrow}`} aria-label="Filterləri sağa sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:320,behavior:"smooth"})}><ChevronRight size={24}/></button>
@@ -685,7 +691,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
                 {advancedCount > 0 && <span className={styles.filterCount} aria-label={`${advancedCount} aktiv seçim`}>{advancedCount}</span>}
                 <ChevronDown size={18} className={advancedOpen ? styles.up : undefined} aria-hidden="true" />
               </button>
-              {!advancedOpen && hasAdvancedError && <p className={styles.priceError} role="alert">Texniki filtrlərdə minimum və maksimum dəyərləri yoxlayın.</p>}
+              {!advancedOpen && hasAdvancedError && <p className={styles.priceError} role="alert">Minimum və maksimum dəyərləri yoxlayın.</p>}
               <div id={advancedDrawerId} hidden={!advancedOpen}>
                 {advancedOpen && <div className={styles.drawerFieldGrid}>{advancedFields.map(drawerField)}</div>}
               </div>

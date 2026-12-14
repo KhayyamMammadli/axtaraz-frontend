@@ -11,7 +11,7 @@ import { isTransportOption, isTransportRange } from "./transport-filter-values";
  * Filters of /full-search in the URL:
  *   category=<id>  audio_type=<type>  seller=business|individual  price_from= price_to=  sort=newest|oldest|cheap|expensive
  *   a<field id>=<value> (repeated: any of them)   r<field id>=<min>~<max>
- *   rfloor=<min>~<max>   afloor_position=<choice>   adeed=yes|no
+ *   rfloor=<min>~<max>   afloor_position=<choice>   adeed=yes|no   arepair=<choice>   aoffice_building=<choice>
  * Other params (title, location, metro, photo, match) are kept as they are.
  */
 export type UrlParams = Record<string, string | string[] | undefined>;
@@ -20,7 +20,7 @@ export const SORTS = { newest: "Ən yenilər", oldest: "Ən köhnələr", cheap:
 export const isSearchSort = (value: string | undefined): value is keyof typeof SORTS => value !== undefined && Object.hasOwn(SORTS, value);
 const number = (value: string | undefined) => value && /^\d+([.,]\d+)?$/.test(value.trim()) ? value.trim().replace(",", ".") : undefined;
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
-export const attributeFilterKey = /^a(\d+|floor_position|deed)$/;
+export const attributeFilterKey = /^a(\d+|floor_position|deed|repair|office_building)$/;
 export const rangeFilterKey = /^r(\d+|floor)$/;
 
 export function searchParamsRecord(params: URLSearchParams): UrlParams {

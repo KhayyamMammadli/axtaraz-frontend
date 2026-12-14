@@ -2,7 +2,8 @@ import { AD_TYPES } from "@/features/listings/ad-types";
 import type { Listing } from "@/features/listings/data";
 import type { SearchFilters } from "./api";
 import {
-  APARTMENT_RENT_OPTION, APARTMENT_SALE_OPTION, APARTMENT_TRANSACTION_FIELD, getPropertyFilterFields, type PropertyFilterField,
+  APARTMENT_RENT_OPTION, APARTMENT_SALE_OPTION, APARTMENT_TRANSACTION_FIELD,
+  HOUSE_RENT_OPTION, HOUSE_SALE_OPTION, HOUSE_TRANSACTION_FIELD, getPropertyFilterFields, type PropertyFilterField,
 } from "./property-filter-fields";
 
 type Bounds = { min?: string; max?: string };
@@ -13,7 +14,7 @@ const optionAliases: Record<number, Record<string, string>> = {
   [APARTMENT_TRANSACTION_FIELD]: { 841: APARTMENT_SALE_OPTION, 842: APARTMENT_RENT_OPTION },
   71: { 843: "3849", 844: "3850" },
   75: { 845: "7432", 846: "7431", 847: "7433" },
-  76: { 848: "3869", 849: "3870" },
+  [HOUSE_TRANSACTION_FIELD]: { 848: HOUSE_SALE_OPTION, 849: HOUSE_RENT_OPTION },
   80: { 850: "4165", 851: "4166", 852: "4167" },
   81: { 853: "4162", 854: "4163" },
   82: { 855: "3873", 856: "3874", 857: "3875" },
@@ -38,7 +39,7 @@ const notSold = /\b(?:satiliq deyil|satilmir|satmiram|satmiriq)\b/;
 const explicitRent = /\b(?:kiraye(?:ye)?|icare(?:ye)?) (?:verilir|verirem|veririk)\b|\b(?:kirayelik|for rent|to let)\b/;
 const rentalTitle = /\b(?:menzil|bag evi|heyet evi|villa|ofis|obyekt|magaza|emlak) (?:kiraye|icare)\b|\b(?:kiraye|icare) (?:menzil|\d+ otaqli menzil|bag evi|heyet evi|villa|ofis|obyekt|magaza)\b/;
 const recurringRent = /\b(?:ayliq|gunluk|sutkaliq) (?:kiraye|icare)\b/;
-const periodicRentalTitle = /\b(?:gunluk|sutkaliq|ayliq) (?:\d+ otaqli )?(?:menzil|ev)\b/;
+const periodicRentalTitle = /\b(?:gunluk|sutkaliq|ayliq) (?:\d+ otaqli )?(?:menzil|heyet evi|bag evi|villa|ev)\b/;
 const rentalPotential = /\b(?:kiraye|icare)(?:ye)? (?:ucun|haqqi|muqavilesi|geliri|gelirli)\b/;
 const notRented = /\b(?:kiraye(?:ye)?|icare(?:ye)?) (?:verilmir|vermirem|vermirik|deyil)\b/;
 const bothTransactions = /\b(?:(?:satis|satilir|satiliq) (?:ve|ve ya) (?:kiraye|icare)|(?:kiraye|icare) (?:ve|ve ya) (?:satis|satilir|satiliq))\b/;
@@ -70,17 +71,31 @@ const premisesPatterns = [
   ["4167", /\bmagaza\w*\b/],
 ] as const;
 
+const officeBuildingPatterns = [
+  ["business_center", /\b(?:biznes|is) merkez(?:i|inde|inin)\b(?! yaninda| yaxinliginda| deyil)/],
+  ["apartment", /\b(?:menzil tipli|yasayis binasinda|menzilde yerlesen|menzilde yerlesir)\b(?! deyil)/],
+  ["villa", /\b(?:villa tipli|villada|villa daxilinde)\b(?! deyil)/],
+] as const;
+
+const repairPatterns = [
+  ["renovated", /\b(?:temirli(?:dir)?|temir olunub)\b(?! deyil)/],
+  ["unrenovated", /\b(?:temirsiz(?:dir)?|temire ehtiyac(?:i)? var|temirli deyil)\b(?! deyil)/],
+] as const;
+
+
 function transactionValue(fieldId: number, item: Listing, title: string, text: string) {
   if (bothTransactions.test(text)) return undefined;
   const sale = (sold.test(text) || /^(?:satis|satiliq)\b/.test(title)) && !notSold.test(text);
   const rent = (explicitRent.test(text) || recurringRent.test(text) || ((rentalTitle.test(title) || periodicRentalTitle.test(title)) && !rentalPotential.test(title))) && !notRented.test(text);
   if (sale && rent) return undefined;
   if (!sale && !rent) {
-    return fieldId === APARTMENT_TRANSACTION_FIELD && isLegacyApartmentSale(item, text) ? APARTMENT_SALE_OPTION : undefined;
+    if (fieldId === APARTMENT_TRANSACTION_FIELD && isLegacyHomeSale(item, text, squareMetres)) return APARTMENT_SALE_OPTION;
+    if (fieldId === HOUSE_TRANSACTION_FIELD && isLegacyHomeSale(item, text, sot)) return HOUSE_SALE_OPTION;
+    return undefined;
   }
   switch (fieldId) {
     case APARTMENT_TRANSACTION_FIELD: return sale ? APARTMENT_SALE_OPTION : APARTMENT_RENT_OPTION;
-    case 76: return sale ? "3869" : "3870";
+    case HOUSE_TRANSACTION_FIELD: return sale ? HOUSE_SALE_OPTION : HOUSE_RENT_OPTION;
     case 81: return sale ? "4162" : "4163";
     case 82: return sale ? "3873" : /\bicare\w*\b/.test(text) ? "3875" : "3874";
   }
@@ -117,13 +132,13 @@ const rentalOrExchangeTerms = /\b(?:kiray[ae]|icare|ayliq|gunluk|sutkaliq|depozi
 const russianRentalTerms = /(?:^|\s)(?:аренд\p{L}*|сдам|сдается|помесячно)(?=\s|$)/u;
 
 // Legacy offers can lack the transaction field. Only infer a sale when several clues agree.
-function isLegacyApartmentSale(item: Listing, text: string) {
+function isLegacyHomeSale(item: Listing, text: string, areaPattern: RegExp) {
   const price = item.priceAmount ?? 0;
   if (item.adType !== AD_TYPES.OFFER || !Number.isFinite(price) || price < legacySaleMinimumPrice
       || notSold.test(text) || rentalOrExchangeTerms.test(text) || russianRentalTerms.test(text)
       || rentPeriods(`${item.title} ${item.description ?? ""}`, false).length) return false;
 
-  const area = textualArea(`${item.title} ${item.description ?? ""}`, squareMetres, false);
+  const area = textualArea(`${item.title} ${item.description ?? ""}`, areaPattern, false);
   return area !== undefined && area.min === area.max;
 }
 
@@ -266,6 +281,8 @@ ${details}`) : undefined;
       case "propertyType": return values.includes(exclusiveMatch(title, field.id === 75 ? housePatterns : premisesPatterns) ?? "");
       case "transaction": return typeof field.id === "number" && values.includes(transactionValue(field.id, item, title, text) ?? "");
       case "deed": return values.includes(deedValue(text) ?? "");
+      case "repair": return values.includes(exclusiveMatch(text, repairPatterns) ?? "");
+      case "officeBuilding": return values.includes(exclusiveMatch(text, officeBuildingPatterns) ?? "");
       case "floorPosition":
         return floor !== undefined && values.every(value => {
           if (value === "not-first") return floor.floor > 1;

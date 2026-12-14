@@ -7,7 +7,7 @@ import { usePlaces } from "@/features/listings/use-places";
 import type { SearchFacet, SearchFilters } from "@/features/search/api";
 import { SORTS, attributeFilterKey, filtersToQuery, isSearchSort, rangeFilterKey } from "@/features/search/filter-url";
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
-import { APARTMENTS_CATEGORY, APARTMENT_TRANSACTION_FIELD, getPropertyFilterFields, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
+import { getPropertyFilterFields, getPropertyFilterLayout, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
 import { TRANSPORT_CARS_CATEGORY, getTransportFilterFields, isTransportCategory, type TransportFilterField } from "@/features/search/transport-filter-fields";
 import type { TransportOption } from "@/features/search/transport-filter-values";
 import { isSellerType, SELLER_TYPES } from "@/features/search/seller-types";
@@ -35,13 +35,13 @@ function facetField(facet: SearchFacet, selected: string[]): FilterField {
   return { ...field, expandable: values.length > 8 };
 }
 
-function propertyField(field: PropertyFilterField): FilterField {
+function propertyField(field: PropertyFilterField, compactChoices: boolean): FilterField {
   if (field.options) {
     return {
       key: `a${field.id}`, label: field.label, options: [ALL, ...Object.keys(field.options)], valueLabels: field.options,
       multiple: field.kind === "rooms" || field.kind === "floorPosition", expandable: field.kind === "rooms",
       visibleWhen: field.requires && { key: `a${field.requires.id}`, value: field.requires.value },
-      compactChoices: field.id === APARTMENT_TRANSACTION_FIELD || field.kind === "rentPeriod" || field.kind === "floorPosition" || field.kind === "deed",
+      compactChoices,
       toolbar: field.kind !== "floorPosition",
       conflicts: field.kind === "floorPosition" ? { "only-last": ["not-last"], "not-last": ["only-last"] } : undefined,
     };
@@ -115,6 +115,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   ])];
   const audioTypeKey = nativeAudioFacet && !filters.audioType ? `a${nativeAudioFacet.id}` : inferredAudioTypes.length ? "audioType" : undefined;
   const propertyFields = getPropertyFilterFields(filters.categoryId);
+  const propertyLayout = getPropertyFilterLayout(filters.categoryId);
   const transaction = propertyFields.find(field => field.kind === "transaction");
   const transactionKey = transaction && `a${transaction.id}`;
   const isCars = filters.categoryId === TRANSPORT_CARS_CATEGORY;
@@ -133,12 +134,12 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     sortField,
     {
       key: "category", label: "Kateqoriya", icon: "category", expandable: true, options: [ALL, ...categoryIds], valueLabels: categoryLabels,
-      toolbar: !isCars,
+      toolbar: !isCars && !propertyLayout,
       status: leafCategories.loading ? "Kateqoriyalar yüklənir…" : leafCategories.error || undefined,
       retry: leafCategories.error ? leafCategories.retry : undefined,
     },
     { key: "price", label: "Qiymət", options: [], type: "price", toolbar: false },
-    ...propertyFields.map(propertyField),
+    ...propertyFields.map(field => propertyField(field, Boolean(propertyLayout))),
     ...transportControls.map(({ control }) => control),
     ...(hasDeclaredFilters ? [] : facets.map(facet => facetField(facet, filters.attrs?.[facet.id] ?? []))),
     { key: "seller", label: "Satıcı növü", options: [ALL, ...Object.keys(SELLER_TYPES)], valueLabels: SELLER_TYPES, toolbar: !isCars, compactChoices: isCars },
@@ -151,7 +152,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   }
   fields.push({
     key: "location", label: "Bölgələr", options: [ALL, ...new Set([...appliedLocations, ...places.data.map(place => place.title)])],
-    expandable: true, multiple: true, compactChoices: isCars, searchable: isCars,
+    expandable: true, multiple: true, compactChoices: isCars || Boolean(propertyLayout), searchable: isCars || Boolean(propertyLayout),
     status: places.loading ? "Bölgələr yüklənir…" : places.error || undefined,
     retry: places.error ? places.retry : undefined,
   });
@@ -160,6 +161,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     const options = [...new Set([...appliedMetros, ...stations.data.map(station => station.title)])];
     fields.push({
       key: "metro", label: "Metro", options: [ALL, ...options], expandable: true, multiple: true,
+      searchable: Boolean(propertyLayout), compactChoices: Boolean(propertyLayout),
       dependency: { key: "location", choices: Object.fromEntries(options.map(option => [option, [bakuTitle]])) },
       status: stations.loading ? "Metrolar yüklənir…" : stations.error || undefined,
       retry: stations.error ? stations.retry : undefined,
@@ -180,16 +182,19 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   }
   let drawerFields: FilterField[] | undefined;
   let advancedDrawer: FilterConfig["advancedDrawer"];
-  if (isCars) {
+  if (isCars || propertyLayout) {
     const carKeys = new Map(transportControls.map(({ field, control }) => [field.kind, control.key]));
-    const primaryKeys = [carKeys.get("make"), carKeys.get("model"), "price", carKeys.get("year"), "location", carKeys.get("condition"), "seller"];
-    const primaryFields = primaryKeys.flatMap(key => fields.filter(field => field.key === key));
+    const primaryKeys = propertyLayout?.primary
+      ?? [carKeys.get("make"), carKeys.get("model"), "price", carKeys.get("year"), "location", carKeys.get("condition"), "seller"];
+    const byKey = new Map(fields.map(field => [field.key, field]));
+    const primaryFields = primaryKeys.flatMap(key => {
+      const field = key === undefined ? undefined : byKey.get(key);
+      return field ? [field] : [];
+    });
     const advancedFields = fields.filter(field =>
       !primaryKeys.includes(field.key) && field !== sortField && field.key !== "category");
     drawerFields = [...primaryFields, ...advancedFields];
-    advancedDrawer = { label: "Texniki filtrlər", keys: new Set(advancedFields.map(field => field.key)) };
-  } else if (filters.categoryId === APARTMENTS_CATEGORY) {
-    drawerFields = [...fields.filter(field => field !== sortField), sortField];
+    advancedDrawer = { label: isCars ? "Texniki filtrlər" : "Əlavə filtrlər", keys: new Set(advancedFields.map(field => field.key)) };
   }
   const config: FilterConfig = {
     fields,
@@ -199,7 +204,8 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       productTypeKey: audioTypeKey ?? (isCars ? undefined : transportModel?.control.key),
       priorityFieldKey: transactionKey ?? transportPriority?.control.key,
       scopeKey: filters.categoryId ? "category" : undefined,
-      sortInResults: isCars,
+      sortInResults: isCars || Boolean(propertyLayout),
+      toolbarOrder: propertyLayout?.quick,
     },
   };
 
@@ -269,7 +275,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   }
 
   return <SearchFilterBar key={`${searchParams.toString()}|${facets.map(facet => facet.id).join(",")}`}
-    resultCount={resultCount} config={config} showDesktopCount={(isCars || filters.categoryId === APARTMENTS_CATEGORY) && previewAvailable}
+    resultCount={resultCount} config={config} showDesktopCount={(isCars || Boolean(propertyLayout)) && previewAvailable}
     initialValues={initialValues} initialRanges={initialRanges} onApply={apply}
     priceFormParams={[...searchParams.entries()].filter(([key]) => key !== "price_from" && key !== "price_to")}
     getPreviewCount={previewAvailable ? getPreviewCount : undefined}/>;
