@@ -77,6 +77,14 @@ function separator(x: number) {
   return `<rect x="${x}" y="51" width="14" height="9" rx="1.7" fill="${ink}"/>`;
 }
 
+function chipCover(x: number, y: number, width: number) {
+  return `<g transform="translate(${x} ${y})">
+    <rect y="1.5" width="${width}" height="39" rx="8" fill="#625d51" opacity=".12"/>
+    <rect width="${width}" height="39" rx="8" fill="url(#chip)" stroke="#d5d1c8" stroke-width="1.1"/>
+    <path d="M8 1.5H${width - 8}" stroke="#fff" stroke-opacity=".86" stroke-linecap="round"/>
+  </g>`;
+}
+
 export function plateArtwork(plate: PlateNumber, layout: PlateLayout) {
   const wide = layout === "long";
   const width = wide ? 520 : 280;
@@ -84,7 +92,7 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout) {
   const face = wide
     ? [
         flag(25, 17),
-        '<rect x="18" y="49" width="60" height="39" rx="8" fill="url(#mark)" stroke="#3e4341" stroke-width="2"/>',
+        chipCover(18, 49, 60),
         glyphGroup("AZ", 48, 56, 45, 26, 10),
         glyphGroup(plate.region, 141, 17, 106, 76),
         separator(200),
@@ -95,7 +103,7 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout) {
     : [
         flag(16, 13),
         glyphGroup("AZ", 38, 45, 43, 26, 10),
-        '<rect x="214" y="16" width="49" height="39" rx="8" fill="url(#mark)" stroke="#3e4341" stroke-width="2"/>',
+        chipCover(214, 16, 49),
         glyphGroup(plate.region, 148, 13, 75, 49),
         glyphGroup(plate.series, 100, 77, 78, 49),
         glyphGroup(plate.serial, 207, 77, 113, 49),
@@ -106,7 +114,7 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout) {
     source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
       <defs>
         <linearGradient id="face" x2="0" y2="1"><stop stop-color="#fffdf7"/><stop offset="1" stop-color="#eeeae0"/></linearGradient>
-        <linearGradient id="mark" x2="0" y2="1"><stop stop-color="#414642"/><stop offset=".43" stop-color="#78807b"/><stop offset="1" stop-color="#5b6460"/></linearGradient>
+        <linearGradient id="chip" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset=".7" stop-color="#f9f7f0"/><stop offset="1" stop-color="#eeebe2"/></linearGradient>
       </defs>
       <rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="10" fill="#181b1a"/>
       <rect x="6" y="6" width="${width - 12}" height="${height - 12}" rx="6" fill="url(#face)" stroke="#c2bdb0" stroke-width="1"/>
