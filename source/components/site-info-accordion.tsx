@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
-import { ChevronDown, FileText, Flag } from "lucide-react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { ChevronRight, FileText, Flag, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
 import type { PageLayer } from "@/features/pages/api";
 import { PageLayers } from "@/features/pages/page-layers";
 
@@ -10,11 +10,10 @@ const sections = [
   { slug: "qaydalar", label: "Qaydalar", icon: FileText },
 ] as const;
 
-type InfoSection = (typeof sections)[number];
+type PageSlug = (typeof sections)[number]["slug"];
+type InfoSection = PageSlug | "elaqe";
 
-function InfoDisclosure({ section, open, toggle }: { section: InfoSection; open: boolean; toggle: () => void }) {
-  const { slug, label, icon: Icon } = section;
-  const id = useId();
+function SitePageContent({ slug, open }: { slug: PageSlug; open: boolean }) {
   const [layers, setLayers] = useState<PageLayer[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -39,6 +38,33 @@ function InfoDisclosure({ section, open, toggle }: { section: InfoSection; open:
   }, [open, slug, layers, failed]);
 
   return (
+    <div className="info-disclosure-content builder-content">
+      {failed ? (
+        <>
+          <p role="status">Məlumatı yükləmək mümkün olmadı.</p>
+          <button type="button" className="info-disclosure-retry" onClick={() => setFailed(false)}>
+            Yenidən cəhd et
+          </button>
+        </>
+      ) : layers === null ? (
+        open && <p role="status">Məlumat yüklənir…</p>
+      ) : (
+        <PageLayers layers={layers} />
+      )}
+    </div>
+  );
+}
+
+function InfoDisclosure({ label, icon: Icon, open, toggle, children }: {
+  label: string;
+  icon: LucideIcon;
+  open: boolean;
+  toggle: () => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+
+  return (
     <div className="info-disclosure">
       <h2>
         <button
@@ -50,41 +76,53 @@ function InfoDisclosure({ section, open, toggle }: { section: InfoSection; open:
         >
           <span className="info-menu-icon"><Icon size={18} aria-hidden="true" /></span>
           {label}
-          <ChevronDown size={16} aria-hidden="true" />
+          <ChevronRight size={16} aria-hidden="true" />
         </button>
       </h2>
       <div id={`${id}-body`} role="region" aria-labelledby={`${id}-trigger`}
         className="info-disclosure-panel" data-open={open} inert={!open}>
-        <div className="info-disclosure-inner">
-          <div className="info-disclosure-content builder-content">
-            {failed ? (
-              <>
-                <p role="status">Məlumatı yükləmək mümkün olmadı.</p>
-                <button type="button" className="info-disclosure-retry" onClick={() => setFailed(false)}>
-                  Yenidən cəhd et
-                </button>
-              </>
-            ) : layers === null ? (
-              open && <p role="status">Məlumat yüklənir…</p>
-            ) : (
-              <PageLayers layers={layers} />
-            )}
-          </div>
-        </div>
+        <div className="info-disclosure-inner">{children}</div>
       </div>
     </div>
   );
 }
 
+function ContactDetails() {
+  return (
+    <address className="info-contacts">
+      <a href="mailto:support@axtar.az">
+        <span className="info-menu-icon"><Mail size={18} aria-hidden="true" /></span>
+        <span><small>E-poçt</small><strong>support@axtar.az</strong></span>
+      </a>
+      <a href="tel:+994500000000">
+        <span className="info-menu-icon"><Phone size={18} aria-hidden="true" /></span>
+        <span><small>Telefon</small><strong>+99450 000 00 00</strong></span>
+      </a>
+      <div>
+        <span className="info-menu-icon"><MapPin size={18} aria-hidden="true" /></span>
+        <span><small>Ünvan</small><strong>Bəşir Abbasquluzadə 46/2</strong></span>
+      </div>
+    </address>
+  );
+}
+
 export function SiteInfoAccordion() {
-  const [active, setActive] = useState<InfoSection["slug"] | null>(null);
+  const [active, setActive] = useState<InfoSection | null>("elaqe");
+
+  function toggle(section: InfoSection) {
+    setActive(current => current === section ? null : section);
+  }
 
   return (
     <section className="info-menu-links" aria-label="Məlumat">
-      {sections.map(section => (
-        <InfoDisclosure key={section.slug} section={section} open={active === section.slug}
-          toggle={() => setActive(current => current === section.slug ? null : section.slug)} />
+      {sections.map(({ slug, label, icon }) => (
+        <InfoDisclosure key={slug} label={label} icon={icon} open={active === slug} toggle={() => toggle(slug)}>
+          <SitePageContent slug={slug} open={active === slug} />
+        </InfoDisclosure>
       ))}
+      <InfoDisclosure label="Əlaqə" icon={Phone} open={active === "elaqe"} toggle={() => toggle("elaqe")}>
+        <ContactDetails />
+      </InfoDisclosure>
     </section>
   );
 }

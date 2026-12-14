@@ -6,7 +6,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { ImageSearch } from "@/features/image-search/image-search";
 import { useUnreadCount } from "@/features/messages/use-unread-count";
-import { Heart, LayoutGrid, Menu, MessageCircle, Search, X, List, Store, BookOpen, Phone, Mail, MapPin, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
+import { Heart, LayoutGrid, Menu, MessageCircle, Search, X, List, Store, BookOpen, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
 import { AccountMenu } from "./account-menu";
 import { CatalogPanel } from "./catalog-panel";
 import { CreateMenu } from "./create-menu";
@@ -252,35 +252,16 @@ function InfoMenu({ close }: { close: () => void }) {
     <section ref={panel} id="site-info-menu" className="site-info-menu" aria-label="Sayt menyusu">
       <div className="info-menu-inner">
         <SectionNavigation inMenu onNavigate={close} />
-        <div className="info-menu-columns">
-          <SiteInfoAccordion />
-          <section className="info-contacts" aria-labelledby="site-info-contact">
-            <h2 id="site-info-contact">Əlaqə</h2>
-            <address>
-              <a href="mailto:support@axtar.az">
-                <span className="info-menu-icon"><Mail size={18} aria-hidden="true" /></span>
-                <span><small>E-poçt</small><strong>support@axtar.az</strong></span>
+        <SiteInfoAccordion />
+        <div className="info-menu-footer">
+          <nav className="info-socials" aria-label="Sosial şəbəkələr">
+            {socialLinks.map(({ name, href, image }) => (
+              <a key={name} href={href} target="_blank" rel="noreferrer" aria-label={name}>
+                <img src={`/img/${image ?? name}.svg`} alt="" width="19" height="19" />
               </a>
-              <a href="tel:+994500000000">
-                <span className="info-menu-icon"><Phone size={18} aria-hidden="true" /></span>
-                <span><small>Telefon</small><strong>+99450 000 00 00</strong></span>
-              </a>
-              <div>
-                <span className="info-menu-icon"><MapPin size={18} aria-hidden="true" /></span>
-                <span><small>Ünvan</small><strong>Bəşir Abbasquluzadə 46/2</strong></span>
-              </div>
-            </address>
-          </section>
-          <div className="info-menu-footer">
-            <nav className="info-socials" aria-label="Sosial şəbəkələr">
-              {socialLinks.map(({ name, href, image }) => (
-                <a key={name} href={href} target="_blank" rel="noreferrer" aria-label={name}>
-                  <img src={`/img/${image ?? name}.svg`} alt="" width="19" height="19" />
-                </a>
-              ))}
-            </nav>
-            <span className="info-country"><span aria-hidden="true">🇦🇿</span> Azərbaycan</span>
-          </div>
+            ))}
+          </nav>
+          <span className="info-country"><span aria-hidden="true">🇦🇿</span> Azərbaycan</span>
         </div>
       </div>
     </section>
