@@ -1,4 +1,5 @@
 import type { Listing } from "@/features/listings/data";
+import { AD_TYPES } from "@/features/listings/ad-types";
 import type { SearchFilters } from "./api";
 import {
   getTransportFilterFields, PARTS_PRODUCT_FIELD, TRANSPORT_CARS_CATEGORY, WHEELS_PRODUCT_OPTION,
@@ -6,7 +7,7 @@ import {
 } from "./transport-filter-fields";
 import { isWheelDiameter, wheelMeasurements, wheelSizeOption } from "./wheel-measurements";
 
-type TransportListing = Pick<Listing, "title" | "description"> & { formFieldValues?: Record<number, string | number> };
+type TransportListing = Pick<Listing, "title" | "description" | "adType" | "formFieldValues">;
 type Bounds = { min?: string; max?: string };
 type TransportSelection = { categoryId: string; field: TransportFilterField; values?: string[]; bounds?: Bounds };
 export type TransportOption = { value: string; label: string; count: number; makeValues?: string[] };
@@ -30,12 +31,16 @@ export function isTransportRange(field: TransportFilterField): boolean {
   return field.kind === "year" || field.kind === "mileage" || field.kind === "engine";
 }
 
+function isFreeTextChoice(field: TransportFilterField) {
+  return field.kind === "model" || field.kind === "truckBody" || (field.kind === "make" && !field.options);
+}
+
 export function isTransportOption(field: TransportFilterField, value: string): boolean {
   if (field.options && Object.hasOwn(field.options, value)) return true;
   if (field.kind === "wheelSize") return wheelSizeOption(value)?.value === value;
   if (field.kind === "wheelDiameter") return isWheelDiameter(value);
   if (field.kind === "make" && field.options) return !field.hasOfficialOptions && /^\d{1,8}$/.test(value);
-  return (field.kind === "make" || field.kind === "model") && value.length <= 80
+  return isFreeTextChoice(field) && value.length <= 80
     && /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(value);
 }
 
@@ -256,6 +261,19 @@ function rangeValue(item: TransportListing, field: TransportFilterField) {
   if (field.kind === "engine") return engineCc(item.title, details);
 }
 
+function dumpTruck(text: string): FieldValue | undefined {
+  if (/\bozubosaldan\w*\b/.test(words(text))) return { value: "ozubosaldan", label: "Özüboşaldan" };
+}
+
+function deliveryValue(title: string, details: string) {
+  const clauses = `${cleanText(title)}. ${cleanText(details)}`.split(/[.!?;\n]+/).map(words);
+  const negativeDelivery = /\bcatdirilma(?:si)? (?:yoxdur|yox|olmur|(?:edil|olun)mur|mumkun deyil|nezere tutulmayib)\b/;
+  const positiveDelivery = /\bcatdirilma(?:si)? (?:var|movcuddur|mumkundur|(?:[a-z]+ ){0,5}(?:pulsuzdur|odenislidir))\b|^(?:pulsuz|odenisli) catdirilma$/;
+  const unavailable = clauses.some(clause => negativeDelivery.test(clause));
+  const available = clauses.some(clause => positiveDelivery.test(clause));
+  return available === unavailable ? undefined : available ? "1" : "0";
+}
+
 function storedChoice(raw: string, field: TransportFilterField): FieldValue | undefined {
   const aliases = field.aliases ?? {};
   const options = field.options ?? {};
@@ -265,17 +283,31 @@ function storedChoice(raw: string, field: TransportFilterField): FieldValue | un
     if (/^(?:true|yes|beli|yeni)$/.test(normalized)) value = "1";
     if (/^(?:false|no|xeyr|islenmis|surulmus|ikinci el)$/.test(normalized)) value = "0";
   }
+  if (field.kind === "delivery") {
+    if (/^(?:true|yes|beli|var|mumkundur|on)$/.test(normalized)) value = "1";
+    if (/^(?:false|no|xeyr|yox|yoxdur|off)$/.test(normalized)) value = "0";
+  }
+  if (field.kind === "truckBody") {
+    const body = dumpTruck(raw);
+    if (body) return body;
+  }
   const label = Object.hasOwn(options, value) ? options[value] : undefined;
   if (label) return { value, label };
   const byLabel = Object.entries(options).find(([, label]) => words(label) === normalized || (makeAliases[words(label)] ?? []).includes(normalized));
   if (byLabel) return { value: byLabel[0], label: byLabel[1] };
-  if ((field.kind === "make" && !field.options) || field.kind === "model") {
+  if (isFreeTextChoice(field)) {
     const key = optionSlug(raw);
     if (isTransportOption(field, key)) return { value: key, label: raw };
   }
 }
 
 function choiceValue(item: TransportListing, field: TransportFilterField, categoryId: string, fields: readonly TransportFilterField[]): FieldValue | undefined {
+  const requirement = field.requires;
+  if (requirement) {
+    const parent = fields.find(candidate => candidate.id === requirement.id);
+    if (!parent || choiceValue(item, parent, categoryId, fields)?.value !== requirement.value) return;
+  }
+  if (field.kind === "delivery" && item.adType && item.adType !== AD_TYPES.OFFER) return;
   const raw = typeof field.id === "number" ? item.formFieldValues?.[field.id]?.toString().trim() : undefined;
   if (raw) return storedChoice(raw, field);
   const title = words(item.title);
@@ -296,6 +328,8 @@ function choiceValue(item: TransportListing, field: TransportFilterField, catego
       }
       return titleModel(item.title, makeField);
     }
+    case "truckBody": return dumpTruck(item.title);
+    case "delivery": value = deliveryValue(item.title, item.description ?? ""); break;
     case "category": value = classifyCategory(field, title, details, cleanText(item.title)); break;
     case "fuel": value = fuelValue(field, text); break;
     case "transmission": value = transmissionValue(details) ?? transmissionValue(title); break;
@@ -405,7 +439,10 @@ export function transportFilterOptions(categoryId: string | undefined, items: re
         }
       }
     }
-    if ((categoryId === TRANSPORT_CARS_CATEGORY && field.kind !== "model") || field.kind === "tireSeason") {
+    // The published subtype choices should remain available even when the current inventory is sparse.
+    const hasFixedChoices = field.kind === "category" || field.kind === "tireSeason"
+      || (categoryId === TRANSPORT_CARS_CATEGORY && field.kind !== "model");
+    if (hasFixedChoices) {
       for (const [value, label] of Object.entries(field.options ?? {})) {
         if (!counts.has(value)) counts.set(value, { value, label, count: 0 });
       }

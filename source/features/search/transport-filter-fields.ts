@@ -1,5 +1,6 @@
 export const TRANSPORT_ROOT_CATEGORY = "1";
 export const TRANSPORT_CARS_CATEGORY = "57";
+export const TRANSPORT_MOTORCYCLES_CATEGORY = "59";
 export const TRANSPORT_PARTS_CATEGORY = "56";
 export const PARTS_PRODUCT_FIELD = 10;
 export const WHEELS_PRODUCT_OPTION = "4050";
@@ -8,7 +9,8 @@ export type TransportFilterId = number | "tire_size" | "rim_diameter" | "tire_se
 const wheelsScope = { id: PARTS_PRODUCT_FIELD, value: WHEELS_PRODUCT_OPTION };
 
 type TransportKind = "make" | "model" | "category" | "color" | "fuel" | "transmission" | "body" | "drive"
-  | "condition" | "year" | "mileage" | "engine" | "wheelSize" | "wheelDiameter" | "tireSeason";
+  | "condition" | "delivery" | "truckBody" | "year" | "mileage" | "engine"
+  | "wheelSize" | "wheelDiameter" | "tireSeason";
 
 export type TransportFilterField = {
   id: TransportFilterId;
@@ -91,8 +93,9 @@ const transportFields: Readonly<Record<string, readonly TransportFilterField[]>>
       options: { winter: "Qış", summer: "Yay", "all-season": "Dörd fəsil" },
     },
     freeMake, { ...condition, options: { 1: "Yeni", 0: "İşlənmiş" } },
+    select(9, "Çatdırılma", "delivery", [[1, "Var"], [0, "Yoxdur"]]),
   ],
-  "59": [
+  [TRANSPORT_MOTORCYCLES_CATEGORY]: [
     select(25, "Nəqliyyat növü", "category", [
       [4058, "Baqqi", 459], [4059, "Kvadrosikllar", 460], [4060, "Mopedlər", 461], [4061, "Motosikletlər", 462],
       [46544, "Qolf karlar", 463], [4062, "Skuterlər", 464], [4063, "Digər", 465],
@@ -102,6 +105,7 @@ const transportFields: Readonly<Record<string, readonly TransportFilterField[]>>
   ],
   "61": [
     select(29, "Nəqliyyat növü", "category", [[37787, "Yük maşınları", 625], [37786, "Qoşqular", 626]]),
+    { id: 30, label: "Kuzov növü", kind: "truckBody", requires: { id: 29, value: "37787" } },
     freeMake, { ...year, id: 32 }, condition, { ...mileage, id: 33 }, { ...engine, id: 31 },
   ],
   "62": [

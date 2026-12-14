@@ -15,9 +15,9 @@ export const RENT_PERIOD_FIELD = 70;
 export const RENT_PERIODS = { daily: "Günlük", monthly: "Aylıq" } as const;
 
 export type PropertyFilterField = {
-  id: number | "floor" | "floor_position" | "deed" | "repair" | "office_building";
+  id: number | "floor" | "building_floors" | "floor_position" | "deed" | "repair" | "office_building";
   label: string;
-  kind: "transaction" | "rentPeriod" | "building" | "propertyType" | "rooms" | "area" | "landArea" | "floor" | "floorPosition" | "deed" | "repair" | "officeBuilding";
+  kind: "transaction" | "rentPeriod" | "building" | "propertyType" | "rooms" | "area" | "landArea" | "floor" | "buildingFloors" | "floorPosition" | "deed" | "repair" | "officeBuilding";
   requires?: { id: number; value: string };
   options?: Record<string, string>;
   native?: false;
@@ -48,6 +48,7 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
     rooms,
     { id: 72, label: "Sahə, m²", kind: "area" },
     { id: "floor", label: "Mərtəbə", kind: "floor", native: false },
+    { id: "building_floors", label: "Binanın mərtəbə sayı", kind: "buildingFloors", native: false },
     {
       id: "floor_position", label: "Mərtəbə seçimi", kind: "floorPosition", native: false,
       options: { "not-first": "1-ci olmasın", "not-last": "Ən üst olmasın", "only-last": "Yalnız ən üst" },

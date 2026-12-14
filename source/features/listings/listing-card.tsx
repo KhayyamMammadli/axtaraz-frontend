@@ -8,6 +8,9 @@ import "./listing-video.css";
 import { isListingLevel, ListingLevelIcon } from "./listing-level-icon";
 import { AD_TYPE_CONFIG, parseAdType } from "./ad-types";
 import { useFavorite } from "@/features/favorites/favorites-store";
+import { PlatePreview } from "./plate-preview";
+import { plateLayoutLabels, type PlateLayout } from "./registration-plates";
+import plateStyles from "./plate-preview.module.css";
 
 type ListingCardProps = { listing: Listing; badges?: string[]; favoriteRemoval?: boolean; premiumBox?: boolean; onEdit?: () => void; onDelete?: () => void; onPromote?: () => void };
 
@@ -37,6 +40,9 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
   /** Hover gallery: moving the mouse left-right over the photo shows the ad's first 5 images */
   const photos = Array.from(new Set([listing.image, ...(listing.images || [])].filter(Boolean))).slice(0, 5);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [plateLayout, setPlateLayout] = useState<PlateLayout>("long");
+  const plate = listing.registrationPlate;
+  const nextPlateLayout = plateLayout === "long" ? "short" : "long";
   function pickPhoto(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse" || photos.length < 2) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -51,11 +57,14 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
   const boxed = premiumBox && listing.level === "premium";
   const playing = Boolean(listing.video?.autoplay);
   return <article className={boxed ? "listing-card listing-card--premium" : listing.level === "vip" ? "listing-card listing-card--vip" : "listing-card"}>
-    <div className="listing-photo" onPointerMove={playing ? undefined : pickPhoto} onPointerLeave={() => setPhotoIndex(0)}>
-      <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing} aria-label={listing.title}><img src={photos[photoIndex] || listing.image} alt={listing.title} loading="lazy" /></Link>
-      {playing && listing.video && <AutoplayPreview video={listing.video} />}
-      {listing.video && <span className="listing-video-badge"><Play size={11} aria-hidden="true" />Video</span>}
-      {photos.length > 1 && !playing &&<div className="listing-photo-dots" aria-hidden="true">{photos.map((photo, index) => <span key={photo} className={index === photoIndex ? "is-active" : ""} />)}</div>}
+    <div className="listing-photo" onPointerMove={playing || plate ? undefined : pickPhoto} onPointerLeave={() => setPhotoIndex(0)}>
+      <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing} aria-label={listing.title}>
+        {plate ? <div className={plateStyles.listingVisual}><PlatePreview plate={plate} layout={plateLayout} compact /></div>
+          : <img src={photos[photoIndex] || listing.image} alt={listing.title} loading="lazy" />}
+      </Link>
+      {!plate && playing && listing.video && <AutoplayPreview video={listing.video} />}
+      {!plate && listing.video && <span className="listing-video-badge"><Play size={11} aria-hidden="true" />Video</span>}
+      {!plate && photos.length > 1 && !playing && <div className="listing-photo-dots" aria-hidden="true">{photos.map((photo, index) => <span key={photo} className={index === photoIndex ? "is-active" : ""} />)}</div>}
       {badges.length > 0 && <div className="listing-badges">{badges.map((badge) => <span key={badge}>{(badge === "İTKİN" || badge === "AXTARILIR") && <i className="listing-badge-icon" aria-hidden="true">{badge === "İTKİN" ? "\uf06a" : "\uf002"}</i>}{badge}</span>)}</div>}
       {(onEdit || onDelete || onPromote) && <div className="listing-owner-actions">
         {onPromote && <button type="button" onClick={onPromote} aria-label="Elanı reklam et" title="Reklam et"><Rocket size={17}/></button>}
@@ -75,6 +84,9 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
         </div>}
         <Link className="listing-title-link" href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}>{listing.title}</Link>
       </div>
+      {plate && <button type="button" className={plateStyles.layoutToggle} onClick={() => setPlateLayout(nextPlateLayout)}>
+        {plateLayoutLabels[nextPlateLayout]} görünüş
+      </button>}
       <div className="listing-meta">
         {(listing.location || listing.age) && (
           <span className="listing-meta-text">

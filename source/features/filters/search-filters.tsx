@@ -5,9 +5,10 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboard
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, X, ArrowDownWideNarrow, Percent, Truck, Tag, Folder, UserRound, Flame } from "lucide-react";
 import styles from "./search-filters.module.css";
+import { normalizeFilterNumber } from "@/features/search/filter-number";
 import { priceRangeError } from "@/features/search/price-range";
 import { QuickPriceFilter } from "./quick-price-filter";
-import { PriceInput } from "./price-input";
+import { NumericFilterInput } from "./numeric-filter-input";
 
 const listingOptions: Record<string, string[]> = {
   sort: ["Ən çox satılanlar", "Ən yenilər", "Ən köhnələr", "Ən ucuz", "Ən bahalı", "Endirimli məhsullar", "Tövsiyə olunanlar"],
@@ -20,7 +21,7 @@ const listingOptions: Record<string, string[]> = {
 };
 const colors = ["#929292","#1717f5","#f1f2f3","#111111","#07820b","#f3f0d7","#ffeb00","#ff9800","#ffb5c4","#f20c0c","#b9362e","#8d13aa","#8ca4d5","#128c8c"];
 
-/** type "range": a min–max pair like the price (placeholders from rangeHint); swatches: the colors of a "colors" field (its values) */
+/** Range fields accept only numbers. Set integerRange for units that cannot be fractional. */
 export type FilterField = {
   status?: string;
   retry?: () => void;
@@ -128,21 +129,17 @@ function rangeText(field: FilterField, { min, max }: { min: string; max: string 
 function rangeError(field: FilterField, range?: FilterRanges[string]) {
   if (!range) return undefined;
   if (field.type === "price") return priceRangeError(range);
-  if (!field.rangeUnit && !field.integerRange) return undefined;
-  const [min, max] = [range.min.trim(), range.max.trim()];
-  const numberPattern = field.integerRange ? /^\d+$/ : /^\d+(?:[.,]\d{1,2})?$/;
-  if ([min, max].some(value => value && !numberPattern.test(value))) {
-    if (field.integerRange) return "Tam ədəd yazın.";
-    return "Sahəni rəqəmlə yazın.";
+  const format = field.integerRange ? "integer" : "decimal";
+  const min = normalizeFilterNumber(range.min, format);
+  const max = normalizeFilterNumber(range.max, format);
+  if ((range.min.trim() && min === undefined) || (range.max.trim() && max === undefined)) {
+    return field.integerRange ? "Tam ədəd yazın." : "Dəyəri rəqəmlə yazın.";
   }
   const minimum = field.rangeMinimum;
-  if (minimum !== undefined && [min, max].some(value => value && (!Number.isSafeInteger(Number(value)) || Number(value) < minimum))) {
+  if (minimum !== undefined && [min, max].some(value => value !== undefined && Number(value) < minimum)) {
     return `Ən azı ${minimum} yazın.`;
   }
-  if (min && max && Number(min.replace(",", ".")) > Number(max.replace(",", "."))) {
-    if (field.integerRange) return "Minimum dəyər maksimumdan böyükdür.";
-    return "Minimum sahə maksimum sahədən böyükdür.";
-  }
+  if (min !== undefined && max !== undefined && Number(min) > Number(max)) return "Minimum dəyər maksimumdan böyükdür.";
 }
 
 function withoutRange(ranges: FilterRanges, key: string) {
@@ -535,10 +532,8 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
         "aria-describedby": error ? errorId : undefined,
         placeholder: hint ? `${prefix} ${hint}` : prefix,
       };
-      return isPrice
-        ? <PriceInput {...attributes} currentValue={value} onPriceChange={next => setRange(field.key, side, next)} />
-        : <input {...attributes} inputMode={field.integerRange ? "numeric" : "decimal"} value={value}
-            onChange={event => setRange(field.key, side, event.target.value)} />;
+      return <NumericFilterInput {...attributes} format={isPrice ? "price" : field.integerRange ? "integer" : "decimal"}
+        currentValue={value} onValueChange={next => setRange(field.key, side, next)} />;
     }
     return <><div className={styles.price}>
       {rangeInput("min")}

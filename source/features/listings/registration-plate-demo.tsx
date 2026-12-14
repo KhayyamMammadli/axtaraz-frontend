@@ -1,11 +1,14 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, MapPin, Plus, RectangleHorizontal, Rows2, Search, X } from "lucide-react";
+import { NumericFilterInput } from "@/features/filters/numeric-filter-input";
+import { priceRangeError } from "@/features/search/price-range";
+import { PlatePreview } from "./plate-preview";
+import { PlateNumberFields } from "./plate-number-fields";
+import { plateLayoutLabels as layoutLabels, plateMatches, plateNumberText, type PlateLayout, type PlateNumber } from "./registration-plates";
 import styles from "./registration-plate-demo.module.css";
 
-type PlateNumber = { region: string; series: string; serial: string };
-type PlateLayout = "long" | "short";
 type PlateListing = {
   id: string;
   plate: PlateNumber;
@@ -16,7 +19,6 @@ type PlateListing = {
 type FilterFields = PlateNumber & { minimum: string; maximum: string };
 
 const emptyFilters: FilterFields = { region: "", series: "", serial: "", minimum: "", maximum: "" };
-const layoutLabels: Record<PlateLayout, string> = { long: "Bir sıralı", short: "İki sıralı" };
 const patternLabels = ["Eyni rəqəmlər", "Güzgü", "Ardıcıl rəqəmlər", "Eyni hərflər"] as const;
 type Pattern = typeof patternLabels[number];
 
@@ -30,16 +32,6 @@ const demoListings: PlateListing[] = [
 ];
 
 const priceFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-const plateParts = [
-  { key: "region", label: "Region kodu", placeholder: "77", length: 3, validation: "[0-9]{2,3}", rejected: /\D/g, searchRejected: /\D/g },
-  { key: "series", label: "Hərflər", placeholder: "LP", length: 2, validation: "[A-Z]{2}", rejected: /[^A-Z]/g, searchRejected: /[^A-Z?]/g },
-  { key: "serial", label: "Son 3 rəqəm", placeholder: "7??", length: 3, validation: "[0-9]{3}", rejected: /\D/g, searchRejected: /[^0-9?]/g },
-] as const;
-
-function numberText(plate: PlateNumber) {
-  return `${plate.region}-${plate.series}-${plate.serial}`;
-}
-
 function priceText(price: number) {
   return priceFormatter.formatToParts(price).map(part => {
     if (part.type === "group") return ".";
@@ -59,93 +51,16 @@ function platePatterns(plate: PlateNumber): Pattern[] {
   return tags;
 }
 
-function patternMatches(value: string, pattern: string) {
-  return [...pattern].every((character, index) => index < value.length && (character === "?" || character === value[index]));
-}
-
-function parsePastedNumber(text: string, search: boolean): PlateNumber | null {
-  const compact = text.toUpperCase().trim().replace(/^AZ(?=[\s\d–—-])/, "").replace(/[\s–—-]/g, "");
-  const match = compact.match(search ? /^(\d{2,3})([A-Z?]{1,2})([0-9?]{0,3})$/ : /^(\d{2,3})([A-Z]{2})(\d{3})$/);
-  return match ? { region: match[1], series: match[2], serial: match[3] } : null;
-}
-
-function PlateNumberFields({ plate, onChange, search = false, hintId }: {
-  plate: PlateNumber;
-  onChange: (plate: PlateNumber) => void;
-  search?: boolean;
-  hintId?: string;
-}) {
-  const id = useId();
-  const inputs = useRef<Partial<Record<keyof PlateNumber, HTMLInputElement | null>>>({});
-
-  return (
-    <div className={styles.numberFields}>
-      {plateParts.map(part => {
-        const { key, label, placeholder, validation, length } = part;
-        const inputId = `${id}-${key}`;
-        const rejected = search ? part.searchRejected : part.rejected;
-        return (
-          <div key={key} className={styles.numberField}>
-            <label htmlFor={inputId}>{label}</label>
-            <div className={styles.numberControl}>
-              <input
-                id={inputId}
-                ref={input => { inputs.current[key] = input; }}
-                required={!search}
-                pattern={search ? undefined : validation}
-                inputMode={key === "region" || (!search && key === "serial") ? "numeric" : "text"}
-                autoCapitalize={key === "series" ? "characters" : "none"}
-                spellCheck={false}
-                maxLength={length}
-                placeholder={search ? placeholder : undefined}
-                aria-describedby={hintId}
-                value={plate[key]}
-                onChange={event => onChange({ ...plate, [key]: event.target.value.toUpperCase().replace(rejected, "") })}
-                onPaste={event => {
-                  const pasted = parsePastedNumber(event.clipboardData.getData("text"), search);
-                  if (!pasted) return;
-                  event.preventDefault();
-                  onChange(pasted);
-                }}
-              />
-              {plate[key] && <button type="button" aria-label={`${label} sahəsini təmizlə`} onClick={() => {
-                onChange({ ...plate, [key]: "" });
-                inputs.current[key]?.focus();
-              }}><X size={14} aria-hidden="true" /></button>}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function PlatePreview({ plate, layout }: { plate: PlateNumber; layout: PlateLayout }) {
-  return (
-    <div className={styles.platePreview} data-plate-layout={layout} role="img" aria-label={`${layoutLabels[layout]} nömrə görünüşü: ${numberText(plate)}`}>
-      <div className={styles.plateFace} aria-hidden="true">
-        <span className={styles.country}>
-          <span className={styles.flag} />
-          <span>AZ</span>
-        </span>
-        <span className={styles.region}>{plate.region}</span>
-        <span className={styles.series}>{plate.series}</span>
-        <span className={styles.serial}>{plate.serial}</span>
-      </div>
-    </div>
-  );
-}
-
 function PlateCard({ listing }: { listing: PlateListing }) {
   const [previewLayout, setPreviewLayout] = useState(listing.layout);
   const patterns = platePatterns(listing.plate);
-  const displayedNumber = numberText(listing.plate);
+  const displayedNumber = plateNumberText(listing.plate);
   const nextLayout = previewLayout === "long" ? "short" : "long";
   const LayoutIcon = nextLayout === "short" ? Rows2 : RectangleHorizontal;
 
   return (
     <article className={styles.listingCard} data-demo-plate={displayedNumber}>
-      <div className={styles.cardVisual}><PlatePreview plate={listing.plate} layout={previewLayout} /></div>
+      <div className={styles.cardVisual}><PlatePreview plate={listing.plate} layout={previewLayout} compact /></div>
       <div className={styles.cardInfo}>
         <h3>{displayedNumber}</h3>
         <strong className={styles.price}>{priceText(listing.price)} ₼</strong>
@@ -229,9 +144,7 @@ export function RegistrationPlateDemo() {
   const resultHeading = useRef<HTMLHeadingElement>(null);
 
   const visibleListings = listings.filter(listing =>
-    (filters.region.length > 1 ? listing.plate.region === filters.region : patternMatches(listing.plate.region, filters.region))
-    && patternMatches(listing.plate.series, filters.series)
-    && patternMatches(listing.plate.serial, filters.serial)
+    plateMatches(listing.plate, filters)
     && (!filters.minimum || listing.price >= Number(filters.minimum))
     && (!filters.maximum || listing.price <= Number(filters.maximum))
     && (!patterns.length || patterns.some(pattern => platePatterns(listing.plate).includes(pattern)))
@@ -246,8 +159,9 @@ export function RegistrationPlateDemo() {
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (draft.maximum && Number(draft.minimum) > Number(draft.maximum)) {
-      setFilterError("Minimum qiymət maksimum qiymətdən böyük ola bilməz.");
+    const error = priceRangeError({ min: draft.minimum, max: draft.maximum });
+    if (error) {
+      setFilterError(error);
       return;
     }
     setFilterError("");
@@ -257,7 +171,7 @@ export function RegistrationPlateDemo() {
   function addListing(listing: PlateListing) {
     setListings(current => [listing, ...current]);
     resetFilters();
-    setNotice(`${numberText(listing.plate)} nömrəsi sınaq elanlarına əlavə edildi.`);
+    setNotice(`${plateNumberText(listing.plate)} nömrəsi sınaq elanlarına əlavə edildi.`);
     resultHeading.current?.focus();
   }
 
@@ -284,8 +198,10 @@ export function RegistrationPlateDemo() {
             <p className={styles.hint} id="plate-pattern-hint">Nömrəni tam yapışdırın və ya hissələrini yazın. «7??» sonluğu 7 ilə başlayanları tapır.</p>
             <div className={styles.filterFooter}>
               <div className={styles.twoFields}>
-                <label>Min. qiymət, ₼<input type="number" min="0" step="0.01" inputMode="decimal" value={draft.minimum} onChange={event => setDraft({ ...draft, minimum: event.target.value })} /></label>
-                <label>Maks. qiymət, ₼<input type="number" min="0" step="0.01" inputMode="decimal" value={draft.maximum} onChange={event => setDraft({ ...draft, maximum: event.target.value })} /></label>
+                <label>Min. qiymət, ₼<NumericFilterInput format="price" currentValue={draft.minimum}
+                  onValueChange={minimum => setDraft(current => ({ ...current, minimum }))} /></label>
+                <label>Maks. qiymət, ₼<NumericFilterInput format="price" currentValue={draft.maximum}
+                  onValueChange={maximum => setDraft(current => ({ ...current, maximum }))} /></label>
               </div>
               <button type="submit" className={styles.primary}><Search size={17} aria-hidden="true" /> Axtar</button>
             </div>

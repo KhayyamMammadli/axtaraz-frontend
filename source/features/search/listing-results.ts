@@ -3,6 +3,7 @@ import type { Listing } from "@/features/listings/data";
 import { getPublicPlaces } from "@/features/listings/places-api";
 import { getListingCategoryPath } from "@/features/listings/catalog-api";
 import { REAL_ESTATE_CATEGORY } from "@/features/listings/catalog-tree";
+import { parsePastedPlate, plateFromListing, plateMatches, REGISTRATION_PLATES_CATEGORY } from "@/features/listings/registration-plates";
 import { searchProducts, type SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY, audioProductType, audioProductTypeOptions } from "./audio-product-types";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "./property-filter-values";
@@ -112,6 +113,18 @@ export async function getListingResults(
   const matchesScope = (item: Listing) => (!sellerType || item.sellerType === sellerType)
     && matchesLocation(item) && (!hasZeroPriceCeiling || matchesPrice(item, filters));
   const needsCompleteInventory = Boolean(sellerType || metros.length || hasZeroPriceCeiling);
+  if (filters.categoryId === REGISTRATION_PLATES_CATEGORY) {
+    const typedPlate = term ? parsePastedPlate(term, false) : null;
+    if (filters.registrationPlate || typedPlate) {
+      const plateFilter = filters.registrationPlate;
+      const { items, count } = await filterListingInventory(typedPlate ? "" : term, filters,
+        { ...filters, registrationPlate: undefined, priceFrom: undefined, priceTo: undefined }, item => {
+          const plate = plateFromListing(item);
+          return Boolean(plate && (!plateFilter || plateMatches(plate, plateFilter)) && (!typedPlate || plateMatches(plate, typedPlate)));
+        }, matchesScope, countOnly, signal);
+      return { items, count };
+    }
+  }
   const propertyFilters = selectedPropertyFilters(filters);
   if (propertyFilters.length) {
     const baseFilters = withoutPropertyFilters(filters, propertyFilters);

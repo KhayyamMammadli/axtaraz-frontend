@@ -14,6 +14,8 @@ import { categoryHref, type CatalogCategory } from "@/features/listings/catalog-
 import { ListingCategoryScope, type CategoryBack } from "@/features/listings/category-scope";
 import { Suspense } from "react";
 import { ListingFilterBar } from "@/features/listings/search-filters";
+import { RegistrationPlateSearch } from "@/features/listings/registration-plate-search";
+import { plateFromListing, plateMatches, plateNumberText, REGISTRATION_PLATES_CATEGORY } from "@/features/listings/registration-plates";
 import Link from "next/link";
 import { ArrowLeft, ImageOff } from "lucide-react";
 import { getPhotoSearch, parsePhotoMatch, photoTokenPattern, type PhotoSearchResult } from "@/features/image-search/photo-search-api";
@@ -66,10 +68,10 @@ function CategoryHeading({ back, category }: { back: CategoryBack; category: Cat
 
 const photoPercent = (score: number) => Math.round(Math.min(1, Math.max(0, score)) * 100);
 const hasFilters = (filters: SearchFilters) => Boolean(filters.categoryId || filters.priceFrom || filters.priceTo || filters.sortBy
-  || filters.audioType || filters.sellerType || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
+  || filters.audioType || filters.sellerType || filters.registrationPlate || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
 
 function getResultFacets(term: string, filters: SearchFilters, ids?: string[]) {
-  return isPropertyCategory(filters.categoryId) || isTransportCategory(filters.categoryId)
+  return isPropertyCategory(filters.categoryId) || isTransportCategory(filters.categoryId) || filters.categoryId === REGISTRATION_PLATES_CATEGORY
     ? Promise.resolve([]) : getSearchFacets(term, filters, ids);
 }
 
@@ -119,6 +121,11 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
   if (filters.audioType) items = items.filter(item => audioProductType(item.title, item.audioTypeFieldValue) === filters.audioType);
   if (propertyFilters.length) items = items.filter(item => propertyMatches(item, propertyFilters));
   if (transportFilters.length) items = items.filter(item => transportMatches(item, transportFilters, transportCatalog));
+  const plateFilter = filters.registrationPlate;
+  if (plateFilter) items = items.filter(item => {
+    const plate = plateFromListing(item);
+    return plate && plateMatches(plate, plateFilter);
+  });
 
   return (
     <div className="page-shell-wide search-page">
@@ -164,6 +171,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   return (
     <div className="page-shell-wide search-page">
       {category && <><ListingCategoryScope id={category.id} title={category.title} back={categoryBack} /><CategoryHeading back={categoryBack} category={category} /></>}
+      {filters.categoryId === REGISTRATION_PLATES_CATEGORY && <Suspense>
+        <RegistrationPlateSearch key={filters.registrationPlate && plateNumberText(filters.registrationPlate)} applied={filters.registrationPlate} />
+      </Suspense>}
       <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} transportOptions={result?.transportOptions} previewAvailable={Boolean(result)} /></Suspense>
       <div className="search-results">
         {!category && <h1 className="sr-only">{term ? `${term} elanları` : "Elanlar"}</h1>}
@@ -171,7 +181,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         <ListingsWithBanners items={result?.items ?? []} placement="list_feed" />
         {!result && <p className="empty-state" role="alert">Axtarış hazırda işləmir, bir az sonra yenidən cəhd edin</p>}
         {result && !result.items.length && <p className="empty-state">
-          {propertyFilters.length ? "Bu filtrlərə uyğun elan tapılmadı." : "Elan tapılmadı"}
+          {propertyFilters.length || filters.registrationPlate ? "Bu filtrlərə uyğun elan tapılmadı." : "Elan tapılmadı"}
         </p>}
       </div>
     </div>

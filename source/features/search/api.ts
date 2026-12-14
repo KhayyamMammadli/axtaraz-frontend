@@ -5,6 +5,7 @@ import { toListings } from "@/features/listings/api";
 import type { Listing } from "@/features/listings/data";
 import type { AudioProductType } from "./audio-product-types";
 import type { SellerType } from "./seller-types";
+import type { PlateNumber } from "@/features/listings/registration-plates";
 
 /** The search API is search.axtar.az (Meilisearch + MySQL, logs every search into ClickHouse), not api.axtar.az */
 const searchBaseUrl = process.env.SEARCH_BASE_URL?.trim() || "https://search.axtar.az/";
@@ -33,6 +34,7 @@ export type SearchFilters = {
   categoryId?: string;
   audioType?: AudioProductType;
   sellerType?: SellerType;
+  registrationPlate?: PlateNumber;
   priceFrom?: string;
   priceTo?: string;
   sortBy?: "newest" | "oldest" | "cheap" | "expensive";

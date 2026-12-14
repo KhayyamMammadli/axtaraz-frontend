@@ -1,9 +1,11 @@
 import type { SearchFilters } from "./api";
+import { normalizeFilterNumber } from "./filter-number";
+import { parsePlateSearch, REGISTRATION_PLATES_CATEGORY, writePlateSearch } from "@/features/listings/registration-plates";
 import { normalizeSearchPrice } from "./price-range";
 import { isSellerType } from "./seller-types";
 import { AUDIO_VIDEO_CATEGORY, isAudioProductType } from "./audio-product-types";
 import { getPropertyFilterFields } from "./property-filter-fields";
-import { isPropertyOption, isPropertyRange } from "./property-filter-values";
+import { isPropertyFloorRange, isPropertyOption, isPropertyRange } from "./property-filter-values";
 import { getTransportFilterFields } from "./transport-filter-fields";
 import { isTransportOption, isTransportRange } from "./transport-filter-values";
 
@@ -11,18 +13,18 @@ import { isTransportOption, isTransportRange } from "./transport-filter-values";
  * Filters of /full-search in the URL:
  *   category=<id>  audio_type=<type>  seller=business|individual  price_from= price_to=  sort=newest|oldest|cheap|expensive
  *   a<field id>=<value> (repeated: any of them)   r<field id>=<min>~<max>
- *   rfloor=<min>~<max>   afloor_position=<choice>   adeed=yes|no   arepair=<choice>   aoffice_building=<choice>
+ *   rfloor=<min>~<max>   rbuilding_floors=<min>~<max>   afloor_position=<choice>   adeed=yes|no   arepair=<choice>   aoffice_building=<choice>
  *   atire_size=<measurement>   arim_diameter=<inches>   atire_season=<choice>
+ *   plate_region=<code>   plate_series=<letters>   plate_serial=<digits or pattern>
  * Other params (title, location, metro, photo, match) are kept as they are.
  */
 export type UrlParams = Record<string, string | string[] | undefined>;
 
 export const SORTS = { newest: "Ən yenilər", oldest: "Ən köhnələr", cheap: "Ən ucuz", expensive: "Ən bahalı" } as const;
 export const isSearchSort = (value: string | undefined): value is keyof typeof SORTS => value !== undefined && Object.hasOwn(SORTS, value);
-const number = (value: string | undefined) => value && /^\d+([.,]\d+)?$/.test(value.trim()) ? value.trim().replace(",", ".") : undefined;
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
 export const attributeFilterKey = /^a(\d+|floor_position|deed|repair|office_building|tire_size|rim_diameter|tire_season)$/;
-export const rangeFilterKey = /^r(\d+|floor)$/;
+export const rangeFilterKey = /^r(\d+|floor|building_floors)$/;
 
 export function searchParamsRecord(params: URLSearchParams): UrlParams {
   const result: UrlParams = Object.create(null);
@@ -37,6 +39,7 @@ export function parseFilters(params: UrlParams): SearchFilters {
   const filters: SearchFilters = { attrs: {}, ranges: {} };
   const category = first(params.category);
   if (category && /^\d+$/.test(category)) filters.categoryId = category;
+  if (filters.categoryId === REGISTRATION_PLATES_CATEGORY) filters.registrationPlate = parsePlateSearch(key => first(params[key]));
   const audioType = first(params.audio_type);
   if (filters.categoryId === AUDIO_VIDEO_CATEGORY && isAudioProductType(audioType)) filters.audioType = audioType;
   const seller = first(params.seller);
@@ -55,20 +58,25 @@ export function parseFilters(params: UrlParams): SearchFilters {
       const transport = transportFields.find(field => String(field.id) === attr[1]);
       if (!field && !transport && !/^\d+$/.test(attr[1])) continue;
       const values = field ? candidates.filter(value => isPropertyOption(field, value)) : transport
-        ? candidates.filter(value => isTransportOption(transport, value) || Boolean(typeof transport.id === "number" && transport.options && /^\d{1,9}$/.test(value)))
+        ? candidates.filter(value => isTransportOption(transport, value)
+          || Boolean(typeof transport.id === "number" && transport.options && transport.kind !== "delivery" && /^\d{1,9}$/.test(value)))
         : candidates;
       if (values.length) filters.attrs![attr[1]] = values;
     }
     if (range && typeof first(value) === "string") {
-      const [from, to] = first(value)!.split("~");
-      const min = number(from), max = number(to);
+      const parts = first(value)!.split("~");
+      if (parts.length !== 2) continue;
+      const [from, to] = parts;
       const field = propertyFields.find(field => String(field.id) === range[1]);
       if (!field && !/^\d+$/.test(range[1])) continue;
       const transport = transportFields.find(field => field.id === Number(range[1]));
-      if (field && !isPropertyRange(field)) continue;
-      if (field?.kind === "floor" && [min, max].some(value => value !== undefined && (!Number.isSafeInteger(Number(value)) || Number(value) < 1))) continue;
-      if (transport && (!isTransportRange(transport) || [min, max].some(value => value !== undefined && !Number.isSafeInteger(Number(value))))) continue;
-      if ((field || transport) && min !== undefined && max !== undefined && Number(min) > Number(max)) continue;
+      if ((field && !isPropertyRange(field)) || (transport && !isTransportRange(transport))) continue;
+      const floor = field && isPropertyFloorRange(field);
+      const format = floor || transport ? "integer" : "decimal";
+      const min = normalizeFilterNumber(from, format), max = normalizeFilterNumber(to, format);
+      if ((from.trim() && min === undefined) || (to.trim() && max === undefined)) continue;
+      if (floor && (Number(min) === 0 || Number(max) === 0)) continue;
+      if (min !== undefined && max !== undefined && Number(min) > Number(max)) continue;
       if (min || max) filters.ranges![range[1]] = { min, max };
     }
   }
@@ -85,12 +93,18 @@ export function filtersToQuery(current: URLSearchParams, filters: SearchFilters)
     if (!/^(category|audio_type|seller|price_from|price_to|sort)$/.test(key) && !attributeFilterKey.test(key) && !rangeFilterKey.test(key)) next.append(key, value);
   });
   if (filters.categoryId) next.set("category", filters.categoryId);
+  writePlateSearch(next, filters.categoryId === REGISTRATION_PLATES_CATEGORY
+    ? filters.registrationPlate ?? parsePlateSearch(key => current.get(key) ?? undefined) : undefined);
   if (filters.categoryId === AUDIO_VIDEO_CATEGORY && isAudioProductType(filters.audioType)) next.set("audio_type", filters.audioType);
   if (filters.sellerType) next.set("seller", filters.sellerType);
   if (filters.priceFrom) next.set("price_from", filters.priceFrom);
   if (filters.priceTo) next.set("price_to", filters.priceTo);
   if (filters.sortBy) next.set("sort", filters.sortBy);
   for (const [field, values] of Object.entries(filters.attrs ?? {})) values.forEach(value => next.append(`a${field}`, value));
-  for (const [field, range] of Object.entries(filters.ranges ?? {})) if (range.min || range.max) next.set(`r${field}`, `${range.min ?? ""}~${range.max ?? ""}`);
+  for (const [field, range] of Object.entries(filters.ranges ?? {})) {
+    const min = normalizeFilterNumber(range.min, "decimal");
+    const max = normalizeFilterNumber(range.max, "decimal");
+    if (min || max) next.set(`r${field}`, `${min ?? ""}~${max ?? ""}`);
+  }
   return next.toString();
 }

@@ -7,6 +7,7 @@ import { getOwnershipById } from "@/features/ownerships/public-ownership";
 import { listings as fallbackListings, type Listing, type ListingVideo, type Offer, type OfferType } from "./data";
 import { parseAdType } from "./ad-types";
 import { getPublicPlaces } from "./places-api";
+import { plateFromListing, REGISTRATION_PLATES_CATEGORY } from "./registration-plates";
 
 export type ListingProduct = {
   id: number;
@@ -107,6 +108,7 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
     adType: parseAdType(product.ad_type),
     video: toVideo(product.video),
     description: product.description,
+    ...(categoryId === REGISTRATION_PLATES_CATEGORY ? { registrationPlate: plateFromListing(product) } : {}),
   };
 }
 

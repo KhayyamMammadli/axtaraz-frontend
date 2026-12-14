@@ -195,7 +195,14 @@ function floorDetails(text: string) {
     floor = current;
     total = height ?? total;
   }
-  if (floor !== undefined) return { floor, total };
+
+  const heights = normalized.matchAll(/\bbinanin\s+mertebe\s+sayi\s*[:=]\s*(\d{1,3})\b/g);
+  for (const match of heights) {
+    const height = Number(match[1]);
+    if (height < 1 || (floor !== undefined && floor > height) || (total !== undefined && total !== height)) return;
+    total = height;
+  }
+  return { floor, total };
 }
 
 const deedDocument = "(?:cixaris[iu]?|kupca(?:si)?)";
@@ -209,7 +216,11 @@ function deedValue(text: string) {
 }
 
 export function isPropertyRange(field: PropertyFilterField) {
-  return field.kind === "area" || field.kind === "landArea" || field.kind === "floor";
+  return field.kind === "area" || field.kind === "landArea" || isPropertyFloorRange(field);
+}
+
+export function isPropertyFloorRange(field: PropertyFilterField) {
+  return field.kind === "floor" || field.kind === "buildingFloors";
 }
 
 export function isPropertyOption(field: PropertyFilterField, value: string) {
@@ -248,14 +259,15 @@ export function propertyMatches(item: Listing, selected: Selection[]) {
   const title = words(item.title);
   const details = item.description ?? "";
   const text = `${title} ${words(details)}`;
-  const floor = selected.some(({ field }) => field.kind === "floor" || field.kind === "floorPosition")
+  const floor = selected.some(({ field }) => isPropertyFloorRange(field) || field.kind === "floorPosition")
     ? floorDetails(`${item.title}
 ${details}`) : undefined;
   return selected.every(({ field, values, bounds }) => {
     const raw = field.native === false || typeof field.id !== "number" ? undefined : item.formFieldValues?.[field.id]?.toString().trim();
     if (bounds) {
-      if (field.kind === "floor") {
-        return floor !== undefined && floor.floor >= Number(bounds.min ?? 1) && floor.floor <= Number(bounds.max ?? Infinity);
+      if (isPropertyFloorRange(field)) {
+        const measurement = field.kind === "floor" ? floor?.floor : floor?.total;
+        return measurement !== undefined && measurement >= Number(bounds.min ?? 1) && measurement <= Number(bounds.max ?? Infinity);
       }
       const areaPattern = field.kind === "landArea" ? sot : squareMetres;
       const houseArea = field.id === 77;
@@ -284,10 +296,12 @@ ${details}`) : undefined;
       case "repair": return values.includes(exclusiveMatch(text, repairPatterns) ?? "");
       case "officeBuilding": return values.includes(exclusiveMatch(text, officeBuildingPatterns) ?? "");
       case "floorPosition":
-        return floor !== undefined && values.every(value => {
-          if (value === "not-first") return floor.floor > 1;
-          if (floor.total === undefined) return false;
-          return value === "only-last" ? floor.floor === floor.total : floor.floor < floor.total;
+        return values.every(value => {
+          const level = floor?.floor;
+          if (level === undefined) return false;
+          if (value === "not-first") return level > 1;
+          if (floor?.total === undefined) return false;
+          return value === "only-last" ? level === floor.total : level < floor.total;
         });
       default: return false;
     }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { priceRangeError } from "@/features/search/price-range";
 import styles from "./search-filters.module.css";
-import { PriceInput } from "./price-input";
+import { NumericFilterInput } from "./numeric-filter-input";
 
 type PriceRange = { min: string; max: string };
 
@@ -106,12 +106,12 @@ export function QuickPriceFilter({ id, params, applied, resultCount, onApply, ge
       </header>
       <div className={styles.drawerBody}>
         <div className={styles.price}>
-          <PriceInput name="price_from" aria-label="Minimum qiymət" placeholder="Min ₼"
-            currentValue={draft.min} initialValue={current.min} onPriceChange={min => setDraft(previous => ({ ...previous, min }))}
+          <NumericFilterInput name="price_from" aria-label="Minimum qiymət" placeholder="Min ₼" format="price"
+            currentValue={draft.min} initialValue={current.min} onValueChange={min => setDraft(previous => ({ ...previous, min }))}
             aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} />
           <span aria-hidden="true">—</span>
-          <PriceInput name="price_to" aria-label="Maksimum qiymət" placeholder="Maks ₼"
-            currentValue={draft.max} initialValue={current.max} onPriceChange={max => setDraft(previous => ({ ...previous, max }))}
+          <NumericFilterInput name="price_to" aria-label="Maksimum qiymət" placeholder="Maks ₼" format="price"
+            currentValue={draft.max} initialValue={current.max} onValueChange={max => setDraft(previous => ({ ...previous, max }))}
             aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} />
         </div>
         {error && <p id={`${id}-error`} className={styles.priceError} role="alert">{error}</p>}
