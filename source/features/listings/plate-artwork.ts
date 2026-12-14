@@ -85,14 +85,14 @@ function chipCover(x: number, y: number, width: number) {
   </g>`;
 }
 
-export function plateArtwork(plate: PlateNumber, layout: PlateLayout) {
+export function plateArtwork(plate: PlateNumber, layout: PlateLayout, withChip = true) {
   const wide = layout === "long";
   const width = wide ? 520 : 280;
   const height = wide ? 110 : 140;
   const face = wide
     ? [
         flag(25, 17),
-        chipCover(18, 49, 60),
+        withChip ? chipCover(18, 49, 60) : "",
         glyphGroup("AZ", 48, 56, 45, 26, 10),
         glyphGroup(plate.region, 141, 17, 106, 76),
         separator(200),
@@ -103,7 +103,7 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout) {
     : [
         flag(16, 13),
         glyphGroup("AZ", 38, 45, 43, 26, 10),
-        chipCover(214, 16, 49),
+        withChip ? chipCover(214, 16, 49) : "",
         glyphGroup(plate.region, 148, 13, 75, 49),
         glyphGroup(plate.series, 100, 77, 78, 49),
         glyphGroup(plate.serial, 207, 77, 113, 49),
@@ -114,7 +114,7 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout) {
     source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
       <defs>
         <linearGradient id="face" x2="0" y2="1"><stop stop-color="#fffdf7"/><stop offset="1" stop-color="#eeeae0"/></linearGradient>
-        <linearGradient id="chip" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset=".7" stop-color="#f9f7f0"/><stop offset="1" stop-color="#eeebe2"/></linearGradient>
+        ${withChip ? '<linearGradient id="chip" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset=".7" stop-color="#f9f7f0"/><stop offset="1" stop-color="#eeebe2"/></linearGradient>' : ""}
       </defs>
       <rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="10" fill="#181b1a"/>
       <rect x="6" y="6" width="${width - 12}" height="${height - 12}" rx="6" fill="url(#face)" stroke="#c2bdb0" stroke-width="1"/>

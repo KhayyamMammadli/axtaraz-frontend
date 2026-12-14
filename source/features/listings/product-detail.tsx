@@ -8,9 +8,9 @@ import { ImageViewer } from "@/components/image-viewer";
 import { LocationDialog } from "@/features/ownerships/business-location";
 import { ProductContact } from "./product-contact";
 import { ListingCard } from "./listing-card";
-import { PlatePreview } from "./plate-preview";
+import { PlateViewer } from "./plate-viewer";
 import { MobileNumberPreview } from "./mobile-number-preview";
-import { plateLayoutLabels, type PlateLayout, type PlateNumber } from "./registration-plates";
+import type { PlateNumber } from "./registration-plates";
 import type { Listing } from "./data";
 import styles from "./product-detail.module.css";
 import videoStyles from "./product-video.module.css";
@@ -32,17 +32,9 @@ const INACTIVE_TEXT: Record<string, string> = {
 };
 
 function PlateDetailMedia({ plate, videoStage, videoButton }: { plate: PlateNumber; videoStage: ReactNode; videoButton: ReactNode }) {
-  const [layout, setLayout] = useState<PlateLayout>("long");
-
   return <div className={styles.plateMedia}>
-    {videoStage || <>
-      <div className={styles.plateStage}><PlatePreview plate={plate} layout={layout} /></div>
-      <div className={styles.plateFormats} role="group" aria-label="Nömrə görünüşü">
-        {(["long", "short"] as const).map(format => <button key={format} type="button" aria-pressed={layout === format} onClick={() => setLayout(format)}>
-          {plateLayoutLabels[format]}
-        </button>)}
-      </div>
-    </>}
+    {videoStage}
+    <PlateViewer plate={plate} hidden={Boolean(videoStage)} />
     {videoButton}
   </div>;
 }

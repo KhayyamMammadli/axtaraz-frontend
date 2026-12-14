@@ -76,12 +76,22 @@
   scroll-margin-top: 170px;
 }
 
-.composer h2, .resultsHeading h2 {
+.composer h2, .resultsHeading h2, .viewer h2 {
   margin: 0;
   font-size: 21px;
   font-weight: 625;
   letter-spacing: -.026em;
 }
+
+.viewer {
+  margin-bottom: 22px;
+  padding: 14px;
+  border: 1px solid var(--plate-line);
+  border-radius: 16px;
+  background: var(--plate-soft);
+}
+
+.viewer h2 { text-align: center; }
 
 .composerForm {
   display: grid;

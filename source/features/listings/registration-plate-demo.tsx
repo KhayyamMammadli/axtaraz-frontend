@@ -5,6 +5,7 @@ import { ArrowUpRight, MapPin, Plus, RectangleHorizontal, Rows2, Search, X } fro
 import { NumericFilterInput } from "@/features/filters/numeric-filter-input";
 import { priceRangeError } from "@/features/search/price-range";
 import { PlatePreview } from "./plate-preview";
+import { PlateViewer } from "./plate-viewer";
 import { PlateNumberFields } from "./plate-number-fields";
 import { plateLayoutLabels as layoutLabels, plateMatches, plateNumberText, type PlateLayout, type PlateNumber } from "./registration-plates";
 import styles from "./registration-plate-demo.module.css";
@@ -30,6 +31,7 @@ const demoListings: PlateListing[] = [
   { id: "example-5", plate: { region: "50", series: "KK", serial: "482" }, layout: "short", city: "Sumqayıt", price: 1150 },
   { id: "example-6", plate: { region: "77", series: "SK", serial: "705" }, layout: "short", city: "Bakı", price: 1500 },
 ];
+const previewNumber: PlateNumber = { region: "00", series: "AA", serial: "000" };
 
 const priceFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 function priceText(price: number) {
@@ -191,6 +193,10 @@ export function RegistrationPlateDemo() {
         </div>
         <a href="#elan-yarat">Elan yarat <ArrowUpRight size={17} aria-hidden="true" /></a>
       </header>
+      <section className={styles.viewer} aria-labelledby="plate-viewer-heading">
+        <h2 id="plate-viewer-heading">Nömrə önizləməsi</h2>
+        <PlateViewer plate={previewNumber} />
+      </section>
       <div className={styles.layout}>
         <section className={styles.results} aria-labelledby="plate-results-heading">
           <form className={styles.filters} aria-label="Nömrə filtrləri" onSubmit={applyFilters}>

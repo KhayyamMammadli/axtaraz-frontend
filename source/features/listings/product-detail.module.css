@@ -124,37 +124,6 @@
   height: clamp(136px, 18vw, 230px);
 }
 
-.plateFormats {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid #dce1e9;
-  border-radius: 12px;
-  background: #fff;
-}
-
-.plateFormats button {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #465269;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.plateFormats button:hover { background: #f6f7fa; }
-.plateFormats button[aria-pressed="true"] { background: #fff0f2; color: #9f253b; }
-.plateFormats button:focus-visible { outline: 2px solid #a6283b; outline-offset: 2px; }
-
-@media (min-width: 701px) {
-  .plateStage > [data-plate-layout="long"] { width: min(100%, 380px); }
-  .plateStage > [data-plate-layout="short"] { width: min(62%, 188px); }
-}
-
 @media (max-width: 640px) {
   .plateMedia {
     order: 1;

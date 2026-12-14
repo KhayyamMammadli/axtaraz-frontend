@@ -17,6 +17,56 @@
 .platePreview[data-compact] { max-width: 250px; }
 .platePreview[data-compact][data-plate-layout="short"] { max-width: 132px; }
 
+.viewer { width: 100%; }
+
+.viewerStage {
+  display: grid;
+  place-items: center;
+  min-height: clamp(136px, 18vw, 230px);
+}
+
+.viewerControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.viewerChoices {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #dce1e9;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.viewerChoices button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #465269;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.viewerChoices button:hover { background: #f6f7fa; }
+.viewerChoices button[aria-pressed="true"] { background: #fff0f2; color: #9f253b; }
+.viewerChoices button:focus-visible { outline: 2px solid #a6283b; outline-offset: 2px; }
+
+@media (min-width: 701px) {
+  .viewerStage > [data-plate-layout="long"] { width: min(100%, 380px); }
+  .viewerStage > [data-plate-layout="short"] { width: min(62%, 188px); }
+}
+
 .listingVisual {
   display: grid;
   place-items: center;
