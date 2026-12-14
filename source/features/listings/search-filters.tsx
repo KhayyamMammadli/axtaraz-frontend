@@ -8,7 +8,7 @@ import type { SearchFacet, SearchFilters } from "@/features/search/api";
 import { SORTS, attributeFilterKey, filtersToQuery, isSearchSort, rangeFilterKey } from "@/features/search/filter-url";
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
 import { APARTMENTS_CATEGORY, APARTMENT_TRANSACTION_FIELD, getPropertyFilterFields, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
-import { getTransportFilterFields, isTransportCategory, type TransportFilterField } from "@/features/search/transport-filter-fields";
+import { TRANSPORT_CARS_CATEGORY, getTransportFilterFields, isTransportCategory, type TransportFilterField } from "@/features/search/transport-filter-fields";
 import type { TransportOption } from "@/features/search/transport-filter-values";
 import { isSellerType, SELLER_TYPES } from "@/features/search/seller-types";
 import { normalizeSearchPrice } from "@/features/search/price-range";
@@ -52,8 +52,9 @@ function propertyField(field: PropertyFilterField): FilterField {
   return { key: `r${field.id}`, label: field.label, options: [], type: "range", rangeUnit: field.kind === "landArea" ? "sot" : "m²" };
 }
 
-function transportField(field: TransportFilterField, observed: readonly TransportOption[], selected: string[], makeId?: number): FilterField | undefined {
-  const toolbar = field.tier !== "advanced";
+function transportField(field: TransportFilterField, observed: readonly TransportOption[], selected: string[], makeId?: number, isCars = false): FilterField | undefined {
+  const toolbar = isCars ? ["make", "model", "year"].includes(field.kind) : field.tier !== "advanced";
+  const carModel = isCars && field.kind === "model";
   if (field.kind === "year" || field.kind === "mileage" || field.kind === "engine") {
     const rangeUnit = field.kind === "mileage" ? "km" : field.kind === "engine" ? "sm³" : undefined;
     return { key: `r${field.id}`, label: field.label, options: [], type: "range", toolbar, rangeUnit, integerRange: true };
@@ -61,14 +62,17 @@ function transportField(field: TransportFilterField, observed: readonly Transpor
   const valueLabels = { ...field.options, ...Object.fromEntries(observed.map(option => [option.value, option.label])) };
   const offered = observed.length ? observed.map(option => option.value) : Object.keys(field.options ?? {});
   const options = [...new Set([...offered, ...selected])];
-  if (!options.length) return undefined;
+  if (!options.length && !carModel) return undefined;
   const dependency = field.kind === "model" && makeId !== undefined ? {
     key: `a${makeId}`,
+    matchRequired: carModel,
     choices: Object.fromEntries(observed.flatMap(option => option.makeValues?.length ? [[option.value, option.makeValues] as const] : [])),
   } : undefined;
   return {
     key: `a${field.id}`, label: field.label, options: [ALL, ...options], valueLabels,
     expandable: options.length > 7, searchable: field.kind === "make" && options.length > 20, toolbar, dependency,
+    visibleWhen: carModel && dependency ? { key: dependency.key } : undefined,
+    compactChoices: isCars,
   };
 }
 
@@ -113,10 +117,11 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const propertyFields = getPropertyFilterFields(filters.categoryId);
   const transaction = propertyFields.find(field => field.kind === "transaction");
   const transactionKey = transaction && `a${transaction.id}`;
+  const isCars = filters.categoryId === TRANSPORT_CARS_CATEGORY;
   const transportFields = getTransportFilterFields(filters.categoryId);
   const transportMake = transportFields.find(field => field.kind === "make");
   const transportControls = transportFields.flatMap(field => {
-    const control = transportField(field, transportOptions[field.id] ?? [], filters.attrs?.[field.id] ?? [], transportMake?.id);
+    const control = transportField(field, transportOptions[field.id] ?? [], filters.attrs?.[field.id] ?? [], transportMake?.id, isCars);
     return control ? [{ field, control }] : [];
   });
   const transportModel = transportControls.find(({ field }) => field.kind === "model");
@@ -128,6 +133,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     sortField,
     {
       key: "category", label: "Kateqoriya", icon: "category", expandable: true, options: [ALL, ...categoryIds], valueLabels: categoryLabels,
+      toolbar: !isCars,
       status: leafCategories.loading ? "Kateqoriyalar yüklənir…" : leafCategories.error || undefined,
       retry: leafCategories.error ? leafCategories.retry : undefined,
     },
@@ -135,7 +141,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     ...propertyFields.map(propertyField),
     ...transportControls.map(({ control }) => control),
     ...(hasDeclaredFilters ? [] : facets.map(facet => facetField(facet, filters.attrs?.[facet.id] ?? []))),
-    { key: "seller", label: "Satıcı növü", options: [ALL, ...Object.keys(SELLER_TYPES)], valueLabels: SELLER_TYPES },
+    { key: "seller", label: "Satıcı növü", options: [ALL, ...Object.keys(SELLER_TYPES)], valueLabels: SELLER_TYPES, toolbar: !isCars, compactChoices: isCars },
   ];
   if (audioTypeKey === "audioType") {
     fields.push({ key: "audioType", label: "Məhsul növü", options: [ALL, ...inferredAudioTypes], valueLabels: AUDIO_PRODUCT_TYPES });
@@ -145,7 +151,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   }
   fields.push({
     key: "location", label: "Bölgələr", options: [ALL, ...new Set([...appliedLocations, ...places.data.map(place => place.title)])],
-    expandable: true, multiple: true,
+    expandable: true, multiple: true, compactChoices: isCars, searchable: isCars,
     status: places.loading ? "Bölgələr yüklənir…" : places.error || undefined,
     retry: places.error ? places.retry : undefined,
   });
@@ -172,13 +178,28 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       fields.push({ key: `r${id}`, label: `Filtr #${id}`, options: [], type: "range", toolbar: false });
     }
   }
+  let drawerFields: FilterField[] | undefined;
+  let advancedDrawer: FilterConfig["advancedDrawer"];
+  if (isCars) {
+    const carKeys = new Map(transportControls.map(({ field, control }) => [field.kind, control.key]));
+    const primaryKeys = [carKeys.get("make"), carKeys.get("model"), "price", carKeys.get("year"), "location", carKeys.get("condition"), "seller"];
+    const primaryFields = primaryKeys.flatMap(key => fields.filter(field => field.key === key));
+    const advancedFields = fields.filter(field =>
+      !primaryKeys.includes(field.key) && field !== sortField && field.key !== "category");
+    drawerFields = [...primaryFields, ...advancedFields];
+    advancedDrawer = { label: "Texniki filtrlər", keys: new Set(advancedFields.map(field => field.key)) };
+  } else if (filters.categoryId === APARTMENTS_CATEGORY) {
+    drawerFields = [...fields.filter(field => field !== sortField), sortField];
+  }
   const config: FilterConfig = {
     fields,
-    drawerFields: filters.categoryId === APARTMENTS_CATEGORY ? [...fields.filter(field => field !== sortField), sortField] : undefined,
+    drawerFields,
+    advancedDrawer,
     mobileListings: {
-      productTypeKey: audioTypeKey ?? transportModel?.control.key,
+      productTypeKey: audioTypeKey ?? (isCars ? undefined : transportModel?.control.key),
       priorityFieldKey: transactionKey ?? transportPriority?.control.key,
       scopeKey: filters.categoryId ? "category" : undefined,
+      sortInResults: isCars,
     },
   };
 
@@ -248,7 +269,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   }
 
   return <SearchFilterBar key={`${searchParams.toString()}|${facets.map(facet => facet.id).join(",")}`}
-    resultCount={resultCount} config={config} showDesktopCount={filters.categoryId === APARTMENTS_CATEGORY && previewAvailable}
+    resultCount={resultCount} config={config} showDesktopCount={(isCars || filters.categoryId === APARTMENTS_CATEGORY) && previewAvailable}
     initialValues={initialValues} initialRanges={initialRanges} onApply={apply}
     priceFormParams={[...searchParams.entries()].filter(([key]) => key !== "price_from" && key !== "price_to")}
     getPreviewCount={previewAvailable ? getPreviewCount : undefined}/>;

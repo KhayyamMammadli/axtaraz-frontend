@@ -42,16 +42,17 @@ export type FilterField = {
   rangeMinimum?: number;
   rangeChoicesKey?: string;
   compactChoices?: boolean;
-  visibleWhen?: { key: string; value: string };
+  visibleWhen?: { key: string; value?: string };
   conflicts?: Readonly<Record<string, readonly string[]>>;
-  dependency?: { key: string; choices: Readonly<Record<string, readonly string[]>> };
+  dependency?: { key: string; choices: Readonly<Record<string, readonly string[]>>; matchRequired?: boolean };
 };
 export type FilterConfig = {
   fields: FilterField[];
   defaults?: Record<string, string[]>;
   booleanGroup?: string[];
   drawerFields?: FilterField[];
-  mobileListings?: { productTypeKey?: string; scopeKey?: string; priorityFieldKey?: string };
+  advancedDrawer?: { label: string; keys: ReadonlySet<string> };
+  mobileListings?: { productTypeKey?: string; scopeKey?: string; priorityFieldKey?: string; sortInResults?: boolean };
 };
 export type FilterRanges = Record<string, { min: string; max: string }>;
 type FilterValues = Record<string, string[]>;
@@ -86,18 +87,24 @@ function toggleFilterValue(values: Record<string, string[]>, field: FilterField,
 function isCompatibleChoice(field: FilterField, option: string, values: FilterValues) {
   const dependency = field.dependency;
   const parents = dependency && values[dependency.key];
-  if (!dependency || !parents?.length || !Object.hasOwn(dependency.choices, option)) return true;
+  if (!dependency || !parents?.length || option === (field.allOption ?? "Hamısı")) return true;
+  if (!Object.hasOwn(dependency.choices, option)) return !dependency.matchRequired;
   return dependency.choices[option].some(value => parents.includes(value));
 }
 
 function availableChoices(field: FilterField, values: FilterValues) {
   if (!field.dependency) return field.options;
   const selected = values[field.key] ?? [];
-  return field.options.filter(option => selected.includes(option) || isCompatibleChoice(field, option, values));
+  const options = field.options.filter(option => selected.includes(option) || isCompatibleChoice(field, option, values));
+  const allOnly = options.length === 1 && options[0] === (field.allOption ?? "Hamısı");
+  return field.dependency.matchRequired && allOnly ? [] : options;
 }
 
 function fieldIsVisible(field: FilterField, values: FilterValues) {
-  return !field.visibleWhen || Boolean(values[field.visibleWhen.key]?.includes(field.visibleWhen.value));
+  const requirement = field.visibleWhen;
+  if (!requirement) return true;
+  const selected = values[requirement.key] ?? [];
+  return requirement.value === undefined ? selected.length > 0 : selected.includes(requirement.value);
 }
 
 function clearIncompatibleChoices(fields: FilterField[], values: FilterValues, changedKey: string) {
@@ -181,6 +188,8 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   priceFormParams?: readonly (readonly [string, string])[];
 }) {
   const quickPriceId = useId();
+  const advancedDrawerId = useId();
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [drawer, setDrawer] = useState<string | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const [values, setValues] = useState<FilterValues>(initialValues ?? config.defaults ?? {});
@@ -215,6 +224,8 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const activeOptionCount = activeOptions.length;
   const toolbarFields = config.fields.filter(field => field.toolbar !== false && fieldIsVisible(field, values));
   const mobileListings = config.mobileListings;
+  const sortInResults = mobileListings?.sortInResults;
+  const advancedDrawer = config.advancedDrawer;
   const hasMobileListings = Boolean(mobileListings);
   const priceField = mobileListings ? config.fields.find(field => field.type === "price") : undefined;
   const quickRangeField = config.fields.find(field => field.key === drawer && (field.type === "price" || field.type === "range"));
@@ -253,7 +264,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const drawerFields = (config.drawerFields ?? config.fields)
     .filter(field => field.key !== scopeField?.key && !config.booleanGroup?.includes(field.key)
       && !rangeChoiceFields.has(field.key) && fieldIsVisible(field, drawerValues));
-  if (mobileListings) {
+  if (mobileListings && !advancedDrawer) {
     const fieldPriority = (field: FilterField) => {
       if (field.key === priorityField?.key) return 0;
       if (field.visibleWhen?.key === priorityField?.key && field.visibleWhen) return 1;
@@ -262,6 +273,10 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     };
     drawerFields.sort((first, second) => fieldPriority(first) - fieldPriority(second));
   }
+  const advancedFields = advancedDrawer ? drawerFields.filter(field => advancedDrawer.keys.has(field.key)) : [];
+  const primaryFields = advancedDrawer ? drawerFields.filter(field => !advancedDrawer.keys.has(field.key)) : drawerFields;
+  const advancedCount = advancedFields.filter(({ key }) => drawerValues[key]?.length || drawerRanges[key]?.min || drawerRanges[key]?.max).length;
+  const hasAdvancedError = advancedFields.some(({ key }) => rangeErrors.has(key));
   const menuRendered = !!menuPosition;
   useEffect(() => { previewFetcherRef.current = getPreviewCount; }, [getPreviewCount]);
   useEffect(() => {
@@ -352,6 +367,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     setDrawerValues(values);
     setDrawerRanges(ranges);
     setDrawerQueries({});
+    setAdvancedOpen(false);
     setPreview(null);
     setDrawer(next);
     setActive(null);
@@ -468,7 +484,8 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
         <input type="search" value={query} placeholder={`${field.label} axtar`} aria-label={`${field.label} axtar`}
           onChange={event => setDrawerQueries(current => ({ ...current, [field.key]: event.target.value }))} />
       </label>}
-      {!options.length && normalizedQuery && <p className={styles.drawerSearchEmpty}>Uyğun seçim tapılmadı.</p>}
+      {!options.length && (normalizedQuery || field.dependency?.matchRequired) &&
+        <p className={styles.drawerSearchEmpty}>Uyğun seçim tapılmadı.</p>}
       <div className={field.compactChoices ? styles.compactChoices : undefined}>
         {options.slice(0, canExpand && !isExpanded ? 7 : undefined).map(option => <label className={styles.checkPill} key={option}>
           <input type="checkbox" name={field.key} checked={drawerChosen(field, option)} onChange={() => toggle(field, option)} />
@@ -522,7 +539,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     </>;
   }
 
-  function toolbarField(field: FilterField, mobileSort = false) {
+  function toolbarField(field: FilterField, resultsSort = false) {
     const { key, label, icon } = field;
     const Icon = icon ? icons[icon] : null;
     const selectedValue = values[key]?.[0];
@@ -534,15 +551,15 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       : Boolean(values[key]?.length);
     const nativePrice = key === priceField?.key && priceFormParams !== undefined;
     const opened = isRange ? drawer === key : active === key;
-    const hideOnMobile = !mobileSort && (isListingSort || key === scopeField?.key);
+    const hideOnMobile = !resultsSort && (isListingSort || key === scopeField?.key);
     return <div className={`${styles.selectWrap}${hideOnMobile ? ` ${styles.mobileHidden}` : ""}${sortLabel ? ` ${styles.splitSort}` : ""}`} key={key}
       role={sortLabel ? "group" : undefined} aria-label={sortLabel ? "Sıralama" : undefined}>
-      <button type="button" ref={mobileSort ? mobileSortButtonRef : node => { buttonRefs.current[key] = node; }}
+      <button type="button" ref={resultsSort ? mobileSortButtonRef : node => { buttonRefs.current[key] = node; }}
         className={`${styles.select}${opened ? ` ${styles.selected}` : ""}${applied ? ` ${styles.applied}` : ""}`}
         aria-expanded={nativePrice && !opened ? undefined : opened} aria-haspopup={isRange ? "dialog" : undefined}
         aria-controls={isRange ? opened ? "filter-range-dialog" : nativePrice ? quickPriceId : undefined : `filter-menu-${key}`}
         popoverTarget={nativePrice ? quickPriceId : undefined}
-        data-listing-sort-trigger={isListingSort ? mobileSort ? "mobile" : "desktop" : undefined}
+        data-listing-sort-trigger={isListingSort ? resultsSort ? "results" : "desktop" : undefined}
         onClick={event => {
           if (nativePrice && "showPopover" in HTMLElement.prototype) return;
           if (isRange) openDrawer(key);
@@ -553,11 +570,27 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
         {!sortLabel && <ChevronDown size={19} className={opened ? styles.up : ""} aria-hidden="true" />}
       </button>
       {sortLabel && <button type="button" className={styles.sortClear} aria-label="Sıralamanı sil" title="Sıralamanı sil" onClick={() => {
-        const trigger = mobileSort ? mobileSortButtonRef.current : buttonRefs.current[key];
+        const trigger = resultsSort ? mobileSortButtonRef.current : buttonRefs.current[key];
         applyFilters(withFilterValues(values, key, []), ranges);
         if (trigger) restoreSortFocus(trigger, Boolean(onApply));
       }}><X size={15} aria-hidden="true" /></button>}
     </div>;
+  }
+
+  function drawerField(field: FilterField) {
+    return <section className={styles.filterSection} key={field.key}>
+      <h3>{field.label} {field.multiple && <em>({drawerValues[field.key]?.length ?? 0})</em>}</h3>
+      {field.status && (field.retry
+        ? <p role="alert">{field.status}<button type="button" onClick={field.retry}>Yenidən cəhd et</button></p>
+        : <LoadingSpinner label={field.status} />)}
+      {field.type === "price" || field.type === "range" ? rangeInputs(field)
+        : field.type === "colors" ? <div className={styles.colors}>
+          {(field.swatches ?? colors).map(color => <label key={color} aria-label={choiceLabel(field, color)}>
+            <input type="checkbox" checked={drawerValues[field.key]?.includes(color) ?? false} onChange={() => toggle(field, color)} />
+            <i style={{ backgroundColor: color, boxShadow: "inset 0 0 0 1px #0002" }} />
+          </label>)}
+        </div> : drawerChoices(field)}
+    </section>;
   }
 
   const menu = activeField && menuPosition ? createPortal(
@@ -594,7 +627,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
               {dependentQuickFields.map(field => toolbarField(field))}
               {priceField && toolbarField(priceField)}
               {productTypeField && toolbarField(productTypeField)}
-              {toolbarFields.filter(field => field.key !== priorityField?.key && field.key !== productTypeField?.key && field.key !== priceField?.key && !dependentQuickFields.includes(field)).map(field => toolbarField(field))}
+              {toolbarFields.filter(field => field.key !== priorityField?.key && field.key !== productTypeField?.key && field.key !== priceField?.key && !(sortInResults && field === sortField) && !dependentQuickFields.includes(field)).map(field => toolbarField(field))}
             </div>
           </div>
           <button type="button" disabled={!canRight} className={`${styles.arrow} ${styles.rightArrow}`} aria-label="Filterləri sağa sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:320,behavior:"smooth"})}><ChevronRight size={24}/></button>
@@ -622,7 +655,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
         </ul>
         <button type="button" className={styles.appliedReset} onClick={resetFilters}>Sıfırla</button>
       </div>}
-      {mobileListings && <div className={`${styles.listingResults}${showDesktopCount ? ` ${styles.desktopCount}` : ""}`}>
+      {mobileListings && <div className={`${styles.listingResults}${showDesktopCount ? ` ${styles.desktopCount}` : ""}${sortInResults ? ` ${styles.desktopResultsSort}` : ""}`}>
         <p className={styles.resultCount} aria-live="polite">{resultCount.toLocaleString("az-AZ")} elan</p>
         {sortField && toolbarField(sortField, true)}
       </div>}
@@ -637,15 +670,27 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       getPreviewCount={getPreviewCount && ((draft, signal) => getPreviewCount(values, { ...ranges, [priceField.key]: draft }, signal))}
     />}
     {drawer && createPortal(<div className={`${styles.backdrop}${quickRangeField ? ` ${styles.priceBackdrop}` : ""}`} onClick={event => { if (event.target === event.currentTarget) setDrawer(null); }}>
-      <aside id={quickRangeField ? "filter-range-dialog" : undefined} ref={drawerRef} onKeyDown={drawerKeys} className={`${styles.drawer}${quickRangeField ? ` ${styles.priceDrawer}` : ""}`} role="dialog" aria-modal="true" aria-label={quickRangeField?.label ?? "Filtrlər"}>
+      <aside id={quickRangeField ? "filter-range-dialog" : undefined} ref={drawerRef} onKeyDown={drawerKeys} className={`${styles.drawer}${quickRangeField ? ` ${styles.priceDrawer}` : advancedDrawer ? ` ${styles.groupedDrawer}` : ""}`} role="dialog" aria-modal="true" aria-label={quickRangeField?.label ?? "Filtrlər"}>
         <header className={styles.drawerHeader}><h2>{quickRangeField?.label ?? "Filtrlər"}</h2><button type="button" ref={drawerCloseRef} aria-label="Bağla" onClick={() => setDrawer(null)}><X size={25}/></button></header>
         <div className={styles.drawerBody}>
           {quickRangeField && rangeInputs(quickRangeField)}
           {drawer === "filters" && scopeField && <p className={styles.drawerScope}><Folder size={16} aria-hidden="true" />{values[scopeField.key].map(value => choiceLabel(scopeField, value)).join(", ")}</p>}
-          {drawer === "filters" && drawerFields.map(field => <section className={styles.filterSection} key={field.key}>
-            <h3>{field.label} {field.multiple && <em>({drawerValues[field.key]?.length ?? 0})</em>}</h3>{field.status && (field.retry ? <p role="alert">{field.status}<button type="button" onClick={field.retry}>Yenidən cəhd et</button></p> : <LoadingSpinner label={field.status}/>)}
-            {field.type === "price" || field.type === "range" ? rangeInputs(field) : field.type === "colors" ? <div className={styles.colors}>{(field.swatches ?? colors).map(color => <label key={color} aria-label={choiceLabel(field, color)}><input type="checkbox" checked={drawerValues[field.key]?.includes(color) ?? false} onChange={() => toggle(field,color)}/><i style={{backgroundColor:color,boxShadow:"inset 0 0 0 1px #0002"}}/></label>)}</div> : drawerChoices(field)}
-          </section>)}
+          {drawer === "filters" && (advancedDrawer ? <>
+            <h3 className={styles.drawerGroupTitle}>Əsas filtrlər</h3>
+            <div className={styles.drawerFieldGrid}>{primaryFields.map(drawerField)}</div>
+            {advancedFields.length > 0 && <div className={styles.advancedDrawer}>
+              <button type="button" className={styles.advancedToggle} aria-expanded={advancedOpen} aria-controls={advancedDrawerId}
+                onClick={() => setAdvancedOpen(open => !open)}>
+                <span>{advancedDrawer.label}</span>
+                {advancedCount > 0 && <span className={styles.filterCount} aria-label={`${advancedCount} aktiv seçim`}>{advancedCount}</span>}
+                <ChevronDown size={18} className={advancedOpen ? styles.up : undefined} aria-hidden="true" />
+              </button>
+              {!advancedOpen && hasAdvancedError && <p className={styles.priceError} role="alert">Texniki filtrlərdə minimum və maksimum dəyərləri yoxlayın.</p>}
+              <div id={advancedDrawerId} hidden={!advancedOpen}>
+                {advancedOpen && <div className={styles.drawerFieldGrid}>{advancedFields.map(drawerField)}</div>}
+              </div>
+            </div>}
+          </> : primaryFields.map(drawerField))}
           {drawer === "filters" && config.booleanGroup && <section className={styles.filterSection}><h3>Biznes filtrləri</h3>{config.booleanGroup.map(key => { const field = config.fields.find(field => field.key === key)!; return <label className={styles.checkPill} key={key}><input type="checkbox" checked={!!drawerValues[key]?.length} onChange={() => toggle({...field,multiple:true},field.label)}/><span>{field.label}</span></label>; })}</section>}
 
         </div>

@@ -65,7 +65,14 @@
 }
 
 @media (min-width: 641px) {
-  .listingResults .selectWrap { display: none; }
+  .listingResults:not(.desktopResultsSort) .selectWrap { display: none; }
+  .desktopResultsSort {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .desktopResultsSort .selectWrap { margin-inline-start: auto; }
+  .desktopResultsSort:not(.desktopCount) .resultCount { display: none; }
 }
 
 .select,
@@ -363,6 +370,70 @@
   background: #fff;
   box-shadow: 10px 0 35px #0002;
   animation: drawerSlideIn 280ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.groupedDrawer { width: min(600px, 100vw); }
+.groupedDrawer .drawerBody { padding-block-start: 12px; }
+.groupedDrawer .drawerScope { margin-top: 0; }
+.groupedDrawer .drawerFooter { border-top: 1px solid #eef0f3; }
+
+.drawerGroupTitle {
+  margin: 18px 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.drawerFieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  align-items: start;
+}
+
+.drawerFieldGrid .filterSection {
+  min-width: 0;
+  padding-block: 10px 12px;
+}
+
+.drawerFieldGrid .filterSection h3 { margin-bottom: 9px; }
+.drawerFieldGrid .compactChoices { gap: 6px; }
+.drawerFieldGrid .compactChoices .checkPill { min-height: 34px; }
+.drawerFieldGrid .more { font-size: 13px; }
+
+.advancedDrawer {
+  margin-top: 14px;
+  padding: 4px 12px;
+  border: 1px solid #e9ebef;
+  border-radius: 14px;
+  background: #fafbfc;
+}
+
+.advancedToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #283447;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.advancedToggle > svg { margin-inline-start: auto; }
+.advancedToggle:focus-visible { outline: 2px solid var(--filter-selected-ink); outline-offset: 2px; }
+.advancedDrawer .drawerFieldGrid { padding-bottom: 8px; }
+.advancedDrawer > .priceError { margin: 0 0 10px; }
+
+@media (max-width: 640px) {
+  .drawerFieldGrid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .groupedDrawer .drawerFooter { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 }
 
 @keyframes drawerSlideIn { from { transform: translateX(-100%); } }
