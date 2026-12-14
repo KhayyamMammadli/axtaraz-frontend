@@ -663,7 +663,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     const city = regions.length ? regions.join(", ") : (locationField.allOption ?? locationField.label);
     return <section className={styles.locationSection} key="location">
       {inMainDrawer && <h3>Yerləşmə</h3>}
-      <button type="button" ref={locationRegionRef} className={styles.locationRegion} aria-expanded={choosingRegion}
+      <button type="button" ref={locationRegionRef} className={styles.locationRegion} aria-expanded={choosingRegion} data-selected={regions.length > 0 || undefined}
         onClick={() => setChoosingRegion(current => !current)}>
         <MapPin size={18} aria-hidden="true" />
         <span><small>Şəhər və bölgə</small><strong>{city}</strong></span>

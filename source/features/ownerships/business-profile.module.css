@@ -153,21 +153,21 @@
 .offersHead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; }
 .offersHead h2 { margin: 0; }
 .search {
-  display: flex; align-items: center; gap: 10px; width: min(360px, 100%); height: 46px; padding: 0 6px 0 16px;
+  display: flex; align-items: center; gap: 10px; width: min(360px, 100%); min-height: 54px; padding: 4px 5px 4px 16px;
   border: 1px solid var(--b-line); border-radius: 999px; background: #fff; color: var(--b-muted);
 }
-.search:focus-within { border-color: var(--b-accent); }
+.search:focus-within { border-color: var(--brand-logo); }
 .search svg { flex: none; }
 .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--b-ink); font-size: 14px; }
-.search button { height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--b-accent); color: #fff; font-size: 13px; font-weight: 650; }
 .categories { display: flex; gap: 8px; margin-bottom: 20px; padding-bottom: 4px; overflow-x: auto; scrollbar-width: none; }
 .categories a {
   display: flex; align-items: center; flex: none; gap: 7px; padding: 8px 15px; border: 1px solid var(--b-line);
   border-radius: 999px; background: #fff; color: #474b59; font-size: 13px; font-weight: 650; white-space: nowrap;
   transition: border-color .15s;
 }
-.categories a:hover { border-color: var(--b-accent); color: var(--b-accent); }
-.categories a[aria-current="page"] { border-color: var(--b-accent); background: var(--b-accent); color: #fff; }
+.categories a:hover { border-color: var(--brand-logo); color: var(--brand-logo); }
+.categories a[aria-current="page"] { border-color: var(--brand-blush); background: var(--brand-blush); color: var(--brand-logo); }
+.categories a:focus-visible { outline-color: var(--brand-logo); }
 .offers:global(.listing-grid) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 0; }
 .offers :global(.listing-photo) { height: auto; aspect-ratio: 1 / 1; }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 28px; color: var(--b-muted); font-size: 13px; font-variant-numeric: tabular-nums; }

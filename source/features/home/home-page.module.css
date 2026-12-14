@@ -70,7 +70,7 @@
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.category:hover { border-color: color-mix(in srgb, var(--brand-logo) 28%, var(--brand-blush)); background: var(--brand-blush); }
+.category:hover { border-color: var(--brand-blush); background: var(--brand-blush); }
 .category:focus-visible,
 .allCategories:focus-visible { outline: 2px solid var(--brand-logo); outline-offset: -2px; }
 

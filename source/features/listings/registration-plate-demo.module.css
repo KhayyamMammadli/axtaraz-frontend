@@ -3,13 +3,6 @@
   color: var(--ink);
 }
 
-.heading, .resultsHeading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .heading { margin-bottom: 16px; }
 
 .heading h1 {
@@ -20,82 +13,47 @@
   letter-spacing: -.025em;
 }
 
-.heading p, .hint, .resultsHeading > span {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.heading p { margin: 5px 0 0; }
-
-.tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 14px;
-}
-
-.viewer, .filters, .composer {
+.filters, .viewer {
   min-width: 0;
-  padding: 16px;
+  padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 15px;
-  background: #fff;
-}
-
-.viewer {
-  display: grid;
-  align-content: center;
-  gap: 5px;
+  border-radius: 13px;
   background: var(--soft);
 }
 
 .shell h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 620;
   line-height: 1.25;
-  letter-spacing: -.02em;
 }
 
-.viewer h2 { text-align: center; }
 .filters h2 { margin-bottom: 10px; }
 
-.primary, .patterns button, .activeFilters button {
+.activeFilters button {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-height: 36px;
   padding: 6px 11px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: #fff;
-  color: var(--ink);
+  background: var(--brand-blush);
+  color: var(--brand-logo);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.primary, .patterns button[aria-pressed="true"], .activeFilters button {
-  border-color: transparent;
-  background: var(--brand-blush);
-  color: var(--brand-logo);
-  font-weight: 600;
-}
+.shell :is(button, input, summary):focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 2px; }
 
-.primary { min-height: 44px; padding-inline: 14px; white-space: nowrap; }
-.primary:hover, .patterns button[aria-pressed="true"]:hover { border-color: var(--brand-logo); }
-.shell :is(a, button, input):focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 2px; }
 
-.hint { margin: 6px 0 10px; font-size: 12px; }
-
-.twoFields, .filterFooter, .composerForm, .composerFields {
-  display: grid;
-  min-width: 0;
-  gap: 10px;
-}
-
+.twoFields, .filterFooter { display: grid; min-width: 0; gap: 10px; }
 .twoFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.filterFooter { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.filterFooter { grid-template-columns: minmax(0, 400px) minmax(0, 260px); align-items: center; justify-content: start; }
 .twoFields label { display: grid; min-width: 0; gap: 5px; font-size: 13px; font-weight: 545; }
 
 .twoFields input {
@@ -111,54 +69,27 @@
   font-size: 16px;
 }
 
-.patterns, .activeFilters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 9px;
-}
-
-.patterns button, .activeFilters button { min-height: 34px; font-size: 12px; }
+.activeFilters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 .activeFilters .clearFilters { background: transparent; }
 
-.composer { margin-top: 14px; }
-.composer h2, .resultsHeading h2 { scroll-margin-top: calc(var(--sticky-filter-offset, 71px) + 12px); }
-.composerForm { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr); gap: 14px; margin-top: 12px; }
-.composerFields { align-content: start; }
-.composerFields .primary { justify-self: start; }
-
-.composerPreview {
-  display: grid;
-  min-height: 144px;
-  place-items: center;
-  align-content: center;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--soft);
-}
-
-.results { margin-top: 20px; }
-.resultsHeading > span { flex: none; }
-
-.error, .empty, .notice { margin: 8px 0 0; font-size: 13px; }
-.error, .notice { color: var(--brand-logo); }
-.notice:empty { margin: 0; }
+.results { margin-top: 16px; }
+.resultsHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.resultsHeading > span { flex: none; color: var(--muted); font-size: 13px; }
+.error, .empty { margin: 8px 0 0; font-size: 13px; }
+.error { color: var(--brand-logo); }
 .empty { color: var(--muted); }
 
+.viewer { margin-top: 18px; }
+.viewer summary { width: fit-content; color: var(--brand-logo); font-weight: 550; cursor: pointer; }
+.viewer[open] summary { margin-bottom: 12px; }
+
 @media (max-width: 760px) {
-  .tools, .composerForm { grid-template-columns: minmax(0, 1fr); }
-  .composerPreview { grid-row: 1; }
+  .filterFooter { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 480px) {
   .shell { padding-top: 16px; }
-  .heading { align-items: flex-start; }
-  .heading h1 { font-size: 22px; }
-  .heading p { font-size: 12px; }
-  .heading .primary, .filterFooter .primary { padding-inline: 9px; }
-  .filterFooter .primary svg { display: none; }
-  .viewer, .filters, .composer { padding: 12px; }
+  .filters { padding: 10px; }
   .twoFields, .filterFooter { gap: 6px; }
   .twoFields label { font-size: 11px; }
 }

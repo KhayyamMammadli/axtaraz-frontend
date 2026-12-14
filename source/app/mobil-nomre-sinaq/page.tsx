@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MobileNumberSearch } from "@/features/listings/mobile-number-search";
-import { MobileNumberPreview } from "@/features/listings/mobile-number-preview";
+import { ListingCard } from "@/features/listings/listing-card";
 import { mobileNumberMatches, mobileNumberText, parseMobileNumberQuery } from "@/features/listings/mobile-numbers";
-import styles from "@/features/listings/mobile-number.module.css";
 
 export const metadata: Metadata = {
   title: "Mobil nömrələr — yerli sınaq",
@@ -47,15 +46,14 @@ export default async function MobileNumberDemoPage({ searchParams }: {
         {results.length ? (
           <div className="listing-grid" aria-label="Sınaq nəticələri">
             {results.map(({ number, price, label }) => (
-              <article className="listing-card" key={mobileNumberText(number)}>
-                <div className="listing-photo">
-                  <div className={styles.numberStage}><MobileNumberPreview number={number} compact /></div>
-                </div>
-                <div className={`listing-info ${styles.cardInfo}`}>
-                  <p className="listing-price">{price} ₼</p>
-                  {label && <div className="listing-title">{label}</div>}
-                </div>
-              </article>
+              <ListingCard
+                key={mobileNumberText(number)}
+                listing={{
+                  id: mobileNumberText(number), slug: "", title: label ? `${label} mobil nömrəsi` : "Mobil nömrə",
+                  price: `${price} ₼`, location: "", age: "", image: "", mobileNumber: number,
+                }}
+                preview={{}}
+              />
             ))}
           </div>
         ) : <p className="empty-state">Bu seçimlərə uyğun sınaq elanı yoxdur.</p>}

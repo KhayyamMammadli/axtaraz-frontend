@@ -5,7 +5,7 @@ import { toListings } from "@/features/listings/api";
 import type { Listing } from "@/features/listings/data";
 import type { AudioProductType } from "./audio-product-types";
 import type { SellerType } from "./seller-types";
-import type { PlateSearchPattern } from "@/features/listings/registration-plates";
+import type { PlateSearchFilter } from "@/features/listings/registration-plates";
 import type { MobileNumberQuery } from "@/features/listings/mobile-numbers";
 
 /** The search API is search.axtar.az (Meilisearch + MySQL, logs every search into ClickHouse), not api.axtar.az */
@@ -35,7 +35,7 @@ export type SearchFilters = {
   categoryId?: string;
   audioType?: AudioProductType;
   sellerType?: SellerType;
-  registrationPlate?: PlateSearchPattern;
+  registrationPlate?: PlateSearchFilter;
   mobileNumber?: MobileNumberQuery;
   priceFrom?: string;
   priceTo?: string;

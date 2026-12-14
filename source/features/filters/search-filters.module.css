@@ -9,7 +9,7 @@
   --filter-border: #e3e7ed;
   --filter-selected-ink: var(--brand-logo);
   --filter-selected-bg: var(--brand-blush);
-  --filter-selected-border: color-mix(in srgb, var(--brand-logo) 28%, var(--brand-blush));
+  --filter-selected-border: var(--brand-blush);
   --filter-action: var(--brand-logo);
   --filter-focus: var(--brand-logo);
   --filter-pill-radius: 999px;
@@ -104,7 +104,7 @@
   justify-content: flex-start;
   border: 1px solid var(--filter-border);
   background: var(--filter-surface);
-  color: var(--filter-action);
+  color: var(--filter-ink);
   text-align: left;
   white-space: nowrap;
   transition: background .15s, border-color .15s;
@@ -123,13 +123,15 @@
 .up { transform: rotate(180deg); }
 
 .filterButton[data-active-filters],
-.select:is(.selected, .applied) {
+.select:is(.selected, .applied),
+.wrap:has(~ .nativePrice:popover-open) .select[popovertarget] {
   border: 1px solid var(--filter-selected-border);
   background: var(--filter-selected-bg);
   color: var(--filter-selected-ink);
 }
 
-.select:is(.selected, .applied) svg { color: currentColor; }
+.select:is(.selected, .applied) svg,
+.wrap:has(~ .nativePrice:popover-open) .select[popovertarget] svg { color: currentColor; }
 
 .splitSort {
   display: flex;
@@ -173,6 +175,7 @@
   height: 16px;
   padding-inline: 4px;
   border-radius: 999px;
+  border: 1px solid var(--filter-selected-border);
   background: var(--filter-selected-bg);
   color: var(--filter-selected-ink);
   font-size: 11px;
@@ -341,7 +344,7 @@
   white-space: nowrap;
 }
 
-.menuList :is(button:hover, .optionFocus, .optionActive) {
+.menuList button:is(:hover, .optionFocus, .optionActive) {
   width: calc(100% - 10px);
   margin-inline: 5px;
   padding-inline: 13px;
@@ -349,7 +352,7 @@
   background: #f6f7f9;
 }
 
-.menuList .optionActive {
+.menuList button.optionActive {
   background: var(--filter-selected-bg);
   color: var(--filter-selected-ink);
   font-weight: 500;
@@ -430,7 +433,7 @@
   border: 0;
   border-radius: calc(var(--filter-action-radius) - 4px);
   background: transparent;
-  color: var(--filter-action);
+  color: var(--filter-ink);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -673,9 +676,14 @@
   font-weight: 500;
 }
 
-.reset { border-color: var(--filter-selected-border); background: var(--filter-selected-bg); color: var(--filter-action); }
-.results { background: var(--filter-action); color: var(--ink); }
-.results:enabled:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+.reset { border-color: var(--filter-border); background: var(--filter-surface); color: var(--filter-ink); }
+.drawerFooter .results {
+  border-color: var(--filter-selected-border);
+  background: var(--filter-selected-bg);
+  color: var(--filter-selected-ink);
+  font-weight: 600;
+}
+.drawerFooter .results:enabled:hover { border-color: var(--filter-action); }
 .results:disabled { opacity: .55; cursor: default; }
 
 @media (max-width: 900px) {
@@ -789,6 +797,12 @@
   flex: none;
   color: #536177;
 }
+.locationRegion:is([aria-expanded="true"], [data-selected]) {
+  border-color: var(--filter-selected-border);
+  background: var(--filter-selected-bg);
+  color: var(--filter-selected-ink);
+}
+.locationRegion:is([aria-expanded="true"], [data-selected]) svg { color: currentColor; }
 .locationRegion[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
 .locationTabs {
   display: flex;
@@ -869,6 +883,7 @@
   height: 20px;
   padding-inline: 4px;
   border-radius: 99px;
+  border: 1px solid var(--filter-selected-border);
   background: var(--filter-selected-bg);
   color: var(--filter-selected-ink);
   font-size: 11px;

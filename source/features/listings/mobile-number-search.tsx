@@ -1,11 +1,11 @@
 "use client";
 
-import { SearchMark } from "@/components/search-mark";
 import { useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, Plus } from "lucide-react";
 import { emptyMobileNumber, mobilePrefixes, mobilePrefixGroups, MOBILE_NUMBERS_CATEGORY, parseMobileNumber, writeMobileNumberQuery, type MobileNumberQuery } from "./mobile-numbers";
+import { SearchButton } from "@/components/search-button";
 import filterStyles from "@/features/filters/search-filters.module.css";
 import styles from "./mobile-number.module.css";
 
@@ -134,7 +134,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
           setDraft(emptyMobileNumber);
           apply();
         }}>Təmizlə</button>
-        <button className={styles.submit} type="submit" disabled={pending}><SearchMark size={16} /> Nömrəni axtar</button>
+        <SearchButton label="Nömrəni axtar" pending={pending} />
       </div>
     </div>
     {showCreateLink && <Link className={styles.place} href={`/ad/create?category=${MOBILE_NUMBERS_CATEGORY}`} prefetch={false}>

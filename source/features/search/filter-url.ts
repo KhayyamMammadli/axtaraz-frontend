@@ -25,7 +25,7 @@ import { getServiceFilterFields, isServiceFilterValue } from "./service-filters"
  *   rwork_hours=<min>~<max>   rvessel_length=<min>~<max>   rvessel_power=<min>~<max>   rseat_count=<min>~<max>
  *   ael_<field>=<choice> (supported electronics scopes only)
  *   asrv_<field>=<choice> (supported service scopes only; comma-separated or repeated values)
- *   plate_region=<code>   plate_series=<letters>   plate_serial=<digits or pattern>   plate_pattern=<number pattern>
+ *   plate_region=<code>   plate_series=<letters>   plate_series_second=<last letter when only it is selected>   plate_serial=<digits>
  *   tel_prefix=<code>   tel_digits=<pattern>
  * Other params (title, location, metro, photo, match) are kept as they are.
  */

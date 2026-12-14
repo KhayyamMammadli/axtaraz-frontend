@@ -1,0 +1,23 @@
+.button {
+  display: grid;
+  min-width: 44px;
+  min-height: var(--search-button-height, 44px);
+  place-items: center;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--brand-blush);
+  color: var(--brand-logo);
+  cursor: pointer;
+}
+
+.button:enabled:hover { border-color: var(--brand-logo); }
+.button:disabled { opacity: .6; cursor: wait; }
+.button:focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 2px; }
+.mark { display: none; }
+
+@media (max-width: 640px) {
+  .button { padding-inline: 0; }
+  .wordmark { display: none; }
+  .mark { display: block; }
+}

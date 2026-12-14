@@ -108,7 +108,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const [plateDraft, setPlateDraft] = useState(() =>
     initialListing && String(initialListing.categoryId) === REGISTRATION_PLATES_CATEGORY ? plateFromListing(initialListing) ?? emptyPlate : emptyPlate);
   const [plateLayout, setPlateLayout] = useState<PlateLayout>("long");
-  const validPlate = plateCategory ? parsePastedPlate(plateNumberText(plateDraft), false) : null;
+  const validPlate = plateCategory ? parsePastedPlate(plateNumberText(plateDraft)) : null;
   const [mobileNumberDraft, setMobileNumberDraft] = useState(() =>
     initialListing && String(initialListing.categoryId) === MOBILE_NUMBERS_CATEGORY
       ? mobileNumberFromListing(initialListing.title, initialListing.fields.find(field => field.field_id === MOBILE_NUMBER_FIELD)?.value) ?? emptyMobileNumber

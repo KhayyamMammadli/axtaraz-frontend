@@ -1,6 +1,7 @@
 "use client";
 
 import { SearchMark } from "@/components/search-mark";
+import { SearchButton } from "@/components/search-button";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -224,7 +225,7 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
               <SearchMark size={17}/>
               <input key={query} name="q" maxLength={200} aria-label="Təkliflərdə axtar" placeholder="Təkliflərdə axtar..." defaultValue={query}/>
               {categoryId && <input type="hidden" name="category_id" value={categoryId}/>}
-              <button type="submit">Axtar</button>
+              <SearchButton label="Təkliflərdə axtar" />
             </form>
           </div>
           <nav className={styles.categories} aria-label="Təklif kateqoriyaları">

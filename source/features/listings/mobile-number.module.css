@@ -86,7 +86,7 @@
   gap: 6px;
 }
 
-.submit, .place, .clear {
+.place, .clear {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -102,16 +102,6 @@
   cursor: pointer;
 }
 
-.submit {
-  padding-inline: 15px;
-  border-color: transparent;
-  background: var(--brand-blush);
-  color: var(--brand-logo);
-  font-weight: 600;
-}
-
-.submit:hover:not(:disabled) { border-color: var(--brand-logo); }
-.submit:disabled { opacity: .65; cursor: default; }
 .clear, .place { border-color: transparent; background: transparent; }
 .clear { color: var(--brand-logo); order: 1; }
 .clear:disabled { color: #747e8f; cursor: default; }
@@ -123,20 +113,6 @@
 .searchForm :is(button, input, select, a):focus-visible {
   outline: 2px solid var(--brand-logo);
   outline-offset: 2px;
-}
-
-.numberStage {
-  display: grid;
-  place-items: center;
-  min-height: 100%;
-  padding: 12px;
-  background: linear-gradient(135deg, #fff5f6, #faf8fa);
-}
-
-.cardInfo :global(.listing-title):not(:global(.listing-title--business)) {
-  height: auto;
-  color: #535e70;
-  font-size: 13px;
 }
 
 .numberPreview {
@@ -227,6 +203,7 @@
     gap: 8px;
   }
   .clear { order: 0; border-color: var(--filter-border); background: #fff; }
-  .submit, .clear { min-height: 48px; border-radius: var(--filter-field-radius); }
+  .searchActions > button { min-height: 48px; }
+  .clear { border-radius: var(--filter-field-radius); }
   .place { min-height: 40px; }
 }

@@ -14,9 +14,8 @@ import { MobileNumberPreview } from "./mobile-number-preview";
 import { localMobileNumberText, mobileNumberCardTitle } from "./mobile-numbers";
 import type { PlateLayout } from "./registration-plates";
 import plateStyles from "./plate-preview.module.css";
-import mobileNumberStyles from "./mobile-number.module.css";
 
-type ListingCardProps = { listing: Listing; badges?: string[]; favoriteRemoval?: boolean; premiumBox?: boolean; onEdit?: () => void; onDelete?: () => void; onPromote?: () => void; preview?: { plateLayout: PlateLayout } };
+type ListingCardProps = { listing: Listing; badges?: string[]; favoriteRemoval?: boolean; premiumBox?: boolean; onEdit?: () => void; onDelete?: () => void; onPromote?: () => void; preview?: { plateLayout?: PlateLayout } };
 
 /**
  * The silent 10 second preview of a premium ad's video, a loop over the photo. It plays only while the card is on the
@@ -46,8 +45,9 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
   const [photoIndex, setPhotoIndex] = useState(0);
   const plate = listing.registrationPlate;
   const mobileNumber = listing.mobileNumber;
-  const cardTitle = mobileNumber ? mobileNumberCardTitle(listing.title, mobileNumber) : listing.title;
-  const generatedCover = Boolean(plate || mobileNumber);
+  const cardTitle = mobileNumber ? mobileNumberCardTitle(listing.title, mobileNumber).trim() || "Mobil nömrə" : listing.title;
+  const numberArtwork = plate ? <PlatePreview plate={plate} layout={preview?.plateLayout ?? "long"} compact />
+    : mobileNumber ? <MobileNumberPreview number={mobileNumber} compact /> : null;
   function pickPhoto(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse" || photos.length < 2) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -62,16 +62,15 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
   const boxed = premiumBox && listing.level === "premium";
   const playing = Boolean(listing.video?.autoplay);
   // Generated artwork uses the same media slot as an uploaded listing photo.
-  const cover = plate ? <div className={plateStyles.listingVisual}><PlatePreview plate={plate} layout={preview?.plateLayout ?? "long"} compact /></div>
-    : mobileNumber ? <div className={mobileNumberStyles.numberStage}><MobileNumberPreview number={mobileNumber} compact /></div>
+  const cover = numberArtwork ? <div className={plateStyles.listingVisual}>{numberArtwork}</div>
     : <img src={photos[photoIndex] || listing.image} alt={listing.title} loading="lazy" />;
   return <article className={boxed ? "listing-card listing-card--premium" : listing.level === "vip" ? "listing-card listing-card--vip" : "listing-card"}>
-    <div className="listing-photo" onPointerMove={playing || generatedCover ? undefined : pickPhoto} onPointerLeave={() => setPhotoIndex(0)}>
+    <div className="listing-photo" onPointerMove={playing || numberArtwork ? undefined : pickPhoto} onPointerLeave={() => setPhotoIndex(0)}>
       {preview ? cover : <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}
         aria-label={mobileNumber ? `Mobil nömrə ${localMobileNumberText(mobileNumber)}` : listing.title}>{cover}</Link>}
-      {!generatedCover && playing && listing.video && <AutoplayPreview video={listing.video} />}
-      {!generatedCover && listing.video && <span className="listing-video-badge"><Play size={11} aria-hidden="true" />Video</span>}
-      {!generatedCover && photos.length > 1 && !playing && <div className="listing-photo-dots" aria-hidden="true">{photos.map((photo, index) => <span key={photo} className={index === photoIndex ? "is-active" : ""} />)}</div>}
+      {!numberArtwork && playing && listing.video && <AutoplayPreview video={listing.video} />}
+      {!numberArtwork && listing.video && <span className="listing-video-badge"><Play size={11} aria-hidden="true" />Video</span>}
+      {!numberArtwork && photos.length > 1 && !playing && <div className="listing-photo-dots" aria-hidden="true">{photos.map((photo, index) => <span key={photo} className={index === photoIndex ? "is-active" : ""} />)}</div>}
       {badges.length > 0 && <div className="listing-badges">{badges.map((badge) => <span key={badge}>{badge === "AXTARILIR" && <SearchMark size={13} className="listing-badge-icon"/>}{badge === "İTKİN" && <i className="listing-badge-icon" aria-hidden="true">{"\uf06a"}</i>}{badge}</span>)}</div>}
       {(onEdit || onDelete || onPromote) && <div className="listing-owner-actions">
         {onPromote && <button type="button" onClick={onPromote} aria-label="Elanı reklam et" title="Reklam et"><Rocket size={17}/></button>}
@@ -81,7 +80,7 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
       {preview ? <span className="favorite-button" aria-hidden="true"><Heart size={19} fill="currentColor" /></span>
         : <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" aria-label={favoriteRemoval ? "Favoritlərdən sil" : saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={event => void (favoriteRemoval ? remove() : toggle(event))}><Heart size={19} fill="currentColor" /></button>}
     </div>
-    <div className={`listing-info${mobileNumber ? ` ${mobileNumberStyles.cardInfo}` : ""}`}>
+    <div className="listing-info">
       <p className="listing-price">{listing.price}{listing.oldPrice && <s className="listing-old-price">{listing.oldPrice}</s>}</p>
       {(cardTitle || listing.business) && <div className={`listing-title${listing.business ? " listing-title--business" : ""}`}>
         {listing.business && <div className="listing-business-prefix">

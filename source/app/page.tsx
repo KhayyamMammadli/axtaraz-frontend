@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export default function Page() {
-  return <HomePage />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
+  const showNumberPreview = process.env.NODE_ENV === "development" && (await searchParams).preview === "nomre-kartlari";
+  return <HomePage showNumberPreview={showNumberPreview} />;
 }

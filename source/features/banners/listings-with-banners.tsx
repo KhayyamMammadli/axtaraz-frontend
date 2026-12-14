@@ -8,6 +8,7 @@ import { useBannerPlacements } from "./use-banners";
 
 type Props = {
   items: Listing[];
+  previewIds?: string[];
   /** Feed placement of the panel: its "after every N announcements" decides where the banners go */
   placement: BannerPlacementKey;
   gridClassName?: string;
@@ -22,12 +23,13 @@ type Props = {
  * come in a random order and the slots take them one after another, so 3 banners rotate randomly through the feed.
  * A list shorter than N still gets one banner after it.
  */
-export function ListingsWithBanners({ items, placement, gridClassName = "listing-grid", label, fallback, fallbackAfter = 25 }: Props) {
+export function ListingsWithBanners({ items, previewIds, placement, gridClassName = "listing-grid", label, fallback, fallbackAfter = 25 }: Props) {
   const loaded = useBannerPlacements([placement])?.[placement];
   const every = loaded ? loaded.everyN || fallbackAfter : fallbackAfter;
   const grid = (list: Listing[], index: number) => <section className={gridClassName} aria-label={index ? `${label || "Elanlar"} (davamı)` : label || "Elanlar"}>
     {/* The home page puts the premium ads first, every other list boxes them and writes "Premium" under them */}
-    {list.map((item) => <ListingCard key={item.id} listing={item} premiumBox={placement !== "home_feed"}/>)}
+    {list.map((item) => <ListingCard key={item.id} listing={item} premiumBox={placement !== "home_feed"}
+      preview={previewIds?.includes(item.id) ? {} : undefined} />)}
   </section>;
 
   if (!loaded) {

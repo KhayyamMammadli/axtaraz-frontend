@@ -63,6 +63,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   const compactCategoryScope = compact && Boolean(searchCategory?.back);
   const wideSearch = expanded || compactCategoryScope;
   const scopedWithoutText = (scoped || Boolean(searchCategory?.title)) && !hasQuery;
+  const categoryHintOnly = Boolean(searchCategory?.title) && !hasQuery;
   const retainedFilters = !scoped && listingSearchPath.test(pathname) ? [...new URLSearchParams(listingFilters)] : [];
   const searchPrompt = searchCategory?.title ? `${searchCategory.title} üzrə axtar` : scopeInfo[scope].prompt;
   const discoveryId = compact ? "compact-search-discovery" : "search-discovery";
@@ -150,7 +151,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     { title: "Tez-tez axtarılanlar", items: live ? live.references.map(reference => reference.title) : suggestions.filter(matches) },
     { title: "Kateqoriyalar", items: live ? (live.categories ?? []).map(category => category.title) : categories.filter(matches) },
   ];
-  return <Form ref={root} action={scopeInfo[scope].action} prefetch={false} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${wideSearch ? " is-search-expanded" : ""}${resultBack ? ` ${styles.mobileResult}` : ""}${compactCategoryScope ? ` ${styles.mobileCategory}` : ""}${hasQuery ? ` ${styles.typing}` : ""}${scopedWithoutText ? ` ${styles.scopeOnly}` : ""}`}
+  return <Form ref={root} action={scopeInfo[scope].action} prefetch={false} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${wideSearch ? " is-search-expanded" : ""}${resultBack ? ` ${styles.mobileResult}` : ""}${compactCategoryScope ? ` ${styles.mobileCategory}` : ""}${hasQuery ? ` ${styles.typing}` : ""}${scopedWithoutText ? ` ${styles.scopeOnly}` : ""}${categoryHintOnly ? ` ${styles.categoryHint}` : ""}`}
     onSubmit={closeSearch}
     onKeyDown={event => {
       if (event.key === "Escape" && (open || expanded)) {

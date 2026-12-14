@@ -23,7 +23,7 @@
   color: #fff;
   box-shadow: 0 1px 4px #0003;
 }
-.remove:hover { background: #f52b4a; }
+.remove:is(:hover, :focus-visible) { background: var(--brand-blush); color: var(--brand-logo); }
 .summary { display: grid; gap: 3px; margin: 0; color: #667287; font-size: 14px; }
 .summary strong { color: #202844; font-size: 15px; }
 .empty {

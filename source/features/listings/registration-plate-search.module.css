@@ -1,86 +1,72 @@
 .form {
-  margin: 0 0 14px;
-  padding: 14px;
-  border: 1px solid var(--filter-border);
-  border-radius: var(--filter-action-radius);
-  background: var(--filter-surface);
+  margin: 0 0 8px;
   color: var(--filter-ink);
 }
 
 .controls {
+  --search-button-height: 38px;
   display: grid;
-  grid-template-columns: minmax(0, 400px) max-content;
-  gap: 12px;
-  align-items: end;
-}
-
-.submit {
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding-inline: 14px;
-  border: 1px solid var(--filter-action);
-  border-radius: var(--filter-action-radius);
-  background: var(--filter-action);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.hint {
-  margin: 7px 0 0;
-  color: var(--filter-muted);
-  font-size: 12px;
-}
-
-.patterns {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.pattern,
-.clear {
-  min-height: 38px;
-  padding-inline: 10px;
-  border: 1px solid var(--filter-border);
-  border-radius: var(--filter-pill-radius);
+  grid-template-columns: minmax(0, 2fr) minmax(36px, 1fr) minmax(36px, 1fr) minmax(60px, 1.3fr) auto;
+  gap: 2px;
+  width: min(100%, 400px);
+  padding: 2px;
+  border: 1px solid var(--filter-border, var(--line));
+  border-radius: 11px;
   background: #fff;
-  color: var(--filter-ink);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.pattern[aria-pressed="true"] {
-  border-color: var(--filter-selected-border);
-  background: var(--filter-selected-bg);
-  color: var(--filter-selected-ink);
+.selectField,
+.serialField {
+  position: relative;
+  min-width: 0;
 }
 
-.clear {
-  padding-inline: 5px;
-  border-color: transparent;
+.selectField:not(:first-child), .serialField { border-inline-start: 1px solid var(--line); }
+
+.selectField select,
+.serialField input {
+  display: block;
+  width: 100%;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
   background: transparent;
-  color: var(--filter-action);
+  color: var(--filter-ink, var(--ink));
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
-.form button[aria-disabled="true"] { opacity: .65; }
-
-.form :is(button, input):focus-visible {
-  outline: 2px solid var(--filter-focus);
-  outline-offset: 2px;
+.selectField select { appearance: none; color: transparent; cursor: pointer; }
+.selectField option { color: var(--filter-ink, var(--ink)); }
+.selectField > :is(span, svg) { position: absolute; pointer-events: none; }
+.selectField > span {
+  inset: 0 17px 0 5px;
+  overflow: hidden;
+  line-height: 38px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-@media (max-width: 640px) {
-  .controls { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .submit { justify-self: start; }
-  .pattern, .clear { min-height: 44px; }
+.selectField > svg { inset: 50% 4px auto auto; transform: translateY(-50%); color: var(--filter-muted, var(--muted)); }
+.controls :is(select, input):focus-visible {
+  outline: 1px solid var(--brand-logo);
+  outline-offset: -1px;
+  background: var(--brand-blush);
 }
+.serialField:has(button) input { padding-inline-end: 23px; }
+.serialField button {
+  position: absolute;
+  inset: 0 1px 0 auto;
+  display: grid;
+  width: 24px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--brand-logo);
+}
+.serialField button:is(:focus-visible, :hover) { background: var(--brand-blush); }

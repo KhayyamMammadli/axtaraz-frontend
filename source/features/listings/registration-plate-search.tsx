@@ -1,18 +1,80 @@
 "use client";
 
-import { SearchMark } from "@/components/search-mark";
-import { useId, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ChevronDown, X } from "lucide-react";
+import { SearchButton } from "@/components/search-button";
 import filterStyles from "@/features/filters/search-filters.module.css";
-import { PlateNumberFields } from "./plate-number-fields";
-import { emptyPlate, platePatternLabels, plateSearchKey, type PlateSearchPattern, writePlateSearch } from "./registration-plates";
+import { plateRegionOptions } from "./registration-plate-regions";
+import { emptyPlateSearch, parsePastedPlate, type PlateSearchFilter, writePlateSearch } from "./registration-plates";
 import styles from "./registration-plate-search.module.css";
 
-export function RegistrationPlateSearch({ applied = emptyPlate }: { applied?: PlateSearchPattern }) {
+const seriesOptions = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", letter => ({ value: letter, label: letter }));
+
+function PlateSelect({ label, emptyLabel, value, options, onChange }: {
+  label: string;
+  emptyLabel: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  const selected = options.find(option => option.value === value);
+  return <div className={styles.selectField}>
+    <select aria-label={label} value={value} onChange={event => onChange(event.target.value)}>
+      <option value="">{emptyLabel}</option>
+      {value && !selected && <option value={value}>{value}</option>}
+      {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+    <span aria-hidden="true">{selected?.label ?? value}</span>
+    <ChevronDown size={13} aria-hidden="true" />
+  </div>;
+}
+
+export function PlateSearchControls({ plate, onChange, onClear, pending }: {
+  plate: PlateSearchFilter;
+  onChange: (plate: PlateSearchFilter) => void;
+  onClear?: (plate: PlateSearchFilter) => void;
+  pending?: boolean;
+}) {
+  const serialInput = useRef<HTMLInputElement>(null);
+  function update(key: keyof PlateSearchFilter, value: string) {
+    const next = { ...plate, [key]: value };
+    onChange(next);
+    if (!value && !pending) onClear?.(next);
+  }
+
+  return (
+    <div className={styles.controls}>
+      <PlateSelect label="Region kodu" emptyLabel="Bütün regionlar" value={plate.region}
+        options={plateRegionOptions} onChange={value => update("region", value)} />
+      <PlateSelect label="Birinci hərf" emptyLabel="İstənilən hərf" value={plate.firstLetter}
+        options={seriesOptions} onChange={value => update("firstLetter", value)} />
+      <PlateSelect label="İkinci hərf" emptyLabel="İstənilən hərf" value={plate.secondLetter}
+        options={seriesOptions} onChange={value => update("secondLetter", value)} />
+      <div className={styles.serialField}>
+        <input ref={serialInput} aria-label="Son 3 rəqəm" type="text" inputMode="numeric" maxLength={3} value={plate.serial}
+          onChange={event => onChange({ ...plate, serial: event.target.value.replace(/\D/g, "") })}
+          onPaste={event => {
+            const pasted = parsePastedPlate(event.clipboardData.getData("text"));
+            if (!pasted) return;
+            event.preventDefault();
+            const { region, series: [firstLetter, secondLetter], serial } = pasted;
+            onChange({ region, firstLetter, secondLetter, serial });
+          }} />
+        {plate.serial && <button type="button" aria-label="Son 3 rəqəm sahəsini təmizlə" onClick={() => {
+          serialInput.current?.focus();
+          update("serial", "");
+        }}><X size={14} aria-hidden="true" /></button>}
+      </div>
+      <SearchButton label="Nömrəni axtar" pending={pending} />
+    </div>
+  );
+}
+
+export function RegistrationPlateSearch({ applied = emptyPlateSearch }: { applied?: PlateSearchFilter }) {
   const router = useRouter();
   const params = useSearchParams();
-  const hint = useId();
-  const appliedKey = plateSearchKey(applied);
+  const appliedKey = `${applied.region}-${applied.firstLetter}-${applied.secondLetter}-${applied.serial}`;
   const [draftSource, setDraftSource] = useState(appliedKey);
   const [draft, setDraft] = useState(applied);
   const [pending, startTransition] = useTransition();
@@ -22,7 +84,7 @@ export function RegistrationPlateSearch({ applied = emptyPlate }: { applied?: Pl
     setDraft(applied);
   }
 
-  function apply(plate: PlateSearchPattern) {
+  function apply(plate: PlateSearchFilter) {
     const query = new URLSearchParams(params);
     writePlateSearch(query, plate);
     if (query.toString() !== params.toString()) {
@@ -30,36 +92,10 @@ export function RegistrationPlateSearch({ applied = emptyPlate }: { applied?: Pl
     }
   }
 
-  return <form aria-label="Qeydiyyat nişanı üzrə axtarış" className={`${filterStyles.plateFilter} ${styles.form}`} onSubmit={event => {
+  return <form aria-label="Qeydiyyat nişanı üzrə axtarış" aria-busy={pending} className={`${filterStyles.plateFilter} ${styles.form}`} onSubmit={event => {
     event.preventDefault();
     if (!pending) apply(draft);
   }}>
-    <div className={styles.controls}>
-      <PlateNumberFields plate={draft} onChange={plate => setDraft({ ...draft, ...plate })}
-        onClear={plate => apply({ ...draft, ...plate })} search hintId={hint} />
-      <button type="submit" className={styles.submit} aria-disabled={pending}>
-        <SearchMark size={16} /> {pending ? "Axtarılır…" : "Nömrəni axtar"}
-      </button>
-    </div>
-    <p id={hint} className={styles.hint}>Tam nömrəni yapışdırın və ya bilinməyən hərf və rəqəmin yerinə «?» yazın.</p>
-    <div className={styles.patterns} role="group" aria-label="Rəqəm düzülüşü">
-      {Object.entries(platePatternLabels).map(([value, label]) => {
-        const selected = draft.pattern === value;
-        return <button type="button" key={value} className={styles.pattern} aria-pressed={selected} aria-disabled={pending}
-          onClick={() => {
-            if (pending) return;
-            const next = { ...draft, pattern: selected ? undefined : value as PlateSearchPattern["pattern"] };
-            setDraft(next);
-            apply(next);
-          }}>{label}</button>;
-      })}
-      {(draft.region || draft.series || draft.serial || draft.pattern) && <button type="button" className={styles.clear} aria-disabled={pending}
-        onClick={event => {
-          if (pending) return;
-          event.currentTarget.form?.querySelector("input")?.focus();
-          setDraft(emptyPlate);
-          apply(emptyPlate);
-        }}>Nömrə filtrlərini təmizlə</button>}
-    </div>
+    <PlateSearchControls plate={draft} onChange={setDraft} onClear={apply} pending={pending} />
   </form>;
 }

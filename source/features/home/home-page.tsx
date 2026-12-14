@@ -12,10 +12,23 @@ import { CatalogPhotoIcon } from "@/components/catalog-photo-icon";
 import { getCatalogCategoryIcon } from "@/components/catalog-category-icons";
 import { HomeCategoryShortcuts } from "./home-category-shortcuts";
 import type { CatalogCategory } from "@/features/listings/catalog-tree";
+import type { Listing } from "@/features/listings/data";
 import styles from "./home-page.module.css";
 
 const featuredCategoryIds = [2, 1, 3, 4, 6, 8, 22, 9];
 const shortcutLabels: Partial<Record<number, string>> = { 3: "Daşınmaz əmlak", 6: "Şəxsi əşyalar", 8: "Ev və bağ" };
+const numberCardPreview: [Listing, Listing] = [
+  {
+    id: "preview-registration-plate", slug: "preview-registration-plate", title: "Qeydiyyat nişanı",
+    price: "3.200 ₼", location: "Bakı", age: "Bu gün", image: "",
+    registrationPlate: { region: "77", series: "LP", serial: "727" },
+  },
+  {
+    id: "preview-mobile-number", slug: "preview-mobile-number", title: "Azercell mobil nömrəsi",
+    price: "120 ₼", location: "Bakı", age: "Bu gün", image: "",
+    mobileNumber: { prefix: "50", digits: "7070101" },
+  },
+];
 
 function categoryShortcut({ id, title }: CatalogCategory) {
   const Icon = getCatalogCategoryIcon(id);
@@ -29,7 +42,7 @@ function categoryShortcut({ id, title }: CatalogCategory) {
   );
 }
 
-export async function HomePage() {
+export async function HomePage({ showNumberPreview }: { showNumberPreview: boolean }) {
   const [{ feed: listings, posts, ownerships }, directory, catalog] = await Promise.all([
     getHomeData(), getOwnerships(), getListingCatalog().catch(() => []),
   ]);
@@ -49,7 +62,7 @@ export async function HomePage() {
       {shortcuts.length > 0 && <HomeCategoryShortcuts featured={shortcuts.map(categoryShortcut)}
         remaining={remaining.length ? remaining.map(categoryShortcut) : null} />}
       <PremiumBusinesses businesses={[...homeBusinesses.values()]} />
-      <HomeListings initial={listings} banner={
+      <HomeListings initial={listings} numberPreview={showNumberPreview ? numberCardPreview : undefined} banner={
       <section key="home-feed-promo" className="infinity-promo-banner">
         <div className="infinity-promo-banner__content">
           <h2>Axtar.az&apos;da elan yerləşdir, satışların artsın.</h2>

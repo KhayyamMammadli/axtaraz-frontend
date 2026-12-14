@@ -84,13 +84,13 @@
   min-block-size: 31px;
   padding: 4px 7px;
   border-radius: 9px;
-  color: #a52d43;
+  color: var(--brand-logo);
   font-size: 12px;
   font-weight: 600;
 }
 
 .heading svg { flex: none; }
-.heading a:hover { color: var(--brand-dark); background: #fff4f6; }
+.heading a:hover { color: var(--brand-logo); background: var(--brand-blush); }
 
 .row {
   display: flex;
@@ -131,15 +131,15 @@
   color: #344c67;
 }
 
-.root .row[data-active] .icon { background: #ffe4e9; }
+.root .row[data-active] .icon { background: var(--brand-blush); }
 
 .name { min-inline-size: 0; overflow-wrap: anywhere; }
 .count { color: #687486; font-size: .9em; white-space: nowrap; }
 .chevron { flex: none; margin-inline-start: auto; color: #7a8594; }
 .row:hover { background: #f4f6f8; }
-.row[data-active] { background: #fff0f3; color: #a52d43; font-weight: 570; }
+.row[data-active] { background: var(--brand-blush); color: var(--brand-logo); font-weight: 570; }
 .row[data-active] :is(.icon, .chevron) { color: currentColor; }
-.row:focus-visible, .heading a:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: -2px; }
+.row:focus-visible, .heading a:focus-visible { outline: 2px solid var(--brand-logo); outline-offset: -2px; }
 
 .level .row {
   min-block-size: 44px;
@@ -159,8 +159,8 @@
 .quickRow:hover { background: #f4f6f8; }
 
 .quickRow[data-active] {
-  background: #fff0f3;
-  color: #a52d43;
+  background: var(--brand-blush);
+  color: var(--brand-logo);
 }
 
 .quickRow .row:hover { background: transparent; }
@@ -176,8 +176,8 @@
   color: inherit;
 }
 
-.quickExpand:hover { color: var(--brand-dark); }
-.quickExpand:focus-visible, .makeSearch:focus-within { outline: 2px solid var(--brand-dark); outline-offset: -2px; }
+.quickExpand:hover { color: var(--brand-logo); }
+.quickExpand:focus-visible, .makeSearch:focus-within { outline: 2px solid var(--brand-logo); outline-offset: -2px; }
 
 .quickFilters {
   display: flex;
@@ -226,7 +226,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #a52d43;
+  color: var(--brand-logo);
   font: inherit;
   text-decoration: underline;
 }

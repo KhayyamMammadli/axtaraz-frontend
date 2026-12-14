@@ -7,7 +7,14 @@ import type { Listing } from "@/features/listings/data";
 import type { FeedTab,HomeFeed } from "./feed-api";
 import { FeedTabs } from "./feed-tabs";
 import styles from "./home-listings.module.css";
-export function HomeListings({initial,banner}:{initial:HomeFeed|null;banner:ReactNode}){
+
+type HomeListingsProps = {
+ initial: HomeFeed | null;
+ banner: ReactNode;
+ numberPreview?: readonly [Listing, Listing];
+};
+
+export function HomeListings({ initial, banner, numberPreview }: HomeListingsProps) {
  const [tab,setTab]=useState<FeedTab>("premium");
  const [items,setItems]=useState<Listing[]>(initial?.items||[]),[page,setPage]=useState(initial?.page||0),[lastPage,setLastPage]=useState(initial?.lastPage||0);
  const [loaded,setLoaded]=useState(!!initial),[pending,setPending]=useState(false),[error,setError]=useState(initial?"":"Elanlar yüklənmədi.");
@@ -21,10 +28,13 @@ export function HomeListings({initial,banner}:{initial:HomeFeed|null;banner:Reac
  }
  function change(next:FeedTab){if(next===tab)return;setTab(next);setItems([]);setPage(0);setLastPage(0);setLoaded(false);void load(next,1);}
  function more(){if(lock.current)return;void load(tab,page+1);}
+ const preview = tab === "premium" ? numberPreview : undefined;
+ const displayedItems = preview ? [...items.slice(0, 1), ...preview, ...items.slice(1)] : items;
  return <>
   <FeedTabs active={tab} onChange={change}/>
+  {preview && <p id="nomre-kartlari" className={styles.previewNote}>Qeydiyyat nişanı və mobil nömrə yerli sınaq kartlarıdır.</p>}
   {/* Banners of the panel placement "home_feed" after every N ads; the static promo banner while it has none */}
-  <ListingsWithBanners items={items} placement="home_feed" gridClassName="listing-grid home-listings" fallback={banner}/>
+  <ListingsWithBanners items={displayedItems} previewIds={preview?.map(item => item.id)} placement="home_feed" gridClassName="listing-grid home-listings" fallback={banner}/>
   {loaded&&!pending&&!items.length&&<p className="empty-state">Bu bölmədə hazırda elan yoxdur.</p>}
   <div className={styles.more} aria-busy={pending}>
    {error&&<p role="alert">{error}</p>}
