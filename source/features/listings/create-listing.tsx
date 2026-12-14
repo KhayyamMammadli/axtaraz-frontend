@@ -240,10 +240,10 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     try {
       let coverPhoto: Omit<Photo, "url"> | undefined;
       if (validPlate || mobileNumber) {
-        const key = `${traceId}:${data.category}:${generatedNumberText}`;
+        const key = `${traceId}:${data.category}:${generatedNumberText}:${validPlate ? plateLayout : ""}`;
         if (uploadedGeneratedCover.current?.key !== key) {
           setNotice("Nömrənin üz qabığı hazırlanır…");
-          const cover = validPlate ? await createPlateCover(validPlate) : await createMobileNumberCover(mobileNumber!);
+          const cover = validPlate ? await createPlateCover(validPlate, plateLayout) : await createMobileNumberCover(mobileNumber!);
           uploadedGeneratedCover.current = { key, name: await uploadImage(traceId, cover) };
         }
         coverPhoto = { id: key, name: generatedNumberText, uploadedName: uploadedGeneratedCover.current.name };
