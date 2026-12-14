@@ -89,10 +89,8 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout, withChip =
   const wide = layout === "long";
   const width = wide ? 520 : 280;
   const height = wide ? 110 : 140;
-  const face = wide
+  const markings = wide
     ? [
-        flag(25, 17),
-        withChip ? chipCover(18, 49, 60) : "",
         glyphGroup("AZ", 48, 56, 45, 26, 10),
         glyphGroup(plate.region, 141, 17, 106, 76),
         separator(200),
@@ -101,9 +99,7 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout, withChip =
         glyphGroup(plate.serial, 426, 17, 151, 76),
       ]
     : [
-        flag(16, 13),
         glyphGroup("AZ", 38, 45, 43, 26, 10),
-        withChip ? chipCover(214, 16, 49) : "",
         glyphGroup(plate.region, 148, 13, 75, 49),
         glyphGroup(plate.series, 100, 77, 78, 49),
         glyphGroup(plate.serial, 207, 77, 113, 49),
@@ -113,12 +109,24 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout, withChip =
     height,
     source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
       <defs>
-        <linearGradient id="face" x2="0" y2="1"><stop stop-color="#fffdf7"/><stop offset="1" stop-color="#eeeae0"/></linearGradient>
+        <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#414852"/><stop offset=".42" stop-color="#14181e"/><stop offset="1" stop-color="#20262c"/></linearGradient>
+        <linearGradient id="face" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset=".68" stop-color="#fcfbf7"/><stop offset="1" stop-color="#eeece6"/></linearGradient>
         ${withChip ? '<linearGradient id="chip" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset=".7" stop-color="#f9f7f0"/><stop offset="1" stop-color="#eeebe2"/></linearGradient>' : ""}
+        <filter id="raised-glyphs" x="-5%" y="-8%" width="110%" height="120%" color-interpolation-filters="sRGB">
+          <feDropShadow dx="1" dy="2" stdDeviation="1.15" flood-color="#202631" flood-opacity=".42" result="depth"/>
+          <feOffset in="SourceAlpha" dx=".65" dy=".9" result="shifted"/>
+          <feComposite in="SourceAlpha" in2="shifted" operator="out" result="upper-edge"/>
+          <feFlood flood-color="#a7b0b9" flood-opacity=".55" result="light"/>
+          <feComposite in="light" in2="upper-edge" operator="in" result="reflection"/>
+          <feMerge><feMergeNode in="depth"/><feMergeNode in="reflection"/></feMerge>
+        </filter>
       </defs>
-      <rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="10" fill="#181b1a"/>
-      <rect x="6" y="6" width="${width - 12}" height="${height - 12}" rx="6" fill="url(#face)" stroke="#c2bdb0" stroke-width="1"/>
-      ${face.join("")}
+      <rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="10" fill="url(#rim)" stroke="#11161c"/>
+      <rect x="4.5" y="4.5" width="${width - 9}" height="${height - 9}" rx="7" fill="none" stroke="#9aa0a6" stroke-opacity=".58"/>
+      <rect x="6" y="6" width="${width - 12}" height="${height - 12}" rx="6" fill="url(#face)" stroke="#cfcac1"/>
+      ${wide ? flag(25, 17) : flag(16, 13)}
+      ${withChip ? (wide ? chipCover(18, 49, 60) : chipCover(214, 16, 49)) : ""}
+      <g filter="url(#raised-glyphs)">${markings.join("")}</g>
     </svg>`,
   };
 }
