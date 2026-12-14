@@ -10,6 +10,7 @@ import { useUnreadCount } from "@/features/messages/use-unread-count";
 import { Heart, LayoutGrid, Menu, MessageCircle, X, List, Store, BookOpen, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
 import { AccountMenu } from "./account-menu";
 import { CatalogPanel } from "./catalog-panel";
+import { openCatalogEvent } from "./catalog-panel-data";
 import { CreateMenu } from "./create-menu";
 import { RegionPicker } from "./region-picker";
 import { SiteInfoAccordion } from "./site-info-accordion";
@@ -384,6 +385,16 @@ export function SiteHeader(){
     };
   }, [catalogOpen, mobileMenu]);
   useEffect(() => { setCatalogOpen(false); setMobileMenu(false); }, [pathname]);
+  useEffect(() => {
+    function openCatalog() {
+      setMobileMenu(false);
+      setCatalogOpen(true);
+      const button = compactRef.current ? ".compact-catalog" : ".catalog-button";
+      headerRef.current?.querySelector<HTMLButtonElement>(button)?.focus({ preventScroll: true });
+    }
+    window.addEventListener(openCatalogEvent, openCatalog);
+    return () => window.removeEventListener(openCatalogEvent, openCatalog);
+  }, []);
   useEffect(() => {
     setNavigationHidden(false);
     let previousY = window.scrollY;
