@@ -9,6 +9,7 @@ import { SORTS, attributeFilterKey, filtersToQuery, isSearchSort, rangeFilterKey
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
 import { FOREIGN_PROPERTY_CATEGORY, getPropertyFilterFields, getPropertyFilterLayout, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
 import { isPropertyFloorRange } from "@/features/search/property-filter-values";
+import { PROPERTY_DISTRICT_FIELD, propertySettlementDistricts } from "@/features/search/property-geography";
 import {
   PARTS_PRODUCT_FIELD, TRANSPORT_CARS_CATEGORY, TRANSPORT_MOTORCYCLES_CATEGORY, TRANSPORT_PARTS_CATEGORY,
   getTransportFilterFields, isTransportCategory, type TransportFilterField,
@@ -43,10 +44,13 @@ function facetField(facet: SearchFacet, selected: string[]): FilterField {
 
 function propertyField(field: PropertyFilterField, compactChoices: boolean): FilterField {
   if (field.options) {
+    const geography = field.kind === "district" || field.kind === "settlement";
     return {
       key: `a${field.id}`, label: field.label, options: [ALL, ...Object.keys(field.options)], valueLabels: field.options,
-      multiple: field.kind === "rooms" || field.kind === "floorPosition" || field.kind === "utilities",
-      expandable: field.kind === "rooms",
+      multiple: geography || field.kind === "rooms" || field.kind === "floorPosition" || field.kind === "utilities",
+      expandable: geography || field.kind === "rooms",
+      searchable: geography,
+      dependency: field.kind === "settlement" ? { key: `a${PROPERTY_DISTRICT_FIELD}`, choices: propertySettlementDistricts, matchRequired: true } : undefined,
       visibleWhen: field.kind === "transaction" ? { key: "aproperty_intent", excludedValue: "wanted", allowEmpty: true }
         : field.requires && { key: `a${field.requires.id}`, value: field.requires.value },
       compactChoices,

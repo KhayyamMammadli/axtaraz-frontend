@@ -3,8 +3,9 @@ import type { Listing } from "@/features/listings/data";
 import type { SearchFilters } from "./api";
 import {
   APARTMENT_RENT_OPTION, APARTMENT_SALE_OPTION, APARTMENT_TRANSACTION_FIELD,
-  HOUSE_RENT_OPTION, HOUSE_SALE_OPTION, HOUSE_TRANSACTION_FIELD, getPropertyFilterFields, type PropertyFilterField,
+  GARAGE_TRANSACTION_FIELD, HOUSE_RENT_OPTION, HOUSE_SALE_OPTION, HOUSE_TRANSACTION_FIELD, getPropertyFilterFields, type PropertyFilterField,
 } from "./property-filter-fields";
+import { propertyGeography } from "./property-geography";
 
 type Bounds = { min?: string; max?: string };
 type Selection = { field: PropertyFilterField; values?: string[]; bounds?: Bounds };
@@ -113,19 +114,24 @@ function listingUtilities(title: string, description: string) {
   return present;
 }
 
-function transactionValue(fieldId: number, item: Listing, title: string, text: string) {
+function transactionValue(fieldId: PropertyFilterField["id"], item: Listing, title: string, text: string) {
   if (bothTransactions.test(text)) return undefined;
   const sale = (sold.test(text) || /^(?:satis|satiliq)\b/.test(title)) && !notSold.test(text);
-  const rent = (explicitRent.test(text) || recurringRent.test(text) || ((rentalTitle.test(title) || periodicRentalTitle.test(title)) && !rentalPotential.test(title))) && !notRented.test(text);
+  const garageRental = fieldId === GARAGE_TRANSACTION_FIELD && /\b(?:(?:kiraye|icare) qaraj|qaraj (?:kiraye|icare))\b/.test(title);
+  const rent = (explicitRent.test(text) || recurringRent.test(text) || ((garageRental || rentalTitle.test(title) || periodicRentalTitle.test(title)) && !rentalPotential.test(title))) && !notRented.test(text);
   if (sale && rent) return undefined;
   if (!sale && !rent) {
     if (fieldId === APARTMENT_TRANSACTION_FIELD && isLegacyHomeSale(item, text, squareMetres)) return APARTMENT_SALE_OPTION;
     if (fieldId === HOUSE_TRANSACTION_FIELD && isLegacyHomeSale(item, text, sot)) return HOUSE_SALE_OPTION;
+    // Older garage offers lack a transaction field. Infer sale only when price, area and ownership documents agree.
+    if (fieldId === GARAGE_TRANSACTION_FIELD && /\b(?:sene[dt]li|kupcali|cixarisli)\b/.test(text)
+      && isLegacyHomeSale(item, text, squareMetres, 10_000)) return "sale";
     return undefined;
   }
   switch (fieldId) {
     case APARTMENT_TRANSACTION_FIELD: return sale ? APARTMENT_SALE_OPTION : APARTMENT_RENT_OPTION;
     case HOUSE_TRANSACTION_FIELD: return sale ? HOUSE_SALE_OPTION : HOUSE_RENT_OPTION;
+    case GARAGE_TRANSACTION_FIELD: return sale ? "sale" : "rent";
     case 81: return sale ? "4162" : "4163";
     case 82: return sale ? "3873" : /\bicare\w*\b/.test(text) ? "3875" : "3874";
   }
@@ -163,13 +169,13 @@ function textualArea(text: string, pattern: RegExp, houseArea: boolean): Interva
 }
 
 const legacySaleMinimumPrice = 50_000;
-const rentalOrExchangeTerms = /\b(?:kiray[ae]|icare|ayliq|gunluk|sutkaliq|depozit|barter|mubadile|deyisirem|deyisdirilir|rent|lease|deposit)\w*\b|\bper (?:day|month)\b/;
+const rentalOrExchangeTerms = /\b(?:kiray[ae]|icare|ayliq|gunluk|sutkaliq|illik|heftelik|depozit|barter|mubadile|deyisirem|deyisdirilir|rent|lease|deposit)\w*\b|\bper (?:day|week|month|year)\b/;
 const russianRentalTerms = /(?:^|\s)(?:аренд\p{L}*|сдам|сдается|помесячно)(?=\s|$)/u;
 
 // Legacy offers can lack the transaction field. Only infer a sale when several clues agree.
-function isLegacyHomeSale(item: Listing, text: string, areaPattern: RegExp) {
+function isLegacyHomeSale(item: Listing, text: string, areaPattern: RegExp, minimumPrice = legacySaleMinimumPrice) {
   const price = item.priceAmount ?? 0;
-  if (item.adType !== AD_TYPES.OFFER || !Number.isFinite(price) || price < legacySaleMinimumPrice
+  if (item.adType !== AD_TYPES.OFFER || !Number.isFinite(price) || price < minimumPrice
       || notSold.test(text) || rentalOrExchangeTerms.test(text) || russianRentalTerms.test(text)
       || rentPeriods(`${item.title} ${item.description ?? ""}`, false).length) return false;
 
@@ -294,6 +300,8 @@ export function propertyMatches(item: Listing, selected: Selection[]) {
   const title = words(item.title);
   const details = item.description ?? "";
   const text = `${title} ${words(details)}`;
+  const geography = selected.some(({ field }) => field.kind === "district" || field.kind === "settlement")
+    ? propertyGeography(item) : undefined;
   const floor = selected.some(({ field }) => isPropertyFloorRange(field) || field.kind === "floorPosition")
     ? floorDetails(`${item.title}
 ${details}`) : undefined;
@@ -333,7 +341,9 @@ ${details}`) : undefined;
       case "rooms": return values.includes(roomCount(item.title) ?? roomCount(details) ?? "");
       case "building": return values.includes(exclusiveMatch(text, buildingPatterns) ?? "");
       case "propertyType": return values.includes(exclusiveMatch(title, field.id === 75 ? housePatterns : premisesPatterns) ?? "");
-      case "transaction": return typeof field.id === "number" && values.includes(transactionValue(field.id, item, title, text) ?? "");
+      case "transaction": return values.includes(transactionValue(field.id, item, title, text) ?? "");
+      case "district": return values.includes(geography?.district ?? "");
+      case "settlement": return values.includes(geography?.settlement ?? "");
       case "deed": return values.includes(deedValue(text) ?? "");
       case "repair": return values.includes(exclusiveMatch(text, repairPatterns) ?? "");
       case "furnished": return values.includes(exclusiveMatch(text, furnishingPatterns) ?? "");

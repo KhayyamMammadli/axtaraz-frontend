@@ -1,6 +1,7 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { AUDIO_PRODUCT_TYPE_FIELD } from "@/features/search/audio-product-types";
 import { getPropertyFilterFields } from "@/features/search/property-filter-fields";
+import { propertyLocationFields } from "@/features/search/property-geography";
 import { getTransportFilterFields } from "@/features/search/transport-filter-fields";
 import { getElectronicsFilterFields } from "@/features/search/electronics-filters";
 import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
@@ -16,6 +17,7 @@ export type ListingProduct = {
   id_slug: string;
   title: string;
   description?: string;
+  address?: string | null;
   price: number | string;
   image: string;
   images?: string[];
@@ -30,7 +32,7 @@ export type ListingProduct = {
   price_before?: number | string | null;
   ownership_id?: number | string | null;
   fields?: { field_id: number; value: string | number }[];
-  params?: { fields?: ListingProduct["fields"] };
+  params?: { fields?: ListingProduct["fields"]; address?: string | null };
   ownership?: { id: number; title?: string | null } | null;
   video?: { poster_url?: string | null; preview_url?: string | null; url?: string | null; autoplay?: boolean } | null;
 };
@@ -79,8 +81,10 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
   const category = product.category_id ?? product.category?.id ?? searchCategoryId;
   const categoryId = category == null ? undefined : String(category);
   const subwayId = Number(product.subway_id);
+  const propertyFields = getPropertyFilterFields(categoryId);
   const filterIds = new Set([
-    ...[...getPropertyFilterFields(categoryId), ...getTransportFilterFields(categoryId)].map(field => field.id),
+    ...[...propertyFields, ...getTransportFilterFields(categoryId)].map(field => field.id),
+    ...(propertyFields.length ? propertyLocationFields : []),
     ...getElectronicsFilterFields(categoryId).map(field => field.native),
   ]);
   if (categoryId === MOBILE_NUMBERS_CATEGORY) filterIds.add(MOBILE_NUMBER_FIELD);
@@ -114,6 +118,8 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
     adType: parseAdType(product.ad_type),
     video: toVideo(product.video),
     description: product.description,
+    ...(propertyFields.length && typeof (product.address ?? product.params?.address) === "string"
+      ? { address: product.address ?? product.params?.address ?? undefined } : {}),
     ...(categoryId === REGISTRATION_PLATES_CATEGORY ? { registrationPlate: plateFromListing(product) } : {}),
     ...(categoryId === MOBILE_NUMBERS_CATEGORY ? { mobileNumber: mobileNumberFromListing(product.title, fieldValues[MOBILE_NUMBER_FIELD]) } : {}),
   };
