@@ -17,6 +17,7 @@ import type { TransportFilterOptions, TransportOption } from "@/features/search/
 import { isSellerType, SELLER_TYPES } from "@/features/search/seller-types";
 import { normalizeSearchPrice } from "@/features/search/price-range";
 import { getElectronicsFilterFields, LAPTOP_CATEGORY, televisionFields, TV_CATEGORY, type ElectronicsFilterOptions } from "@/features/search/electronics-filters";
+import { PHONE_CATEGORY } from "@/features/search/phone-specs";
 
 const ALL = "Hamısı";
 const RELEVANCE = "Uyğunluq";
@@ -138,6 +139,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const propertyCategory = isPropertyCategory(filters.categoryId);
   const electronicsFields = getElectronicsFilterFields(filters.categoryId);
   const isLaptop = filters.categoryId === LAPTOP_CATEGORY;
+  const isPhone = filters.categoryId === PHONE_CATEGORY;
   const electronicsCategory = electronicsFields.length > 0;
   const groupedLayout = transportCategory || propertyCategory || electronicsCategory;
   const partsQuick = [`a${PARTS_PRODUCT_FIELD}`, "price", "atire_size", "arim_diameter", "atire_season", "location"];
@@ -253,7 +255,9 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       toolbarOrder = vehicleQuick.filter((key): key is string => key !== undefined);
     } else if (electronicsCategory) {
       const primaryDeviceControls = electronicsControls.filter(control => control.toolbar).map(control => control.key);
-      primaryKeys = [audioTypeKey ?? "ael_type", "price", ...primaryDeviceControls.filter(key => key !== "ael_type"), "location", "seller"];
+      primaryKeys = isPhone
+        ? [...primaryDeviceControls, "price", "location", "seller"]
+        : [audioTypeKey ?? "ael_type", "price", ...primaryDeviceControls.filter(key => key !== "ael_type"), "location", "seller"];
       toolbarOrder = isLaptop
         ? ["price", "ael_brand", "ael_cpu", "ael_gpu", "ael_screen", "ael_ram", "ael_storage", "location"]
         : primaryKeys.filter((key): key is string => key != null && key !== "seller");

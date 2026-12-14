@@ -3,16 +3,17 @@ import type { ListingFieldOption } from "@/features/listings/edit-api";
 import type { SearchFilters } from "./api";
 import { audioProductType, AUDIO_VIDEO_CATEGORY } from "./audio-product-types";
 import { laptopGraphics, laptopProcessor, laptopProcessorLabel, laptopScreenSize } from "./laptop-specs";
+import { PHONE_CATEGORY, PHONE_STORAGE_FIELD, phoneCondition, phoneMemory, phoneModelName, publishedPhoneRam } from "./phone-specs";
 
-type Device = Pick<Listing, "title" | "description" | "formFieldValues" | "audioTypeFieldValue">;
-type Evidence = { title: string; description: string; item: Device };
+type Device = Pick<Listing, "title" | "description" | "formFieldValues" | "audioTypeFieldValue" | "adType">;
+type Evidence = { title: string; description: string; item: Device; phoneBrand?: string };
 type Field = {
   id: string;
   label: string;
   native?: number;
   advanced?: boolean;
   read: (evidence: Evidence) => string[];
-  readNative?: (text: string) => string[];
+  readNative?: (text: string, evidence: Evidence) => string[];
   display?: (value: string) => string;
 };
 
@@ -92,18 +93,21 @@ const condition: Field = {
   readNative: text => found(conditions[clean(text)]),
 };
 
+const phoneBrand = brand(41);
 const phoneModel: Field = {
   id: "el_model", label: "Model", native: 13,
-  read: ({ title }) => {
-    // A single identifiable device model, even when the title also contains a memory size.
-    if (/\b(?:ve ya|yaxud)\b/.test(title)) return [];
-    const iphone = title.match(/\biphone\s+(\d{1,2})(?!\d)(?:\s+(pro max|pro|plus|mini))?\b/);
-    if (iphone) return [[`iPhone ${iphone[1]}`, iphone[2]?.replace(/\b[a-z]/g, letter => letter.toUpperCase())].filter(Boolean).join(" ")];
-    const galaxy = title.match(/\bgalaxy\s+([aszm]\s?\d{1,3})(?:\s+(ultra|plus|fe))?\b/);
-    if (galaxy) return [[`Galaxy ${galaxy[1].replace(/\s/g, "").toUpperCase()}`, galaxy[2]?.replace(/\b[a-z]/g, letter => letter.toUpperCase())].filter(Boolean).join(" ")];
-    const redmi = title.match(/\bredmi\s+(note\s+)?(\d{1,2})(?:\s+(pro\+?|plus))?(?=\W|$)/);
-    return redmi ? [[`Redmi ${redmi[1] ? "Note " : ""}${redmi[2]}`, redmi[3]?.replace(/\b[a-z]/g, letter => letter.toUpperCase())].filter(Boolean).join(" ")] : [];
+  read: ({ title }) => found(phoneModelName(title)),
+  readNative: (text, { phoneBrand }) => {
+    const model = clean(text);
+    const prefix = phoneBrand === "Apple" ? "iphone" : phoneBrand === "Samsung" ? "galaxy" : phoneBrand === "Xiaomi" ? "redmi" : undefined;
+    return found(phoneModelName(model) ?? (prefix && phoneModelName(`${prefix} ${model}`)) ?? text);
   },
+};
+const phoneConditionField: Field = {
+  ...condition,
+  advanced: false,
+  read: ({ title, description }) => found(phoneCondition(`${title}. ${description}`)),
+  readNative: text => found(conditions[clean(text)] ?? phoneCondition(clean(text))),
 };
 
 function productType(native: number, choices: readonly (readonly [string, RegExp])[]): Field {
@@ -182,7 +186,10 @@ const connection: Field = {
   },
 };
 const electronicsFields: Record<string, readonly Field[]> = {
-  "65": [brand(41), phoneModel, storage("mobile", 43), condition, ram, declared("el_color", "Rəng", 42), declared("el_sim", "SIM-kart", 44)],
+  [PHONE_CATEGORY]: [
+    phoneBrand, phoneModel, storage("mobile", PHONE_STORAGE_FIELD), { ...ram, advanced: false }, phoneConditionField,
+    declared("el_color", "Rəng", 42), declared("el_sim", "SIM-kart", 44),
+  ],
   [LAPTOP_CATEGORY]: [
     brand(50), storage("computer"), { ...ram, advanced: false },
     { ...cpu, read: laptopProcessor, display: laptopProcessorLabel },
@@ -221,7 +228,7 @@ function labelsFor(field: Field, evidence: Evidence, catalog: readonly ListingFi
   const label = options.find(option => option.index === stored || clean(option.value) === clean(stored))?.value ?? stored;
   if (field.readNative) {
     if (options.length && /^\d+$/.test(label) && !options.some(option => option.value === label)) return [];
-    return field.readNative(label);
+    return field.readNative(label, evidence);
   }
   return /^[0-9]+$/.test(label) ? [] : [label];
 }
@@ -229,11 +236,26 @@ function labelsFor(field: Field, evidence: Evidence, catalog: readonly ListingFi
 export function electronicsInventory(filters: SearchFilters, catalog: readonly ListingFieldOption[]) {
   const fields = getElectronicsFilterFields(filters.categoryId);
   const selected = fields.filter(field => filters.attrs?.[field.id]?.length);
+  const isPhone = filters.categoryId === PHONE_CATEGORY;
 
   function inspect(item: Device) {
-    const evidence = { item, title: clean(item.title), description: clean(item.description ?? "") };
+    const evidence: Evidence = { item, title: clean(item.title), description: clean(item.description ?? "") };
+    const phoneBrands = isPhone ? labelsFor(phoneBrand, evidence, catalog) : undefined;
+    if (phoneBrands?.length === 1) evidence.phoneBrand = phoneBrands[0];
     const otherTvType = filters.categoryId === TV_CATEGORY && !labelsFor(tvType, evidence, catalog).some(label => slug(label) === "televizorlar");
-    return new Map(fields.map(field => [field.id, televisionFields.has(field.id) && otherTvType ? [] : labelsFor(field, evidence, catalog)]));
+    const memory = isPhone
+      ? phoneMemory(evidence.title, evidence.description, clean(item.formFieldValues?.[PHONE_STORAGE_FIELD]?.toString() ?? ""))
+      : undefined;
+    const values = new Map(fields.map(field => {
+      if (phoneBrands && field === phoneBrand) return [field.id, phoneBrands];
+      if (memory && field.id === "el_storage") return [field.id, found(memory.storage)];
+      if (memory && field.id === "el_ram") return [field.id, found(memory.ram)];
+      return [field.id, televisionFields.has(field.id) && otherTvType ? [] : labelsFor(field, evidence, catalog)];
+    }));
+    if (memory && !memory.hasRamEvidence && item.adType === "offer") {
+      values.set("el_ram", found(publishedPhoneRam(values.get("el_brand")?.[0], values.get("el_model")?.[0], memory.storage)));
+    }
+    return values;
   }
 
   function matches(item: Device) {
