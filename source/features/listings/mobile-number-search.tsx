@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import { emptyMobileNumber, mobilePatternLabels, mobilePrefixes, mobilePrefixGroups, MOBILE_NUMBERS_CATEGORY, parseMobileNumber, writeMobileNumberQuery, type MobileNumberQuery } from "./mobile-numbers";
 import filterStyles from "@/features/filters/search-filters.module.css";
@@ -17,8 +17,12 @@ function putDigits(pattern: string, start: number, digits: string) {
   return (positions.slice(0, start) + digits + positions.slice(end)).replace(/\?+$/, "");
 }
 
-export function MobileNumberSearch({ applied = emptyMobileNumber }: { applied?: MobileNumberQuery }) {
+export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink = true }: {
+  applied?: MobileNumberQuery;
+  showCreateLink?: boolean;
+}) {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
   const caption = useId();
   const positions = useRef<Array<HTMLInputElement | null>>([]);
@@ -39,7 +43,8 @@ export function MobileNumberSearch({ applied = emptyMobileNumber }: { applied?: 
     if (parseMobileNumber(query.get("title") ?? "")) query.delete("title");
     writeMobileNumberQuery(query, filter);
     if (query.toString() !== params.toString()) {
-      startTransition(() => router.push(`/full-search?${query}`, { scroll: false }));
+      const search = query.toString();
+      startTransition(() => router.push(search ? `${pathname}?${search}` : pathname, { scroll: false }));
     }
   }
 
@@ -123,9 +128,9 @@ export function MobileNumberSearch({ applied = emptyMobileNumber }: { applied?: 
         </fieldset>}
       </div>
       <button className={styles.submit} type="submit" disabled={pending}><Search size={16} aria-hidden="true" /> Nömrəni axtar</button>
-      <Link className={styles.place} href={`/ad/create?category=${MOBILE_NUMBERS_CATEGORY}`} prefetch={false}>
+      {showCreateLink && <Link className={styles.place} href={`/ad/create?category=${MOBILE_NUMBERS_CATEGORY}`} prefetch={false}>
         <Plus size={16} aria-hidden="true" /> Nömrə elanı yerləşdir
-      </Link>
+      </Link>}
     </div>
     <p className={styles.hint} id={caption}>
       {anywhere ? "Ardıcıllıq son 7 rəqəmin istənilən yerində ola bilər." : "Bilmədiyiniz xanaları boş saxlayın. Tam nömrəni də yapışdıra bilərsiniz."}

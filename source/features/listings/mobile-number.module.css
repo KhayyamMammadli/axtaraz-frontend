@@ -180,4 +180,5 @@
   .positionGroups { gap: 6px; }
   .place { justify-self: stretch; }
   .submit, .place { font-size: 12px; padding-inline: 6px; }
+  .submit:last-child { grid-column: 1 / -1; }
 }
