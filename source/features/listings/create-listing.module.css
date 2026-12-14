@@ -189,3 +189,109 @@
   text-align: center;
   font-size: 13px;
 }
+
+.mobileNumberPanel {
+  padding-block: 16px;
+}
+
+.mobileNumberPanel h2 {
+  margin: 0 0 14px;
+}
+
+.mobileNumberPanel .fields {
+  gap: 12px;
+}
+
+.mobileListingDetails + .mobileListingDetails {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.mobileListingDetails summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mobileListingDetails summary::-webkit-details-marker { display: none; }
+.mobileListingDetails summary small { color: #576478; font-size: 12px; font-weight: 400; }
+.mobileListingDetails summary svg { margin-inline-start: auto; color: var(--brand-dark); }
+.mobileListingDetails[open] summary svg { transform: rotate(90deg); }
+.mobileListingDetails[open] summary { margin-bottom: 8px; }
+
+.mobileListingDetails textarea {
+  display: block;
+  height: 76px;
+}
+
+.mobileListingContact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  color: #49566b;
+  font-size: 14px;
+}
+
+.mobileListingContact h2, .mobileListingContact p { margin: 0; }
+
+[data-short-number-form] :is(.submit, .mobilePublish > button, .mobilePreviewFooter > button:last-child) {
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--brand-dark) 88%, var(--ink));
+  box-shadow: none;
+}
+
+[data-short-number-form] .submit {
+  padding-block: 12px;
+  margin-top: 14px;
+}
+
+.mobileListingPreview {
+  padding-block: 8px 16px;
+}
+
+.mobileListingPreview .previewImage {
+  height: auto;
+  min-height: 155px;
+  aspect-ratio: auto;
+  padding: 16px;
+  background: #f7f8fa;
+}
+
+.mobileListingPreviewInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 13px;
+  margin-top: 12px;
+  color: #49566b;
+  font-size: 13px;
+}
+
+.mobileListingPreviewInfo strong {
+  color: var(--brand-dark);
+  font-size: 20px;
+}
+
+.mobileListingPreview > p {
+  color: #49566b;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 760px) {
+  .mobileNumberPanel .mobileNumberFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mobileNumberPanel .mobileListingPrice > input {
+    margin-top: 9px;
+    min-height: 46px;
+  }
+  .mobileListingPreview { padding-top: 14px; }
+}

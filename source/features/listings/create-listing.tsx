@@ -24,6 +24,8 @@ import { AD_TYPES, AD_TYPE_CONFIG, type AdType } from "./ad-types";
 import { useUploadTrace } from "@/features/uploads/use-upload-trace";
 import { VideoField, emptyVideoValue, type VideoValue } from "@/features/uploads/video-field";
 import { useSession } from "@/features/auth/session";
+import { openLoginModal } from "@/features/auth/login-modal-store";
+import { isNumericFilterDraft, normalizeFilterNumber } from "@/features/search/filter-number";
 import { ArrowLeft, ArrowRight, UploadCloud, ImageIcon, Info, Trash2, Plus, Eye, EyeOff, MapPin, ShieldCheck, Phone, CircleCheck, MoreHorizontal, ChevronRight, Gift, X } from "lucide-react";
 import styles from "./create-listing.module.css";
 const days = ["Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə", "Bazar"];
@@ -40,7 +42,6 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const router = useRouter();
   const categories = useBusinessOptions("product-categories");
   const cities = useBusinessOptions("cities");
-  const { traceId, error: traceError, retry: retryTrace } = useUploadTrace();
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
   const copiedPhotos = useRef<{ traceId: string; names: Set<string> } | null>(null);
@@ -100,6 +101,8 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   });
   const plateCategory = data.category === REGISTRATION_PLATES_CATEGORY;
   const mobileNumberCategory = data.category === MOBILE_NUMBERS_CATEGORY;
+  const shortMobileForm = mobileNumberCategory && variant === AD_TYPES.OFFER;
+  const { traceId, error: traceError, retry: retryTrace } = useUploadTrace(!shortMobileForm || loggedIn);
   const generatedCover = plateCategory || mobileNumberCategory;
   const [plateDraft, setPlateDraft] = useState(() =>
     initialListing && String(initialListing.categoryId) === REGISTRATION_PLATES_CATEGORY ? plateFromListing(initialListing) ?? emptyPlate : emptyPlate);
@@ -153,7 +156,9 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const operatorField = mobileNumberCategory ? fieldOptions.find(option => option.id === MOBILE_OPERATOR_FIELD) : undefined;
   const operatorName = operatorField?.options.find(option => option.index === selectedIndex(operatorField))?.value;
   const listingTitle = generatedCover ? [generatedNumberText, generatedNumberText && operatorName].filter(Boolean).join(" · ") : data.title;
-  const editorFieldOptions = mobileNumberCategory ? fieldOptions.filter(option => option.id !== MOBILE_NUMBER_FIELD) : fieldOptions;
+  const editorFieldOptions = fieldOptions.filter(option => !(mobileNumberCategory && option.id === MOBILE_NUMBER_FIELD));
+  const requiredMobileOptions = shortMobileForm ? editorFieldOptions.filter(option => option.required || option.id === MOBILE_OPERATOR_FIELD) : [];
+  const optionalMobileOptions = shortMobileForm ? editorFieldOptions.filter(option => !requiredMobileOptions.includes(option)) : [];
 
   function valueForField(option: ListingFieldOption) {
     if (mobileNumberCategory && option.id === MOBILE_NUMBER_FIELD) return generatedNumberText;
@@ -217,10 +222,16 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   async function submit(event: FormEvent) {
     event.preventDefault(); setNotice("");
     if (submitLock.current) return;
-    if (!loggedIn) { setError("Elan yerləşdirmək üçün hesabınıza daxil olun."); return; }
+    if (!loggedIn) {
+      if (shortMobileForm) openLoginModal();
+      else setError("Elan yerləşdirmək üçün hesabınıza daxil olun.");
+      return;
+    }
     if (!traceId) { setError("Yükləmə sessiyasının hazırlanmasını gözləyin."); return; }
     if (plateCategory && !validPlate) { setError("Qeydiyyat nişanını tam daxil edin."); return; }
     if (mobileNumberCategory && !mobileNumber) { setError("Mobil nömrənin prefiksini və son 7 rəqəmini daxil edin."); return; }
+    const normalizedPrice = shortMobileForm ? normalizeFilterNumber(data.price, "decimal") : data.price;
+    if (shortMobileForm && normalizedPrice === undefined) { setError("Qiyməti rəqəmlə daxil edin."); return; }
     if (!generatedCover && !photos.length) { setError("Minimum 1 şəkil əlavə edin."); inputRef.current?.focus(); return; }
     if (videoValue.busy) { setError("Video hələ yüklənir və ya emal olunur. Hazır olanda elanı göndərin."); return; }
 
@@ -296,8 +307,8 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           city_id: Number(data.city),
           subway_id: data.city === "1" && subway ? Number(subway) : null,
           ownership_id: data.store && data.store !== "personal" ? Number(data.store) : null,
-          description: data.description,
-          price: Number(data.price),
+          description: shortMobileForm ? data.description.trim() || "Mobil nömrə satılır." : data.description,
+          price: Number(normalizedPrice),
           // Address and map are optional
           address: data.address.trim() || null,
           ...(coordinates ? { latitude: Number(coordinates.latitude.toFixed(7)), longitude: Number(coordinates.longitude.toFixed(7)) } : {}),
@@ -334,41 +345,139 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     : mobileNumberCategory
       ? mobileNumber ? <MobileNumberPreview number={mobileNumber}/> : <strong>Mobil nömrəni daxil edin</strong>
       : image ? <img src={image} alt={listingTitle || "Elanın ön şəkli"}/> : <><ImageIcon size={62}/><strong>Şəkil əlavə edilməyib</strong></>;
-  return <div className={styles.page} data-listing-editor><div className="page-shell">
+  const categoryField = <div><label htmlFor="listing-category">Kateqoriya seçimi <em>*</em></label><CustomSelect id="listing-category" name="category" label="Kateqoriya seçimi" required value={data.category} onChange={value => {
+    if (value === data.category) return;
+    setData(current => ({ ...current, category: value }));
+    setFieldValues({});
+    setFieldOptions([]);
+    setFieldError("");
+    setFieldAttempt(0);
+  }} options={categoryOptions} disabled={categories.loading || !!categories.error} loading={categories.loading}/>{categories.error && <p role="alert">{categories.error} <button type="button" onClick={categories.retry}>Yenidən cəhd et</button></p>}</div>;
+  const numberField = <div className={styles.full}>
+    <fieldset className={styles.plateFieldset}>
+      <legend>Elana qoyulan mobil nömrə <em>*</em></legend>
+      <MobileNumberFields number={mobileNumberDraft} onChange={setMobileNumberDraft} hintId="listing-mobile-number-hint" />
+      <p id="listing-mobile-number-hint" className={styles.help}>Tam nömrəni yapışdıra bilərsiniz.</p>
+    </fieldset>
+  </div>;
+  const cityFields = {
+    idPrefix: "listing", cities, city: data.city, metro: subway, cityRequired: true,
+    onCityChange: (value: string) => { setData(current => ({ ...current, city: value })); setSubway(""); },
+    onMetroChange: setSubway,
+  };
+  const storeField = <div><label htmlFor="listing-store">Mağaza</label><CustomSelect id="listing-store" name="store" label="Mağaza" value={data.store} onChange={value => setData(current => ({...current,store:value}))} disabled={storesLoading} options={storeOptions}/>{storesError && <p role="alert">{storesError} <button type="button" onClick={() => setStoresAttempt(value => value + 1)}>Yenidən cəhd et</button></p>}</div>;
+  const videoField = <VideoField value={videoValue} onChange={setVideoValue} disabled={submitting} listingId={initialListing?.id} savedVideoId={initialListing?.video?.id} premium={initialListing?.level === "premium"}/>;
+  const addressField = <AddressPicker address={data.address} coordinates={coordinates} required={false} onChange={(address, point) => {
+    setData(current => ({...current,address}));
+    setCoordinates(point);
+  }}/>;
+  const fieldsStatus = fieldsLoading ? <LoadingSpinner label="Xüsusiyyətlər yüklənir"/>
+    : fieldError ? <p role="alert">{fieldError} <button type="button" onClick={() => { setFieldError(""); setFieldAttempt(current => current + 1); }}>Yenidən cəhd et</button></p> : null;
+  const traceStatus = !traceId && (traceError
+    ? <p role="alert">{traceError} <button type="button" onClick={retryTrace}>Yenidən cəhd et</button></p>
+    : <LoadingSpinner label="Yükləmə sessiyası hazırlanır"/>);
+  const publishLabel = initialListing ? "Dəyişiklikləri saxla" : "Elanı yerləşdir";
+  const publishDisabled = submitting || videoValue.busy || (!traceId && (!shortMobileForm || loggedIn));
+  const publishText = submitting ? "Göndərilir…" : videoValue.busy ? "Video hazırlanır…"
+    : shortMobileForm && !loggedIn ? "Daxil ol" : publishLabel;
+  const editorTitle = shortMobileForm
+    ? initialListing ? "Mobil nömrə elanını redaktə et" : "Mobil nömrə elanı yerləşdir"
+    : initialListing ? typeConfig.editTitle : typeConfig.createTitle;
+  const openMobileLogin = () => openLoginModal();
+
+  function renderCategoryField(option: ListingFieldOption) {
+    const id = `listing-field-${option.id}`;
+    const mark = option.required && <em>*</em>;
+    if (apartmentRental && option.id === RENT_PERIOD_FIELD && !option.options.length) {
+      const current = fieldValues[option.id] ?? "";
+      const options = current && !rentalPeriodOptions.some(option => option.value === current)
+        ? [...rentalPeriodOptions, { value: current, label: current }] : rentalPeriodOptions;
+      return <div key={option.id}><label htmlFor={id}>{option.title} {mark}</label>
+        <CustomSelect id={id} name={`field_${option.id}`} label={option.title} required={option.required}
+          value={current} onChange={value => setFieldValue(option.id, value)} options={options} />
+      </div>;
+    }
+    if (option.type === "checkbox") return <label key={option.id} className={styles.check}>
+      <input id={id} type="checkbox" checked={checked(option)} onChange={event => setFieldValue(option.id, event.target.checked ? "1" : "")}/>{option.title} {mark}
+    </label>;
+    if (option.options.length) return <div key={option.id}><label htmlFor={id}>{option.title} {mark}</label>
+      <CustomSelect id={id} name={`field_${option.id}`} label={option.title} required={option.required}
+        value={selectedIndex(option)} onChange={value => setFieldValue(option.id, value)}
+        options={option.options.filter(item => !item.disabled || item.index === selectedIndex(option)).map(item => ({ value: item.index, label: item.value }))}/>
+    </div>;
+    return <label key={option.id}>{option.title} {mark}<input id={id} required={option.required} maxLength={option.max && option.max > 0 ? option.max : undefined}
+      placeholder={option.placeholder || `${option.title} daxil edin`} value={fieldValues[option.id] ?? ""} onChange={event => setFieldValue(option.id, event.target.value)}/></label>;
+  }
+
+  return <div className={styles.page} data-listing-editor data-short-number-form={shortMobileForm || undefined}><div className="page-shell">
     {initialListing && error && <div className={styles.editToast}>
       <span role="alert">{error}</span>
       <button type="button" aria-label="Bildirişi bağla" onClick={() => setError("")}><X size={18}/></button>
     </div>}
-    <div className={styles.heading} inert={mobileViewport && previewOpen}><Link href={initialListing ? "/account/listings" : "/full-search"} aria-label="Elanlara qayıt"><ArrowLeft size={22}/></Link><h1>{initialListing ? typeConfig.editTitle : typeConfig.createTitle}</h1></div>
+    <div className={styles.heading} inert={mobileViewport && previewOpen}><Link href={initialListing ? "/account/listings" : "/full-search"} aria-label="Elanlara qayıt"><ArrowLeft size={22}/></Link><h1>{editorTitle}</h1></div>
     <div className={styles.layout}>
       <form ref={editorRef} id="listing-editor-form" className={styles.form} onSubmit={submit} inert={submitting || (mobileViewport && previewOpen)}>
-        <section className={styles.panel}>{!traceId && (traceError ? <p role="alert">{traceError} <button type="button" onClick={retryTrace}>Yenidən cəhd et</button></p> : <LoadingSpinner label="Yükləmə sessiyası hazırlanır"/>)}<h2>{typeConfig.panelTitle}</h2><div className={styles.fields}>
-          <div><label htmlFor="listing-category">Kateqoriya seçimi <em>*</em></label><CustomSelect id="listing-category" name="category" label="Kateqoriya seçimi" required value={data.category} onChange={value => {
-            if (value === data.category) return;
-            setData(current => ({ ...current, category: value }));
-            setFieldValues({});
-            setFieldOptions([]);
-            setFieldError("");
-            setFieldAttempt(0);
-          }} options={categoryOptions} disabled={categories.loading || !!categories.error} loading={categories.loading}/>{categories.error&&<p role="alert">{categories.error} <button type="button" onClick={categories.retry}>Yenidən cəhd et</button></p>}</div>
+        {shortMobileForm ? <>
+          <section className={`${styles.panel} ${styles.mobileNumberPanel}`}>
+            <h2>Nömrə və qiymət</h2>
+            <div className={`${styles.fields} ${styles.mobileNumberFields}`}>
+              {numberField}
+              {operatorField && renderCategoryField(operatorField)}
+              <label className={styles.mobileListingPrice} htmlFor="mobile-listing-price">Qiymət, ₼ <em>*</em>
+                <input id="mobile-listing-price" required type="text" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?"
+                  placeholder="Məbləğ" value={data.price} onChange={event => {
+                    const price = event.currentTarget.value;
+                    if (isNumericFilterDraft(price, "decimal")) setData(current => ({ ...current, price }));
+                  }} />
+              </label>
+              <CityMetroFields {...cityFields} className={styles.full} showMetro={false} />
+              {requiredMobileOptions.filter(option => option.id !== MOBILE_OPERATOR_FIELD).map(renderCategoryField)}
+            </div>
+            {fieldsStatus}
+          </section>
+          <section className={`${styles.panel} ${styles.mobileNumberPanel}`}>
+            <details className={styles.mobileListingDetails}>
+              <summary>Əlavə məlumat <small>İstəyə bağlı</small><ChevronRight size={17} aria-hidden="true"/></summary>
+              <div className={styles.fields}>
+                <label className={styles.full}>Qeyd
+                  <textarea maxLength={200} placeholder="Nömrə haqqında əlavə məlumat" {...field("description")}/>
+                </label>
+                {optionalMobileOptions.map(renderCategoryField)}
+                {storeOptions.length > 1 || storesError ? storeField : null}
+                <CityMetroFields {...cityFields} showCity={false} />
+                <div className={styles.full}>{addressField}</div>
+                <div className={styles.full}>{videoField}</div>
+              </div>
+            </details>
+            <details className={styles.mobileListingDetails}>
+              <summary>Kateqoriyanı dəyiş <ChevronRight size={17} aria-hidden="true"/></summary>
+              {categoryField}
+            </details>
+          </section>
+          <section className={`${styles.panel} ${styles.mobileNumberPanel}`}>
+            <div className={styles.mobileListingContact}>
+              <h2>Əlaqə telefonu</h2>
+              <p>{loggedIn ? data.phone || "Hesabınızdakı nömrə" : "Hesabınızdakı nömrə"}</p>
+            </div>
+            {loggedIn && traceStatus}
+            {error && !initialListing && <p className={styles.error} role="alert">{error}</p>}
+            {notice && <p className={styles.info} role="status">{notice}</p>}
+            <button className={styles.submit} type={loggedIn ? "submit" : "button"} onClick={loggedIn ? undefined : openMobileLogin}
+              disabled={publishDisabled} aria-busy={submitting}>{publishText} <ArrowRight size={21}/></button>
+          </section>
+        </> : <>
+        <section className={styles.panel}>{traceStatus}<h2>{typeConfig.panelTitle}</h2><div className={styles.fields}>
+          {categoryField}
           {plateCategory ? <div className={styles.full}>
             <fieldset className={styles.plateFieldset}>
               <legend>Qeydiyyat nişanı <em>*</em></legend>
               <PlateNumberFields plate={plateDraft} onChange={setPlateDraft} hintId="listing-plate-hint" />
               <p id="listing-plate-hint" className={styles.help}>Tam nömrəni də yapışdıra bilərsiniz. Elanın adı nömrədən yaranır.</p>
             </fieldset>
-          </div> : mobileNumberCategory ? <div className={styles.full}>
-            <fieldset className={styles.plateFieldset}>
-              <legend>Elana qoyulan mobil nömrə <em>*</em></legend>
-              <MobileNumberFields number={mobileNumberDraft} onChange={setMobileNumberDraft} hintId="listing-mobile-number-hint" />
-              <p id="listing-mobile-number-hint" className={styles.help}>Tam nömrəni yapışdıra bilərsiniz. Əlaqə telefonu aşağıda ayrıca göstərilir.</p>
-            </fieldset>
-          </div> : <label>Elanın adı <em>*</em><input required maxLength={100} placeholder="Placeholder text..." {...field("title")}/></label>}
+          </div> : mobileNumberCategory ? numberField : <label>Elanın adı <em>*</em><input required maxLength={100} placeholder="Placeholder text..." {...field("title")}/></label>}
           <label>{priceLabel} <em>*</em><input required type="number" min="0" step="0.01" placeholder="Placeholder text..." {...field("price")}/></label>
-          <CityMetroFields idPrefix="listing" cities={cities} city={data.city} metro={subway} cityRequired
-            onCityChange={value => { setData(current => ({ ...current, city: value })); setSubway(""); }}
-            onMetroChange={setSubway}/>
-          <div><label htmlFor="listing-store">Mağaza</label><CustomSelect id="listing-store" name="store" label="Mağaza" value={data.store} onChange={value => setData(current => ({...current, store:value}))} disabled={storesLoading} options={storeOptions}/>{storesError&&<p role="alert">{storesError} <button type="button" onClick={()=>setStoresAttempt(value=>value+1)}>Yenidən cəhd et</button></p>}</div>
+          <CityMetroFields {...cityFields} />
+          {storeField}
           {isLost && <>
             <label>İtmə vaxtı <em>*</em><input required type="datetime-local" {...field("lostAt")}/></label>
             <label>Təxmini vaxt <em>*</em><input required type="datetime-local" {...field("approximateAt")}/></label>
@@ -384,28 +493,8 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           </div>}
         </section>
         {data.category && (!generatedCover || fieldsLoading || fieldError || editorFieldOptions.length > 0) && <section className={styles.panel}><h2>Əlavə xüsusiyyətlər</h2>
-          {fieldsLoading ? <LoadingSpinner label="Xüsusiyyətlər yüklənir"/>
-            : fieldError ? <p role="alert">{fieldError} <button type="button" onClick={() => { setFieldError(""); setFieldAttempt(current => current + 1); }}>Yenidən cəhd et</button></p>
-            : !editorFieldOptions.length ? <p className={styles.help}>Bu kateqoriya üçün əlavə xüsusiyyət yoxdur.</p>
-            : <div className={styles.fields}>{editorFieldOptions.map(option => {
-              const id = `listing-field-${option.id}`;
-              const mark = option.required && <em>*</em>;
-              if (apartmentRental && option.id === RENT_PERIOD_FIELD && !option.options.length) {
-                const current = fieldValues[option.id] ?? "";
-                const options = current && !rentalPeriodOptions.some(option => option.value === current)
-                  ? [...rentalPeriodOptions, { value: current, label: current }] : rentalPeriodOptions;
-                return <div key={option.id}><label htmlFor={id}>{option.title} {mark}</label>
-                  <CustomSelect id={id} name={`field_${option.id}`} label={option.title} required={option.required}
-                    value={current} onChange={value => setFieldValue(option.id, value)} options={options} />
-                </div>;
-              }
-              if (option.type === "checkbox") return <label key={option.id} className={styles.check}><input id={id} type="checkbox" checked={checked(option)} onChange={event => setFieldValue(option.id, event.target.checked ? "1" : "")}/>{option.title} {mark}</label>;
-              if (option.options.length) return <div key={option.id}><label htmlFor={id}>{option.title} {mark}</label><CustomSelect id={id} name={`field_${option.id}`} label={option.title} required={option.required}
-                value={selectedIndex(option)} onChange={value => setFieldValue(option.id, value)}
-                options={option.options.filter(item => !item.disabled || item.index === selectedIndex(option)).map(item => ({ value: item.index, label: item.value }))}/></div>;
-              return <label key={option.id}>{option.title} {mark}<input id={id} required={option.required} maxLength={option.max && option.max > 0 ? option.max : undefined}
-                placeholder={option.placeholder || `${option.title} daxil edin`} value={fieldValues[option.id] ?? ""} onChange={event => setFieldValue(option.id, event.target.value)}/></label>;
-            })}</div>}
+          {fieldsStatus ?? (!editorFieldOptions.length ? <p className={styles.help}>Bu kateqoriya üçün əlavə xüsusiyyət yoxdur.</p>
+            : <div className={styles.fields}>{editorFieldOptions.map(renderCategoryField)}</div>)}
         </section>}
         {plateCategory ? <section className={styles.panel}>
           <h2>Nömrənin görünüşü</h2>
@@ -422,9 +511,9 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           <div className={styles.info}><Info size={17}/>İpucu: Birinci şəkil ön şəkildir. Şəklin üzərinə kliklədikdə o, birinci yerə keçir; sıranı dəyişmək üçün şəkli sürükləyib istədiyiniz yerə buraxın.</div>
         </section>}
         <section className={styles.panel}><h2>Video</h2><p className={styles.subtitle}>İstəyə görə: elanınızı videoyla təqdim edin. Video elanın içində «Videoya bax» düyməsi ilə göstəriləcək və siyahılarda video işarəsi çıxacaq.</p>
-          <VideoField value={videoValue} onChange={setVideoValue} disabled={submitting} listingId={initialListing?.id} savedVideoId={initialListing?.video?.id} premium={initialListing?.level === "premium"}/>
+          {videoField}
         </section>
-        <section className={styles.panel}><h2>Məhsul və ya xidmət üçün məkan təyin edin</h2><AddressPicker address={data.address} coordinates={coordinates} required={false} onChange={(address,point)=>{setData(current=>({...current,address}));setCoordinates(point);}}/></section>
+        <section className={styles.panel}><h2>Məhsul və ya xidmət üçün məkan təyin edin</h2>{addressField}</section>
         {typeConfig.workHours && <section className={styles.panel}><h2>İş saatları</h2><label className={styles.radio}><input type="radio" name="hours" checked={sameHours} onChange={() => setSameHours(true)}/>Hər gün eyni saatlarda</label><label className={styles.radio}><input type="radio" name="hours" checked={!sameHours} onChange={() => setSameHours(false)}/>Fərqli iş qrafiki</label>
           {(sameHours ? hours.slice(0,1) : hours).map(row => <div className={styles.hours} key={row.day}><strong>{sameHours ? "Hər gün" : row.day}</strong><input aria-label={`${row.day} açılış`} type="time" value={row.start} onChange={event => setHours(current => current.map(item => sameHours || item.day === row.day ? {...item,start:event.target.value} : item))}/><span>–</span><input aria-label={`${row.day} bağlanış`} type="time" value={row.end} onChange={event => setHours(current => current.map(item => sameHours || item.day === row.day ? {...item,end:event.target.value} : item))}/>{!sameHours && <button type="button" aria-label={`${row.day} sil`} onClick={() => setHours(current => current.filter(item => item.day !== row.day))}><Trash2 size={17}/></button>}</div>)}
           {!sameHours && <button type="button" className={styles.addDay} disabled={hours.length === 7} onClick={() => {const day = days.find(day => !hours.some(row => row.day === day));if(day)setHours(current => [...current,{day,start:"09:00",end:"18:00"}]);}}><Plus size={17}/>Gün əlavə et</button>}
@@ -434,10 +523,26 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           <label>E-mail <em>*</em><input required type="email" autoComplete="email" placeholder="E-mail ünvanınızı yazın" {...field("email")}/></label><label>{mobileNumberCategory ? "Əlaqə telefonu" : "Mobil nömrə"} <em>*</em><div className={styles.phone}><span>🇦🇿</span><strong>+994</strong><input required type="tel" autoComplete="tel-national" pattern="[0-9 ()-]{9,16}" placeholder="(050) 000-00-00" {...field("phone")}/></div></label>
           {!loggedIn && (["password","confirm"] as const).map(key => <label key={key}>{key === "password" ? "Şifrə" : "Şifrənin təkrarı"} <em>*</em><div className={styles.password}><input required minLength={8} autoComplete="new-password" type={visible[key] ? "text" : "password"} placeholder={key === "password" ? "Şifrənizi yazın" : "Şifrənizi təkrarlayın"} {...field(key)}/><button type="button" aria-label="Şifrəni göstər/gizlət" onClick={() => setVisible(current => ({...current,[key]:!current[key]}))}>{visible[key] ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></label>)}
         </div><div className={styles.info}><Info size={17}/>Gizliliyinizi qoruyuruq. Məlumatlarınızı üçüncü şəxslərlə paylaşmırıq.</div>{error && <p className={styles.error} role={initialListing ? undefined : "alert"}>{error}</p>}{notice && <p className={styles.info} role="status">{notice}</p>}<button className={styles.submit} type="submit" disabled={!traceId || submitting || videoValue.busy} aria-busy={submitting}>{submitting ? "Göndərilir…" : videoValue.busy ? "Video hazırlanır…" : initialListing ? "Dəyişiklikləri saxla" : "Elanı yerləşdir"} <ArrowRight size={21}/></button></section>
+        </>}
       </form>
       <button ref={previewTrigger} type="button" className={styles.previewTrigger} aria-label="Elanın önbaxışını aç" aria-expanded={previewOpen} aria-controls="listing-mobile-preview" onClick={() => { editorScroll.current = window.scrollY; setPreviewOpen(true); }}><Eye size={25}/></button>
-      <div className={styles.mobilePublish} inert={previewOpen}><button type="submit" form="listing-editor-form" disabled={!traceId || submitting || videoValue.busy}>{initialListing ? "Dəyişiklikləri saxla" : "Elanı yerləşdir"}<ArrowRight size={19}/></button></div>
-      <aside ref={previewRef} id="listing-mobile-preview" className={`${styles.preview} ${previewOpen ? styles.previewOpen : ""}`} role={mobileViewport ? "dialog" : undefined} aria-modal={mobileViewport && previewOpen ? true : undefined} aria-label="Elanın önbaxışı" inert={mobileViewport && !previewOpen}><header className={styles.mobilePreviewHeader}><button ref={previewBack} type="button" onClick={closePreview} aria-label="Redaktəyə qayıt"><ArrowLeft size={20}/></button><strong>Elanınız belə görünəcək</strong></header><h2>Elanınız belə görünəcək</h2><div className={styles.previewCard}><nav>Ana səhifə <ChevronRight size={15}/>{categoryLabel || "Kateqoriya"}<ChevronRight size={15}/>Elan</nav><div className={styles.previewTitle}><h3>{listingTitle || "Elanın adı burada görünəcək"}</h3><MoreHorizontal size={23}/></div><div className={styles.previewGrid}><div><div className={styles.previewImage}>{previewImage}</div><div className={styles.facts}>{[[priceLabel,`${data.price || 0} ₼`],["Kateqoriya",categoryLabel || "Seçin"],["Tarix",date],["Elan nömrəsi","—"]].map(([label,value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><div className={styles.description}><h4>{isLost ? "İtkin haqqında məlumat" : "Elanın təsviri"}</h4>{isLost && rewardEnabled && data.reward && <div className={styles.rewardPreview}><Gift size={17}/>{data.reward} ₼ mükafat</div>}<p>{data.description || "Elan haqqında daxil etdiyiniz məlumat burada görünəcək."}</p><span>Daha ətraflı →</span></div><div className={styles.stats}><span><Eye size={12}/>Baxış: 0</span><span>ID: —</span><span>Saxla</span><span>24 saat qalır</span></div></div><div className={styles.seller}><strong className={styles.price}>{data.price || 0} ₼</strong><div className={styles.owner}><span className={styles.avatar}/><div><small>Elan sahibi</small><strong>{[data.first,data.last].filter(Boolean).join(" ") || "İstifadəçi"}</strong><small className={styles.green}>● Onlayndır</small></div></div><p className={styles.green}><CircleCheck size={13}/>Aktivdir</p><div className={styles.previewActions}><span>İzlə</span><span className={styles.green}><Phone size={13}/>+994 {data.phone || "50 000 00 00"}</span><span>Mesaj yaz</span></div><div className={styles.miniPanel}><strong>Ünvan</strong><span className={styles.blue}>Xəritədə göstər →</span><div className={styles.miniMap}><MapPin size={31}/>{data.address && <small>{data.address}</small>}</div></div><div className={styles.safety}><ShieldCheck size={26}/><div><strong>Təhlükəsiz alış-veriş üçün məsləhətlər</strong><p>Nağd ödəniş edərkən diqqətli olun.</p><span>Ətraflı oxu →</span></div></div></div></div></div><footer className={styles.mobilePreviewFooter}><button type="button" onClick={closePreview}>Redaktəyə qayıt</button><button type="button" disabled={!traceId || submitting || videoValue.busy} onClick={publishPreview}>{initialListing ? "Yadda saxla" : "Elanı yerləşdir"}<ArrowRight size={17}/></button></footer></aside>
+      <div className={styles.mobilePublish} inert={previewOpen}>
+        <button type={shortMobileForm && !loggedIn ? "button" : "submit"} form="listing-editor-form"
+          onClick={shortMobileForm && !loggedIn ? openMobileLogin : undefined} disabled={publishDisabled}>
+          {shortMobileForm ? publishText : publishLabel}<ArrowRight size={19}/>
+        </button>
+      </div>
+      <aside ref={previewRef} id="listing-mobile-preview" className={`${styles.preview} ${previewOpen ? styles.previewOpen : ""}`} role={mobileViewport ? "dialog" : undefined} aria-modal={mobileViewport && previewOpen ? true : undefined} aria-label="Elanın önbaxışı" inert={mobileViewport && !previewOpen}><header className={styles.mobilePreviewHeader}><button ref={previewBack} type="button" onClick={closePreview} aria-label="Redaktəyə qayıt"><ArrowLeft size={20}/></button><strong>Elanınız belə görünəcək</strong></header><h2>Elanınız belə görünəcək</h2>{shortMobileForm ? <div className={styles.previewCard}>
+        <div className={styles.mobileListingPreview}>
+          <div className={styles.previewImage}>{previewImage}</div>
+          <div className={styles.mobileListingPreviewInfo}>
+            <strong>{data.price || "—"} ₼</strong>
+            {operatorName && <span>{operatorName}</span>}
+            {data.city && <span>{cities.options.find(city => city.value === data.city)?.label}</span>}
+          </div>
+          {data.description.trim() && <p>{data.description.trim()}</p>}
+        </div>
+      </div> : <div className={styles.previewCard}><nav>Ana səhifə <ChevronRight size={15}/>{categoryLabel || "Kateqoriya"}<ChevronRight size={15}/>Elan</nav><div className={styles.previewTitle}><h3>{listingTitle || "Elanın adı burada görünəcək"}</h3><MoreHorizontal size={23}/></div><div className={styles.previewGrid}><div><div className={styles.previewImage}>{previewImage}</div><div className={styles.facts}>{[[priceLabel,`${data.price || 0} ₼`],["Kateqoriya",categoryLabel || "Seçin"],["Tarix",date],["Elan nömrəsi","—"]].map(([label,value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><div className={styles.description}><h4>{isLost ? "İtkin haqqında məlumat" : "Elanın təsviri"}</h4>{isLost && rewardEnabled && data.reward && <div className={styles.rewardPreview}><Gift size={17}/>{data.reward} ₼ mükafat</div>}<p>{data.description || "Elan haqqında daxil etdiyiniz məlumat burada görünəcək."}</p><span>Daha ətraflı →</span></div><div className={styles.stats}><span><Eye size={12}/>Baxış: 0</span><span>ID: —</span><span>Saxla</span><span>24 saat qalır</span></div></div><div className={styles.seller}><strong className={styles.price}>{data.price || 0} ₼</strong><div className={styles.owner}><span className={styles.avatar}/><div><small>Elan sahibi</small><strong>{[data.first,data.last].filter(Boolean).join(" ") || "İstifadəçi"}</strong><small className={styles.green}>● Onlayndır</small></div></div><p className={styles.green}><CircleCheck size={13}/>Aktivdir</p><div className={styles.previewActions}><span>İzlə</span><span className={styles.green}><Phone size={13}/>+994 {data.phone || "50 000 00 00"}</span><span>Mesaj yaz</span></div><div className={styles.miniPanel}><strong>Ünvan</strong><span className={styles.blue}>Xəritədə göstər →</span><div className={styles.miniMap}><MapPin size={31}/>{data.address && <small>{data.address}</small>}</div></div><div className={styles.safety}><ShieldCheck size={26}/><div><strong>Təhlükəsiz alış-veriş üçün məsləhətlər</strong><p>Nağd ödəniş edərkən diqqətli olun.</p><span>Ətraflı oxu →</span></div></div></div></div></div>}<footer className={styles.mobilePreviewFooter}><button type="button" onClick={closePreview}>Redaktəyə qayıt</button><button type="button" disabled={publishDisabled} onClick={() => { if (shortMobileForm && !loggedIn) { closePreview(); openMobileLogin(); } else publishPreview(); }}>{shortMobileForm ? publishText : initialListing ? "Yadda saxla" : "Elanı yerləşdir"}<ArrowRight size={17}/></button></footer></aside>
     </div>
   </div></div>;
 }
