@@ -140,3 +140,93 @@
 .row[data-active] { background: #fff0f3; color: #a52d43; font-weight: 570; }
 .row[data-active] :is(.icon, .chevron) { color: currentColor; }
 .row:focus-visible, .heading a:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: -2px; }
+
+.level .row {
+  min-block-size: 44px;
+  font-size: 15px;
+}
+
+.quickRow {
+  display: flex;
+  border-radius: 10px;
+}
+
+.quickRow .row {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.quickRow:hover { background: #f4f6f8; }
+
+.quickRow[data-active] {
+  background: #fff0f3;
+  color: #a52d43;
+}
+
+.quickRow .row:hover { background: transparent; }
+
+.quickExpand {
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+}
+
+.quickExpand:hover { color: var(--brand-dark); }
+.quickExpand:focus-visible, .makeSearch:focus-within { outline: 2px solid var(--brand-dark); outline-offset: -2px; }
+
+.quickFilters {
+  display: flex;
+  min-block-size: 0;
+  flex-direction: column;
+}
+
+.quickFilters .levelRows {
+  flex: 1;
+  overscroll-behavior: contain;
+}
+
+.makeSearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 40px;
+  margin: 9px 10px 0;
+  padding-inline: 10px;
+  border: 1px solid #e6e9ee;
+  border-radius: 10px;
+  background: #fafbfc;
+  color: #657084;
+}
+
+.makeSearch input {
+  min-inline-size: 0;
+  flex: 1;
+  min-block-size: 38px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #202936;
+  font: inherit;
+  font-size: 14px;
+}
+
+.filterStatus {
+  margin: 8px 12px;
+  color: #5b6678;
+  font-size: 13px;
+}
+
+.filterStatus button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #a52d43;
+  font: inherit;
+  text-decoration: underline;
+}

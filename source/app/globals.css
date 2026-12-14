@@ -535,7 +535,12 @@ body:has([data-post-editor])>.site-header .searchbar-wrap,body:has([data-post-ed
   .site-header.scroll-linked-header.is-compact .searchbar-wrap .catalog-panel{display:none}
 }
 @media(max-width:640px){
-  .catalog-panel,.compact-header .catalog-panel{width:100%;height:calc(100dvh - 64px);max-height:680px;min-height:0;border-radius:0 0 20px 20px}
+  .catalog-panel,.compact-header .catalog-panel{
+    width:100%;
+    height:max(0px,calc(100dvh - var(--compact-header-sticky-height,64px) - 76px - env(safe-area-inset-bottom,0px)));
+    min-height:0;
+    border-radius:0;
+  }
 }
 
 /* Information panel beneath the brand navigation. */

@@ -61,7 +61,7 @@
   flex: 1;
   min-height: 0;
   margin: 0;
-  padding: 4px 14px max(14px, env(safe-area-inset-bottom));
+  padding: 4px 14px 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;

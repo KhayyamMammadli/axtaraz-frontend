@@ -7,12 +7,13 @@ import { getCatalogCategoryIcon } from "./catalog-category-icons";
 import { CatalogPhotoIcon } from "./catalog-photo-icon";
 import { CatalogRootIllustration, hasCatalogRootIllustration } from "./catalog-root-illustrations";
 import { categoryHref, type CatalogCategory } from "./catalog-panel-data";
+import { CatalogQuickFilters, getCatalogQuickFilter } from "./catalog-quick-filters";
 import styles from "./catalog-panel-desktop.module.css";
 
 function moveWithinColumn(event: KeyboardEvent<HTMLUListElement>) {
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
   const rows = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-catalog-row]")];
-  const current = rows.findIndex(row => row === document.activeElement);
+  const current = rows.findIndex(row => row.closest("li")?.contains(document.activeElement));
   if (current === -1) return;
   const next = event.key === "ArrowDown" ? current + 1 : current - 1;
   event.preventDefault();
@@ -32,7 +33,7 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
   function preview(category: CatalogCategory, depth: number) {
     setPath(current => {
       if (current[depth]?.id === category.id) return current;
-      if (category.children.length) return [...current.slice(0, depth), category];
+      if (category.children.length || getCatalogQuickFilter(category.id)) return [...current.slice(0, depth), category];
       return current.length > depth ? current.slice(0, depth) : current;
     });
   }
@@ -46,12 +47,13 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
       const right = column.offsetLeft + column.offsetWidth;
       if (right > track.scrollLeft + track.clientWidth) track.scrollLeft = right - track.clientWidth;
       if (column.offsetLeft < track.scrollLeft) track.scrollLeft = column.offsetLeft;
-      if (focus) column.querySelector<HTMLElement>("[data-catalog-row]")?.focus({ preventScroll: true });
+      if (focus) column.querySelector<HTMLElement>("[data-catalog-search], [data-catalog-row]")?.focus({ preventScroll: true });
     });
   }
 
   function renderRow(category: CatalogCategory, depth: number, parentIcon?: LucideIcon) {
     const branch = category.children.length > 0;
+    const quick = getCatalogQuickFilter(category.id);
     const active = path[depth]?.id === category.id;
     const Icon = getCatalogCategoryIcon(category.id, parentIcon);
     const rootIllustrated = depth === 0 && hasCatalogRootIllustration(category.id);
@@ -61,7 +63,7 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
       },
       onFocus: () => preview(category, depth),
       onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-        if (event.key === "ArrowRight" && branch) {
+        if (event.key === "ArrowRight" && (branch || quick)) {
           event.preventDefault();
           openColumn(category, depth, true);
         }
@@ -82,6 +84,19 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
       </span>
       {branch && <ChevronRight size={16} className={styles.chevron} aria-hidden="true" />}
     </>;
+
+    if (quick && !branch) {
+      return <li key={category.id} className={styles.quickRow} data-active={active || undefined}>
+        <Link id={rowId(category.id)} href={categoryHref(category.id)} prefetch={false} className={styles.row}
+          data-catalog-row onNavigate={close} {...pointerProps}>{label}</Link>
+        <button type="button" className={styles.quickExpand}
+          aria-label={`${category.title} · ${quick === "make" ? "Markalar" : "Elan növləri"}`}
+          aria-expanded={active} aria-controls={active ? columnId(category.id) : undefined}
+          onClick={() => openColumn(category, depth, true)} onKeyDown={pointerProps.onKeyDown}>
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      </li>;
+    }
 
     return <li key={category.id}>
       {branch ? (
@@ -108,6 +123,7 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
     <div className={`${styles.levels} ${styles.scrollbar}`} ref={levels}>
       {path.map((category, depth) => {
         const parentIcon = getCatalogCategoryIcon(category.id);
+        const quick = category.children.length ? undefined : getCatalogQuickFilter(category.id);
         return <section key={category.id} id={columnId(category.id)} className={styles.level} aria-label={category.title}>
           <div className={styles.heading}>
             <h2>{category.title}</h2>
@@ -115,9 +131,12 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
               Hamısı <ArrowUpRight size={13} aria-hidden="true" />
             </Link>
           </div>
-          <ul className={`${styles.rows} ${styles.levelRows} ${styles.scrollbar}`} onKeyDown={moveWithinColumn}>
-            {category.children.map(child => renderRow(child, depth + 1, parentIcon))}
-          </ul>
+          {quick
+            ? <CatalogQuickFilters kind={quick} categoryId={category.id} close={close} moveWithinColumn={moveWithinColumn}
+                focusParent={() => document.getElementById(rowId(category.id))?.focus()} />
+            : <ul className={`${styles.rows} ${styles.levelRows} ${styles.scrollbar}`} onKeyDown={moveWithinColumn}>
+                {category.children.map(child => renderRow(child, depth + 1, parentIcon))}
+              </ul>}
         </section>;
       })}
     </div>
