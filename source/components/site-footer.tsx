@@ -1,13 +1,14 @@
 "use client";
 
+import { SearchMark } from "@/components/search-mark";
 import { useState } from "react";
 import Link from "next/link";
-import { MapPin, Mail, Phone, Tag, Search, CircleAlert } from "lucide-react";
+import { MapPin, Mail, Phone, Tag, CircleAlert } from "lucide-react";
 import { AD_TYPES } from "@/features/listings/ad-types";
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
 
 const socialNetworks = ["Facebook", "Instagram", "Linkedin", "WhatsApp"];
-const listingTypes = [{ id: AD_TYPES.OFFER, label: "Təklif edilir", icon: Tag }, { id: AD_TYPES.WANTED, label: "Axtarılır", icon: Search }, { id: AD_TYPES.LOST, label: "İtkin", icon: CircleAlert }];
+const listingTypes = [{ id: AD_TYPES.OFFER, label: "Təklif edilir", icon: Tag }, { id: AD_TYPES.WANTED, label: "Axtarılır", icon: SearchMark }, { id: AD_TYPES.LOST, label: "İtkin", icon: CircleAlert }];
 
 export function SiteFooter() {
   const [activeType, setActiveType] = useState<string>(AD_TYPES.OFFER);

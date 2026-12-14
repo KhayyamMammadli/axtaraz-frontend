@@ -1,8 +1,9 @@
 "use client";
 
+import { SearchMark } from "@/components/search-mark";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { LoadingSpinner } from "./loading-spinner";
 import styles from "./custom-select.module.css";
 
@@ -62,7 +63,7 @@ export function CustomSelect({ id, name, label, value, onChange, options, requir
     <button disabled={disabled} id={controlId} ref={trigger} type="button" className={`${styles.trigger} ${open ? styles.open : ""} ${invalid ? styles.invalid : ""}`} aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined} aria-invalid={invalid || undefined} onClick={() => open ? close() : show()} onKeyDown={event => { if (["ArrowDown", "ArrowUp"].includes(event.key)) { event.preventDefault(); show(); } }}>{loading ? <LoadingSpinner size="inline" label={`${label} yüklənir`}/> : <><span className={selected ? styles.value : styles.placeholder}>{selected?.label || placeholder}</span><ChevronDown size={17}/></>}</button>
     <select disabled={disabled} name={name} required={required} value={value} tabIndex={-1} aria-hidden="true" onChange={event => { onChange(event.target.value); setInvalid(false); }} onInvalid={event => { event.preventDefault(); setInvalid(true); if (event.currentTarget.form?.querySelector(":invalid") === event.currentTarget) { trigger.current?.scrollIntoView({ block: "center" }); show(); } }} style={{ position: "absolute", width: 1, height: 1, minHeight: 0, padding: 0, margin: 0, border: 0, opacity: 0, pointerEvents: "none", clipPath: "inset(50%)" }}><option value=""/>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
     {open && createPortal(<div ref={popup} className={styles.popup} style={{ top: position.top, left: position.left, width: position.width, maxHeight: position.height }}>
-      <div className={styles.search}><Search size={17}/><input ref={search} value={query} onChange={event => { setQuery(event.target.value); setActive(0); }} onKeyDown={keys} role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-activedescendant={visible[active] ? `${listId}-${active}` : undefined} aria-label={`${label} axtar`} placeholder="Axtar..." autoComplete="off"/>{query && <button type="button" aria-label="Axtarışı təmizlə" onClick={() => { setQuery(""); setActive(0); search.current?.focus(); }}><X size={14}/></button>}</div>
+      <div className={styles.search}><SearchMark size={17}/><input ref={search} value={query} onChange={event => { setQuery(event.target.value); setActive(0); }} onKeyDown={keys} role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-activedescendant={visible[active] ? `${listId}-${active}` : undefined} aria-label={`${label} axtar`} placeholder="Axtar..." autoComplete="off"/>{query && <button type="button" aria-label="Axtarışı təmizlə" onClick={() => { setQuery(""); setActive(0); search.current?.focus(); }}><X size={14}/></button>}</div>
       <div id={listId} className={styles.list} role="listbox" aria-label={label}>{visible.map((option, index) => <div key={option.value} id={`${listId}-${index}`} role="option" aria-selected={option.value === value} className={`${styles.option} ${index === active ? styles.active : ""} ${option.value === value ? styles.selected : ""}`} onPointerMove={() => setActive(index)} onPointerDown={event => { if (event.pointerType === "mouse") event.preventDefault(); }} onClick={() => choose(option)}><span>{option.label}</span>{option.value === value && <Check size={17}/>}</div>)}{!visible.length && <p className={styles.empty}>Uyğun nəticə tapılmadı</p>}</div>
       <div className={styles.footer}>{visible.length} seçim</div>
     </div>, document.body)}

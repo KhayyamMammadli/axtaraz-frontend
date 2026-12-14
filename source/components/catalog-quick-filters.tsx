@@ -1,7 +1,7 @@
 "use client";
 
+import { SearchMark } from "@/components/search-mark";
 import Link from "next/link";
-import { Search } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { APARTMENT_TRANSACTION_FIELD, APARTMENTS_CATEGORY, getPropertyFilterFields } from "@/features/search/property-filter-fields";
@@ -60,7 +60,7 @@ export function CatalogQuickFilters({ kind, categoryId, close, focusParent, move
 
   return <div className={styles.quickFilters}>
     {make && <label className={styles.makeSearch}>
-      <Search size={17} aria-hidden="true" />
+      <SearchMark size={17} />
       <input ref={search} type="search" placeholder="Marka axtar" aria-label="Marka axtar" data-catalog-search
         value={query} onChange={event => {
           setQuery(event.target.value);

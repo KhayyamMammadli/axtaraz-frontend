@@ -1,6 +1,7 @@
+import { SearchMark } from "@/components/search-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Eye, Phone, Search, UserRound } from "lucide-react";
+import { Eye, Phone, UserRound } from "lucide-react";
 import { getProducts } from "@/features/listings/api";
 import { ListingCard } from "@/features/listings/listing-card";
 import styles from "./seller.module.css";
@@ -23,7 +24,7 @@ export default async function SellerPage({ params }: { params: Promise<{ slug: s
       <div className={styles.stat}><span><Eye size={22}/></span><div><small>Elanlara ümumi baxış</small><strong>15599</strong></div></div>
     </aside>
     <section className={styles.content}>
-      <div className={styles.toolbar}><strong>İstifadəçiyə aid olan elanlar <b>{products.length}</b></strong><form action="/full-search"><label><Search size={20}/><input name="title" placeholder="Elan adı qeyd edin ..."/></label><button type="submit"><Search size={20}/> Elanlarda axtar</button></form></div>
+      <div className={styles.toolbar}><strong>İstifadəçiyə aid olan elanlar <b>{products.length}</b></strong><form action="/full-search"><label><SearchMark size={20}/><input name="title" placeholder="Elan adı qeyd edin ..."/></label><button type="submit"><SearchMark size={20}/> Elanlarda axtar</button></form></div>
       <div className={`listing-grid ${styles.grid}`}>{products.map((item, index) => <ListingCard key={item.id} listing={item} badges={index % 3 === 0 ? ["İTKİN", "AXTARILIR"] : []}/>)}</div>
       {!products.length && <p className={styles.empty}>Elan tapılmadı.</p>}
       <Link className={styles.back} href="/full-search">Bütün elanlara bax</Link>

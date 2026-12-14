@@ -7,9 +7,7 @@ export const mobilePrefixes = ["10", "50", "51", "55", "60", "70", "77", "99"] a
 export const mobilePrefixGroups = ["10|50|51", "55|99", "70|77"] as const;
 export type MobileNumber = { prefix: string; digits: string };
 export const emptyMobileNumber: MobileNumber = { prefix: "", digits: "" };
-export const mobilePatternLabels = { repeat: "Eyni son 3", mirror: "Güzgü sonluq", sequence: "Ardıcıl son 3", pairs: "Qoşa sonluq" } as const;
-type Pattern = keyof typeof mobilePatternLabels;
-export type MobileNumberQuery = MobileNumber & { mode?: "anywhere"; pattern?: Pattern };
+export type MobileNumberQuery = MobileNumber;
 
 export function isMobilePrefix(prefix?: string): boolean {
   return mobilePrefixes.some(candidate => candidate === prefix);
@@ -70,21 +68,8 @@ export function mobileNumberFromListing(title: string, stored?: string | number)
   return candidates.size === 1 ? candidates.values().next().value : undefined;
 }
 
-function matchPattern(digits: string, pattern?: Pattern) {
-  const [a, b, c, d] = digits.slice(-4);
-  switch (pattern) {
-    case "repeat": return b === c && c === d;
-    case "mirror": return a === d && b === c && a !== b;
-    case "sequence": return Math.abs(Number(b) - Number(c)) === 1 && Number(b) - Number(c) === Number(c) - Number(d);
-    case "pairs": return a === b && c === d && a !== c;
-    default: return true;
-  }
-}
-
 export function mobileNumberMatches(number: MobileNumber, query: MobileNumberQuery): boolean {
   if (query.prefix && !query.prefix.split("|").includes(number.prefix)) return false;
-  if (!matchPattern(number.digits, query.pattern)) return false;
-  if (query.mode === "anywhere") return number.digits.includes(query.digits);
   return [...query.digits].every((digit, index) => digit === "?" || digit === number.digits[index]);
 }
 
@@ -93,23 +78,17 @@ export const mobileNumberParams = ["tel_prefix", "tel_digits", "tel_mode", "tel_
 export function parseMobileNumberQuery(get: (key: string) => string | undefined): MobileNumberQuery | undefined {
   const prefix = get("tel_prefix") ?? "";
   const digits = get("tel_digits") ?? "";
-  const mode = get("tel_mode") === "anywhere" ? "anywhere" : undefined;
-  const pattern = get("tel_pattern");
+  // A legacy anywhere query has no positional meaning. Keep its prefix only.
+  const hadAnywhereMode = get("tel_mode") === "anywhere";
   const result: MobileNumberQuery = {
     prefix: isMobileSearchPrefix(prefix) ? prefix : "",
-    digits: (mode === "anywhere" ? /^\d{0,7}$/ : /^[\d?]{0,7}$/).test(digits) && /\d/.test(digits) ? digits : "",
-    mode,
-    pattern: pattern && Object.hasOwn(mobilePatternLabels, pattern) ? pattern as Pattern : undefined,
+    digits: !hadAnywhereMode && /^[\d?]{0,7}$/.test(digits) && /\d/.test(digits) ? digits : "",
   };
-  return result.prefix || result.digits || result.pattern ? result : undefined;
+  return result.prefix || result.digits ? result : undefined;
 }
 
 export function writeMobileNumberQuery(params: URLSearchParams, filter?: MobileNumberQuery) {
   for (const key of mobileNumberParams) params.delete(key);
   if (filter?.prefix) params.set("tel_prefix", filter.prefix);
-  if (filter?.digits) {
-    params.set("tel_digits", filter.digits);
-    if (filter.mode) params.set("tel_mode", filter.mode);
-  }
-  if (filter?.pattern) params.set("tel_pattern", filter.pattern);
+  if (filter?.digits) params.set("tel_digits", filter.digits);
 }

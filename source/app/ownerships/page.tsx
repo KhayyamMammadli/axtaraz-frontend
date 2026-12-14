@@ -1,3 +1,4 @@
+import { SearchMark } from "@/components/search-mark";
 import type { Metadata } from "next";
 import { LoginLink } from "@/features/auth/login-link";
 import { SearchFilterBar } from "@/features/filters/search-filters";
@@ -37,7 +38,7 @@ export default async function OwnershipsPage({ searchParams }: { searchParams: P
           <h2>Biznesiniz daha çox görünsün.</h2>
           <p>Seçilmiş olun və minlərlə müştəriyə çatın.</p>
           <ul className="business-promo-benefits">
-            <li><i className="business-promo-glyph" aria-hidden="true">&#xf002;</i>Axtarışlarda ön sıralarda</li>
+            <li><SearchMark size={13} className="business-promo-glyph"/>Axtarışlarda ön sıralarda</li>
             <li><i className="business-promo-glyph" aria-hidden="true">&#xf007;</i>Daha çox baxış</li>
             <li><i className="business-promo-glyph" aria-hidden="true">&#xf006;</i>Daha çox müştəri</li>
           </ul>

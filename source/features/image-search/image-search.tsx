@@ -1,8 +1,9 @@
 "use client";
 
+import { SearchMark } from "@/components/search-mark";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, ImagePlus, RotateCcw, Search, X } from "lucide-react";
+import { Camera, ImagePlus, RotateCcw, X } from "lucide-react";
 import { searchByPhoto } from "./search";
 import { fullCrop, isFullCrop, type Crop } from "./crop";
 import { CropEditor } from "./crop-editor";
@@ -10,7 +11,7 @@ import styles from "./image-search.module.css";
 
 const maxImageBytes = 20 * 1024 * 1024;
 
-export function ImageSearch({ onOpen, triggerClassName = "" }: { onOpen: () => void; triggerClassName?: string }) {
+export function ImageSearch({ onOpen, triggerClassName = "", searchFilters }: { onOpen: () => void; triggerClassName?: string; searchFilters?: string }) {
   const router = useRouter();
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -53,7 +54,9 @@ export function ImageSearch({ onOpen, triggerClassName = "" }: { onOpen: () => v
     try {
       const token = await searchByPhoto(file, controller.signal, crop);
       if (controller.signal.aborted) return;
-      router.push(`/full-search?photo=${token}`);
+      const params = new URLSearchParams(searchFilters);
+      params.set("photo", token);
+      router.push(`/full-search?${params}`);
       dialog.current?.close();
     } catch (error) {
       if (!controller.signal.aborted) setError(error instanceof Error ? error.message : "Şəkillə axtarış alınmadı.");
@@ -102,7 +105,7 @@ export function ImageSearch({ onOpen, triggerClassName = "" }: { onOpen: () => v
             <button type="button" className={styles.secondary} disabled={pending || isFullCrop(crop)}
               onClick={() => setCrop(fullCrop)}><RotateCcw size={16}/> Bütün şəkil</button>
             <button type="button" className={styles.primary} disabled={pending} onClick={() => void runSearch()}>
-              <Search size={17}/> {isFullCrop(crop) ? "Şəkillə axtar" : "Seçilən hissəni axtar"}
+              <SearchMark size={17}/> {isFullCrop(crop) ? "Şəkillə axtar" : "Seçilən hissəni axtar"}
             </button>
           </div>
         </> : <button type="button" className={styles.upload} onClick={() => input.current?.click()}

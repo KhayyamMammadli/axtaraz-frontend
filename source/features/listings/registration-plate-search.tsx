@@ -1,8 +1,8 @@
 "use client";
 
+import { SearchMark } from "@/components/search-mark";
 import { useId, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Search } from "lucide-react";
 import filterStyles from "@/features/filters/search-filters.module.css";
 import { PlateNumberFields } from "./plate-number-fields";
 import { emptyPlate, platePatternLabels, plateSearchKey, type PlateSearchPattern, writePlateSearch } from "./registration-plates";
@@ -38,7 +38,7 @@ export function RegistrationPlateSearch({ applied = emptyPlate }: { applied?: Pl
       <PlateNumberFields plate={draft} onChange={plate => setDraft({ ...draft, ...plate })}
         onClear={plate => apply({ ...draft, ...plate })} search hintId={hint} />
       <button type="submit" className={styles.submit} aria-disabled={pending}>
-        <Search size={16} aria-hidden="true" /> {pending ? "Axtarılır…" : "Nömrəni axtar"}
+        <SearchMark size={16} /> {pending ? "Axtarılır…" : "Nömrəni axtar"}
       </button>
     </div>
     <p id={hint} className={styles.hint}>Tam nömrəni yapışdırın və ya bilinməyən hərf və rəqəmin yerinə «?» yazın.</p>

@@ -1,7 +1,8 @@
 "use client";
 
+import { SearchMark } from "@/components/search-mark";
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, MapPin, Plus, RectangleHorizontal, Rows2, Search, X } from "lucide-react";
+import { ArrowUpRight, MapPin, Plus, RectangleHorizontal, Rows2, X } from "lucide-react";
 import { NumericFilterInput } from "@/features/filters/numeric-filter-input";
 import { priceRangeError } from "@/features/search/price-range";
 import { PlatePreview } from "./plate-preview";
@@ -209,7 +210,7 @@ export function RegistrationPlateDemo() {
                 <label>Maks. qiymət, ₼<NumericFilterInput format="price" currentValue={draft.maximum}
                   onValueChange={maximum => setDraft(current => ({ ...current, maximum }))} /></label>
               </div>
-              <button type="submit" className={styles.primary}><Search size={17} aria-hidden="true" /> Axtar</button>
+              <button type="submit" className={styles.primary}><SearchMark size={17} /> Axtar</button>
             </div>
             {filterError && <p className={styles.error} role="alert">{filterError}</p>}
           </form>

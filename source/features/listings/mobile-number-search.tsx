@@ -1,10 +1,11 @@
 "use client";
 
+import { SearchMark } from "@/components/search-mark";
 import { useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, Plus, Search } from "lucide-react";
-import { emptyMobileNumber, mobilePatternLabels, mobilePrefixes, mobilePrefixGroups, MOBILE_NUMBERS_CATEGORY, parseMobileNumber, writeMobileNumberQuery, type MobileNumberQuery } from "./mobile-numbers";
+import { ChevronDown, Plus } from "lucide-react";
+import { emptyMobileNumber, mobilePrefixes, mobilePrefixGroups, MOBILE_NUMBERS_CATEGORY, parseMobileNumber, writeMobileNumberQuery, type MobileNumberQuery } from "./mobile-numbers";
 import filterStyles from "@/features/filters/search-filters.module.css";
 import styles from "./mobile-number.module.css";
 
@@ -31,9 +32,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
   const [draftSource, setDraftSource] = useState(appliedKey);
   const [draft, setDraft] = useState(applied);
   const [pending, startTransition] = useTransition();
-  const canClear = Boolean(draft.prefix || draft.digits || draft.pattern || draft.mode
-    || applied.prefix || applied.digits || applied.pattern || applied.mode);
-  const anywhere = draft.mode === "anywhere";
+  const canClear = Boolean(draft.prefix || draft.digits || applied.prefix || applied.digits);
   const groupedPrefix = draft.prefix.includes("|");
 
   if (draftSource !== appliedKey) {
@@ -64,19 +63,10 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
     if (entered) focusPosition(Math.min(positionCount - 1, index + entered.length));
   }
 
-  function toggleAnywhere() {
-    setDraft(current => ({
-      ...current,
-      mode: current.mode === "anywhere" ? undefined : "anywhere",
-      digits: current.digits.includes("?") ? "" : current.digits,
-    }));
-  }
-
   return <form className={`${filterStyles.plateFilter} ${styles.searchForm}`} aria-label="Mobil nömrə üzrə axtarış" aria-busy={pending}
     onSubmit={event => { event.preventDefault(); apply(draft); }}>
     <p className={styles.hint} id={caption}>
-      {anywhere ? "Ardıcıllıq nömrənin istənilən yerində ola bilər." : "Boş xana istənilən rəqəmə uyğundur."}
-      {!anywhere && <span> Tam nömrəni də yapışdıra bilərsiniz.</span>}
+      Boş xana istənilən rəqəmə uyğundur.<span> Tam nömrəni də yapışdıra bilərsiniz.</span>
       {groupedPrefix && <strong className={styles.groupHint}> {prefixLabel(draft.prefix)}</strong>}
     </p>
     <div className={styles.searchFields}>
@@ -97,15 +87,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
             </select>
           </div>
         </div>
-        {anywhere ? <div className={styles.sequenceControl}>
-          <label htmlFor={`${caption}-sequence`}>Rəqəm ardıcıllığı</label>
-          <input id={`${caption}-sequence`} type="text" inputMode="numeric" autoComplete="off"
-            aria-describedby={caption} placeholder="777" maxLength={positionCount} value={draft.digits}
-            onChange={event => {
-              const digits = event.target.value;
-              if (/^\d{0,7}$/.test(digits)) setDraft({ ...draft, digits });
-            }}/>
-        </div> : <fieldset className={styles.positions} aria-describedby={caption}>
+        <fieldset className={styles.positions} aria-describedby={caption}>
           <legend>Son 7 rəqəm</legend>
           <div className={styles.positionGroups}>
             {positionGroups.map(group => <div className={styles.positionGroup} key={group[0]}>
@@ -144,7 +126,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
                 }}/>)}
             </div>)}
           </div>
-        </fieldset>}
+        </fieldset>
       </div>
       <div className={styles.searchActions}>
         <button type="button" className={styles.clear} disabled={!canClear} aria-label="Nömrə filtrlərini təmizlə" onClick={event => {
@@ -152,28 +134,11 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
           setDraft(emptyMobileNumber);
           apply();
         }}>Təmizlə</button>
-        <button className={styles.submit} type="submit" disabled={pending}><Search size={16} aria-hidden="true" /> Nömrəni axtar</button>
+        <button className={styles.submit} type="submit" disabled={pending}><SearchMark size={16} /> Nömrəni axtar</button>
       </div>
     </div>
-    <div className={styles.searchFooter}>
-      <div className={styles.choices} role="group" aria-label="Nömrənin düzülüşü">
-        <button type="button" aria-pressed={anywhere} onClick={toggleAnywhere}>İstənilən yerdə</button>
-        {Object.entries(mobilePatternLabels).map(([pattern, label]) => <button key={pattern} type="button"
-          aria-pressed={draft.pattern === pattern} onClick={() => setDraft(current => ({
-            ...current, pattern: current.pattern === pattern ? undefined : pattern as MobileNumberQuery["pattern"],
-          }))}>{label}</button>)}
-      </div>
-      <div className={styles.mobileChoices} role="group" aria-label="Nömrənin düzülüşü">
-        <button type="button" aria-pressed={anywhere} onClick={toggleAnywhere}>İstənilən yerdə</button>
-        <select aria-label="Sonluq" data-selected={Boolean(draft.pattern)} value={draft.pattern ?? ""}
-          onChange={event => setDraft({ ...draft, pattern: (event.target.value || undefined) as MobileNumberQuery["pattern"] })}>
-          <option value="">Bütün sonluqlar</option>
-          {Object.entries(mobilePatternLabels).map(([pattern, label]) => <option key={pattern} value={pattern}>{label}</option>)}
-        </select>
-      </div>
-      {showCreateLink && <Link className={styles.place} href={`/ad/create?category=${MOBILE_NUMBERS_CATEGORY}`} prefetch={false}>
+    {showCreateLink && <Link className={styles.place} href={`/ad/create?category=${MOBILE_NUMBERS_CATEGORY}`} prefetch={false}>
         <Plus size={16} aria-hidden="true" /> Nömrə elanı yerləşdir
-      </Link>}
-    </div>
+    </Link>}
   </form>;
 }

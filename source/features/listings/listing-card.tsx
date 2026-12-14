@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchMark } from "@/components/search-mark";
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import Link from "next/link";
 import { Heart, Pencil, Play, Rocket, Trash2 } from "lucide-react";
@@ -72,7 +73,7 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
       {!generatedCover && playing && listing.video && <AutoplayPreview video={listing.video} />}
       {!generatedCover && listing.video && <span className="listing-video-badge"><Play size={11} aria-hidden="true" />Video</span>}
       {!generatedCover && photos.length > 1 && !playing && <div className="listing-photo-dots" aria-hidden="true">{photos.map((photo, index) => <span key={photo} className={index === photoIndex ? "is-active" : ""} />)}</div>}
-      {badges.length > 0 && <div className="listing-badges">{badges.map((badge) => <span key={badge}>{(badge === "İTKİN" || badge === "AXTARILIR") && <i className="listing-badge-icon" aria-hidden="true">{badge === "İTKİN" ? "\uf06a" : "\uf002"}</i>}{badge}</span>)}</div>}
+      {badges.length > 0 && <div className="listing-badges">{badges.map((badge) => <span key={badge}>{badge === "AXTARILIR" && <SearchMark size={13} className="listing-badge-icon"/>}{badge === "İTKİN" && <i className="listing-badge-icon" aria-hidden="true">{"\uf06a"}</i>}{badge}</span>)}</div>}
       {(onEdit || onDelete || onPromote) && <div className="listing-owner-actions">
         {onPromote && <button type="button" onClick={onPromote} aria-label="Elanı reklam et" title="Reklam et"><Rocket size={17}/></button>}
         {onEdit && <button type="button" onClick={onEdit} aria-label="Elanı redaktə et"><Pencil size={17}/></button>}

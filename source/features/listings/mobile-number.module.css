@@ -82,16 +82,14 @@
 
 .positionGroup input::placeholder { color: var(--filter-muted); }
 
-.searchActions, .searchFooter {
+.searchActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
 
-.searchFooter { margin-top: 10px; }
-
-.submit, .place, .clear, .choices button {
+.submit, .place, .clear {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -120,23 +118,10 @@
 .clear, .place { border-color: transparent; background: transparent; }
 .clear { color: var(--number-accent); order: 1; }
 .clear:disabled { color: #747e8f; cursor: default; }
-.place { margin-inline-start: auto; }
+.place { align-self: flex-end; order: 2; margin-top: 4px; }
 
 .hint { order: 1; margin: 8px 0 0; color: var(--filter-muted); font-size: 12px; }
-.searchFooter { order: 2; }
-.prefixFace, .groupHint, .mobileChoices { display: none; }
-
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.choices button[aria-pressed="true"] {
-  border-color: var(--number-tint-hover);
-  background: var(--number-tint);
-  color: var(--number-accent);
-}
+.prefixFace, .groupHint { display: none; }
 
 .searchForm :is(button, input, select, a):focus-visible {
   outline: 2px solid var(--brand-dark);
@@ -239,34 +224,12 @@
   .positionGroup { display: contents; }
   .positionGroup:nth-child(2) input:first-child { grid-column: 5; }
   .positionGroup:nth-child(3) input:first-child { grid-column: 8; }
-  .searchActions, .mobileChoices {
+  .searchActions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .clear { order: 0; border-color: var(--filter-border); background: #fff; }
   .submit, .clear { min-height: 48px; border-radius: var(--filter-field-radius); }
-  .choices { display: none; }
-  .searchFooter { margin-top: 9px; gap: 4px; }
-  .mobileChoices {
-    width: 100%;
-  }
-  .mobileChoices :is(button, select) {
-    min-width: 0;
-    min-height: 44px;
-    padding: 0 9px;
-    border: 1px solid var(--filter-border);
-    border-radius: var(--filter-field-radius);
-    background: #fff;
-    color: var(--filter-ink);
-    font: inherit;
-    font-size: 12px;
-    text-align: center;
-  }
-  .mobileChoices :is([aria-pressed="true"], [data-selected="true"]) {
-    border-color: var(--number-tint-hover);
-    background: var(--number-tint);
-    color: var(--number-accent);
-  }
-  .place { margin-inline-start: auto; min-height: 40px; }
+  .place { min-height: 40px; }
 }

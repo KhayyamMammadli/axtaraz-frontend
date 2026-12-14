@@ -1,11 +1,12 @@
 "use client";
 
+import { SearchMark } from "@/components/search-mark";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, Check, Contact, Crown, Folder, Globe, Grid2X2, Images,
-  Maximize2, MessageCircle, Phone, Plus, Search, Share2, X,
+  Maximize2, MessageCircle, Phone, Plus, Share2, X,
 } from "lucide-react";
 import { ImageViewer } from "@/components/image-viewer";
 import { useFavorite } from "@/features/favorites/favorites-store";
@@ -220,7 +221,7 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
           <div className={styles.offersHead}>
             <h2>Təkliflər <span>{count}</span></h2>
             <form action={`/ownerships/${business.id}#business-offers`} className={styles.search} role="search" aria-label="Biznes təklifləri">
-              <Search size={17} aria-hidden="true"/>
+              <SearchMark size={17}/>
               <input key={query} name="q" maxLength={200} aria-label="Təkliflərdə axtar" placeholder="Təkliflərdə axtar..." defaultValue={query}/>
               {categoryId && <input type="hidden" name="category_id" value={categoryId}/>}
               <button type="submit">Axtar</button>

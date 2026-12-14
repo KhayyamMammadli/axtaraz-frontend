@@ -1,11 +1,12 @@
 "use client";
 
+import { SearchMark } from "@/components/search-mark";
 import { openLoginModal } from "@/features/auth/login-modal-store";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, Check, CheckCheck, ChevronDown, ChevronRight, Filter, Headset, Heart,
-  MessageCircle, MoreVertical, Search, X,
+  MessageCircle, MoreVertical, X,
 } from "lucide-react";
 import styles from "./messages.module.css";
 import { MessageComposer } from "./message-composer";
@@ -527,7 +528,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
           ) : <>
           <div className={styles.searchRow}>
             <label className={styles.searchBox}>
-              <Search size={22} aria-hidden="true" />
+              <SearchMark size={22} />
               <input value={search} onChange={(event) => {setSearch(event.target.value);setPage(1);}} placeholder="Söhbətlərdə axtar..." aria-label="Söhbətlərdə axtar" />
             </label>
             <button type="button" className={styles.filterButton} onClick={openFilter} aria-label="Söhbətləri filtrlə"><Filter size={26} /></button>

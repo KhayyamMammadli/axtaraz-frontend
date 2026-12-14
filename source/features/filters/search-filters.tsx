@@ -1,9 +1,10 @@
 "use client";
 
+import { SearchMark } from "@/components/search-mark";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, X, ArrowDownWideNarrow, Percent, Truck, Tag, Folder, UserRound, Flame } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, SlidersHorizontal, X, ArrowDownWideNarrow, Percent, Truck, Tag, Folder, UserRound, Flame } from "lucide-react";
 import styles from "./search-filters.module.css";
 import { normalizeFilterNumber } from "@/features/search/filter-number";
 import { priceRangeError } from "@/features/search/price-range";
@@ -512,7 +513,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     if (!options.length && !normalizedQuery && field.status) return null;
     return <>
       {field.searchable && <label className={`${styles.menuSearch} ${styles.drawerSearch}`}>
-        <Search size={16} aria-hidden="true" />
+        <SearchMark size={16} />
         <input type="search" value={query} placeholder={`${field.label} axtar`} aria-label={`${field.label} axtar`}
           onChange={event => setDrawerQueries(current => ({ ...current, [field.key]: event.target.value }))} />
       </label>}
@@ -627,7 +628,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
 
   const menu = activeField && menuPosition ? createPortal(
     <div ref={menuRef} className={styles.menu} style={{left:menuPosition.left,top:menuPosition.top,width:menuPosition.width,maxHeight:menuPosition.maxHeight}}>
-      <div className={styles.menuSearch}><Search size={16}/><input ref={menuSearchRef} value={menuQuery} onChange={event => { setMenuQuery(event.target.value); setMenuActive(0); }} onKeyDown={menuKeys} role="combobox" aria-expanded="true" aria-controls={`filter-menu-${active}`} aria-autocomplete="list" aria-activedescendant={menuOptions[menuActive] ? `filter-menu-${active}-${menuActive}` : undefined} aria-label={`${activeField.label} axtar`} placeholder="Axtar..." autoComplete="off"/>{menuQuery && <button type="button" aria-label="Axtarışı təmizlə" onClick={() => { setMenuQuery(""); setMenuActive(0); menuSearchRef.current?.focus(); }}><X size={14}/></button>}</div>
+      <div className={styles.menuSearch}><SearchMark size={16}/><input ref={menuSearchRef} value={menuQuery} onChange={event => { setMenuQuery(event.target.value); setMenuActive(0); }} onKeyDown={menuKeys} role="combobox" aria-expanded="true" aria-controls={`filter-menu-${active}`} aria-autocomplete="list" aria-activedescendant={menuOptions[menuActive] ? `filter-menu-${active}-${menuActive}` : undefined} aria-label={`${activeField.label} axtar`} placeholder="Axtar..." autoComplete="off"/>{menuQuery && <button type="button" aria-label="Axtarışı təmizlə" onClick={() => { setMenuQuery(""); setMenuActive(0); menuSearchRef.current?.focus(); }}><X size={14}/></button>}</div>
       <div id={`filter-menu-${active}`} className={styles.menuList} role="listbox" aria-label={activeField.label} aria-multiselectable={activeField.multiple || undefined}>
         {menuOptions.map((option, index) => {
           const label = choiceLabel(activeField, option);
