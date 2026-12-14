@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 };
 
 const sampleListings = [
-  { number: { prefix: "50", digits: "7070101" }, price: 120 },
-  { number: { prefix: "50", digits: "7170202" }, price: 175 },
+  { number: { prefix: "50", digits: "7070101" }, price: 120, label: "Azercell" },
+  { number: { prefix: "50", digits: "7170202" }, price: 175, label: "Azercell" },
   { number: { prefix: "50", digits: "7270303" }, price: 220 },
   { number: { prefix: "50", digits: "7700404" }, price: 150 },
   { number: { prefix: "50", digits: "0670505" }, price: 90 },
@@ -46,14 +46,14 @@ export default async function MobileNumberDemoPage({ searchParams }: {
         <p className="results-toolbar" role="status">{results.length} sınaq elanı</p>
         {results.length ? (
           <div className="listing-grid" aria-label="Sınaq nəticələri">
-            {results.map(({ number, price }) => (
+            {results.map(({ number, price, label }) => (
               <article className="listing-card" key={mobileNumberText(number)}>
                 <div className="listing-photo">
-                  <div className={styles.numberStage}><MobileNumberPreview number={number} /></div>
+                  <div className={styles.numberStage}><MobileNumberPreview number={number} compact /></div>
                 </div>
-                <div className="listing-info">
+                <div className={`listing-info ${styles.cardInfo}`}>
                   <p className="listing-price">{price} ₼</p>
-                  <h2 className="listing-title">{mobileNumberText(number)}</h2>
+                  {label && <div className="listing-title">{label}</div>}
                 </div>
               </article>
             ))}

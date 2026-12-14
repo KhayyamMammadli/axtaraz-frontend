@@ -33,12 +33,28 @@ export function parseMobileNumber(input?: string): MobileNumber | undefined {
   return validMobileNumber(number) ? number : undefined;
 }
 
-export function mobileNumberGroups({ prefix, digits }: MobileNumber) {
-  return [`+994 ${prefix}`, digits.slice(0, 3), digits.slice(3, 5), digits.slice(5, 7)];
+function subscriberGroups(digits: string) {
+  return [digits.slice(0, 3), digits.slice(3, 5), digits.slice(5, 7)];
 }
 
-export function mobileNumberText(number: MobileNumber) {
-  return mobileNumberGroups(number).join(" ");
+export function localMobileNumberText({ prefix, digits }: MobileNumber) {
+  return [`0${prefix}`, ...subscriberGroups(digits)].join(" ");
+}
+
+export function mobileNumberText({ prefix, digits }: MobileNumber) {
+  return [`+994 ${prefix}`, ...subscriberGroups(digits)].join(" ");
+}
+
+const numberInTitle = /(?:\+?\d|\(\d)[\d()\s‐‑–—-]*\d/g;
+
+export function mobileNumberCardTitle(title: string, number: MobileNumber) {
+  if (!validMobileNumber(number)) return title;
+  const separator = "[\\s()‐‑–—-]*";
+  const national = [...number.prefix, ...number.digits].join(separator);
+  const duplicate = new RegExp(`(^|[^\\d+])(?:(?:\\+?994|00994|0)${separator})?${national}(?!\\d)`, "g");
+  const text = title.replace(duplicate, "$1");
+  return text === title ? title
+    : text.replace(/\(\s*\)/g, "").replace(/^[\s·|:(),‐‑–—-]+|[\s·|:(),‐‑–—-]+$/g, "").replace(/\s{2,}/g, " ");
 }
 
 export function mobileNumberFromListing(title: string, stored?: string | number): MobileNumber | undefined {
@@ -46,7 +62,7 @@ export function mobileNumberFromListing(title: string, stored?: string | number)
   if (explicit) return explicit;
 
   const candidates = new Map<string, MobileNumber>();
-  const possibleNumbers = title.match(/(?:\+?\d|\(\d)[\d()\s‐‑–—-]*\d/g) ?? [];
+  const possibleNumbers = title.match(numberInTitle) ?? [];
   for (const candidate of possibleNumbers) {
     const number = parseMobileNumber(candidate);
     if (number) candidates.set(mobileNumberText(number), number);

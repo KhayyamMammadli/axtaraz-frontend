@@ -61,7 +61,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
     if (entered) focusPosition(Math.min(positionCount - 1, index + entered.length));
   }
 
-  return <form className={`${filterStyles.plateFilter} ${styles.searchForm}`} aria-label="Mobil nömrə üzrə axtarış"
+  return <form className={`${filterStyles.plateFilter} ${styles.searchForm}`} aria-label="Mobil nömrə üzrə axtarış" aria-busy={pending}
     onSubmit={event => { event.preventDefault(); apply(draft); }}>
     <div className={styles.searchFields}>
       <div className={styles.numberControls}>
@@ -127,30 +127,34 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
           </div>
         </fieldset>}
       </div>
-      <button className={styles.submit} type="submit" disabled={pending}><Search size={16} aria-hidden="true" /> Nömrəni axtar</button>
-      {showCreateLink && <Link className={styles.place} href={`/ad/create?category=${MOBILE_NUMBERS_CATEGORY}`} prefetch={false}>
-        <Plus size={16} aria-hidden="true" /> Nömrə elanı yerləşdir
-      </Link>}
+      <div className={styles.searchActions}>
+        <button className={styles.submit} type="submit" disabled={pending}><Search size={16} aria-hidden="true" /> Nömrəni axtar</button>
+        {(hasDraft || applied.prefix || applied.digits || applied.pattern) && <button type="button" className={styles.clear}
+          aria-label="Nömrə filtrlərini təmizlə" onClick={event => {
+            event.currentTarget.form?.querySelector("select")?.focus();
+            setDraft(emptyMobileNumber);
+            apply();
+          }}>Təmizlə</button>}
+      </div>
     </div>
     <p className={styles.hint} id={caption}>
       {anywhere ? "Ardıcıllıq son 7 rəqəmin istənilən yerində ola bilər." : "Bilmədiyiniz xanaları boş saxlayın. Tam nömrəni də yapışdıra bilərsiniz."}
     </p>
-    <div className={styles.choices} role="group" aria-label="Nömrənin düzülüşü">
-      <button type="button" aria-pressed={draft.mode === "anywhere"} onClick={() => setDraft(current => ({
-        ...current,
-        mode: current.mode === "anywhere" ? undefined : "anywhere",
-        digits: current.digits.includes("?") ? "" : current.digits,
-      }))}>İstənilən yerdə</button>
-      {Object.entries(mobilePatternLabels).map(([pattern, label]) => <button key={pattern} type="button"
-        aria-pressed={draft.pattern === pattern} onClick={() => setDraft(current => ({
-          ...current, pattern: current.pattern === pattern ? undefined : pattern as MobileNumberQuery["pattern"],
-        }))}>{label}</button>)}
-      {(hasDraft || applied.prefix || applied.digits || applied.pattern) && <button type="button" className={styles.clear}
-        onClick={event => {
-          event.currentTarget.form?.querySelector("select")?.focus();
-          setDraft(emptyMobileNumber);
-          apply();
-        }}>Nömrə filtrlərini təmizlə</button>}
+    <div className={styles.searchFooter}>
+      <div className={styles.choices} role="group" aria-label="Nömrənin düzülüşü">
+        <button type="button" aria-pressed={draft.mode === "anywhere"} onClick={() => setDraft(current => ({
+          ...current,
+          mode: current.mode === "anywhere" ? undefined : "anywhere",
+          digits: current.digits.includes("?") ? "" : current.digits,
+        }))}>İstənilən yerdə</button>
+        {Object.entries(mobilePatternLabels).map(([pattern, label]) => <button key={pattern} type="button"
+          aria-pressed={draft.pattern === pattern} onClick={() => setDraft(current => ({
+            ...current, pattern: current.pattern === pattern ? undefined : pattern as MobileNumberQuery["pattern"],
+          }))}>{label}</button>)}
+      </div>
+      {showCreateLink && <Link className={styles.place} href={`/ad/create?category=${MOBILE_NUMBERS_CATEGORY}`} prefetch={false}>
+        <Plus size={16} aria-hidden="true" /> Nömrə elanı yerləşdir
+      </Link>}
     </div>
   </form>;
 }

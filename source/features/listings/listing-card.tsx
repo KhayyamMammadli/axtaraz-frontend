@@ -10,6 +10,7 @@ import { AD_TYPE_CONFIG, parseAdType } from "./ad-types";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import { PlatePreview } from "./plate-preview";
 import { MobileNumberPreview } from "./mobile-number-preview";
+import { localMobileNumberText, mobileNumberCardTitle } from "./mobile-numbers";
 import { plateLayoutLabels, type PlateLayout } from "./registration-plates";
 import plateStyles from "./plate-preview.module.css";
 import mobileNumberStyles from "./mobile-number.module.css";
@@ -45,6 +46,7 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
   const [plateLayout, setPlateLayout] = useState<PlateLayout>("long");
   const plate = listing.registrationPlate;
   const mobileNumber = listing.mobileNumber;
+  const cardTitle = mobileNumber ? mobileNumberCardTitle(listing.title, mobileNumber) : listing.title;
   const generatedCover = Boolean(plate || mobileNumber);
   const nextPlateLayout = plateLayout === "long" ? "short" : "long";
   function pickPhoto(event: PointerEvent<HTMLDivElement>) {
@@ -62,9 +64,9 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
   const playing = Boolean(listing.video?.autoplay);
   return <article className={boxed ? "listing-card listing-card--premium" : listing.level === "vip" ? "listing-card listing-card--vip" : "listing-card"}>
     <div className="listing-photo" onPointerMove={playing || generatedCover ? undefined : pickPhoto} onPointerLeave={() => setPhotoIndex(0)}>
-      <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing} aria-label={listing.title}>
+      <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing} aria-label={mobileNumber ? `Mobil nömrə ${localMobileNumberText(mobileNumber)}` : listing.title}>
         {plate ? <div className={plateStyles.listingVisual}><PlatePreview plate={plate} layout={plateLayout} compact /></div>
-          : mobileNumber ? <div className={mobileNumberStyles.numberStage}><MobileNumberPreview number={mobileNumber} /></div>
+          : mobileNumber ? <div className={mobileNumberStyles.numberStage}><MobileNumberPreview number={mobileNumber} compact /></div>
           : <img src={photos[photoIndex] || listing.image} alt={listing.title} loading="lazy" />}
       </Link>
       {!generatedCover && playing && listing.video && <AutoplayPreview video={listing.video} />}
@@ -78,17 +80,17 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
       </div>}
       <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" aria-label={favoriteRemoval ? "Favoritlərdən sil" : saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={event => void (favoriteRemoval ? remove() : toggle(event))}><Heart size={19} fill="currentColor" /></button>
     </div>
-    <div className="listing-info">
+    <div className={`listing-info${mobileNumber ? ` ${mobileNumberStyles.cardInfo}` : ""}`}>
       <p className="listing-price">{listing.price}{listing.oldPrice && <s className="listing-old-price">{listing.oldPrice}</s>}</p>
-      <div className={`listing-title${listing.business ? " listing-title--business" : ""}`}>
+      {(cardTitle || listing.business) && <div className={`listing-title${listing.business ? " listing-title--business" : ""}`}>
         {listing.business && <div className="listing-business-prefix">
           <Link className="listing-business" href={`/ownerships/${listing.business.id}`} prefetch={false} target="_blank" rel="noopener noreferrer" title={listing.business.name}>
             {listing.business.featured && <img src="/img/featured-business-badge.svg" alt="Seçilmiş biznes" width="14" height="14" />}
             <span>{listing.business.name}</span>
-          </Link><span className="listing-title-separator" aria-hidden="true">·</span>
+          </Link>{cardTitle && <span className="listing-title-separator" aria-hidden="true">·</span>}
         </div>}
-        <Link className="listing-title-link" href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}>{listing.title}</Link>
-      </div>
+        {cardTitle && <Link className="listing-title-link" href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}>{cardTitle}</Link>}
+      </div>}
       {plate && <button type="button" className={plateStyles.layoutToggle} onClick={() => setPlateLayout(nextPlateLayout)}>
         {plateLayoutLabels[nextPlateLayout]} görünüş
       </button>}
