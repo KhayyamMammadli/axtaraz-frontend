@@ -12,14 +12,18 @@
 }
 .fieldMark img{display:block;width:var(--search-mark-size);height:var(--search-mark-size);object-fit:contain}
 .fieldMark:hover img{opacity:.8}
+.submitMark{display:none}
 .fieldMark:focus-visible,.back:focus-visible,.clear:focus-visible,.submit:focus-visible{outline:2px solid #72a6ff;outline-offset:-2px}
 @media(min-width:641px){
   .search>.fieldMark{
     /* Match the logo's scale using the search fragment and full SVG viewBox widths. */
     --search-mark-size:calc(var(--header-wordmark-width) * 330 / 2460);
   }
+  .search.typing>.fieldMark{visibility:hidden}
   .search.typing>.clear{margin-inline-end:0}
   .search.typing>.submit{display:grid;place-items:center;flex:none;aspect-ratio:1;height:min(40px,calc(100% - 4px));margin-inline-end:-7px;padding:0;border:0;background:transparent;cursor:pointer}
+  .search.typing>.submit>.submitMagnifier{display:none}
+  .search.typing>.submit>.submitMark{display:block}
   .search.typing>.submit:hover{opacity:.8}
 }
 .panel{position:absolute;top:calc(100% + 15px);left:0;right:0;z-index:45;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:18px;padding:22px;background:linear-gradient(145deg,#fff,#f8fafc);border:1px solid #edf0f4;border-radius:24px;box-shadow:0 22px 65px #18213924;max-height:calc(100dvh - 180px);overflow-y:auto;overscroll-behavior:contain;color:#171c26;animation:appear .18s ease-out}

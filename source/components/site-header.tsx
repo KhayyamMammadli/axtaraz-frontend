@@ -195,7 +195,8 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     {!scoped && metros.map(value => <input type="hidden" name="metro" value={value} key={value}/>)}
     {!scoped && region.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
     <button type="submit" className={`search-submit ${styles.submit}`} aria-label="Axtar">
-      <Search size={20} aria-hidden="true" />
+      <Search size={20} className={styles.submitMagnifier} aria-hidden="true" />
+      <img src={searchMarkSrc} className={styles.submitMark} alt="" width="24" height="24" />
     </button>
     {open && !scoped && <section id={compact ? "compact-search-discovery" : "search-discovery"} className={styles.panel} aria-label="Axtarış təklifləri">
       <div className={styles.column}>{groups.map(group => <section className={styles.card} key={group.title}>
