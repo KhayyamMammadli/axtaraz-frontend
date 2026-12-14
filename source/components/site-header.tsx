@@ -6,11 +6,12 @@ import Form from "next/form";
 import Link from "next/link";
 import { ImageSearch } from "@/features/image-search/image-search";
 import { useUnreadCount } from "@/features/messages/use-unread-count";
-import { Heart, LayoutGrid, Menu, MessageCircle, Search, X, Flag, FileText, List, Store, BookOpen, Phone, Mail, MapPin, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
+import { Heart, LayoutGrid, Menu, MessageCircle, Search, X, List, Store, BookOpen, Phone, Mail, MapPin, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
 import { AccountMenu } from "./account-menu";
 import { CatalogPanel } from "./catalog-panel";
 import { CreateMenu } from "./create-menu";
 import { RegionPicker } from "./region-picker";
+import { SiteInfoAccordion } from "./site-info-accordion";
 import { useFavorites } from "@/features/favorites/favorites-store";
 import { useSession } from "@/features/auth/session";
 import { useListingCategoryScope, type CategoryBack } from "@/features/listings/category-scope";
@@ -215,11 +216,6 @@ const sectionLinks = [
   { label: "Bloqlar", href: "/posts", match: /^\/posts?(?:\/|$)/, icon: BookOpen },
 ];
 
-const infoLinks = [
-  { label: "Haqqımızda", href: "/page/haqqimizda", icon: Flag },
-  { label: "Qaydalar", href: "/page/qaydalar", icon: FileText },
-];
-
 const socialLinks = [
   { name: "Facebook", href: "https://www.facebook.com/axtar.az/" },
   { name: "Instagram", href: "https://www.instagram.com/axtar.az/" },
@@ -243,7 +239,6 @@ function SectionNavigation({ inMenu = false, onNavigate }: { inMenu?: boolean; o
 }
 
 function InfoMenu({ close }: { close: () => void }) {
-  const pathname = usePathname();
   const panel = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -255,34 +250,24 @@ function InfoMenu({ close }: { close: () => void }) {
       <div className="info-menu-inner">
         <SectionNavigation inMenu onNavigate={close} />
         <div className="info-menu-columns">
-          <nav className="info-menu-links" aria-label="Məlumat">
-            {infoLinks.map(({ label, href, icon: Icon }) => (
-              <Link key={href} href={href} onClick={close} aria-current={pathname === href ? "page" : undefined}>
-                <span className="info-menu-icon"><Icon size={18} aria-hidden="true" /></span>
-                {label}
-                <ChevronRight size={16} aria-hidden="true" />
-              </Link>
-            ))}
-          </nav>
-          <address className="info-contacts">
-            <Link className="info-contact-page" href="/page/elaqe" onClick={close}
-              aria-current={pathname === "/page/elaqe" ? "page" : undefined}>
-              Əlaqə
-              <ChevronRight size={16} aria-hidden="true" />
-            </Link>
-            <a href="mailto:support@axtar.az">
-              <span className="info-menu-icon"><Mail size={18} aria-hidden="true" /></span>
-              <span><small>E-poçt</small><strong>support@axtar.az</strong></span>
-            </a>
-            <a href="tel:+994500000000">
-              <span className="info-menu-icon"><Phone size={18} aria-hidden="true" /></span>
-              <span><small>Telefon</small><strong>+99450 000 00 00</strong></span>
-            </a>
-            <div>
-              <span className="info-menu-icon"><MapPin size={18} aria-hidden="true" /></span>
-              <span><small>Ünvan</small><strong>Bəşir Abbasquluzadə 46/2</strong></span>
-            </div>
-          </address>
+          <SiteInfoAccordion />
+          <section className="info-contacts" aria-labelledby="site-info-contact">
+            <h2 id="site-info-contact">Əlaqə</h2>
+            <address>
+              <a href="mailto:support@axtar.az">
+                <span className="info-menu-icon"><Mail size={18} aria-hidden="true" /></span>
+                <span><small>E-poçt</small><strong>support@axtar.az</strong></span>
+              </a>
+              <a href="tel:+994500000000">
+                <span className="info-menu-icon"><Phone size={18} aria-hidden="true" /></span>
+                <span><small>Telefon</small><strong>+99450 000 00 00</strong></span>
+              </a>
+              <div>
+                <span className="info-menu-icon"><MapPin size={18} aria-hidden="true" /></span>
+                <span><small>Ünvan</small><strong>Bəşir Abbasquluzadə 46/2</strong></span>
+              </div>
+            </address>
+          </section>
           <div className="info-menu-footer">
             <nav className="info-socials" aria-label="Sosial şəbəkələr">
               {socialLinks.map(({ name, href, image }) => (
