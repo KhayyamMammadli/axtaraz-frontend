@@ -12,6 +12,7 @@ import { isTransportOption, isTransportRange } from "./transport-filter-values";
  *   category=<id>  audio_type=<type>  seller=business|individual  price_from= price_to=  sort=newest|oldest|cheap|expensive
  *   a<field id>=<value> (repeated: any of them)   r<field id>=<min>~<max>
  *   rfloor=<min>~<max>   afloor_position=<choice>   adeed=yes|no   arepair=<choice>   aoffice_building=<choice>
+ *   atire_size=<measurement>   arim_diameter=<inches>   atire_season=<choice>
  * Other params (title, location, metro, photo, match) are kept as they are.
  */
 export type UrlParams = Record<string, string | string[] | undefined>;
@@ -20,7 +21,7 @@ export const SORTS = { newest: "Ən yenilər", oldest: "Ən köhnələr", cheap:
 export const isSearchSort = (value: string | undefined): value is keyof typeof SORTS => value !== undefined && Object.hasOwn(SORTS, value);
 const number = (value: string | undefined) => value && /^\d+([.,]\d+)?$/.test(value.trim()) ? value.trim().replace(",", ".") : undefined;
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
-export const attributeFilterKey = /^a(\d+|floor_position|deed|repair|office_building)$/;
+export const attributeFilterKey = /^a(\d+|floor_position|deed|repair|office_building|tire_size|rim_diameter|tire_season)$/;
 export const rangeFilterKey = /^r(\d+|floor)$/;
 
 export function searchParamsRecord(params: URLSearchParams): UrlParams {
@@ -51,10 +52,10 @@ export function parseFilters(params: UrlParams): SearchFilters {
     if (attr && value !== undefined) {
       const candidates = [...new Set([value].flat().filter(item => item && item.length <= 255))].slice(0, 30);
       const field = propertyFields.find(field => String(field.id) === attr[1]);
-      if (!field && !/^\d+$/.test(attr[1])) continue;
-      const transport = transportFields.find(field => field.id === Number(attr[1]));
+      const transport = transportFields.find(field => String(field.id) === attr[1]);
+      if (!field && !transport && !/^\d+$/.test(attr[1])) continue;
       const values = field ? candidates.filter(value => isPropertyOption(field, value)) : transport
-        ? candidates.filter(value => isTransportOption(transport, value) || Boolean(transport.options && /^\d{1,9}$/.test(value)))
+        ? candidates.filter(value => isTransportOption(transport, value) || Boolean(typeof transport.id === "number" && transport.options && /^\d{1,9}$/.test(value)))
         : candidates;
       if (values.length) filters.attrs![attr[1]] = values;
     }
@@ -71,7 +72,7 @@ export function parseFilters(params: UrlParams): SearchFilters {
       if (min || max) filters.ranges![range[1]] = { min, max };
     }
   }
-  for (const field of propertyFields) {
+  for (const field of [...propertyFields, ...transportFields]) {
     if (field.requires && !filters.attrs?.[field.requires.id]?.includes(field.requires.value)) delete filters.attrs![field.id];
   }
   return filters;

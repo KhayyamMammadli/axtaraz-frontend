@@ -1,12 +1,19 @@
 export const TRANSPORT_ROOT_CATEGORY = "1";
 export const TRANSPORT_CARS_CATEGORY = "57";
+export const TRANSPORT_PARTS_CATEGORY = "56";
+export const PARTS_PRODUCT_FIELD = 10;
+export const WHEELS_PRODUCT_OPTION = "4050";
+
+export type TransportFilterId = number | "tire_size" | "rim_diameter" | "tire_season";
+const wheelsScope = { id: PARTS_PRODUCT_FIELD, value: WHEELS_PRODUCT_OPTION };
 
 type TransportKind = "make" | "model" | "category" | "color" | "fuel" | "transmission" | "body" | "drive"
-  | "condition" | "year" | "mileage" | "engine";
+  | "condition" | "year" | "mileage" | "engine" | "wheelSize" | "wheelDiameter" | "tireSeason";
 
 export type TransportFilterField = {
-  id: number;
+  id: TransportFilterId;
   label: string;
+  requires?: { id: number; value: string };
   kind: TransportKind;
   tier?: "advanced";
   options?: Readonly<Record<string, string>>;
@@ -70,13 +77,19 @@ const transportFields: Readonly<Record<string, readonly TransportFilterField[]>>
       [22040, "Yaşıl", 354],
     ], "advanced"),
   ],
-  "56": [
-    select(10, "Məhsul kateqoriyası", "category", [
+  [TRANSPORT_PARTS_CATEGORY]: [
+    select(PARTS_PRODUCT_FIELD, "Məhsul növü", "category", [
       [4045, "Aksesuarlar", 13], [4046, "Audio və video texnika", 14], [4044, "Avto kosmetika və kimya", 15],
       [42255, "Avtomobil üçün alətlər", 16], [7693, "Diaqnostika cihazları", 17], [4047, "Ehtiyat hissələri", 18],
-      [4043, "GPS-naviqatorlar", 19], [4050, "Şinlər, disklər və təkərlər", 20], [4048, "Siqnalizasiyalar", 21],
+      [4043, "GPS-naviqatorlar", 19], [Number(WHEELS_PRODUCT_OPTION), "Şinlər, disklər və təkərlər", 20], [4048, "Siqnalizasiyalar", 21],
       [7476, "Videoqeydiyyatçılar", 22], [4051, "Digər", 23],
     ]),
+    { id: "tire_size", label: "Ölçü", kind: "wheelSize", requires: wheelsScope },
+    { id: "rim_diameter", label: "Diametr", kind: "wheelDiameter", requires: wheelsScope },
+    {
+      id: "tire_season", label: "Mövsüm", kind: "tireSeason", requires: wheelsScope,
+      options: { winter: "Qış", summer: "Yay", "all-season": "Dörd fəsil" },
+    },
     freeMake, { ...condition, options: { 1: "Yeni", 0: "İşlənmiş" } },
   ],
   "59": [
@@ -131,7 +144,7 @@ export function getTransportFilterFields(categoryId?: string, officialOptions?: 
   if (!categoryId || !isTransportCategory(categoryId)) return [];
   const fields = transportFields[categoryId];
   if (!officialOptions) return fields;
-  return fields.map(field => officialOptions[field.id]
+  return fields.map(field => typeof field.id === "number" && officialOptions[field.id]
     ? { ...field, options: { ...field.options, ...officialOptions[field.id] }, hasOfficialOptions: true }
     : field);
 }

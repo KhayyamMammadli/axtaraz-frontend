@@ -8,7 +8,7 @@ import { AUDIO_VIDEO_CATEGORY, audioProductType, audioProductTypeOptions } from 
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "./property-filter-values";
 import { getTransportOptionCatalog } from "./transport-filter-catalog";
 import { getTransportFilterFields } from "./transport-filter-fields";
-import { selectedTransportFilters, transportFilterOptions, transportMatches, withoutTransportFilters } from "./transport-filter-values";
+import { selectedTransportFilters, transportFilterOptions, transportMatches, withoutTransportFilters, type TransportFilterOptions } from "./transport-filter-values";
 
 const pageSize = 60;
 const inventoryPageLimit = 5;
@@ -17,7 +17,7 @@ type ListingResults = {
   items: Listing[];
   count: number;
   audioTypes?: ReturnType<typeof audioProductTypeOptions>;
-  transportOptions?: ReturnType<typeof transportFilterOptions>;
+  transportOptions?: TransportFilterOptions;
 };
 
 export function listingSearchContext(params: { title?: string | string[]; location?: string | string[]; metro?: string | string[] }) {

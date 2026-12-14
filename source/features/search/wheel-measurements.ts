@@ -1,0 +1,50 @@
+type WheelSize = { value: string; label: string; diameter: string };
+
+const tyrePattern = /(?<![\p{L}\p{N}])(\d{3})(?:\s*[/.-]\s*|\s+)(\d{2})(?:\s*[/.-]?\s*[z]?[rр]\s*|\s*\/\s*)(\d{2}(?:[.,]5)?)(?:c)?(?![\p{L}\p{N}]|[.,]\d)/giu;
+const rimWidthFirst = /(?<![\d.,])(\d{1,2}(?:[.,]\d{1,2})?)\s*j{1,2}\s*[x×х]\s*(\d{2}(?:[.,]5)?)(?!\d|[.,]\d)/giu;
+const rimDiameterFirst = /(?<![\d.,])(\d{2}(?:[.,]5)?)\s*[x×х]\s*(\d{1,2}(?:[.,]\d{1,2})?)\s*j{1,2}\b/giu;
+const radialDiameter = /(?<![\p{L}\p{N}])(?:z?[rр])\s*(\d{2}(?:[.,]5)?)(?:c)?(?![\p{L}\p{N}]|[.,]\d)/giu;
+
+function decimal(value: string) {
+  return Number(value.replace(",", "."));
+}
+
+function validDiameter(value: number) {
+  return value >= 10 && value <= 30 && Number.isInteger(value * 2);
+}
+
+function tyreSize(width: number, profile: number, diameter: number): WheelSize | undefined {
+  if (width < 105 || width > 405 || profile < 20 || profile > 95 || !validDiameter(diameter)) return undefined;
+  return { value: `${width}-${profile}-r${diameter}`, label: `${width}/${profile} R${diameter}`, diameter: String(diameter) };
+}
+
+function rimSize(width: number, diameter: number): WheelSize | undefined {
+  if (width < 3 || width > 18 || !validDiameter(diameter)) return undefined;
+  return { value: `rim-${width}-${diameter}`, label: `${width}J × ${diameter}`, diameter: String(diameter) };
+}
+
+export function wheelSizeOption(value: string): WheelSize | undefined {
+  const tyre = /^(\d{3})-(\d{2})-r(\d{2}(?:\.5)?)$/.exec(value);
+  if (tyre) return tyreSize(Number(tyre[1]), Number(tyre[2]), Number(tyre[3]));
+  const rim = /^rim-(\d{1,2}(?:\.\d{1,2})?)-(\d{2}(?:\.5)?)$/.exec(value);
+  if (rim) return rimSize(Number(rim[1]), Number(rim[2]));
+}
+
+export function isWheelDiameter(value: string) {
+  return /^\d{2}(?:\.5)?$/.test(value) && validDiameter(Number(value));
+}
+
+export function wheelMeasurements(text: string) {
+  const sizes = new Map<string, WheelSize>();
+  const add = (size: WheelSize | undefined) => { if (size) sizes.set(size.value, size); };
+  for (const match of text.matchAll(tyrePattern)) add(tyreSize(Number(match[1]), Number(match[2]), decimal(match[3])));
+  for (const match of text.matchAll(rimWidthFirst)) add(rimSize(decimal(match[1]), decimal(match[2])));
+  for (const match of text.matchAll(rimDiameterFirst)) add(rimSize(decimal(match[2]), decimal(match[1])));
+
+  const diameters = new Set([...sizes.values()].map(size => size.diameter));
+  for (const match of text.matchAll(radialDiameter)) {
+    const diameter = String(decimal(match[1]));
+    if (isWheelDiameter(diameter)) diameters.add(diameter);
+  }
+  return { sizes: [...sizes.values()], diameters: [...diameters] };
+}
