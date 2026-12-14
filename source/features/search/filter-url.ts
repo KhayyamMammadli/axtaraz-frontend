@@ -5,8 +5,8 @@ import { MOBILE_NUMBERS_CATEGORY, parseMobileNumberQuery, writeMobileNumberQuery
 import { normalizeSearchPrice } from "./price-range";
 import { isSellerType } from "./seller-types";
 import { AUDIO_VIDEO_CATEGORY, isAudioProductType } from "./audio-product-types";
-import { getPropertyFilterFields } from "./property-filter-fields";
-import { PROPERTY_DISTRICT_FIELD, PROPERTY_SETTLEMENT_FIELD, propertySettlementDistricts } from "./property-geography";
+import { APARTMENT_TRANSACTION_FIELD, getPropertyFilterFields } from "./property-filter-fields";
+import { BAKU, PROPERTY_DISTRICT_FIELD, PROPERTY_LANDMARK_FIELD, PROPERTY_SETTLEMENT_FIELD, canonicalPropertyRegion, propertyDistrictRegions, propertySettlementDistricts, propertySettlementRegions } from "./property-geography";
 import { isPropertyFloorRange, isPropertyOption, isPropertyRange } from "./property-filter-values";
 import { getTransportFilterFields } from "./transport-filter-fields";
 import { isTransportOption, isTransportRange } from "./transport-filter-values";
@@ -18,7 +18,7 @@ import { getElectronicsFilterFields, televisionFields, TV_CATEGORY } from "./ele
  *   a<field id>=<value> (repeated: any of them)   r<field id>=<min>~<max>
  *   rfloor=<min>~<max>   rbuilding_floors=<min>~<max>   afloor_position=<choice>   adeed=yes|no   arepair=<choice>   afurnished=yes|no   aoffice_building=<choice>
  *   aproperty_intent=offer|wanted   aproperty_utilities=gas|water|electricity
- *   aproperty_district=<district>   aproperty_settlement=<settlement>   agarage_transaction=sale|rent
+ *   aproperty_district=<district>   aproperty_settlement=<settlement>   aproperty_landmark=<landmark>   agarage_transaction=sale|rent
  *   atire_size=<measurement>   atire_width=<mm>   atire_profile=<percent>   arim_diameter=<inches>   arim_bolt_pattern=<pattern>   atire_season=<choice>
  *   avehicle_credit=1   avehicle_barter=1   rwork_hours=<min>~<max>   rvessel_length=<min>~<max>   rvessel_power=<min>~<max>   rseat_count=<min>~<max>
  *   ael_<field>=<choice> (supported electronics scopes only)
@@ -31,7 +31,7 @@ export type UrlParams = Record<string, string | string[] | undefined>;
 export const SORTS = { newest: "Ən yenilər", oldest: "Ən köhnələr", cheap: "Ən ucuz", expensive: "Ən bahalı" } as const;
 export const isSearchSort = (value: string | undefined): value is keyof typeof SORTS => value !== undefined && Object.hasOwn(SORTS, value);
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
-export const attributeFilterKey = /^a(\d+|property_(?:intent|utilities|district|settlement)|garage_transaction|floor_position|deed|repair|furnished|office_building|tire_size|tire_width|tire_profile|rim_diameter|rim_bolt_pattern|tire_season|vehicle_credit|vehicle_barter|el_[a-z]+)$/;
+export const attributeFilterKey = /^a(\d+|property_(?:intent|utilities|district|settlement|landmark)|garage_transaction|floor_position|deed|repair|furnished|office_building|tire_size|tire_width|tire_profile|rim_diameter|rim_bolt_pattern|tire_season|vehicle_credit|vehicle_barter|el_[a-z]+)$/;
 export const rangeFilterKey = /^r(\d+|floor|building_floors|work_hours|vessel_length|vessel_power|seat_count)$/;
 
 export function searchParamsRecord(params: URLSearchParams): UrlParams {
@@ -98,14 +98,22 @@ export function parseFilters(params: UrlParams): SearchFilters {
   }
   if (filters.attrs?.property_intent?.includes("wanted")) {
     const transaction = propertyFields.find(field => field.kind === "transaction");
-    if (transaction) delete filters.attrs[transaction.id];
+    if (transaction && transaction.id !== APARTMENT_TRANSACTION_FIELD) delete filters.attrs[transaction.id];
+  }
+  const locations = [params.location ?? []].flat().filter(Boolean).map(canonicalPropertyRegion);
+  const retain = (field: string, isCompatible: (value: string) => boolean) => {
+    const values = filters.attrs?.[field]?.filter(isCompatible);
+    if (values?.length) filters.attrs![field] = values;
+    else delete filters.attrs![field];
+  };
+  if (locations.length) {
+    retain(PROPERTY_DISTRICT_FIELD, value => locations.includes(propertyDistrictRegions[value]));
+    retain(PROPERTY_SETTLEMENT_FIELD, value => locations.includes(propertySettlementRegions[value]));
+    if (!locations.includes(BAKU)) delete filters.attrs![PROPERTY_LANDMARK_FIELD];
   }
   const districts = filters.attrs?.[PROPERTY_DISTRICT_FIELD];
-  const settlements = filters.attrs?.[PROPERTY_SETTLEMENT_FIELD];
-  if (districts?.length && settlements?.length) {
-    const compatible = settlements.filter(value => propertySettlementDistricts[value]?.some(district => districts.includes(district)));
-    if (compatible.length) filters.attrs![PROPERTY_SETTLEMENT_FIELD] = compatible;
-    else delete filters.attrs![PROPERTY_SETTLEMENT_FIELD];
+  if (districts?.length) {
+    retain(PROPERTY_SETTLEMENT_FIELD, value => propertySettlementDistricts[value]?.some(district => districts.includes(district)));
   }
   for (const field of [...propertyFields, ...transportFields]) {
     if (field.requires && !filters.attrs?.[field.requires.id]?.includes(field.requires.value)) delete filters.attrs![field.id];

@@ -7,9 +7,12 @@ import { usePlaces } from "@/features/listings/use-places";
 import type { SearchFacet, SearchFilters } from "@/features/search/api";
 import { SORTS, attributeFilterKey, filtersToQuery, isSearchSort, rangeFilterKey } from "@/features/search/filter-url";
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
-import { FOREIGN_PROPERTY_CATEGORY, getPropertyFilterFields, getPropertyFilterLayout, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
+import { APARTMENT_TRANSACTION_FIELD, FOREIGN_PROPERTY_CATEGORY, isDomesticPropertyCategory, getPropertyFilterFields, getPropertyFilterLayout, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
 import { isPropertyFloorRange } from "@/features/search/property-filter-values";
-import { PROPERTY_DISTRICT_FIELD, propertySettlementDistricts } from "@/features/search/property-geography";
+import {
+  BAKU, PROPERTY_DISTRICT_FIELD, PROPERTY_LANDMARK_FIELD, PROPERTY_SETTLEMENT_FIELD, canonicalPropertyRegion,
+  propertyDistrictRegions, propertyRegions, propertySettlementDistricts, propertySettlementRegions,
+} from "@/features/search/property-geography";
 import {
   PARTS_PRODUCT_FIELD, TRANSPORT_CARS_CATEGORY, TRANSPORT_MOTORCYCLES_CATEGORY, TRANSPORT_PARTS_CATEGORY,
   getTransportFilterFields, isTransportCategory, type TransportFilterField,
@@ -22,6 +25,11 @@ import { PHONE_CATEGORY } from "@/features/search/phone-specs";
 
 const ALL = "Hamısı";
 const RELEVANCE = "Uyğunluq";
+const ALL_REGIONS = "Bütün Azərbaycan";
+const propertyLocationDetails = [`a${PROPERTY_DISTRICT_FIELD}`, `a${PROPERTY_SETTLEMENT_FIELD}`, "metro", `a${PROPERTY_LANDMARK_FIELD}`];
+const districtRegions = Object.fromEntries(Object.entries(propertyDistrictRegions).map(([id, region]) => [id, [region]]));
+const settlementRegions = Object.fromEntries(Object.entries(propertySettlementRegions).map(([id, region]) => [id, [region]]));
+const popularRegions = [BAKU, "Abşeron", "Sumqayıt", "Gəncə"];
 
 function facetField(facet: SearchFacet, selected: string[]): FilterField {
   if (facet.kind === "range") {
@@ -44,17 +52,26 @@ function facetField(facet: SearchFacet, selected: string[]): FilterField {
 
 function propertyField(field: PropertyFilterField, compactChoices: boolean): FilterField {
   if (field.options) {
-    const geography = field.kind === "district" || field.kind === "settlement";
+    const geography = field.kind === "district" || field.kind === "settlement" || field.kind === "landmark";
+    const apartmentTransaction = field.id === APARTMENT_TRANSACTION_FIELD;
+    const options = Object.keys(field.options);
     return {
-      key: `a${field.id}`, label: field.label, options: [ALL, ...Object.keys(field.options)], valueLabels: field.options,
+      key: `a${field.id}`, label: field.label, options: [ALL, ...options], valueLabels: field.options,
+      description: apartmentTransaction ? "Bu seçim təklif və axtarış elanlarına tətbiq olunur." : undefined,
       multiple: geography || field.kind === "rooms" || field.kind === "floorPosition" || field.kind === "utilities",
       expandable: geography || field.kind === "rooms",
       searchable: geography,
-      dependency: field.kind === "settlement" ? { key: `a${PROPERTY_DISTRICT_FIELD}`, choices: propertySettlementDistricts, matchRequired: true } : undefined,
-      visibleWhen: field.kind === "transaction" ? { key: "aproperty_intent", excludedValue: "wanted", allowEmpty: true }
+      dependencies: field.kind === "district" ? [{ key: "location", choices: districtRegions, matchRequired: true }]
+        : field.kind === "settlement" ? [
+          { key: "location", choices: settlementRegions, matchRequired: true },
+          { key: `a${PROPERTY_DISTRICT_FIELD}`, choices: propertySettlementDistricts, matchRequired: true },
+        ] : field.kind === "landmark" ? [{ key: "location", choices: Object.fromEntries(options.map(option => [option, [BAKU]])) }] : undefined,
+      visibleWhen: field.kind === "settlement" ? { key: "location" }
+        : field.kind === "district" || field.kind === "landmark" ? { key: "location", value: BAKU }
+        : field.kind === "transaction" && !apartmentTransaction ? { key: "aproperty_intent", excludedValue: "wanted", allowEmpty: true }
         : field.requires && { key: `a${field.requires.id}`, value: field.requires.value },
       compactChoices,
-      toolbar: field.kind !== "floorPosition",
+      toolbar: !geography && field.kind !== "floorPosition",
       conflicts: field.kind === "floorPosition" ? { "only-last": ["not-last"], "not-last": ["only-last"] } : undefined,
     };
   }
@@ -87,7 +104,7 @@ function transportField(
   } : undefined;
   return {
     key: `a${field.id}`, label: field.label, options: [ALL, ...options], valueLabels,
-    expandable: options.length > 7, searchable: field.kind === "make" && options.length > 20, toolbar, dependency,
+    expandable: options.length > 7, searchable: field.kind === "make" && options.length > 20, toolbar, dependencies: dependency ? [dependency] : undefined,
     visibleWhen: modelRequiresMake && dependency ? { key: dependency.key }
       : field.requires && { key: `a${field.requires.id}`, value: field.requires.value },
     compactChoices: isCars || categoryId === TRANSPORT_PARTS_CATEGORY,
@@ -109,11 +126,21 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const searchParams = useSearchParams();
   const leafCategories = useBusinessOptions("product-categories");
   const topCategories = useBusinessOptions("categories");
+  const domesticProperty = isDomesticPropertyCategory(filters.categoryId);
   const domesticLocations = filters.categoryId !== FOREIGN_PROPERTY_CATEGORY;
   const places = usePlaces("cities", domesticLocations);
-  const appliedLocations = searchParams.getAll("location").filter(Boolean);
-  const bakuTitle = places.data.find(place => place.id === 1)?.title ?? "Bakı";
+  const locationValues = searchParams.getAll("location").filter(Boolean);
   const appliedMetros = searchParams.getAll("metro").filter(Boolean);
+  const attributes = filters.attrs;
+  const legacyRegions = [
+    ...(attributes?.[PROPERTY_DISTRICT_FIELD] ?? []).map(id => propertyDistrictRegions[id]),
+    ...(attributes?.[PROPERTY_SETTLEMENT_FIELD] ?? []).map(id => propertySettlementRegions[id]),
+    ...(appliedMetros.length || attributes?.[PROPERTY_LANDMARK_FIELD]?.length ? [BAKU] : []),
+  ].filter(Boolean);
+  const appliedLocations = domesticProperty
+    ? [...new Set(locationValues.length ? locationValues.map(canonicalPropertyRegion) : legacyRegions)]
+    : locationValues;
+  const bakuTitle = places.data.find(place => place.id === 1)?.title ?? "Bakı";
   const showMetro = (isPropertyCategory(filters.categoryId) && domesticLocations) || appliedMetros.length > 0;
   const stations = usePlaces("subways/1", showMetro && domesticLocations);
   // Keep a selected top-level or not-yet-loaded category in the controls.
@@ -173,10 +200,10 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     };
     if (field.id === "el_model") {
       control.visibleWhen = { key: "ael_brand" };
-      control.dependency = {
+      control.dependencies = [{
         key: "ael_brand", matchRequired: true,
         choices: Object.fromEntries(observed.map(option => [option.value, option.brandValues ?? []])),
-      };
+      }];
     }
     if (filters.categoryId === TV_CATEGORY && televisionFields.has(field.id)) {
       control.visibleWhen = { key: "ael_type", value: "televizorlar", allowEmpty: true };
@@ -208,20 +235,29 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     const type = fields.find(field => field.key === audioTypeKey);
     if (type) type.label = "Məhsul növü";
   }
+  const placeNames = places.data.map(place => place.title);
+  const regions = domesticProperty
+    ? [...new Set([...popularRegions, ...[...appliedLocations, ...propertyRegions, ...placeNames.map(canonicalPropertyRegion)]
+      .sort((first, second) => first.localeCompare(second, "az"))])]
+    : [...new Set([...appliedLocations, ...placeNames])];
+
   if (domesticLocations || appliedLocations.length) fields.push({
-    key: "location", label: "Bölgələr", options: [ALL, ...new Set([...appliedLocations, ...places.data.map(place => place.title)])],
-    expandable: true, multiple: true, compactChoices: groupedLayout, searchable: groupedLayout,
-    status: places.loading ? "Bölgələr yüklənir…" : places.error || undefined,
-    retry: places.error ? places.retry : undefined,
+    key: "location", label: domesticProperty ? "Yerləşmə" : "Bölgələr",
+    options: [domesticProperty ? ALL_REGIONS : ALL, ...regions],
+    allOption: domesticProperty ? ALL_REGIONS : undefined,
+    icon: domesticProperty ? "location" : undefined,
+    expandable: true, multiple: !domesticProperty, compactChoices: groupedLayout, searchable: groupedLayout,
+    status: !domesticProperty ? places.loading ? "Bölgələr yüklənir…" : places.error || undefined : undefined,
+    retry: !domesticProperty && places.error ? places.retry : undefined,
   });
 
   if (showMetro) {
     const options = [...new Set([...appliedMetros, ...stations.data.map(station => station.title)])];
     fields.push({
-      key: "metro", label: "Metro", options: [ALL, ...options], expandable: true, multiple: true,
+      key: "metro", label: "Metro", toolbar: !domesticProperty, options: [ALL, ...options], expandable: true, multiple: true,
       searchable: Boolean(propertyLayout), compactChoices: Boolean(propertyLayout),
-      dependency: { key: "location", choices: Object.fromEntries(options.map(option => [option, [bakuTitle]])) },
-      visibleWhen: { key: "location", value: bakuTitle, allowEmpty: true },
+      dependencies: [{ key: "location", choices: Object.fromEntries(options.map(option => [option, [bakuTitle]])) }],
+      visibleWhen: { key: "location", value: bakuTitle, allowEmpty: !domesticProperty },
       status: stations.loading ? "Metrolar yüklənir…" : stations.error || undefined,
       retry: stations.error ? stations.retry : undefined,
     });
@@ -285,6 +321,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     fields,
     drawerFields,
     advancedDrawer,
+    locationGroup: domesticProperty ? { details: propertyLocationDetails } : undefined,
     mobileListings: {
       productTypeKey: audioTypeKey ?? (isCars ? undefined : transportProductType?.control.key),
       priorityFieldKey: transactionKey ?? transportPriority?.control.key ?? (electronicsCategory ? audioTypeKey ?? "ael_type" : undefined),
@@ -300,7 +337,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   if (filters.audioType) initialValues.audioType = [filters.audioType];
   if (filters.sellerType) initialValues.seller = [filters.sellerType];
   if (appliedLocations.length) initialValues.location = appliedLocations;
-  if (appliedMetros.length) initialValues.metro = appliedMetros;
+  if (appliedMetros.length && (!domesticProperty || appliedLocations.includes(BAKU))) initialValues.metro = appliedMetros;
   for (const [field, values] of Object.entries(filters.attrs ?? {})) initialValues[`a${field}`] = values;
 
   const initialRanges: FilterRanges = {};

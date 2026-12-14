@@ -8,6 +8,8 @@ import { parsePastedPlate, plateFromListing, plateMatches, REGISTRATION_PLATES_C
 import { MOBILE_NUMBERS_CATEGORY, mobileNumberMatches, parseMobileNumber } from "@/features/listings/mobile-numbers";
 import { searchProducts, type SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY, audioProductType, audioProductTypeOptions } from "./audio-product-types";
+import { isDomesticPropertyCategory } from "./property-filter-fields";
+import { BAKU, canonicalPropertyRegion, propertyRegion } from "./property-geography";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "./property-filter-values";
 import { getTransportOptionCatalog } from "./transport-filter-catalog";
 import { getTransportFilterFields } from "./transport-filter-fields";
@@ -39,15 +41,18 @@ export function listingSearchContext(params: { title?: string | string[]; locati
   };
 }
 
-export async function listingLocationMatcher(locations: string[], metros: string[]) {
-  if (!metros.length) return (item: Listing) => !locations.length || locations.includes(item.location);
+export async function listingLocationMatcher(locations: string[], metros: string[], property = false) {
+  const regions = property ? locations.map(canonicalPropertyRegion) : locations;
+  const filterMetro = metros.length > 0 && (!property || !regions.length || regions.includes(BAKU));
+  if (!regions.length && !filterMetro) return () => true;
 
-  const stations = await getPublicPlaces("subways/1");
+  const stations = filterMetro ? await getPublicPlaces("subways/1") : [];
   const stationIds = new Set(stations.filter(station => metros.includes(station.title)).map(station => station.id));
   return (item: Listing) => {
-    if (locations.length && !locations.includes(item.location)) return false;
-    if (locations.length && item.location !== "Bakı") return true;
-    return item.subwayId !== undefined && stationIds.has(item.subwayId);
+    const region = property ? propertyRegion(item) : item.location;
+    if (regions.length && !regions.includes(region)) return false;
+    if (!filterMetro || (regions.length && region !== BAKU)) return true;
+    return (!property || region === BAKU) && item.subwayId !== undefined && stationIds.has(item.subwayId);
   };
 }
 
@@ -116,12 +121,13 @@ export async function getListingResults(
   { countOnly = false, metros = [], signal }: { countOnly?: boolean; metros?: string[]; signal?: AbortSignal } = {},
 ): Promise<ListingResults> {
   const sellerType = filters.sellerType;
-  const matchesLocation = await listingLocationMatcher(locations, metros);
+  const domesticProperty = isDomesticPropertyCategory(filters.categoryId);
+  const matchesLocation = await listingLocationMatcher(locations, metros, domesticProperty);
   // The public backend treats a zero price bound as an empty filter.
   const hasZeroPriceCeiling = Number(filters.priceTo) === 0;
   const matchesScope = (item: Listing) => (!sellerType || item.sellerType === sellerType)
     && matchesLocation(item) && (!hasZeroPriceCeiling || matchesPrice(item, filters));
-  const needsCompleteInventory = Boolean(sellerType || metros.length || hasZeroPriceCeiling);
+  const needsCompleteInventory = Boolean(sellerType || metros.length || hasZeroPriceCeiling || (domesticProperty && locations.length));
   if (filters.categoryId === REGISTRATION_PLATES_CATEGORY) {
     const typedPlate = term ? parsePastedPlate(term, false) : null;
     if (filters.registrationPlate || typedPlate) {

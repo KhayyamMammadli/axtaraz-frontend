@@ -1,11 +1,11 @@
 // Rayon and settlement labels from AzStat’s administrative division classification.
 // https://www.azstat.gov.az/tesnifat/cedeveller/arazi.jsp?parm=arazi
 // Each entry contains the territory code, label, city label used by listings, and settlement names.
-export const propertyTerritories: readonly (readonly [string, string, string | null, readonly string[]])[] = [
+export const propertyTerritories: readonly (readonly [string, string, string, readonly string[]])[] = [
   ["001", "Binəqədi rayonu", "Bakı", ["Biləcəri", "Binəqədi", "Xocəsən", "Sulutəpə", "28 May", "M.Ə.Rəsulzadə"]],
   ["010", "Xətai rayonu", "Bakı", ["Əhmədli"]],
   ["003", "Xəzər rayonu", "Bakı", ["Binə", "Buzovna", "Qala", "Mərdəkan", "Şağan", "Şüvəlan", "Türkan", "Zirə"]],
-  ["002", "Qaradağ rayonu", "Bakı", ["Çeyildağ", "Ələt", "Baş Ələt", "Kotal", "Qarakosa", "Pirsaat", "Şıxlar", "Yeni Ələt", "Korgöz", "Qızıldaş", "Şonqar", "Qobustan", "Lökbatan", "Heybət", "Şubanı", "Müşviqabad", "Puta", "Sahil", "Qaradağ", "Sanqaçal", "Ümid"]],
+  ["002", "Qaradağ rayonu", "Bakı", ["Çeyildağ", "Ələt", "Baş Ələt", "Kotal", "Qarakosa", "Pirsaat", "Şıxlar", "Yeni Ələt", "Korgöz", "Qızıldaş", "Şonqar", "Qobustan", "Lökbatan", "Heybət", "Şubanı", "Müşviqabad", "Puta", "Sahil", "Qaradağ", "Səngəçal", "Ümid"]],
   ["007", "Nərimanov rayonu", "Bakı", []],
   ["008", "Nəsimi rayonu", "Bakı", []],
   ["009", "Nizami rayonu", "Bakı", ["Keşlə"]],
@@ -36,15 +36,15 @@ export const propertyTerritories: readonly (readonly [string, string, string | n
   ["610", "Bərdə rayonu", "Bərdə", []],
   ["808", "Biləsuvar rayonu", "Biləsuvar", []],
   ["605", "Cəbrayıl rayonu", "Cəbrayıl", ["Xələfli", "Xudafərin", "Qumlaq", "Mahmudlu"]],
-  ["806", "Cəlilabad rayonu", "Cəlilabad", ["Novoqolovka"]],
+  ["806", "Cəlilabad rayonu", "Cəlilabad", ["Göytəpə", "Novoqolovka"]],
   ["506", "Daşkəsən rayonu", "Daşkəsən", ["Alunitdağ", "Daşkəsən", "Quşçu", "Quşçu körpüsü", "Yuxarı Daşkəsən"]],
-  ["606", "Füzuli rayonu", "Füzuli", ["Beşinci Zobucuq", "Birinci Zobucuq", "Dördüncü Zobucuq", "İkinci Zobucuq", "Üçüncü Zobucuq", "1 №-li Qayıdış", "2 №-li Qayıdış", "3 №-li Qayıdış", "4 №-li Qayıdış", "5 №-li Qayıdış", "6 №-li Qayıdış", "7 №-li Qayıdış", "8 №-li Qayıdış", "9 №-li Qayıdış", "10 №-li Qayıdış", "11 №-li Qayıdış"]],
+  ["606", "Füzuli rayonu", "Füzuli", ["Horadiz", "Beşinci Zobucuq", "Birinci Zobucuq", "Dördüncü Zobucuq", "İkinci Zobucuq", "Üçüncü Zobucuq", "1 №-li Qayıdış", "2 №-li Qayıdış", "3 №-li Qayıdış", "4 №-li Qayıdış", "5 №-li Qayıdış", "6 №-li Qayıdış", "7 №-li Qayıdış", "8 №-li Qayıdış", "9 №-li Qayıdış", "10 №-li Qayıdış", "11 №-li Qayıdış"]],
   ["505", "Gədəbəy rayonu", "Gədəbəy", []],
   ["509", "Goranboy rayonu", "Goranboy", ["Aşağı Ağcakənd", "Goran", "Qazanbulaq", "Kürəkçay", "Qızılhacılı", "Yuxarı Ağcakənd"]],
   ["408", "Göyçay rayonu", "Göyçay", []],
   ["508", "Göygöl rayonu", "Göygöl", ["Ağdağ", "Hacıməlik", "Qızılqaya", "Bəhrambağ", "Firuzabad", "Aşağı Zurnabad"]],
   ["910", "Hacıqabul rayonu", "Hacıqabul", ["Balıqçı", "Muğan", "Navahı", "Padar", "Pirsaat"]],
-  ["302", "Xaçmaz rayonu", "Xaçmaz", ["Şollar", "Arzu", "İstisu", "Aşağı Ləgər", "Dalğalı", "Günəşli", "Meşəli", "Samurçay", "Şimal", "Turist", "Sahillər", "Yeni Həyat"]],
+  ["302", "Xaçmaz rayonu", "Xaçmaz", ["Nabran", "Xudat", "Şollar", "Arzu", "İstisu", "Aşağı Ləgər", "Dalğalı", "Günəşli", "Meşəli", "Samurçay", "Şimal", "Turist", "Sahillər", "Yeni Həyat"]],
   ["306", "Xızı rayonu", "Xızı", ["Altıağac", "Giləzi", "Şorabad"]],
   ["701", "Xocalı rayonu", "Xocalı", ["Əsgəran"]],
   ["703", "Xocavənd rayonu", "Xocavənd", ["Hadrut", "Qırmızı Bazar"]],
@@ -89,3 +89,31 @@ export const propertyTerritories: readonly (readonly [string, string, string | n
   ["105", "Şahbuz rayonu", "Şahbuz", ["Badamlı"]],
   ["102", "Şərur rayonu", "Şərur", []],
 ];
+
+// Common area names used in property listings, grouped by their administrative district.
+export const propertyNeighborhoods: Readonly<Record<string, readonly string[]>> = {
+  "001": ["2-ci Alatava", "6-cı mikrorayon", "7-ci mikrorayon", "8-ci mikrorayon", "9-cu mikrorayon", "Xutor"],
+  "003": ["Dübəndi", "Şimal DRES", "Zuğulba"],
+  "004": ["20-ci sahə", "Bayıl", "Şıxov"],
+  "005": ["Albalılıq", "Savalan", "Yeni Balaxanı", "Yeni Ramana"],
+  "006": ["Dədə Qorqud", "Günəşli", "Yeni Günəşli"],
+  "007": ["Böyükşor", "Montin"],
+  "008": ["1-ci mikrorayon", "2-ci mikrorayon", "3-cü mikrorayon", "4-cü mikrorayon", "5-ci mikrorayon", "Kubinka"],
+  "009": ["8-ci kilometr"],
+  "010": ["Ağ şəhər", "Həzi Aslanov", "Köhnə Günəşli", "NZS"],
+  "011": ["Yasamal", "Yeni Yasamal"],
+  "308": ["Atyalı", "Çiçək"],
+};
+
+// Searchable public landmarks and common names in Baku real estate listings.
+export const bakuLandmarks = [
+  ["Azadlıq meydanı"], ["Azneft meydanı"], ["Bakı Dövlət Universiteti", "BDU"],
+  ["Bakı Musiqi Akademiyası"], ["Bakı Slavyan Universiteti"], ["Bayıl parkı"],
+  ["Binə Ticarət Mərkəzi"], ["Dağüstü parkı"], ["Fəvvarələr meydanı"], ["Filarmoniya bağı"],
+  ["Heydər Əliyev Mərkəzi"], ["Hüseyn Cavid parkı"], ["İzmir parkı"], ["Keşlə bazarı"],
+  ["Koala parkı"], ["Qış parkı"], ["Memarlıq və İnşaat Universiteti"], ["Mərkəzi Nəbatat bağı"],
+  ["Mərkəzi park"], ["Montin bazarı"], ["Neapol dairəsi"], ["Nizami kinoteatrı"],
+  ["Port Baku"], ["Respublika stadionu"], ["Sahil bağı"], ["Sədərək Ticarət Mərkəzi"],
+  ["Səməd Vurğun parkı"], ["Şəhidlər xiyabanı"], ["Şərq bazarı"], ["Tibb Universiteti"],
+  ["Ukrayna dairəsi"], ["Xalça Muzeyi"], ["Yasamal bazarı"], ["Zabitlər parkı"],
+] as const;

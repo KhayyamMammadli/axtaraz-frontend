@@ -17,6 +17,7 @@ import { useFavorites } from "@/features/favorites/favorites-store";
 import { useSession } from "@/features/auth/session";
 import { useListingCategoryScope, type CategoryBack } from "@/features/listings/category-scope";
 import { filtersToQuery, parseFilters, searchParamsRecord } from "@/features/search/filter-url";
+import { isDomesticPropertyCategory } from "@/features/search/property-filter-fields";
 import styles from "./search-discovery.module.css";
 type Scope = "all" | "posts" | "ownerships";
 type SearchCategory = { id: string; title?: string; back?: CategoryBack };
@@ -174,7 +175,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
       placeholder={searchPrompt} aria-label={scope === "all" && !searchCategory?.title ? "Elan axtar" : searchPrompt}
       autoComplete="off" enterKeyHint="search" aria-expanded={scoped ? undefined : open} aria-controls={open && !scoped ? discoveryId : undefined}/>
     {!hasQuery && !scoped && <ImageSearch triggerClassName={styles.imageTrigger} searchFilters={photoFilters.toString()} onOpen={() => setOpen(false)}/>}
-    {!scoped && <div className={styles.region} onFocusCapture={()=>setOpen(false)} onPointerDown={()=>setOpen(false)}><RegionPicker value={region} onChange={setRegion} metros={metros} onMetrosChange={setMetros}/></div>}
+    {!scoped && !isDomesticPropertyCategory(searchCategory?.id) && <div className={styles.region} onFocusCapture={()=>setOpen(false)} onPointerDown={()=>setOpen(false)}><RegionPicker value={region} onChange={setRegion} metros={metros} onMetrosChange={setMetros}/></div>}
     {hasQuery && <button type="button" className={styles.clear} aria-label="Mətni təmizlə"
       onPointerDown={event => event.preventDefault()} onClick={clearQuery}><X size={19} aria-hidden="true"/></button>}
     {retainedFilters.map(([key, value], index) => <input type="hidden" key={`${key}-${index}`} name={key} value={value}/>)}

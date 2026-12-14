@@ -5,7 +5,7 @@ import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/
 import { getElectronicsCatalog, getListingResults, listingLocationMatcher, listingSearchContext, matchesPrice } from "@/features/search/listing-results";
 import { electronicsInventory, withoutElectronicsFilters } from "@/features/search/electronics-filters";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "@/features/search/property-filter-values";
-import { isPropertyCategory } from "@/features/search/property-filter-fields";
+import { isDomesticPropertyCategory, isPropertyCategory } from "@/features/search/property-filter-fields";
 import { getTransportOptionCatalog } from "@/features/search/transport-filter-catalog";
 import { isTransportCategory } from "@/features/search/transport-filter-fields";
 import { selectedTransportFilters, transportFilterOptions, transportMatches, withoutTransportFilters } from "@/features/search/transport-filter-values";
@@ -91,8 +91,7 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
 
   // The similar ads (score >= match, most similar first) go through the same filters as the word search:
   // search.axtar.az keeps only these ids, filters / sorts them and gives the dynamic filters of them
-  let items: PhotoMatch[] = result?.items.filter(item => photoPercent(item.score) >= match
-    && (!locations.length || locations.includes(item.location))) ?? [];
+  let items: PhotoMatch[] = result?.items.filter(item => photoPercent(item.score) >= match) ?? [];
   let facets: SearchFacet[] = [];
   let filterFailed = false;
   const propertyFilters = selectedPropertyFilters(filters);
@@ -112,12 +111,12 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
     else console.error("Photo search filter list failed:", facetResult.reason);
   }
 
-  if (metros.length && items.length) {
+  if ((locations.length || metros.length) && items.length) {
     try {
-      const matchesLocation = await listingLocationMatcher(locations, metros);
+      const matchesLocation = await listingLocationMatcher(locations, metros, isDomesticPropertyCategory(filters.categoryId));
       items = items.filter(matchesLocation);
     } catch (error) {
-      console.error("Photo search metro filter failed:", error);
+      console.error("Photo search location filter failed:", error);
       filterFailed = true;
       items = [];
     }

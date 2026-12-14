@@ -5,7 +5,7 @@ import {
   APARTMENT_RENT_OPTION, APARTMENT_SALE_OPTION, APARTMENT_TRANSACTION_FIELD,
   GARAGE_TRANSACTION_FIELD, HOUSE_RENT_OPTION, HOUSE_SALE_OPTION, HOUSE_TRANSACTION_FIELD, getPropertyFilterFields, type PropertyFilterField,
 } from "./property-filter-fields";
-import { propertyGeography } from "./property-geography";
+import { matchesPropertyLandmark, propertyGeography } from "./property-geography";
 
 type Bounds = { min?: string; max?: string };
 type Selection = { field: PropertyFilterField; values?: string[]; bounds?: Bounds };
@@ -112,6 +112,13 @@ function listingUtilities(title: string, description: string) {
   }
   for (const utility of absent) present.delete(utility);
   return present;
+}
+
+function wantedApartmentTransaction(text: string) {
+  const buying = /\b(?:aliram|aliriq|almaq|alis|alqisatis|satiliq)\b/.test(text);
+  const renting = /\b(?:kiraye\w*|icare\w*|ayliq|gunluk|sutkaliq)\b/.test(text);
+  if (buying === renting) return undefined;
+  return buying ? APARTMENT_SALE_OPTION : APARTMENT_RENT_OPTION;
 }
 
 function transactionValue(fieldId: PropertyFilterField["id"], item: Listing, title: string, text: string) {
@@ -322,6 +329,10 @@ ${details}`) : undefined;
     }
 
     if (!values) return true;
+    if (field.id === APARTMENT_TRANSACTION_FIELD && (item.adType === AD_TYPES.WANTED || (!item.adType && wanted.test(title)))) {
+      const explicit = raw && (optionAliases[APARTMENT_TRANSACTION_FIELD][raw] ?? raw);
+      return values.includes(explicit && isPropertyOption(field, explicit) ? explicit : wantedApartmentTransaction(text) ?? "");
+    }
     if ((field.kind === "transaction" || field.kind === "deed" || field.kind === "furnished")
         && !isPropertyOffer(item, text, Boolean(raw))) return false;
     if (field.kind === "rentPeriod") return rentPeriods(raw || `${item.title}. ${details}`, Boolean(raw)).some(period => values.includes(period));
@@ -344,6 +355,7 @@ ${details}`) : undefined;
       case "transaction": return values.includes(transactionValue(field.id, item, title, text) ?? "");
       case "district": return values.includes(geography?.district ?? "");
       case "settlement": return values.includes(geography?.settlement ?? "");
+      case "landmark": return matchesPropertyLandmark(item, values);
       case "deed": return values.includes(deedValue(text) ?? "");
       case "repair": return values.includes(exclusiveMatch(text, repairPatterns) ?? "");
       case "furnished": return values.includes(exclusiveMatch(text, furnishingPatterns) ?? "");

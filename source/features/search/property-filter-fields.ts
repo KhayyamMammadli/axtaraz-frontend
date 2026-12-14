@@ -1,6 +1,6 @@
 import { AD_TYPES } from "@/features/listings/ad-types";
 import { REAL_ESTATE_CATEGORY } from "@/features/listings/catalog-tree";
-import { PROPERTY_DISTRICT_FIELD, PROPERTY_SETTLEMENT_FIELD, propertyDistrictLabels, propertySettlementLabels } from "./property-geography";
+import { PROPERTY_DISTRICT_FIELD, PROPERTY_LANDMARK_FIELD, PROPERTY_SETTLEMENT_FIELD, propertyDistrictLabels, propertyLandmarkLabels, propertySettlementLabels } from "./property-geography";
 
 const GENERAL_PROPERTY_CATEGORY = "31";
 export const APARTMENTS_CATEGORY = "79";
@@ -23,9 +23,9 @@ export const RENT_PERIODS = { daily: "Günlük", monthly: "Aylıq" } as const;
 
 export type PropertyFilterField = {
   id: number | "property_intent" | "property_utilities" | "floor" | "building_floors" | "floor_position" | "deed" | "repair" | "furnished" | "office_building"
-    | typeof GARAGE_TRANSACTION_FIELD | typeof PROPERTY_DISTRICT_FIELD | typeof PROPERTY_SETTLEMENT_FIELD;
+    | typeof GARAGE_TRANSACTION_FIELD | typeof PROPERTY_DISTRICT_FIELD | typeof PROPERTY_SETTLEMENT_FIELD | typeof PROPERTY_LANDMARK_FIELD;
   label: string;
-  kind: "intent" | "utilities" | "transaction" | "rentPeriod" | "building" | "propertyType" | "rooms" | "area" | "landArea" | "floor" | "buildingFloors" | "floorPosition" | "deed" | "repair" | "furnished" | "officeBuilding" | "district" | "settlement";
+  kind: "intent" | "utilities" | "transaction" | "rentPeriod" | "building" | "propertyType" | "rooms" | "area" | "landArea" | "floor" | "buildingFloors" | "floorPosition" | "deed" | "repair" | "furnished" | "officeBuilding" | "district" | "settlement" | "landmark";
   requires?: { id: number; value: string };
   options?: Record<string, string>;
   native?: false;
@@ -56,7 +56,7 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
   [GENERAL_PROPERTY_CATEGORY]: [intent],
   [APARTMENTS_CATEGORY]: [
     intent,
-    { id: APARTMENT_TRANSACTION_FIELD, label: "Satış / kirayə", kind: "transaction", options: { [APARTMENT_SALE_OPTION]: "Satılır", [APARTMENT_RENT_OPTION]: "Kirayə verilir" } },
+    { id: APARTMENT_TRANSACTION_FIELD, label: "Əməliyyat", kind: "transaction", options: { [APARTMENT_SALE_OPTION]: "Alqı-satqı", [APARTMENT_RENT_OPTION]: "Kirayə" } },
     {
       id: RENT_PERIOD_FIELD, label: "Kirayə müddəti", kind: "rentPeriod", options: RENT_PERIODS,
       requires: apartmentRentalScope,
@@ -128,6 +128,7 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
 const domesticLocationFields: readonly PropertyFilterField[] = [
   { id: PROPERTY_DISTRICT_FIELD, label: "Rayon", kind: "district", native: false, options: propertyDistrictLabels },
   { id: PROPERTY_SETTLEMENT_FIELD, label: "Qəsəbə", kind: "settlement", native: false, options: propertySettlementLabels },
+  { id: PROPERTY_LANDMARK_FIELD, label: "Nişangah", kind: "landmark", native: false, options: propertyLandmarkLabels },
 ];
 
 export function getPropertyFilterFields(categoryId?: string): readonly PropertyFilterField[] {
@@ -146,8 +147,8 @@ const propertyFilterLayouts: Readonly<Record<string, PropertyFilterLayout>> = {
   [REAL_ESTATE_CATEGORY]: generalPropertyLayout,
   [GENERAL_PROPERTY_CATEGORY]: generalPropertyLayout,
   [APARTMENTS_CATEGORY]: {
-    quick: ["aproperty_intent", "a69", "a70", "price", "a73", "location"],
-    primary: ["aproperty_intent", "a69", "a70", "price", "a73", "r72", "a71", "location"],
+    quick: ["aproperty_intent", "a69", "location", "a70", "price", "a73"],
+    primary: ["aproperty_intent", "a69", "location", "a70", "price", "a73", "r72", "a71"],
   },
   [HOUSES_CATEGORY]: {
     quick: ["aproperty_intent", "a76", "a70", "price", "a75", "r78", "location"],
@@ -174,11 +175,15 @@ const propertyFilterLayouts: Readonly<Record<string, PropertyFilterLayout>> = {
 export function getPropertyFilterLayout(categoryId?: string) {
   if (!categoryId || !Object.hasOwn(propertyFilterLayouts, categoryId)) return;
   const layout = propertyFilterLayouts[categoryId];
-  const geography = [`a${PROPERTY_DISTRICT_FIELD}`, `a${PROPERTY_SETTLEMENT_FIELD}`];
-  const withGeography = (keys: readonly string[]) => keys.flatMap(key => key === "location" ? [...geography, key] : [key]);
-  return categoryId === FOREIGN_PROPERTY_CATEGORY ? layout : { quick: withGeography(layout.quick), primary: withGeography(layout.primary) };
+  return categoryId === FOREIGN_PROPERTY_CATEGORY ? layout : {
+    ...layout, quick: ["location", ...layout.quick.filter(key => key !== "location")],
+  };
 }
 
 export function isPropertyCategory(categoryId?: string) {
   return getPropertyFilterFields(categoryId).length > 0;
+}
+
+export function isDomesticPropertyCategory(categoryId?: string) {
+  return categoryId !== FOREIGN_PROPERTY_CATEGORY && isPropertyCategory(categoryId);
 }
