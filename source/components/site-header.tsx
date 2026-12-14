@@ -6,7 +6,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { ImageSearch } from "@/features/image-search/image-search";
 import { useUnreadCount } from "@/features/messages/use-unread-count";
-import { Heart, LayoutGrid, Menu, MessageCircle, Search, X, Flag, FileText, Phone, Mail, MapPin, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
+import { Heart, LayoutGrid, Menu, MessageCircle, Search, X, Flag, FileText, List, Store, BookOpen, Phone, Mail, MapPin, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
 import { AccountMenu } from "./account-menu";
 import { CatalogPanel } from "./catalog-panel";
 import { CreateMenu } from "./create-menu";
@@ -18,6 +18,7 @@ import { filtersToQuery, parseFilters, searchParamsRecord } from "@/features/sea
 import styles from "./search-discovery.module.css";
 type Scope = "all" | "posts" | "ownerships";
 type SearchCategory = { id: string; title?: string; back?: CategoryBack };
+type SearchResultsNavigation = { title: string; back: CategoryBack };
 const scopeInfo: Record<Scope, { label: string; action: string; aria: string }> = {
   all: { label: "Elanlar", action: "/full-search", aria: "Elan axtar" },
   posts: { label: "Blog", action: "/posts", aria: "Blog axtar" },
@@ -29,8 +30,9 @@ const headerScrollStart = 12;
 const headerScrollTravel = 64;
 const filterDirectoryPath = /^\/(?:full-search|posts|ownerships)\/?$/;
 const listingSearchPath = /^\/full-search\/?$/;
-function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, category, listingFilters, clearCategory, scope, setScope, compact = false, onMobileSearchOpen }: {
+function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, category, resultNavigation, listingFilters, clearCategory, scope, setScope, compact = false, onMobileSearchOpen }: {
   category?: SearchCategory;
+  resultNavigation?: SearchResultsNavigation;
   listingFilters: string;
   clearCategory: () => void;
   scope: Scope;
@@ -54,8 +56,8 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   const pageScope = scopeFromPath(pathname);
   const hasQuery = query.length > 0;
   const searchCategory = !scoped && listingSearchPath.test(pathname) ? category : undefined;
-  const categoryBack = compact ? searchCategory?.back : undefined;
-  const compactCategoryScope = Boolean(categoryBack);
+  const resultBack = compact && listingSearchPath.test(pathname) ? resultNavigation?.back : undefined;
+  const compactCategoryScope = compact && Boolean(searchCategory?.back);
   const wideSearch = expanded || compactCategoryScope;
   const scopedWithoutText = Boolean(searchCategory?.title && !hasQuery);
   const showClear = hasQuery || Boolean(searchCategory);
@@ -68,6 +70,11 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     setExpanded(false);
     if (compact && window.matchMedia("(max-width: 640px)").matches) input.current?.blur();
   }, [compact]);
+
+  function dismissSearch() {
+    if (resultBack && resultNavigation) setQuery(resultNavigation.title);
+    closeSearch();
+  }
 
   function openSearch() {
     setOpen(true);
@@ -135,12 +142,13 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     { title: "Tez-tez axtarılanlar", items: live ? live.references.map(reference => reference.title) : suggestions.filter(matches) },
     { title: "Kateqoriyalar", items: live ? (live.categories ?? []).map(category => category.title) : categories.filter(matches) },
   ];
-  return <Form ref={root} action={scopeInfo[scope].action} prefetch={false} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${wideSearch ? " is-search-expanded" : ""}${compactCategoryScope ? ` ${styles.mobileCategory}` : ""}${showClear ? ` ${styles.typing}` : ""}${scopedWithoutText ? ` ${styles.scopeOnly}` : ""}`}
+  return <Form ref={root} action={scopeInfo[scope].action} prefetch={false} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${wideSearch ? " is-search-expanded" : ""}${resultBack ? ` ${styles.mobileResult}` : ""}${compactCategoryScope ? ` ${styles.mobileCategory}` : ""}${showClear ? ` ${styles.typing}` : ""}${scopedWithoutText ? ` ${styles.scopeOnly}` : ""}`}
     onSubmit={closeSearch}
     onKeyDown={event => {
       if (event.key === "Escape" && (open || expanded)) {
         event.stopPropagation();
-        closeSearch();
+        if (expanded) dismissSearch();
+        else closeSearch();
       }
     }}
     onBlur={event => {
@@ -150,12 +158,12 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
       else if (event.relatedTarget) closeSearch();
     }}>
     <img className={styles.fieldMark} src={searchMarkSrc} alt="" width="18" height="18" />
-    {categoryBack ? <Link href={categoryBack.href} prefetch={false} className={styles.back}
-      onNavigate={closeSearch} aria-label={categoryBack.label}>
+    {expanded ? <button type="button" className={styles.back} onClick={dismissSearch} aria-label="Axtarışı bağla">
       <ArrowLeft size={20} aria-hidden="true"/>
-    </Link> : expanded && <button type="button" className={styles.back} onClick={closeSearch} aria-label="Axtarışı bağla">
+    </button> : resultBack && <Link href={resultBack.href} prefetch={false} className={styles.back}
+      onNavigate={closeSearch} aria-label={resultBack.label}>
       <ArrowLeft size={20} aria-hidden="true"/>
-    </button>}
+    </Link>}
     <input ref={input} name="title" value={query} onFocus={openSearch} onClick={openSearch} onChange={e=>{setQuery(e.target.value);openSearch();}} placeholder={categoryPrompt || "Axtar..."} aria-label={categoryPrompt || scopeInfo[scope].aria} autoComplete="off" enterKeyHint="search" aria-expanded={open} aria-controls={compact ? "compact-search-discovery" : "search-discovery"}/>
     {hasQuery && searchCategory?.title && <span className={styles.categoryScope} title={categoryPrompt}>
       <span>{searchCategory.title}</span>
@@ -202,18 +210,31 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   </Form>;
 }
 const sectionLinks = [
-  { label: "Elanlar", href: "/full-search", match: /^\/(?:$|(?:full-search|photo-search|ad)(?:\/|$))/ },
-  { label: "Bizneslər", href: "/ownerships", match: /^\/ownerships(?:\/|$)/ },
-  { label: "Bloqlar", href: "/posts", match: /^\/posts?(?:\/|$)/ },
+  { label: "Elanlar", href: "/full-search", match: /^\/(?:$|(?:full-search|photo-search|ad)(?:\/|$))/, icon: List },
+  { label: "Bizneslər", href: "/ownerships", match: /^\/ownerships(?:\/|$)/, icon: Store },
+  { label: "Bloqlar", href: "/posts", match: /^\/posts?(?:\/|$)/, icon: BookOpen },
 ];
 
-function SectionNavigation({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?: () => void }) {
+const infoLinks = [
+  { label: "Haqqımızda", href: "/page/haqqimizda", icon: Flag },
+  { label: "Qaydalar", href: "/page/qaydalar", icon: FileText },
+];
+
+const socialLinks = [
+  { name: "Facebook", href: "https://www.facebook.com/axtar.az/" },
+  { name: "Instagram", href: "https://www.instagram.com/axtar.az/" },
+  { name: "LinkedIn", href: "https://www.linkedin.com/company/axtar-az/", image: "Linkedin" },
+  { name: "WhatsApp", href: "https://wa.me/994500000000" },
+];
+
+function SectionNavigation({ inMenu = false, onNavigate }: { inMenu?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav className={mobile ? "info-mobile-nav" : "main-nav"} aria-label="Əsas keçidlər">
-      {sectionLinks.map(({ label, href, match }) => (
+    <nav className={inMenu ? "info-section-nav" : "main-nav"} aria-label="Əsas keçidlər">
+      {sectionLinks.map(({ label, href, match, icon: Icon }) => (
         <Link key={href} href={href} onClick={onNavigate}
           aria-current={pathname === href ? "page" : match.test(pathname) ? "location" : undefined}>
+          {inMenu && <Icon size={19} strokeWidth={1.75} aria-hidden="true" />}
           {label}
         </Link>
       ))}
@@ -223,42 +244,104 @@ function SectionNavigation({ mobile = false, onNavigate }: { mobile?: boolean; o
 
 function InfoMenu({ close }: { close: () => void }) {
   const pathname = usePathname();
-  return <section id="site-info-menu" className="site-info-menu" aria-label="Sayt haqqında">
-    <div className="page-shell-wide info-menu-inner">
-      <div className="info-menu-top">
-        <nav className="info-menu-links" aria-label="Məlumat">
-          {[{ label: "Haqqımızda", slug: "haqqimizda", icon: Flag }, { label: "Qaydalar", slug: "qaydalar", icon: FileText }, { label: "Əlaqə", slug: "elaqe", icon: Phone }].map(({ label, slug, icon: Icon }) =>
-            <Link key={slug} href={`/page/${slug}`} onClick={close} className={pathname === `/page/${slug}` ? "is-active" : ""}><span><Icon size={21}/></span>{label}<ChevronRight size={16}/></Link>)}
-        </nav>
-        <span className="info-country"><span aria-hidden="true">🇦🇿</span> Azərbaycan</span>
-      </div>
-      <div className="info-menu-bottom">
-        <div className="info-contacts">
-          <a href="mailto:support@axtar.az"><span className="info-contact-icon"><Mail size={20}/></span><span><small>Email</small><strong>support@axtar.az</strong></span></a>
-          <a href="tel:+994500000000"><span className="info-contact-icon"><Phone size={20}/></span><span><small>Nömrə</small><strong>+99450 000 00 00</strong></span></a>
-          <div><span className="info-contact-icon"><MapPin size={20}/></span><span><small>Ünvan</small><strong>Bəşir Abbasquluzadə 46/2</strong></span></div>
+  const panel = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    panel.current?.querySelector<HTMLAnchorElement>(".info-section-nav a")?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <section ref={panel} id="site-info-menu" className="site-info-menu" aria-label="Sayt menyusu">
+      <div className="info-menu-inner">
+        <SectionNavigation inMenu onNavigate={close} />
+        <div className="info-menu-columns">
+          <nav className="info-menu-links" aria-label="Məlumat">
+            {infoLinks.map(({ label, href, icon: Icon }) => (
+              <Link key={href} href={href} onClick={close} aria-current={pathname === href ? "page" : undefined}>
+                <span className="info-menu-icon"><Icon size={18} aria-hidden="true" /></span>
+                {label}
+                <ChevronRight size={16} aria-hidden="true" />
+              </Link>
+            ))}
+          </nav>
+          <address className="info-contacts">
+            <Link className="info-contact-page" href="/page/elaqe" onClick={close}
+              aria-current={pathname === "/page/elaqe" ? "page" : undefined}>
+              Əlaqə
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+            <a href="mailto:support@axtar.az">
+              <span className="info-menu-icon"><Mail size={18} aria-hidden="true" /></span>
+              <span><small>E-poçt</small><strong>support@axtar.az</strong></span>
+            </a>
+            <a href="tel:+994500000000">
+              <span className="info-menu-icon"><Phone size={18} aria-hidden="true" /></span>
+              <span><small>Telefon</small><strong>+99450 000 00 00</strong></span>
+            </a>
+            <div>
+              <span className="info-menu-icon"><MapPin size={18} aria-hidden="true" /></span>
+              <span><small>Ünvan</small><strong>Bəşir Abbasquluzadə 46/2</strong></span>
+            </div>
+          </address>
+          <div className="info-menu-footer">
+            <nav className="info-socials" aria-label="Sosial şəbəkələr">
+              {socialLinks.map(({ name, href, image }) => (
+                <a key={name} href={href} target="_blank" rel="noreferrer" aria-label={name}>
+                  <img src={`/img/${image ?? name}.svg`} alt="" width="19" height="19" />
+                </a>
+              ))}
+            </nav>
+            <span className="info-country"><span aria-hidden="true">🇦🇿</span> Azərbaycan</span>
+          </div>
         </div>
-        <div className="info-socials"><span>Sosial şəbəkələr</span><div>{["Facebook", "Instagram", "Linkedin", "WhatsApp"].map(network => <a key={network} href={network === "WhatsApp" ? "https://wa.me/994500000000" : network === "Linkedin" ? "https://www.linkedin.com/company/axtar-az/" : `https://www.${network.toLowerCase()}.com/axtar.az/`} target="_blank" rel="noreferrer" aria-label={network}><img src={`/img/${network}.svg`} alt="" width="22" height="22"/></a>)}</div></div>
       </div>
-      <SectionNavigation mobile onNavigate={close} />
-    </div>
-  </section>;
+    </section>
+  );
 }
+function searchResultsBack(params: URLSearchParams, title: string, category?: SearchCategory): CategoryBack {
+  let query: string;
+  let label: string;
+
+  if (title.trim()) {
+    params.delete("title");
+    query = params.toString();
+    label = category ? "Kateqoriya nəticələrinə qayıt" : "Bütün elanlara qayıt";
+  } else if (params.has("photo")) {
+    params.delete("photo");
+    params.delete("match");
+    query = params.toString();
+    label = "Şəkilsiz nəticələrə qayıt";
+  } else if (category?.back) {
+    return category.back;
+  } else if (category) {
+    const { priceFrom, priceTo, sellerType, sortBy } = parseFilters(searchParamsRecord(params));
+    query = filtersToQuery(params, { priceFrom, priceTo, sellerType, sortBy });
+    label = "Bütün elanlara qayıt";
+  } else {
+    return { href: "/", label: "Ana səhifəyə qayıt" };
+  }
+
+  return { href: query ? `/full-search?${query}` : "/full-search", label };
+}
+
 /** Restore the applied search in the header after navigation or a reload. */
-function SearchUrlSync({ setQuery, setRegion, setMetros, setCategory, setListingFilters }: {
+function SearchUrlSync({ setQuery, setRegion, setMetros, setCategory, setListingFilters, setResultNavigation }: {
   setQuery: (query: string) => void;
   setRegion: (locations: string[]) => void;
   setMetros: (stations: string[]) => void;
   setCategory: (category: SearchCategory | undefined) => void;
   setListingFilters: (query: string) => void;
+  setResultNavigation: (navigation: SearchResultsNavigation | undefined) => void;
 }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const categoryScope = useListingCategoryScope();
-  const title = params.get("title");
-  const activeCategory = listingSearchPath.test(pathname) ? params.get("category") : null;
+  const title = (params.get("title") ?? "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 255);
+  const listingSearch = listingSearchPath.test(pathname);
+  const activeCategory = listingSearch ? params.get("category") : null;
   useEffect(() => {
-    if (filterDirectoryPath.test(pathname)) setQuery((title ?? "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 255));
+    if (pathname === "/") setQuery("");
+    else if (filterDirectoryPath.test(pathname)) setQuery(title);
   }, [pathname, title, setQuery]);
   useEffect(() => {
     if (listingSearchPath.test(pathname)) {
@@ -270,13 +353,13 @@ function SearchUrlSync({ setQuery, setRegion, setMetros, setCategory, setListing
     }
   }, [pathname, params, setRegion, setMetros, setListingFilters]);
   useEffect(() => {
-    if (!activeCategory || !/^\d+$/.test(activeCategory)) {
-      setCategory(undefined);
-      return;
-    }
-    const matches = String(categoryScope?.id) === activeCategory;
-    setCategory({ id: activeCategory, title: matches ? categoryScope?.title : undefined, back: matches ? categoryScope?.back : undefined });
-  }, [activeCategory, categoryScope, setCategory]);
+    const resolvedScope = String(categoryScope?.id) === activeCategory ? categoryScope : null;
+    const category = activeCategory && /^\d+$/.test(activeCategory)
+      ? { id: activeCategory, title: resolvedScope?.title, back: resolvedScope?.back }
+      : undefined;
+    setCategory(category);
+    setResultNavigation(listingSearch ? { title, back: searchResultsBack(new URLSearchParams(params.toString()), title, category) } : undefined);
+  }, [activeCategory, categoryScope, listingSearch, params, title, setCategory, setResultNavigation]);
 
   return null;
 }
@@ -291,6 +374,7 @@ export function SiteHeader(){
   const[query,setQuery]=useState(""),[region,setRegion]=useState<string[]>([]),[catalogOpen,setCatalogOpen]=useState(false),[mobileMenu,setMobileMenu]=useState(false),[compact,setCompact]=useState(false);
   const [metros,setMetros]=useState<string[]>([]);
   const [category,setCategory]=useState<SearchCategory>();
+  const [resultNavigation,setResultNavigation]=useState<SearchResultsNavigation>();
   const [listingFilters,setListingFilters]=useState("");
   const [scope,setScope]=useState<Scope>(scopeFromPath(pathname));
   useEffect(()=>{ setScope(scopeFromPath(pathname)); },[pathname]);
@@ -334,7 +418,13 @@ export function SiteHeader(){
       if (!headerRef.current?.contains(event.target as Node)) { setCatalogOpen(false); setMobileMenu(false); }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { setCatalogOpen(false); setMobileMenu(false); }
+      if (event.key !== "Escape") return;
+      if (mobileMenu && headerRef.current?.querySelector("#site-info-menu")?.contains(document.activeElement)) {
+        const menuToggle = window.matchMedia("(max-width: 640px)").matches ? ".compact-menu-toggle" : ".menu-toggle";
+        headerRef.current.querySelector<HTMLButtonElement>(menuToggle)?.focus({ preventScroll: true });
+      }
+      setCatalogOpen(false);
+      setMobileMenu(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -425,7 +515,7 @@ export function SiteHeader(){
       <SectionNavigation />
       <div className="account-actions"><><Link className="icon-button" href="/favorites" aria-label="Seçilmişlər"><Heart size={21}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link><Link className="icon-button" href="/messages" aria-label="Mesajlar"><MessageCircle size={20}/>{unreadCount>0&&<span className="favorites-badge">{unreadCount}</span>}</Link><AccountMenu/></></div>
     </div></div>
-    <Suspense fallback={null}><SearchUrlSync setQuery={setQuery} setRegion={setRegion} setMetros={setMetros} setCategory={setCategory} setListingFilters={setListingFilters}/></Suspense>
+    <Suspense fallback={null}><SearchUrlSync setQuery={setQuery} setRegion={setRegion} setMetros={setMetros} setCategory={setCategory} setListingFilters={setListingFilters} setResultNavigation={setResultNavigation}/></Suspense>
     {mobileMenu && <InfoMenu close={()=>setMobileMenu(false)}/> }
     {!isMessagesRoute&&<div className="searchbar-wrap page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="searchbar">
       <button type="button" className={catalogOpen ? "catalog-button is-open" : "catalog-button"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "desktop-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={20} strokeWidth={1.8} aria-hidden="true"/>Kataloq</button>
@@ -438,7 +528,7 @@ export function SiteHeader(){
       <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
         {catalogOpen&&<CatalogPanel id="compact-catalog" close={navigateFromCatalog}/>}
       </div>
-      <SearchForm category={category} listingFilters={listingFilters} clearCategory={clearCategory} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact onMobileSearchOpen={openMobileSearch}/></>}
+      <SearchForm category={category} resultNavigation={resultNavigation} listingFilters={listingFilters} clearCategory={clearCategory} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact onMobileSearchOpen={openMobileSearch}/></>}
       <button className="compact-menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
       {!pathname.startsWith("/messages")&&<CreateMenu compact/>}
       <Link className="compact-favorite" href="/favorites" aria-label="Seçilmişlər"><Heart size={22}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link>

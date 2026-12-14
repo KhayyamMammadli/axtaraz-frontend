@@ -61,8 +61,8 @@
  .search>.fieldMark{display:block;flex:none;width:16px;height:16px;object-fit:contain}
  .search.mobileCategory{border-color:#f4828e;box-shadow:0 0 0 3px #fa3a4d13}
  .search.mobileCategory.scopeOnly:global(.compact-search)>input[name="title"]::placeholder{color:inherit}
- .search:global(.is-search-expanded)>.fieldMark{display:none}
- .search:global(.is-search-expanded)>.back{display:grid;place-items:center;flex:none;width:40px;height:38px;margin-inline:-9px -5px;padding:0;border:0;border-radius:24px;background:transparent;color:var(--ink);cursor:pointer}
+ .search:is(:global(.is-search-expanded),.mobileResult)>.fieldMark{display:none}
+ .search:is(:global(.is-search-expanded),.mobileResult)>.back{display:grid;place-items:center;flex:none;width:40px;height:38px;margin-inline:-9px -5px;padding:0;border:0;border-radius:24px;background:transparent;color:var(--ink);cursor:pointer}
 }
 
 .scopeWrap{position:relative;flex:none}
