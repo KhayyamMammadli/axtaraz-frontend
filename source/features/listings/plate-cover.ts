@@ -1,4 +1,5 @@
 import { plateNumberText, type PlateNumber } from "./registration-plates";
+import { plateTypeface } from "./plate-typeface";
 
 /** A standard cover for the existing image upload API. The detail and card can render either layout. */
 export async function createPlateCover(plate: PlateNumber): Promise<File> {
@@ -7,6 +8,10 @@ export async function createPlateCover(plate: PlateNumber): Promise<File> {
   canvas.height = 620;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Nömrənin üz qabığı hazırlana bilmədi.");
+  const family = plateTypeface.style.fontFamily;
+  const numberFont = `600 103px ${family}`;
+  // The generated image can be requested before the preview font finishes loading.
+  await document.fonts.load(numberFont, `AZ${plate.region}${plate.series}${plate.serial}`).catch(() => []);
 
   context.fillStyle = "#f1f3f6";
   context.fillRect(0, 0, canvas.width, canvas.height);
@@ -46,9 +51,9 @@ export async function createPlateCover(plate: PlateNumber): Promise<File> {
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.fillStyle = "#151a1d";
-  context.font = "700 27px Arial, sans-serif";
+  context.font = `600 27px ${family}`;
   context.fillText("AZ", 189, 329);
-  context.font = "700 103px Arial, sans-serif";
+  context.font = numberFont;
   context.fillText(plate.region, 322, 318, 185);
   context.fillText(plate.series, 510, 318, 174);
   context.fillText(plate.serial, 733, 318, 202);

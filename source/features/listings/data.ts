@@ -1,6 +1,7 @@
 import type { SellerType } from "@/features/search/seller-types";
 import { AD_TYPES, type AdType } from "./ad-types";
 import type { PlateNumber } from "./registration-plates";
+import type { MobileNumber } from "./mobile-numbers";
 
 export type Listing = {
   id: string;
@@ -12,6 +13,7 @@ export type Listing = {
   audioTypeFieldValue?: string | number;
   formFieldValues?: Record<number, string | number>;
   registrationPlate?: PlateNumber;
+  mobileNumber?: MobileNumber;
   oldPrice?: string;
   location: string;
   age: string;

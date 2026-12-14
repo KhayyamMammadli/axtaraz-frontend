@@ -17,10 +17,10 @@
   min-width: 0;
   min-height: 44px;
   padding: 8px 10px;
-  border: 1px solid #dfe3e9;
-  border-radius: 10px;
+  border: 1px solid var(--filter-border, #dfe3e9);
+  border-radius: var(--filter-field-radius, 10px);
   background: #fff;
-  color: var(--ink, #202532);
+  color: var(--filter-ink, var(--ink, #202532));
   font: inherit;
   font-size: 16px;
   font-variant-numeric: tabular-nums;
@@ -40,11 +40,11 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: var(--muted, #626c7b);
+  color: var(--filter-muted, var(--muted, #626c7b));
   cursor: pointer;
 }
 
-.numberControl button:hover { background: #f7f8fa; }
+.numberControl button:hover { background: var(--filter-surface, #f7f8fa); }
 
 @media (max-width: 370px) {
   .numberFields { gap: 6px; }

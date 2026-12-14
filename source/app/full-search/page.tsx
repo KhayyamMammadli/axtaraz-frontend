@@ -16,7 +16,9 @@ import { ListingCategoryScope, type CategoryBack } from "@/features/listings/cat
 import { Suspense } from "react";
 import { ListingFilterBar } from "@/features/listings/search-filters";
 import { RegistrationPlateSearch } from "@/features/listings/registration-plate-search";
-import { plateFromListing, plateMatches, plateNumberText, REGISTRATION_PLATES_CATEGORY } from "@/features/listings/registration-plates";
+import { plateFromListing, plateMatches, REGISTRATION_PLATES_CATEGORY } from "@/features/listings/registration-plates";
+import { MobileNumberSearch } from "@/features/listings/mobile-number-search";
+import { MOBILE_NUMBERS_CATEGORY, mobileNumberMatches } from "@/features/listings/mobile-numbers";
 import Link from "next/link";
 import { ArrowLeft, ImageOff } from "lucide-react";
 import { getPhotoSearch, parsePhotoMatch, photoTokenPattern, type PhotoSearchResult } from "@/features/image-search/photo-search-api";
@@ -69,7 +71,8 @@ function CategoryHeading({ back, category }: { back: CategoryBack; category: Cat
 
 const photoPercent = (score: number) => Math.round(Math.min(1, Math.max(0, score)) * 100);
 const hasFilters = (filters: SearchFilters) => Boolean(filters.categoryId || filters.priceFrom || filters.priceTo || filters.sortBy
-  || filters.audioType || filters.sellerType || filters.registrationPlate || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
+  || filters.audioType || filters.sellerType || filters.registrationPlate || filters.mobileNumber
+  || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
 
 function getResultFacets(term: string, filters: SearchFilters, ids?: string[]) {
   return isPropertyCategory(filters.categoryId) || isTransportCategory(filters.categoryId) || filters.categoryId === REGISTRATION_PLATES_CATEGORY
@@ -133,6 +136,8 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
     const plate = plateFromListing(item);
     return plate && plateMatches(plate, plateFilter);
   });
+  const mobileNumber = filters.mobileNumber;
+  if (mobileNumber) items = items.filter(item => item.mobileNumber && mobileNumberMatches(item.mobileNumber, mobileNumber));
 
   return (
     <div className="page-shell-wide search-page">
@@ -174,13 +179,16 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const categoryBack = categoryBackLink(categoryPath, params, filters);
   const facets = facetResult.status === "fulfilled" ? facetResult.value : [];
   const narrowed = Boolean(term || locations.length || metros.length || filters.priceFrom || filters.priceTo || filters.sellerType
-    || filters.audioType || filters.registrationPlate || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
+    || filters.audioType || filters.registrationPlate || filters.mobileNumber || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
 
   return (
     <div className="page-shell-wide search-page">
       {category && <><ListingCategoryScope id={category.id} title={category.title} back={categoryBack} /><CategoryHeading back={categoryBack} category={category} /></>}
       {filters.categoryId === REGISTRATION_PLATES_CATEGORY && <Suspense>
-        <RegistrationPlateSearch key={filters.registrationPlate && plateNumberText(filters.registrationPlate)} applied={filters.registrationPlate} />
+        <RegistrationPlateSearch applied={filters.registrationPlate} />
+      </Suspense>}
+      {filters.categoryId === MOBILE_NUMBERS_CATEGORY && <Suspense>
+        <MobileNumberSearch applied={filters.mobileNumber} />
       </Suspense>}
       <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} transportOptions={result?.transportOptions} electronicsOptions={result?.electronicsOptions} previewAvailable={Boolean(result)} /></Suspense>
       <div className="search-results">

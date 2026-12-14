@@ -9,6 +9,7 @@ import { listings as fallbackListings, type Listing, type ListingVideo, type Off
 import { parseAdType } from "./ad-types";
 import { getPublicPlaces } from "./places-api";
 import { plateFromListing, REGISTRATION_PLATES_CATEGORY } from "./registration-plates";
+import { mobileNumberFromListing, MOBILE_NUMBER_FIELD, MOBILE_NUMBERS_CATEGORY } from "./mobile-numbers";
 
 export type ListingProduct = {
   id: number;
@@ -82,6 +83,7 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
     ...[...getPropertyFilterFields(categoryId), ...getTransportFilterFields(categoryId)].map(field => field.id),
     ...getElectronicsFilterFields(categoryId).map(field => field.native),
   ]);
+  if (categoryId === MOBILE_NUMBERS_CATEGORY) filterIds.add(MOBILE_NUMBER_FIELD);
   const fieldValues: Record<number, string | number> = {};
   let audioTypeFieldValue: string | number | undefined;
   for (const fields of [product.params?.fields, product.fields]) {
@@ -113,6 +115,7 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
     video: toVideo(product.video),
     description: product.description,
     ...(categoryId === REGISTRATION_PLATES_CATEGORY ? { registrationPlate: plateFromListing(product) } : {}),
+    ...(categoryId === MOBILE_NUMBERS_CATEGORY ? { mobileNumber: mobileNumberFromListing(product.title, fieldValues[MOBILE_NUMBER_FIELD]) } : {}),
   };
 }
 
@@ -196,12 +199,18 @@ export async function getProductBySlug(slug: string, token?: string): Promise<{ 
   const latitude = Number(params.latitude), longitude = Number(params.longitude);
   const breadcrumb = Array.isArray(payload.breadcrumb) ? payload.breadcrumb.filter((item: { id: number; title: string }) => Number.isInteger(item.id) && typeof item.title === "string") : [];
   const categoryId = payload.category_id ?? payload.category?.id ?? breadcrumb.at(-1)?.id;
+  const mobileNumber = String(categoryId) === MOBILE_NUMBERS_CATEGORY
+    ? mobileNumberFromListing(params.title, Array.isArray(params.fields)
+      ? params.fields.find((field: { field_id?: unknown }) => Number(field?.field_id) === MOBILE_NUMBER_FIELD)?.value
+      : undefined)
+    : undefined;
   return {
     listing: {
       id: String(payload.id), slug: payload.id_slug, title: params.title, price: params.price == null ? "" : formatPrice(params.price),
       description: params.description || "", location: typeof params.city?.title === "string" ? params.city.title : "",
       image: images[0] || "", images, age: formatAge(payload.started_at || payload.created_at), level: payload.level || "simple", adType: parseAdType(payload.ad_type),
       ...(String(categoryId) === REGISTRATION_PLATES_CATEGORY ? { registrationPlate: plateFromListing(params) } : {}),
+      ...(mobileNumber ? { mobileNumber } : {}),
       video: toVideo(payload.video), category: payload.category?.title || "", phone, address: params.address || "",
       subway: params.subway?.title || "", views: typeof payload.view_count === "number" ? payload.view_count : 0,
       ...(params.latitude != null && params.longitude != null && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : {}),

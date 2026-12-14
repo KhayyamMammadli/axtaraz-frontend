@@ -16,7 +16,7 @@ import {
 import type { TransportFilterOptions, TransportOption } from "@/features/search/transport-filter-values";
 import { isSellerType, SELLER_TYPES } from "@/features/search/seller-types";
 import { normalizeSearchPrice } from "@/features/search/price-range";
-import { getElectronicsFilterFields, LAPTOP_CATEGORY, televisionFields, TV_CATEGORY, type ElectronicsFilterOptions } from "@/features/search/electronics-filters";
+import { ELECTRONICS_ROOT_CATEGORY, getElectronicsFilterFields, LAPTOP_CATEGORY, televisionFields, TV_CATEGORY, type ElectronicsFilterOptions } from "@/features/search/electronics-filters";
 import { PHONE_CATEGORY } from "@/features/search/phone-specs";
 
 const ALL = "Hamısı";
@@ -45,8 +45,10 @@ function propertyField(field: PropertyFilterField, compactChoices: boolean): Fil
   if (field.options) {
     return {
       key: `a${field.id}`, label: field.label, options: [ALL, ...Object.keys(field.options)], valueLabels: field.options,
-      multiple: field.kind === "rooms" || field.kind === "floorPosition", expandable: field.kind === "rooms",
-      visibleWhen: field.requires && { key: `a${field.requires.id}`, value: field.requires.value },
+      multiple: field.kind === "rooms" || field.kind === "floorPosition" || field.kind === "utilities",
+      expandable: field.kind === "rooms",
+      visibleWhen: field.kind === "transaction" ? { key: "aproperty_intent", excludedValue: "wanted", allowEmpty: true }
+        : field.requires && { key: `a${field.requires.id}`, value: field.requires.value },
       compactChoices,
       toolbar: field.kind !== "floorPosition",
       conflicts: field.kind === "floorPosition" ? { "only-last": ["not-last"], "not-last": ["only-last"] } : undefined,
@@ -140,7 +142,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const electronicsFields = getElectronicsFilterFields(filters.categoryId);
   const isLaptop = filters.categoryId === LAPTOP_CATEGORY;
   const isPhone = filters.categoryId === PHONE_CATEGORY;
-  const electronicsCategory = electronicsFields.length > 0;
+  const electronicsCategory = filters.categoryId === ELECTRONICS_ROOT_CATEGORY || electronicsFields.length > 0;
   const groupedLayout = transportCategory || propertyCategory || electronicsCategory;
   const partsQuick = [`a${PARTS_PRODUCT_FIELD}`, "price", "atire_size", "arim_diameter", "atire_season", "location"];
   const transportFields = getTransportFilterFields(filters.categoryId);

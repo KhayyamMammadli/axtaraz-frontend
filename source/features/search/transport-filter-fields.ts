@@ -6,13 +6,13 @@ export const PARTS_PRODUCT_FIELD = 10;
 export const WHEELS_PRODUCT_OPTION = "4050";
 
 export type TransportFilterId = number
-  | "tire_size" | "tire_width" | "tire_profile" | "rim_diameter" | "tire_season"
+  | "tire_size" | "tire_width" | "tire_profile" | "rim_diameter" | "rim_bolt_pattern" | "tire_season"
   | "vehicle_credit" | "vehicle_barter" | "work_hours" | "vessel_length" | "vessel_power" | "seat_count";
 const wheelsScope = { id: PARTS_PRODUCT_FIELD, value: WHEELS_PRODUCT_OPTION };
 
 type TransportKind = "make" | "model" | "category" | "color" | "fuel" | "transmission" | "body" | "drive"
   | "condition" | "delivery" | "truckBody" | "year" | "mileage" | "engine"
-  | "wheelSize" | "tyreWidth" | "tyreProfile" | "wheelDiameter" | "tireSeason"
+  | "wheelSize" | "tyreWidth" | "tyreProfile" | "wheelDiameter" | "rimBoltPattern" | "tireSeason"
   | "credit" | "barter" | "workHours" | "vesselLength" | "vesselPower" | "seatCount";
 
 export type TransportFilterField = {
@@ -96,6 +96,7 @@ const transportFields: Readonly<Record<string, readonly TransportFilterField[]>>
     { id: "tire_width", label: "Şinin eni", kind: "tyreWidth", requires: wheelsScope },
     { id: "tire_profile", label: "Profil, %", kind: "tyreProfile", requires: wheelsScope },
     { id: "rim_diameter", label: "Diametr", kind: "wheelDiameter", requires: wheelsScope },
+    { id: "rim_bolt_pattern", label: "Diskin bolt aralığı", kind: "rimBoltPattern", tier: "advanced", requires: wheelsScope },
     {
       id: "tire_season", label: "Mövsüm", kind: "tireSeason", requires: wheelsScope,
       options: { winter: "Qış", summer: "Yay", "all-season": "Dörd fəsil" },

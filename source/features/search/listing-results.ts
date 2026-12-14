@@ -5,6 +5,7 @@ import { getListingCategoryPath } from "@/features/listings/catalog-api";
 import { REAL_ESTATE_CATEGORY } from "@/features/listings/catalog-tree";
 import { getListingFieldOptions } from "@/features/listings/edit-api";
 import { parsePastedPlate, plateFromListing, plateMatches, REGISTRATION_PLATES_CATEGORY } from "@/features/listings/registration-plates";
+import { MOBILE_NUMBERS_CATEGORY, mobileNumberMatches, parseMobileNumber } from "@/features/listings/mobile-numbers";
 import { searchProducts, type SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY, audioProductType, audioProductTypeOptions } from "./audio-product-types";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "./property-filter-values";
@@ -158,15 +159,20 @@ export async function getListingResults(
 
   const electronicsFields = getElectronicsFilterFields(filters.categoryId);
   if (electronicsFields.length) {
-    const hasLocalSelection = Boolean(filters.audioType || electronicsFields.some(field => filters.attrs?.[field.id]?.length));
+    const numberFilter = filters.mobileNumber;
+    const typedNumber = filters.categoryId === MOBILE_NUMBERS_CATEGORY ? parseMobileNumber(term) : undefined;
+    const hasLocalSelection = Boolean(numberFilter || typedNumber || filters.audioType || electronicsFields.some(field => filters.attrs?.[field.id]?.length));
     const catalog = countOnly && !hasLocalSelection ? [] : await getElectronicsCatalog(filters.categoryId, signal);
     const electronics = electronicsInventory(filters, catalog);
     const base = withoutElectronicsFilters({ ...filters, audioType: undefined, priceFrom: undefined, priceTo: undefined });
     const audio = filters.categoryId === AUDIO_VIDEO_CATEGORY;
     try {
-      const { items, count, inventory } = await filterListingInventory(term, filters, base, item =>
-        electronics.matches(item) && (!filters.audioType || audioProductType(item.title, item.audioTypeFieldValue) === filters.audioType),
-      matchesScope, countOnly, signal);
+      const { items, count, inventory } = await filterListingInventory(typedNumber ? "" : term, filters, base, item => {
+        if ((numberFilter || typedNumber) && (!item.mobileNumber
+          || (numberFilter && !mobileNumberMatches(item.mobileNumber, numberFilter))
+          || (typedNumber && !mobileNumberMatches(item.mobileNumber, typedNumber)))) return false;
+        return electronics.matches(item) && (!filters.audioType || audioProductType(item.title, item.audioTypeFieldValue) === filters.audioType);
+      }, matchesScope, countOnly, signal);
       return {
         items, count,
         electronicsOptions: countOnly ? undefined : electronics.options(inventory),

@@ -11,6 +11,10 @@ import { PlateNumberFields } from "./plate-number-fields";
 import { PlatePreview } from "./plate-preview";
 import { createPlateCover } from "./plate-cover";
 import { emptyPlate, parsePastedPlate, plateFromListing, plateLayoutLabels, plateNumberText, REGISTRATION_PLATES_CATEGORY, type PlateLayout } from "./registration-plates";
+import { MobileNumberFields } from "./mobile-number-fields";
+import { MobileNumberPreview } from "./mobile-number-preview";
+import { createMobileNumberCover } from "./mobile-number-cover";
+import { emptyMobileNumber, mobileNumberFromListing, mobileNumberText, MOBILE_NUMBER_FIELD, MOBILE_NUMBERS_CATEGORY, MOBILE_OPERATOR_FIELD, validMobileNumber } from "./mobile-numbers";
 import { AddressPicker, type Coordinates } from "./address-picker";
 import { uploadImage } from "@/features/uploads/upload-image";
 import { ReorderButtons, useDragReorder } from "@/features/uploads/use-drag-reorder";
@@ -27,9 +31,10 @@ type Photo = { id: string; url: string; name: string; file?: File; uploadedName?
 /** A stable default: a new [] on every render would restart the loading of the category inputs */
 const NO_FIELD_OPTIONS: ListingFieldOption[] = [];
 const rentalPeriodOptions = Object.values<string>(RENT_PERIODS).map(value => ({ value, label: value }));
-export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initialFieldOptions = NO_FIELD_OPTIONS }: {
+export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initialCategory, initialFieldOptions = NO_FIELD_OPTIONS }: {
   variant?: AdType;
   initialListing?: EditableListing;
+  initialCategory?: string;
   initialFieldOptions?: ListingFieldOption[];
 }) {
   const router = useRouter();
@@ -39,7 +44,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
   const copiedPhotos = useRef<{ traceId: string; names: Set<string> } | null>(null);
-  const uploadedPlateCover = useRef<{ key: string; name: string } | null>(null);
+  const uploadedGeneratedCover = useRef<{ key: string; name: string } | null>(null);
   const { customer } = useSession();
   const loggedIn = Boolean(initialListing || customer);
   const [mobileViewport, setMobileViewport] = useState(false);
@@ -83,7 +88,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const [rewardEnabled, setRewardEnabled] = useState(initialListing?.rewardEnabled ?? false);
   const priceLabel = typeConfig.priceLabel;
   const [data, setData] = useState({
-    category: initialListing ? String(initialListing.categoryId) : "",
+    category: initialListing ? String(initialListing.categoryId) : initialCategory ?? "",
     title: initialListing?.title ?? "",
     price: initialListing?.price != null ? String(initialListing.price) : "",
     city: initialListing ? String(initialListing.cityId) : "",
@@ -94,12 +99,18 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     lostAt: initialListing?.lostAt ?? "", approximateAt: initialListing?.estimatedAt ?? "", reward: initialListing?.rewardAmount ?? "",
   });
   const plateCategory = data.category === REGISTRATION_PLATES_CATEGORY;
+  const mobileNumberCategory = data.category === MOBILE_NUMBERS_CATEGORY;
+  const generatedCover = plateCategory || mobileNumberCategory;
   const [plateDraft, setPlateDraft] = useState(() =>
     initialListing && String(initialListing.categoryId) === REGISTRATION_PLATES_CATEGORY ? plateFromListing(initialListing) ?? emptyPlate : emptyPlate);
   const [plateLayout, setPlateLayout] = useState<PlateLayout>("long");
   const validPlate = plateCategory ? parsePastedPlate(plateNumberText(plateDraft), false) : null;
-  const listingTitle = plateCategory ? validPlate ? plateNumberText(validPlate) : "" : data.title;
-  const plateComplete = Boolean(validPlate);
+  const [mobileNumberDraft, setMobileNumberDraft] = useState(() =>
+    initialListing && String(initialListing.categoryId) === MOBILE_NUMBERS_CATEGORY
+      ? mobileNumberFromListing(initialListing.title, initialListing.fields.find(field => field.field_id === MOBILE_NUMBER_FIELD)?.value) ?? emptyMobileNumber
+      : emptyMobileNumber);
+  const mobileNumber = mobileNumberCategory && validMobileNumber(mobileNumberDraft) ? mobileNumberDraft : undefined;
+  const generatedNumberText = validPlate ? plateNumberText(validPlate) : mobileNumber ? mobileNumberText(mobileNumber) : "";
   const [coordinates, setCoordinates] = useState<Coordinates | null>(initialListing?.coordinates ?? null);
   // Video: uploaded in parts with a progress bar and converted by the server before the ad is sent
   const [videoValue, setVideoValue] = useState<VideoValue>(() => initialListing?.video
@@ -139,6 +150,16 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const apartmentRental = data.category === APARTMENTS_CATEGORY
     && apartmentTransaction !== undefined && selectedIndex(apartmentTransaction) === APARTMENT_RENT_OPTION;
   const checked = (option: ListingFieldOption) => ["1", "true", "on", "yes"].includes((fieldValues[option.id] ?? "").trim().toLowerCase());
+  const operatorField = mobileNumberCategory ? fieldOptions.find(option => option.id === MOBILE_OPERATOR_FIELD) : undefined;
+  const operatorName = operatorField?.options.find(option => option.index === selectedIndex(operatorField))?.value;
+  const listingTitle = generatedCover ? [generatedNumberText, generatedNumberText && operatorName].filter(Boolean).join(" · ") : data.title;
+  const editorFieldOptions = mobileNumberCategory ? fieldOptions.filter(option => option.id !== MOBILE_NUMBER_FIELD) : fieldOptions;
+
+  function valueForField(option: ListingFieldOption) {
+    if (mobileNumberCategory && option.id === MOBILE_NUMBER_FIELD) return generatedNumberText;
+    if (option.type === "checkbox") return checked(option) ? "1" : "";
+    return option.options.length ? selectedIndex(option) : (fieldValues[option.id] ?? "").trim();
+  }
   const [stores,setStores]=useState<{id:number;title:string}[]>([]);
   const [storesLoading,setStoresLoading]=useState(false);
   const [storesError,setStoresError]=useState("");
@@ -199,14 +220,15 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     if (!loggedIn) { setError("Elan yerləşdirmək üçün hesabınıza daxil olun."); return; }
     if (!traceId) { setError("Yükləmə sessiyasının hazırlanmasını gözləyin."); return; }
     if (plateCategory && !validPlate) { setError("Qeydiyyat nişanını tam daxil edin."); return; }
-    if (!plateCategory && !photos.length) { setError("Minimum 1 şəkil əlavə edin."); inputRef.current?.focus(); return; }
+    if (mobileNumberCategory && !mobileNumber) { setError("Mobil nömrənin prefiksini və son 7 rəqəmini daxil edin."); return; }
+    if (!generatedCover && !photos.length) { setError("Minimum 1 şəkil əlavə edin."); inputRef.current?.focus(); return; }
     if (videoValue.busy) { setError("Video hələ yüklənir və ya emal olunur. Hazır olanda elanı göndərin."); return; }
 
     if (!categoryOptions.some(option => option.value === data.category) || !cities.options.some(option => option.value === data.city)) { setError("Kateqoriya və şəhər seçin."); return; }
     if (isLost && (!data.lostAt || new Date(data.lostAt).getTime() > Date.now())) { setError("İtmə vaxtı boş və ya gələcək tarix ola bilməz."); return; }
     if (isLost && rewardEnabled && !(Number(data.reward) > 0)) { setError("Mükafat məbləğini daxil edin."); return; }
     if (fieldsLoading || fieldError) { setError(fieldError || "Kateqoriya xüsusiyyətləri yüklənir, bir az gözləyin."); return; }
-    const missing = fieldOptions.filter(option => option.required && (option.type === "checkbox" ? !checked(option) : option.options.length ? !selectedIndex(option) : !(fieldValues[option.id] ?? "").trim()));
+    const missing = fieldOptions.filter(option => option.required && !valueForField(option));
     if (missing.length) {
       setError(`Doldurulmalı sahələr: ${missing.map(option => option.title).join(", ")}`);
       document.getElementById(`listing-field-${missing[0].id}`)?.focus();
@@ -216,17 +238,17 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     submitLock.current = true; setSubmitting(true); setError("");
     let completed = false;
     try {
-      let platePhoto: Omit<Photo, "url"> | undefined;
-      if (validPlate) {
-        const key = `${traceId}:${listingTitle}`;
-        if (uploadedPlateCover.current?.key !== key) {
+      let coverPhoto: Omit<Photo, "url"> | undefined;
+      if (validPlate || mobileNumber) {
+        const key = `${traceId}:${data.category}:${generatedNumberText}`;
+        if (uploadedGeneratedCover.current?.key !== key) {
           setNotice("Nömrənin üz qabığı hazırlanır…");
-          const cover = await createPlateCover(validPlate);
-          uploadedPlateCover.current = { key, name: await uploadImage(traceId, cover) };
+          const cover = validPlate ? await createPlateCover(validPlate) : await createMobileNumberCover(mobileNumber!);
+          uploadedGeneratedCover.current = { key, name: await uploadImage(traceId, cover) };
         }
-        platePhoto = { id: key, name: listingTitle, uploadedName: uploadedPlateCover.current.name };
+        coverPhoto = { id: key, name: generatedNumberText, uploadedName: uploadedGeneratedCover.current.name };
       }
-      const photosToUpload = platePhoto ? [platePhoto] : photos;
+      const photosToUpload = coverPhoto ? [coverPhoto] : photos;
       if (initialListing && photosToUpload.some(photo => photo.existingName) && copiedPhotos.current?.traceId !== traceId) {
         setNotice("Elanın mövcud şəkilləri hazırlanır…");
         const response = await fetch(`/api/uploads/traces/${encodeURIComponent(traceId)}/self-files`, {
@@ -262,8 +284,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       const images = uploaded.map(photo => photo.name);
       // Every input of the category: a select sends its option index, a ticked checkbox "1", empty inputs are left out
       const fields = fieldOptions.flatMap(option => {
-        const value = option.type === "checkbox" ? (checked(option) ? "1" : "")
-          : option.options.length ? selectedIndex(option) : (fieldValues[option.id] ?? "").trim();
+        const value = valueForField(option);
         return value ? [{ field_id: option.id, value }] : [];
       });
       setNotice(initialListing ? "Dəyişikliklər saxlanılır…" : "Elan göndərilir…");
@@ -308,6 +329,11 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     finally { if (!completed) { submitLock.current = false; setSubmitting(false); setNotice(""); } }
   }
   const image = photos[0]?.url;
+  const previewImage = plateCategory
+    ? validPlate ? <PlatePreview plate={validPlate} layout={plateLayout}/> : <strong>Qeydiyyat nişanını daxil edin</strong>
+    : mobileNumberCategory
+      ? mobileNumber ? <MobileNumberPreview number={mobileNumber}/> : <strong>Mobil nömrəni daxil edin</strong>
+      : image ? <img src={image} alt={listingTitle || "Elanın ön şəkli"}/> : <><ImageIcon size={62}/><strong>Şəkil əlavə edilməyib</strong></>;
   return <div className={styles.page} data-listing-editor><div className="page-shell">
     {initialListing && error && <div className={styles.editToast}>
       <span role="alert">{error}</span>
@@ -331,6 +357,12 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
               <PlateNumberFields plate={plateDraft} onChange={setPlateDraft} hintId="listing-plate-hint" />
               <p id="listing-plate-hint" className={styles.help}>Tam nömrəni də yapışdıra bilərsiniz. Elanın adı nömrədən yaranır.</p>
             </fieldset>
+          </div> : mobileNumberCategory ? <div className={styles.full}>
+            <fieldset className={styles.plateFieldset}>
+              <legend>Elana qoyulan mobil nömrə <em>*</em></legend>
+              <MobileNumberFields number={mobileNumberDraft} onChange={setMobileNumberDraft} hintId="listing-mobile-number-hint" />
+              <p id="listing-mobile-number-hint" className={styles.help}>Tam nömrəni yapışdıra bilərsiniz. Əlaqə telefonu aşağıda ayrıca göstərilir.</p>
+            </fieldset>
           </div> : <label>Elanın adı <em>*</em><input required maxLength={100} placeholder="Placeholder text..." {...field("title")}/></label>}
           <label>{priceLabel} <em>*</em><input required type="number" min="0" step="0.01" placeholder="Placeholder text..." {...field("price")}/></label>
           <CityMetroFields idPrefix="listing" cities={cities} city={data.city} metro={subway} cityRequired
@@ -351,11 +383,11 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
             </div>
           </div>}
         </section>
-        {data.category && (!plateCategory || fieldsLoading || fieldError || fieldOptions.length > 0) && <section className={styles.panel}><h2>Əlavə xüsusiyyətlər</h2>
+        {data.category && (!generatedCover || fieldsLoading || fieldError || editorFieldOptions.length > 0) && <section className={styles.panel}><h2>Əlavə xüsusiyyətlər</h2>
           {fieldsLoading ? <LoadingSpinner label="Xüsusiyyətlər yüklənir"/>
             : fieldError ? <p role="alert">{fieldError} <button type="button" onClick={() => { setFieldError(""); setFieldAttempt(current => current + 1); }}>Yenidən cəhd et</button></p>
-            : !fieldOptions.length ? <p className={styles.help}>Bu kateqoriya üçün əlavə xüsusiyyət yoxdur.</p>
-            : <div className={styles.fields}>{fieldOptions.map(option => {
+            : !editorFieldOptions.length ? <p className={styles.help}>Bu kateqoriya üçün əlavə xüsusiyyət yoxdur.</p>
+            : <div className={styles.fields}>{editorFieldOptions.map(option => {
               const id = `listing-field-${option.id}`;
               const mark = option.required && <em>*</em>;
               if (apartmentRental && option.id === RENT_PERIOD_FIELD && !option.options.length) {
@@ -380,7 +412,10 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           <div className={styles.plateLayouts} role="group" aria-label="Nömrənin düzülüşü">
             {(["long", "short"] as const).map(layout => <button type="button" key={layout} aria-pressed={plateLayout === layout} onClick={() => setPlateLayout(layout)}>{plateLayoutLabels[layout]}</button>)}
           </div>
-          <div className={styles.plateCover}>{plateComplete ? <PlatePreview plate={plateDraft} layout={plateLayout} /> : <p>Nömrəni daxil etdikdə burada görünəcək.</p>}</div>
+          <div className={styles.plateCover}>{validPlate ? <PlatePreview plate={validPlate} layout={plateLayout} /> : <p>Nömrəni daxil etdikdə burada görünəcək.</p>}</div>
+        </section> : mobileNumberCategory ? <section className={styles.panel}>
+          <h2>Nömrənin üz qabığı</h2>
+          <div className={styles.plateCover}>{mobileNumber ? <MobileNumberPreview number={mobileNumber} /> : <p>Nömrəni daxil etdikdə burada görünəcək.</p>}</div>
         </section> : <section className={styles.panel}><h2>Şəkillər</h2><p className={styles.subtitle}>Məhsulunuzu daha yaxşı təqdim etmək üçün aydın və keyfiyyətli şəkillər əlavə edin.</p>
           <label className={styles.upload} onDragOver={event => event.preventDefault()} onDrop={event => {event.preventDefault();addPhotos(event.dataTransfer.files);}}><UploadCloud size={31}/><strong>Şəkil əlavə edin</strong><span>JPG, PNG formatında, maksimum 5 MB<br/>Minimum 1 şəkil əlavə olunur</span><input ref={inputRef} type="file" accept="image/jpeg,image/png" multiple onChange={event => {addPhotos(event.target.files);event.target.value="";}}/></label>
           <h3>Əlavə edilən şəkillər <span>({photos.length}/20)</span></h3><div className={styles.photos}>{photos.length ? photos.map((photo, index) => <div key={photo.id} {...photoOrder.bind(index, styles.photo)}><ReorderButtons reorder={photoOrder} index={index}/><button type="button" aria-label={index === 0 ? "Ön şəkil" : "Ön şəkil et"} className={index === 0 ? styles.cover : ""} onClick={() => photoOrder.move(index, 0)}><img src={photo.url} alt={photo.name}/>{index === 0 && <span>Ön şəkil</span>}</button><button type="button" className={styles.remove} aria-label="Şəkli sil" onClick={() => removePhoto(photo)}><Trash2 size={15}/></button></div>) : <p>Şəkil əlavə edildikdən sonra burada görünəcək</p>}</div>
@@ -396,13 +431,13 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         </section>}
         <section className={styles.panel}><h2>Əlaqə məlumatlarınız</h2><div className={styles.fields}>
           <label>Ad <em>*</em><input required autoComplete="given-name" placeholder="Adınızı yazın" {...field("first")}/></label><label>Soyad <em>*</em><input required autoComplete="family-name" placeholder="Soyadınızı yazın" {...field("last")}/></label>
-          <label>E-mail <em>*</em><input required type="email" autoComplete="email" placeholder="E-mail ünvanınızı yazın" {...field("email")}/></label><label>Mobil nömrə <em>*</em><div className={styles.phone}><span>🇦🇿</span><strong>+994</strong><input required type="tel" autoComplete="tel-national" pattern="[0-9 ()-]{9,16}" placeholder="(050) 000-00-00" {...field("phone")}/></div></label>
+          <label>E-mail <em>*</em><input required type="email" autoComplete="email" placeholder="E-mail ünvanınızı yazın" {...field("email")}/></label><label>{mobileNumberCategory ? "Əlaqə telefonu" : "Mobil nömrə"} <em>*</em><div className={styles.phone}><span>🇦🇿</span><strong>+994</strong><input required type="tel" autoComplete="tel-national" pattern="[0-9 ()-]{9,16}" placeholder="(050) 000-00-00" {...field("phone")}/></div></label>
           {!loggedIn && (["password","confirm"] as const).map(key => <label key={key}>{key === "password" ? "Şifrə" : "Şifrənin təkrarı"} <em>*</em><div className={styles.password}><input required minLength={8} autoComplete="new-password" type={visible[key] ? "text" : "password"} placeholder={key === "password" ? "Şifrənizi yazın" : "Şifrənizi təkrarlayın"} {...field(key)}/><button type="button" aria-label="Şifrəni göstər/gizlət" onClick={() => setVisible(current => ({...current,[key]:!current[key]}))}>{visible[key] ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></label>)}
         </div><div className={styles.info}><Info size={17}/>Gizliliyinizi qoruyuruq. Məlumatlarınızı üçüncü şəxslərlə paylaşmırıq.</div>{error && <p className={styles.error} role={initialListing ? undefined : "alert"}>{error}</p>}{notice && <p className={styles.info} role="status">{notice}</p>}<button className={styles.submit} type="submit" disabled={!traceId || submitting || videoValue.busy} aria-busy={submitting}>{submitting ? "Göndərilir…" : videoValue.busy ? "Video hazırlanır…" : initialListing ? "Dəyişiklikləri saxla" : "Elanı yerləşdir"} <ArrowRight size={21}/></button></section>
       </form>
       <button ref={previewTrigger} type="button" className={styles.previewTrigger} aria-label="Elanın önbaxışını aç" aria-expanded={previewOpen} aria-controls="listing-mobile-preview" onClick={() => { editorScroll.current = window.scrollY; setPreviewOpen(true); }}><Eye size={25}/></button>
       <div className={styles.mobilePublish} inert={previewOpen}><button type="submit" form="listing-editor-form" disabled={!traceId || submitting || videoValue.busy}>{initialListing ? "Dəyişiklikləri saxla" : "Elanı yerləşdir"}<ArrowRight size={19}/></button></div>
-      <aside ref={previewRef} id="listing-mobile-preview" className={`${styles.preview} ${previewOpen ? styles.previewOpen : ""}`} role={mobileViewport ? "dialog" : undefined} aria-modal={mobileViewport && previewOpen ? true : undefined} aria-label="Elanın önbaxışı" inert={mobileViewport && !previewOpen}><header className={styles.mobilePreviewHeader}><button ref={previewBack} type="button" onClick={closePreview} aria-label="Redaktəyə qayıt"><ArrowLeft size={20}/></button><strong>Elanınız belə görünəcək</strong></header><h2>Elanınız belə görünəcək</h2><div className={styles.previewCard}><nav>Ana səhifə <ChevronRight size={15}/>{categoryLabel || "Kateqoriya"}<ChevronRight size={15}/>Elan</nav><div className={styles.previewTitle}><h3>{listingTitle || "Elanın adı burada görünəcək"}</h3><MoreHorizontal size={23}/></div><div className={styles.previewGrid}><div><div className={styles.previewImage}>{plateCategory ? (validPlate ? <PlatePreview plate={validPlate} layout={plateLayout}/> : <strong>Qeydiyyat nişanını daxil edin</strong>) : image ? <img src={image} alt={listingTitle || "Elanın ön şəkli"}/> : <><ImageIcon size={62}/><strong>Şəkil əlavə edilməyib</strong></>}</div><div className={styles.facts}>{[[priceLabel,`${data.price || 0} ₼`],["Kateqoriya",categoryLabel || "Seçin"],["Tarix",date],["Elan nömrəsi","—"]].map(([label,value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><div className={styles.description}><h4>{isLost ? "İtkin haqqında məlumat" : "Elanın təsviri"}</h4>{isLost && rewardEnabled && data.reward && <div className={styles.rewardPreview}><Gift size={17}/>{data.reward} ₼ mükafat</div>}<p>{data.description || "Elan haqqında daxil etdiyiniz məlumat burada görünəcək."}</p><span>Daha ətraflı →</span></div><div className={styles.stats}><span><Eye size={12}/>Baxış: 0</span><span>ID: —</span><span>Saxla</span><span>24 saat qalır</span></div></div><div className={styles.seller}><strong className={styles.price}>{data.price || 0} ₼</strong><div className={styles.owner}><span className={styles.avatar}/><div><small>Elan sahibi</small><strong>{[data.first,data.last].filter(Boolean).join(" ") || "İstifadəçi"}</strong><small className={styles.green}>● Onlayndır</small></div></div><p className={styles.green}><CircleCheck size={13}/>Aktivdir</p><div className={styles.previewActions}><span>İzlə</span><span className={styles.green}><Phone size={13}/>+994 {data.phone || "50 000 00 00"}</span><span>Mesaj yaz</span></div><div className={styles.miniPanel}><strong>Ünvan</strong><span className={styles.blue}>Xəritədə göstər →</span><div className={styles.miniMap}><MapPin size={31}/>{data.address && <small>{data.address}</small>}</div></div><div className={styles.safety}><ShieldCheck size={26}/><div><strong>Təhlükəsiz alış-veriş üçün məsləhətlər</strong><p>Nağd ödəniş edərkən diqqətli olun.</p><span>Ətraflı oxu →</span></div></div></div></div></div><footer className={styles.mobilePreviewFooter}><button type="button" onClick={closePreview}>Redaktəyə qayıt</button><button type="button" disabled={!traceId || submitting || videoValue.busy} onClick={publishPreview}>{initialListing ? "Yadda saxla" : "Elanı yerləşdir"}<ArrowRight size={17}/></button></footer></aside>
+      <aside ref={previewRef} id="listing-mobile-preview" className={`${styles.preview} ${previewOpen ? styles.previewOpen : ""}`} role={mobileViewport ? "dialog" : undefined} aria-modal={mobileViewport && previewOpen ? true : undefined} aria-label="Elanın önbaxışı" inert={mobileViewport && !previewOpen}><header className={styles.mobilePreviewHeader}><button ref={previewBack} type="button" onClick={closePreview} aria-label="Redaktəyə qayıt"><ArrowLeft size={20}/></button><strong>Elanınız belə görünəcək</strong></header><h2>Elanınız belə görünəcək</h2><div className={styles.previewCard}><nav>Ana səhifə <ChevronRight size={15}/>{categoryLabel || "Kateqoriya"}<ChevronRight size={15}/>Elan</nav><div className={styles.previewTitle}><h3>{listingTitle || "Elanın adı burada görünəcək"}</h3><MoreHorizontal size={23}/></div><div className={styles.previewGrid}><div><div className={styles.previewImage}>{previewImage}</div><div className={styles.facts}>{[[priceLabel,`${data.price || 0} ₼`],["Kateqoriya",categoryLabel || "Seçin"],["Tarix",date],["Elan nömrəsi","—"]].map(([label,value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><div className={styles.description}><h4>{isLost ? "İtkin haqqında məlumat" : "Elanın təsviri"}</h4>{isLost && rewardEnabled && data.reward && <div className={styles.rewardPreview}><Gift size={17}/>{data.reward} ₼ mükafat</div>}<p>{data.description || "Elan haqqında daxil etdiyiniz məlumat burada görünəcək."}</p><span>Daha ətraflı →</span></div><div className={styles.stats}><span><Eye size={12}/>Baxış: 0</span><span>ID: —</span><span>Saxla</span><span>24 saat qalır</span></div></div><div className={styles.seller}><strong className={styles.price}>{data.price || 0} ₼</strong><div className={styles.owner}><span className={styles.avatar}/><div><small>Elan sahibi</small><strong>{[data.first,data.last].filter(Boolean).join(" ") || "İstifadəçi"}</strong><small className={styles.green}>● Onlayndır</small></div></div><p className={styles.green}><CircleCheck size={13}/>Aktivdir</p><div className={styles.previewActions}><span>İzlə</span><span className={styles.green}><Phone size={13}/>+994 {data.phone || "50 000 00 00"}</span><span>Mesaj yaz</span></div><div className={styles.miniPanel}><strong>Ünvan</strong><span className={styles.blue}>Xəritədə göstər →</span><div className={styles.miniMap}><MapPin size={31}/>{data.address && <small>{data.address}</small>}</div></div><div className={styles.safety}><ShieldCheck size={26}/><div><strong>Təhlükəsiz alış-veriş üçün məsləhətlər</strong><p>Nağd ödəniş edərkən diqqətli olun.</p><span>Ətraflı oxu →</span></div></div></div></div></div><footer className={styles.mobilePreviewFooter}><button type="button" onClick={closePreview}>Redaktəyə qayıt</button><button type="button" disabled={!traceId || submitting || videoValue.busy} onClick={publishPreview}>{initialListing ? "Yadda saxla" : "Elanı yerləşdir"}<ArrowRight size={17}/></button></footer></aside>
     </div>
   </div></div>;
 }

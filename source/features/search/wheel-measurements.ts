@@ -9,6 +9,7 @@ const tyrePattern = /(?<![\p{L}\p{N}])(\d{3})(?:\s*[/.-]\s*|\s+)(\d{2})(?:\s*[/.
 const rimWidthFirst = /(?<![\d.,])(\d{1,2}(?:[.,]\d{1,2})?)\s*j{1,2}\s*[x×х]\s*(\d{2}(?:[.,]5)?)(?!\d|[.,]\d)/giu;
 const rimDiameterFirst = /(?<![\d.,])(\d{2}(?:[.,]5)?)\s*[x×х]\s*(\d{1,2}(?:[.,]\d{1,2})?)\s*j{1,2}\b/giu;
 const radialDiameter = /(?<![\p{L}\p{N}])(?:z?[rр])\s*(\d{2}(?:[.,]5)?)(?:c)?(?![\p{L}\p{N}]|[.,]\d)/giu;
+const boltPattern = /(?<![\p{L}\p{N}.,])(1[012]|[3-9])\s*[x×х]\s*(\d{2,3}(?:[.,]\d{1,2})?)(?![\p{L}\p{N}]|[.,]\d)/giu;
 
 function decimal(value: string) {
   return Number(value.replace(",", "."));
@@ -58,6 +59,28 @@ export function isTyreProfile(value: string) {
 
 export function isWheelDiameter(value: string) {
   return /^\d{2}(?:\.5)?$/.test(value) && validDiameter(Number(value));
+}
+
+export function rimBoltPatternOption(value: string) {
+  const match = /^(1[012]|[3-9])x(\d{2,3}(?:\.\d{1,2})?)$/.exec(value);
+  if (!match) return;
+  const spacing = Number(match[2]);
+  if (spacing < 80 || spacing > 250 || String(spacing) !== match[2]) return;
+  return { value, label: `${match[1]} × ${spacing}` };
+}
+
+export function rimBoltPatterns(title: string, description: string) {
+  const rimInTitle = /\b(?:disk(?:i|in|lər[\p{L}]*)?|rims?)\b/iu.test(title);
+  const explicitlyLabelled = /\b(?:pcd|bolt|disk|disklər|rims?)\b/iu;
+  const options = new Map<string, NonNullable<ReturnType<typeof rimBoltPatternOption>>>();
+  for (const text of [title, ...description.split(/[;\n]|\.\s/gu)]) {
+    if (!rimInTitle && !explicitlyLabelled.test(text)) continue;
+    for (const [, bolts, spacing] of text.matchAll(boltPattern)) {
+      const option = rimBoltPatternOption(`${bolts}x${decimal(spacing)}`);
+      if (option) options.set(option.value, option);
+    }
+  }
+  return [...options.values()];
 }
 
 export function wheelMeasurements(text: string) {

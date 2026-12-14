@@ -5,7 +5,7 @@ import {
   getTransportFilterFields, PARTS_PRODUCT_FIELD, TRANSPORT_CARS_CATEGORY, WHEELS_PRODUCT_OPTION,
   type TransportFilterField, type TransportFilterId, type TransportOptionCatalog,
 } from "./transport-filter-fields";
-import { isTyreProfile, isTyreWidth, isWheelDiameter, wheelMeasurements, wheelSizeOption, type WheelSize } from "./wheel-measurements";
+import { isTyreProfile, isTyreWidth, isWheelDiameter, rimBoltPatternOption, rimBoltPatterns, wheelMeasurements, wheelSizeOption, type WheelSize } from "./wheel-measurements";
 
 type TransportListing = Pick<Listing, "title" | "description" | "adType" | "formFieldValues">;
 type Bounds = { min?: string; max?: string };
@@ -41,6 +41,7 @@ export function isTransportOption(field: TransportFilterField, value: string): b
   if (field.kind === "tyreWidth") return isTyreWidth(value);
   if (field.kind === "tyreProfile") return isTyreProfile(value);
   if (field.kind === "wheelDiameter") return isWheelDiameter(value);
+  if (field.kind === "rimBoltPattern") return rimBoltPatternOption(value) !== undefined;
   if (field.kind === "make" && field.options) return !field.hasOfficialOptions && /^\d{1,8}$/.test(value);
   return isFreeTextChoice(field) && value.length <= 80
     && /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(value);
@@ -392,9 +393,11 @@ function choiceValue(item: TransportListing, field: TransportFilterField, catego
     case "color": value = colorValue(field, text); break;
     case "condition": {
       const newItem = /\b(?:tam yeni|surulmeyib|istifade olunmayib)\b/.test(title) || /^(?:yenidir|istifade olunmayib)\b/.test(details);
+      const hours = fields.find(candidate => candidate.kind === "workHours");
       const usedItem = /\b(?:ikinci el|islenmis|surulmus|istifade olunub)\b/.test(text)
         || (categoryId === "56" && /\b\d+ movsum islenib\b/.test(details))
-        || (mileageKm(item.title, item.description ?? "") ?? 0) > 0;
+        || (mileageKm(item.title, item.description ?? "") ?? 0) > 0
+        || (hours !== undefined && (rangeValue(item, hours) ?? 0) > 0);
       if (newItem !== usedItem) value = newItem ? "1" : "0";
       break;
     }
@@ -408,7 +411,7 @@ function isWheelMeasurement(field: TransportFilterField) {
 }
 
 function isWheelField(field: TransportFilterField) {
-  return isWheelMeasurement(field) || field.kind === "tireSeason";
+  return isWheelMeasurement(field) || field.kind === "rimBoltPattern" || field.kind === "tireSeason";
 }
 
 function tyreSeason(title: string, details: string) {
@@ -432,7 +435,7 @@ function wheelProfile(item: TransportListing, categoryId: string, fields: readon
   if (!product || choiceValue(item, product, categoryId, fields)?.value !== WHEELS_PRODUCT_OPTION) return undefined;
   const title = cleanText(item.title);
   const description = cleanText(item.description ?? "");
-  return { ...wheelMeasurements(`${title} ${description}`), season: tyreSeason(title, description) };
+  return { ...wheelMeasurements(`${title} ${description}`), boltPatterns: rimBoltPatterns(title, description), season: tyreSeason(title, description) };
 }
 
 function measurementValue(size: WheelSize, field: TransportFilterField) {
@@ -448,6 +451,7 @@ function wheelOptions(field: TransportFilterField, profile: ReturnType<typeof wh
   if (!profile) return [];
   if (field.kind === "wheelSize") return profile.sizes;
   if (field.kind === "wheelDiameter") return profile.diameters.map(value => ({ value, label: `${value}″` }));
+  if (field.kind === "rimBoltPattern") return profile.boltPatterns;
   if (field.kind === "tyreWidth" || field.kind === "tyreProfile") {
     const values = new Set(profile.sizes.map(size => measurementValue(size, field)));
     const unit = field.kind === "tyreWidth" ? " mm" : "%";
@@ -458,16 +462,20 @@ function wheelOptions(field: TransportFilterField, profile: ReturnType<typeof wh
   return value && label ? [{ value, label }] : [];
 }
 
-function matchesWheelMeasurements(profile: ReturnType<typeof wheelProfile>, selected: readonly TransportSelection[]) {
-  if (!selected.length) return true;
+function matchesWheelMeasurements(profile: ReturnType<typeof wheelProfile>, selected: readonly TransportSelection[], bolt?: TransportSelection) {
+  if (!selected.length && !bolt) return true;
   if (!profile) return false;
+  if (bolt && !profile.boltPatterns.some(pattern => bolt.values?.includes(pattern.value))) return false;
+  if (!selected.length) return true;
+  // A bolt pattern can be associated with a listed diameter only when both are unambiguous.
+  if (bolt && (profile.boltPatterns.length !== 1 || profile.diameters.length !== 1)) return false;
 
   const [first] = selected;
-  // A standalone diameter such as R17 is enough only when diameter is the sole measurement filter.
+  // A standalone diameter does not describe a complete tyre or rim size.
   if (selected.length === 1 && first.field.kind === "wheelDiameter") {
     return profile.diameters.some(diameter => first.values?.includes(diameter));
   }
-  return profile.sizes.some(size => selected.every(({ field, values }) => {
+  return profile.sizes.some(size => (!bolt || (!size.tyre && profile.sizes.length === 1)) && selected.every(({ field, values }) => {
     const measurement = measurementValue(size, field);
     return measurement !== undefined && values?.includes(measurement);
   }));
@@ -479,9 +487,10 @@ export function transportMatches(item: TransportListing, selected: readonly Tran
   const fields = getTransportFilterFields(categoryId, officialOptions);
   const profile = selected.some(({ field }) => isWheelField(field)) ? wheelProfile(item, categoryId, fields) : undefined;
   const measurements = selected.filter(({ field }) => isWheelMeasurement(field));
-  if (!matchesWheelMeasurements(profile, measurements)) return false;
+  const bolt = selected.find(({ field }) => field.kind === "rimBoltPattern");
+  if (!matchesWheelMeasurements(profile, measurements, bolt)) return false;
   return selected.every(({ field, bounds, values }) => {
-    if (isWheelMeasurement(field)) return true;
+    if (isWheelMeasurement(field) || field.kind === "rimBoltPattern") return true;
     if (bounds) {
       const value = rangeValue(item, field);
       return value !== undefined && value >= Number(bounds.min ?? 0) && value <= Number(bounds.max ?? Infinity);

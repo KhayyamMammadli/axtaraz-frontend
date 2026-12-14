@@ -20,10 +20,8 @@
   background: linear-gradient(169deg, #fff 31%, #eceff1 100%);
   color: #151a1d;
   box-shadow: inset 0 0 0 max(1px, .4cqi) #fff, 0 2px 5px #1721332c;
-  font-family: "Axtar Geist", Arial, sans-serif;
-  font-size: 13cqi;
-  font-weight: 725;
-  font-variant-numeric: tabular-nums;
+  font-size: 14cqi;
+  font-weight: 600;
   line-height: .9;
   white-space: nowrap;
 }

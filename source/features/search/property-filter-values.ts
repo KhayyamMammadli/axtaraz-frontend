@@ -87,6 +87,32 @@ const furnishingPatterns = [
   ["no", /\b(?:esyasiz(?:dir)?|mebelsiz(?:dir)?|(?:esyali|mebelli) deyil)\b(?! (?:deyil|verilmir|olmayacaq))/],
 ] as const;
 
+const utilities = new Map([["qaz", "gas"], ["su", "water"], ["isiq", "electricity"], ["elektrik", "electricity"]]);
+const utilityNames = "(?:qaz|su|isiq|elektrik)";
+const utilityList = `(${utilityNames}(?: (?:ve )?${utilityNames})*)`;
+const utilityScope = `\\b${utilityList}(?: xett\\w*| enerjisi)?`;
+const connectedUtility = new RegExp(`${utilityScope} (?:var(?:dir)?|movcuddur|daimi(?:dir)?|cekilib)\\b(?! idi\\b)`, "g");
+const missingUtility = new RegExp(`${utilityScope} (?:yox(?:dur)?|kesilib|movcud deyil|cekilmeyib)\\b`, "g");
+const nearbyUtility = /\b(?:yaxinda|yaxinliqda|yaxinliginda|yaxindadir|kucede|yaninda|yoldan kecir|qarsisinda)\b/;
+
+function listingUtilities(title: string, description: string) {
+  const present = new Set<string>();
+  const absent = new Set<string>();
+  for (const clause of cleanText(`${title}\n${description}`).split(/[.;!?\n]/).map(words)) {
+    if (nearbyUtility.test(clause)) continue;
+    for (const [pattern, connections] of [[connectedUtility, present], [missingUtility, absent]] as const) {
+      for (const match of clause.matchAll(pattern)) {
+        for (const term of match[1].split(" ")) {
+          const utility = utilities.get(term);
+          if (utility) connections.add(utility);
+        }
+      }
+    }
+  }
+  for (const utility of absent) present.delete(utility);
+  return present;
+}
+
 function transactionValue(fieldId: number, item: Listing, title: string, text: string) {
   if (bothTransactions.test(text)) return undefined;
   const sale = (sold.test(text) || /^(?:satis|satiliq)\b/.test(title)) && !notSold.test(text);
@@ -115,13 +141,18 @@ function numericValue(value: string) {
 const squareMetres = /(?<![\d.,-])(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)\s*(?:[-–—]\s*(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?))?\s*(?:[mм]\s*\^?[²2]|kv\.?\s*m\.?|kvadrat\s*metr|кв\.?\s*м\.?)(?![\p{L}\p{N}])/giu;
 const sot = /(?<![\d.,-])(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)\s*(?:[-–—]\s*(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?))?\s*sot(?![\p{L}\p{N}])/giu;
 
+function describesPlot(text: string, start: number, end: number) {
+  const preceding = words(text.slice(0, start).split(/[,;.!?\n]/).at(-1) ?? "");
+  const following = words(text.slice(end).split(/[,;.!?\n]/)[0] ?? "");
+  return /\b(?:torpaq|torpagin|heyet(?:in|i)?)(?: sahe\w*)?$/.test(preceding)
+    || /^(?:torpaq\b|torpagin\b|heyet(?:in|i)\b|heyet sahe\w*\b)/.test(following);
+}
+
 function textualArea(text: string, pattern: RegExp, houseArea: boolean): Interval | undefined {
   let value: Interval | undefined;
   const clean = cleanText(text);
   for (const match of clean.matchAll(pattern)) {
-    const preceding = words(clean.slice(0, match.index).split(/[,;.!?\n]/).at(-1) ?? "");
-    const following = words(clean.slice(match.index + match[0].length).split(/[,;.!?\n]/)[0] ?? "");
-    if (houseArea && (/\b(?:torpaq|heyet)(?:\w* sahe\w*)?$/.test(preceding) || /^(?:torpaq|heyet)(?:\w* sahe\w*|\s|$)/.test(following))) continue;
+    if (houseArea && describesPlot(clean, match.index, match.index + match[0].length)) continue;
     const min = numericValue(match[1]);
     const max = match[2] ? numericValue(match[2]) : min;
     if (min === undefined || max === undefined || min > max) continue;
@@ -293,6 +324,12 @@ ${details}`) : undefined;
       return values.includes(labelKey ?? key);
     }
     switch (field.kind) {
+      case "intent": return item.adType !== undefined && values.includes(item.adType);
+      case "utilities": {
+        if (!isPropertyOffer(item, text, false)) return false;
+        const connected = listingUtilities(item.title, details);
+        return values.every(value => connected.has(value));
+      }
       case "rooms": return values.includes(roomCount(item.title) ?? roomCount(details) ?? "");
       case "building": return values.includes(exclusiveMatch(text, buildingPatterns) ?? "");
       case "propertyType": return values.includes(exclusiveMatch(title, field.id === 75 ? housePatterns : premisesPatterns) ?? "");

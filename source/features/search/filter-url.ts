@@ -1,6 +1,7 @@
 import type { SearchFilters } from "./api";
 import { normalizeFilterNumber } from "./filter-number";
 import { parsePlateSearch, REGISTRATION_PLATES_CATEGORY, writePlateSearch } from "@/features/listings/registration-plates";
+import { MOBILE_NUMBERS_CATEGORY, parseMobileNumberQuery, writeMobileNumberQuery } from "@/features/listings/mobile-numbers";
 import { normalizeSearchPrice } from "./price-range";
 import { isSellerType } from "./seller-types";
 import { AUDIO_VIDEO_CATEGORY, isAudioProductType } from "./audio-product-types";
@@ -15,10 +16,12 @@ import { getElectronicsFilterFields, televisionFields, TV_CATEGORY } from "./ele
  *   category=<id>  audio_type=<type>  seller=business|individual  price_from= price_to=  sort=newest|oldest|cheap|expensive
  *   a<field id>=<value> (repeated: any of them)   r<field id>=<min>~<max>
  *   rfloor=<min>~<max>   rbuilding_floors=<min>~<max>   afloor_position=<choice>   adeed=yes|no   arepair=<choice>   afurnished=yes|no   aoffice_building=<choice>
- *   atire_size=<measurement>   atire_width=<mm>   atire_profile=<percent>   arim_diameter=<inches>   atire_season=<choice>
+ *   aproperty_intent=offer|wanted   aproperty_utilities=gas|water|electricity
+ *   atire_size=<measurement>   atire_width=<mm>   atire_profile=<percent>   arim_diameter=<inches>   arim_bolt_pattern=<pattern>   atire_season=<choice>
  *   avehicle_credit=1   avehicle_barter=1   rwork_hours=<min>~<max>   rvessel_length=<min>~<max>   rvessel_power=<min>~<max>   rseat_count=<min>~<max>
  *   ael_<field>=<choice> (supported electronics scopes only)
- *   plate_region=<code>   plate_series=<letters>   plate_serial=<digits or pattern>
+ *   plate_region=<code>   plate_series=<letters>   plate_serial=<digits or pattern>   plate_pattern=<number pattern>
+ *   tel_prefix=<code>   tel_digits=<pattern>   tel_mode=anywhere   tel_pattern=<ending>
  * Other params (title, location, metro, photo, match) are kept as they are.
  */
 export type UrlParams = Record<string, string | string[] | undefined>;
@@ -26,7 +29,7 @@ export type UrlParams = Record<string, string | string[] | undefined>;
 export const SORTS = { newest: "Ən yenilər", oldest: "Ən köhnələr", cheap: "Ən ucuz", expensive: "Ən bahalı" } as const;
 export const isSearchSort = (value: string | undefined): value is keyof typeof SORTS => value !== undefined && Object.hasOwn(SORTS, value);
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
-export const attributeFilterKey = /^a(\d+|floor_position|deed|repair|furnished|office_building|tire_size|tire_width|tire_profile|rim_diameter|tire_season|vehicle_credit|vehicle_barter|el_[a-z]+)$/;
+export const attributeFilterKey = /^a(\d+|property_intent|property_utilities|floor_position|deed|repair|furnished|office_building|tire_size|tire_width|tire_profile|rim_diameter|rim_bolt_pattern|tire_season|vehicle_credit|vehicle_barter|el_[a-z]+)$/;
 export const rangeFilterKey = /^r(\d+|floor|building_floors|work_hours|vessel_length|vessel_power|seat_count)$/;
 
 export function searchParamsRecord(params: URLSearchParams): UrlParams {
@@ -43,6 +46,7 @@ export function parseFilters(params: UrlParams): SearchFilters {
   const category = first(params.category);
   if (category && /^\d+$/.test(category)) filters.categoryId = category;
   if (filters.categoryId === REGISTRATION_PLATES_CATEGORY) filters.registrationPlate = parsePlateSearch(key => first(params[key]));
+  if (filters.categoryId === MOBILE_NUMBERS_CATEGORY) filters.mobileNumber = parseMobileNumberQuery(key => first(params[key]));
   const audioType = first(params.audio_type);
   if (filters.categoryId === AUDIO_VIDEO_CATEGORY && isAudioProductType(audioType)) filters.audioType = audioType;
   const seller = first(params.seller);
@@ -90,6 +94,10 @@ export function parseFilters(params: UrlParams): SearchFilters {
       if (min || max) filters.ranges![range[1]] = { min, max };
     }
   }
+  if (filters.attrs?.property_intent?.includes("wanted")) {
+    const transaction = propertyFields.find(field => field.kind === "transaction");
+    if (transaction) delete filters.attrs[transaction.id];
+  }
   for (const field of [...propertyFields, ...transportFields]) {
     if (field.requires && !filters.attrs?.[field.requires.id]?.includes(field.requires.value)) delete filters.attrs![field.id];
   }
@@ -109,6 +117,8 @@ export function filtersToQuery(current: URLSearchParams, filters: SearchFilters)
   if (filters.categoryId) next.set("category", filters.categoryId);
   writePlateSearch(next, filters.categoryId === REGISTRATION_PLATES_CATEGORY
     ? filters.registrationPlate ?? parsePlateSearch(key => current.get(key) ?? undefined) : undefined);
+  writeMobileNumberQuery(next, filters.categoryId === MOBILE_NUMBERS_CATEGORY
+    ? filters.mobileNumber ?? parseMobileNumberQuery(key => current.get(key) ?? undefined) : undefined);
   if (filters.categoryId === AUDIO_VIDEO_CATEGORY && isAudioProductType(filters.audioType)) next.set("audio_type", filters.audioType);
   if (filters.sellerType) next.set("seller", filters.sellerType);
   if (filters.priceFrom) next.set("price_from", filters.priceFrom);

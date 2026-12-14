@@ -43,7 +43,7 @@ export type FilterField = {
   rangeMinimum?: number;
   rangeChoicesKey?: string;
   compactChoices?: boolean;
-  visibleWhen?: { key: string; value?: string; allowEmpty?: boolean };
+  visibleWhen?: { key: string; value?: string; excludedValue?: string; allowEmpty?: boolean };
   conflicts?: Readonly<Record<string, readonly string[]>>;
   dependency?: { key: string; choices: Readonly<Record<string, readonly string[]>>; matchRequired?: boolean };
 };
@@ -106,7 +106,8 @@ function fieldIsVisible(field: FilterField, values: FilterValues) {
   if (!requirement) return true;
   const selected = values[requirement.key] ?? [];
   if (!selected.length) return requirement.allowEmpty === true;
-  return requirement.value === undefined ? selected.length > 0 : selected.includes(requirement.value);
+  if (requirement.excludedValue && selected.includes(requirement.excludedValue)) return false;
+  return requirement.value === undefined || selected.includes(requirement.value);
 }
 
 function fieldHasControls(field: FilterField, values: FilterValues) {
@@ -117,11 +118,17 @@ function fieldHasControls(field: FilterField, values: FilterValues) {
 
 function clearIncompatibleChoices(fields: FilterField[], values: FilterValues, changedKey: string) {
   let next = values;
-  for (const field of fields) {
-    const selected = values[field.key];
-    if (!selected?.length || (field.dependency?.key !== changedKey && field.visibleWhen?.key !== changedKey)) continue;
-    const compatible = fieldIsVisible(field, next) ? selected.filter(value => isCompatibleChoice(field, value, next)) : [];
-    if (compatible.length !== selected.length) next = withFilterValues(next, field.key, compatible);
+  const changes = [changedKey];
+  for (let index = 0; index < changes.length; index++) {
+    const parent = changes[index];
+    for (const field of fields) {
+      const selected = next[field.key];
+      if (!selected?.length || (field.dependency?.key !== parent && field.visibleWhen?.key !== parent)) continue;
+      const compatible = fieldIsVisible(field, next) ? selected.filter(value => isCompatibleChoice(field, value, next)) : [];
+      if (compatible.length === selected.length) continue;
+      next = withFilterValues(next, field.key, compatible);
+      changes.push(field.key);
+    }
   }
   return next;
 }
@@ -511,7 +518,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       </label>}
       {!options.length && (normalizedQuery || field.dependency?.matchRequired) &&
         <p className={styles.drawerSearchEmpty}>Uyğun seçim tapılmadı.</p>}
-      {options.length > 0 && <div className={field.compactChoices ? styles.compactChoices : undefined}>
+      {options.length > 0 && <div className={field.compactChoices || advancedDrawer ? styles.compactChoices : undefined}>
         {options.slice(0, canExpand && !isExpanded ? 7 : undefined).map(option => <label className={styles.checkPill} key={option}>
           <input type="checkbox" name={field.key} checked={drawerChosen(field, option)} onChange={() => toggle(field, option)} />
           <span>{choiceLabel(field, option)}</span>
@@ -644,14 +651,14 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
           Filtr
           {activeFilterCount > 0 && <span className={styles.filterCount} aria-hidden="true">{activeFilterCount}</span>}
         </button>
-        <div className={styles.toolbarViewport}>
-          <button type="button" disabled={!canLeft} className={`${styles.arrow} ${styles.leftArrow}`} aria-label="Filterləri sola sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:-320,behavior:"smooth"})}><ChevronLeft size={24}/></button>
+        <div className={styles.toolbarViewport} data-more-filters={canRight || undefined}>
+        <button type="button" disabled={!canLeft} className={`${styles.arrow} ${styles.leftArrow}`} aria-label="Filtrləri sola sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:-320,behavior:"smooth"})}><ChevronLeft size={24}/></button>
           <div className={styles.scroller} ref={scrollRef}>
             <div className={styles.chips}>
               {orderedToolbarFields.map(field => toolbarField(field))}
             </div>
           </div>
-          <button type="button" disabled={!canRight} className={`${styles.arrow} ${styles.rightArrow}`} aria-label="Filterləri sağa sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:320,behavior:"smooth"})}><ChevronRight size={24}/></button>
+          <button type="button" disabled={!canRight} className={`${styles.arrow} ${styles.rightArrow}`} aria-label="Filtrləri sağa sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:320,behavior:"smooth"})}><ChevronRight size={24}/></button>
         </div>
       </div>
       {activeFilterCount > 0 && <div className={styles.appliedBar}>

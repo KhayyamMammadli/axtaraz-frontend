@@ -1,9 +1,18 @@
 import type { Listing } from "@/features/listings/data";
 import type { ListingFieldOption } from "@/features/listings/edit-api";
 import type { SearchFilters } from "./api";
-import { audioProductType, AUDIO_VIDEO_CATEGORY } from "./audio-product-types";
+import { AUDIO_VIDEO_CATEGORY } from "./audio-product-types";
 import { laptopGraphics, laptopProcessor, laptopProcessorLabel, laptopScreenSize } from "./laptop-specs";
 import { PHONE_CATEGORY, PHONE_STORAGE_FIELD, phoneCondition, phoneMemory, phoneModelName, publishedPhoneRam } from "./phone-specs";
+import { MOBILE_NUMBERS_CATEGORY, MOBILE_OPERATOR_FIELD } from "@/features/listings/mobile-numbers";
+import {
+  accessoryConnection, cameraSystem, computerUsage, consolePlatform, duplexPrinting, monitorPanel, monitorRefresh,
+  printerType, tabletConnection, tabletModel, watchModel, watchSize, wifiStandard,
+} from "./electronics-specialties";
+import {
+  audioConnection, nativeAudioConnection, nativeTelevisionPanel, nativeTelevisionResolution, nativeTelevisionScreen,
+  nativeTelevisionSmart, televisionPanel, televisionProductType, televisionResolution, televisionScreen, televisionSmart,
+} from "./media-electronics-specs";
 
 type Device = Pick<Listing, "title" | "description" | "formFieldValues" | "audioTypeFieldValue" | "adType">;
 type Evidence = { title: string; description: string; item: Device; phoneBrand?: string };
@@ -150,7 +159,7 @@ const gpu: Field = {
 };
 const tvPanel: Field = {
   id: "el_panel", label: "Ekran növü", native: 56, advanced: true,
-  read: ({ title, description }) => listed(`${title}. ${description}`, ["OLED", "QLED", "Mini LED", "LCD", "Plazma"]),
+  read: televisionPanel, readNative: nativeTelevisionPanel,
 };
 const resolution: Field = {
   id: "el_resolution", label: "Ekran icazəsi", native: 57, advanced: true,
@@ -162,29 +171,20 @@ const resolution: Field = {
 };
 const smart: Field = {
   id: "el_smart", label: "Smart TV", native: 59, advanced: true,
-  read: ({ title, description }) => {
-    const text = `${title}. ${description}`;
-    if (/\b(?:smart tv deyil|smart deyil|smart funksiyasi yoxdur)\b/.test(text)) return ["Xeyr"];
-    return /\bsmart tv\b/.test(text) ? ["Bəli"] : [];
-  },
-  readNative: text => /^(?:1|yes|true|beli|smart tv)$/.test(clean(text)) ? ["Bəli"] : /^(?:0|no|false|xeyr)$/.test(clean(text)) ? ["Xeyr"] : [],
+  read: televisionSmart, readNative: nativeTelevisionSmart,
 };
-const tvType = productType(55, [
-  ["Televizorlar", /\b(?:tv|televizor|oled|qled)\b(?!.*\b(?:pult|stend|anten|kronsteyn|tuner)\b)/],
-  ["Pultlar", /\bpult\b/], ["Antenlər", /\banten(?:ler)?\b/], ["Kronşteynlər", /\bkronsteyn\b/], ["Tünerlər", /\btuner\b/],
-]);
+const tvType: Field = { id: "el_type", label: "Məhsul növü", native: 55, read: televisionProductType };
 export const TV_CATEGORY = "72";
 export const LAPTOP_CATEGORY = "69";
+export const ELECTRONICS_ROOT_CATEGORY = "2";
 export const televisionFields = new Set(["el_screen", "el_panel", "el_resolution", "el_smart"]);
 
 const declared = (id: string, label: string, native: number): Field => ({ id, label, native, advanced: true, read: () => [] });
 const connection: Field = {
   id: "el_connection", label: "Qoşulma", native: 47, advanced: true,
-  read: ({ title, description, item }) => {
-    if (!audioProductType(item.title, item.audioTypeFieldValue)) return [];
-    return named(`${title}. ${description}`, [["Simsiz", /\b(?:bluetooth|simsiz|wireless)\b/], ["Naqilli", /\b(?:naqilli|kabel ile|wired)\b/]]);
-  },
+  read: audioConnection, readNative: nativeAudioConnection,
 };
+const model = (native: number, read: Field["read"]): Field => ({ id: "el_model", label: "Model", native, read });
 const electronicsFields: Record<string, readonly Field[]> = {
   [PHONE_CATEGORY]: [
     phoneBrand, phoneModel, storage("mobile", PHONE_STORAGE_FIELD), { ...ram, advanced: false }, phoneConditionField,
@@ -197,18 +197,59 @@ const electronicsFields: Record<string, readonly Field[]> = {
     { id: "el_screen", label: "Ekran ölçüsü", advanced: true, read: laptopScreenSize },
     condition,
   ],
-  "70": [productType(51, [["Konsollar üçün oyunlar", /\boyunlar(?:i)?\b/], ["Oyun konsolları", /\b(?:playstation|xbox|nintendo|konsol)\b(?!.*\boyunlar(?:i)?\b)/]]), storage("gaming")],
-  [TV_CATEGORY]: [tvType, brand(35), screen, condition, tvPanel, resolution, smart],
+  "70": [
+    productType(51, [["Konsollar üçün oyunlar", /\boyunlar(?:i)?\b/], ["Oyun konsolları", /\b(?:playstation|xbox|nintendo|konsol)\b(?!.*\boyunlar(?:i)?\b)/]]),
+    { id: "el_platform", label: "Platforma", read: consolePlatform }, storage("gaming", 52),
+  ],
+  [TV_CATEGORY]: [
+    tvType, brand(35), { ...screen, read: televisionScreen, readNative: nativeTelevisionScreen },
+    tvPanel, { ...resolution, read: televisionResolution, readNative: nativeTelevisionResolution }, smart, condition,
+  ],
   [AUDIO_VIDEO_CATEGORY]: [brand(35), condition, connection],
-  "75": [productType(62, [["Fotoaparatlar", /\b(?:kamera|fotoaparat|fotokamera|dslr)\b/], ["Linzalar", /\b(?:linza|obyektiv)\b/], ["Teleskoplar", /\bteleskop\b/]]), brand(), condition],
-  "76": [productType(63, [["Smart saatlar", /\b(?:saat|watch)\b/], ["Smart qolbaqlar", /\b(?:qolbaq|band)\b/]]), brand(35), condition],
-  "78": [productType(66, [["Planşetlər", /\b(?:planset|ipad|tablet)\b/], ["Elektron kitablar", /\b(?:kindle|elektron kitab)\b/]]), brand(35), storage("mobile", 52), condition, declared("el_color", "Rəng", 68), declared("el_sim", "SIM-kart", 44)],
-  "67": [productType(48, [["Monitorlar və ekranlar", /\bmonitor\b/], ["Videokartlar", /\b(?:videokart|gpu)\b/], ["Prosessorlar (CPU)", /\b(?:prosessor|cpu)\b/]]), brand(), condition],
-  "68": [productType(49, [["Klaviaturalar və kompüter siçanları", /\b(?:klaviatura|sican|mouse)\b/], ["Web kameralar", /\b(?:veb kamera|webcam)\b/], ["Kabellər və adapterlar", /\b(?:kabel|adapter)\b/]]), brand(), condition],
-  "73": [productType(60, [["Routerlər", /\b(?:router|marsrutlayici)\b/], ["Modemlər", /\bmodem\b/], ["Serverlər", /\bserver\b/]]), brand(), condition],
-  "74": [productType(61, [["Printerlər", /\bprinter\b/], ["Surət çıxardan və skanerlər", /\bskaner\b/]]), brand(), condition],
-  "77": [brand(), storage("computer"), { ...ram, advanced: false }, condition, cpu, gpu],
-  "71": [{ id: "el_operator", label: "Operator", native: 53, read: ({ title }) => listed(title, ["Azercell", "Bakcell", "Nar"]) }, condition],
+  "75": [
+    productType(62, [["Fotoaparatlar", /\b(?:kamera|fotoaparat|fotokamera|dslr)\b/], ["Linzalar", /\b(?:linza|obyektiv)\b/], ["Teleskoplar", /\bteleskop\b/]]),
+    brand(), { id: "el_camerasystem", label: "Kamera sistemi", read: cameraSystem }, condition,
+  ],
+  "76": [
+    productType(63, [["Smart saatlar", /\b(?:saat|watch)\b/], ["Smart qolbaqlar", /\b(?:qolbaq|band)\b/]]),
+    brand(35), model(13, watchModel), { id: "el_watchsize", label: "Korpus ölçüsü", native: 65, read: watchSize,
+      readNative: value => watchSize({ title: /^\d+$/.test(value) ? `${value} mm` : value, description: "" }) },
+    condition, declared("el_color", "Korpus rəngi", 64),
+  ],
+  "78": [
+    productType(66, [["Planşetlər", /\b(?:planset|ipad|tablet)\b/], ["Elektron kitablar", /\b(?:kindle|elektron kitab)\b/]]),
+    brand(35), model(67, tabletModel), storage("mobile", 52), { ...ram, advanced: false },
+    { id: "el_connection", label: "Şəbəkə", read: tabletConnection },
+    condition, declared("el_color", "Rəng", 68), declared("el_sim", "SIM-kart", 44),
+  ],
+  "67": [
+    productType(48, [["Monitorlar və ekranlar", /\bmonitor\b/], ["Videokartlar", /\b(?:videokart|gpu)\b/], ["Prosessorlar (CPU)", /\b(?:prosessor|cpu)\b/]]),
+    brand(), { ...screen, label: "Ekran ölçüsü", native: undefined },
+    { id: "el_panel", label: "Ekran növü", read: monitorPanel, advanced: true },
+    { id: "el_refresh", label: "Yenilənmə tezliyi", read: monitorRefresh, advanced: true },
+    { ...resolution, native: undefined }, condition,
+  ],
+  "68": [
+    productType(49, [["Klaviaturalar və kompüter siçanları", /\b(?:klaviatura|sican|mouse)\b/], ["Web kameralar", /\b(?:veb kamera|webcam)\b/], ["Kabellər və adapterlar", /\b(?:kabel|adapter)\b/]]),
+    brand(), { id: "el_connection", label: "Qoşulma", read: accessoryConnection }, condition,
+  ],
+  "73": [
+    productType(60, [["Routerlər", /\b(?:router|marsrutlayici)\b/], ["Modemlər", /\bmodem\b/], ["Serverlər", /\bserver\b/]]),
+    brand(), { id: "el_wifi", label: "Wi-Fi standartı", read: wifiStandard }, condition,
+  ],
+  "74": [
+    productType(61, [["Printerlər", /\bprinter\b/], ["Surət çıxardan və skanerlər", /\bskaner\b/]]),
+    brand(), { id: "el_printtype", label: "Çap texnologiyası", read: printerType },
+    { id: "el_duplex", label: "İkitərəfli çap", read: duplexPrinting }, condition,
+  ],
+  "77": [brand(), storage("computer"), { ...ram, advanced: false }, { id: "el_usage", label: "Təyinat", read: computerUsage }, cpu, gpu, condition],
+  [MOBILE_NUMBERS_CATEGORY]: [{
+    id: "el_operator", label: "Operator", native: MOBILE_OPERATOR_FIELD,
+    read: ({ title }) => {
+      const declared = title.split(" · ")[1];
+      return listed(declared ?? title, ["Azercell", "Bakcell", "Nar", "Katel CDMA", "Digər"]);
+    },
+  }, condition],
   "30": [condition],
   "33": [condition],
   "35": [condition],
@@ -266,6 +307,12 @@ export function electronicsInventory(filters: SearchFilters, catalog: readonly L
 
   function options(items: readonly Device[]): ElectronicsFilterOptions {
     const byField = new Map(fields.map(field => [field.id, new Map<string, { value: string; label: string; brandValues?: string[] }>()]));
+    if (filters.categoryId === MOBILE_NUMBERS_CATEGORY) {
+      const operators = catalog.find(input => input.id === MOBILE_OPERATOR_FIELD)?.options ?? [];
+      for (const { value: label, disabled } of operators) {
+        if (!disabled) byField.get("el_operator")?.set(slug(label), { value: slug(label), label });
+      }
+    }
     for (const item of items) {
       const values = inspect(item);
       for (const field of fields) {

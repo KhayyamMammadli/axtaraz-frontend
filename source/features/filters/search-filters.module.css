@@ -1,10 +1,20 @@
 .wrap,
 .menu,
-.drawer {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --filter-selected-ink: #a52d43;
-  --filter-selected-bg: #fff5f6;
-  --filter-selected-border: #f4dce1;
+.drawer,
+.plateFilter {
+  font-family: "Axtar Geist", Arial, Helvetica, sans-serif;
+  --filter-ink: #273244;
+  --filter-muted: #566276;
+  --filter-surface: #f7f8fa;
+  --filter-border: #e3e7ed;
+  --filter-selected-ink: #95243a;
+  --filter-selected-bg: #fff1f3;
+  --filter-selected-border: #f0cbd2;
+  --filter-action: #b52641;
+  --filter-focus: #b52641;
+  --filter-pill-radius: 999px;
+  --filter-field-radius: 11px;
+  --filter-action-radius: 13px;
 }
 
 .wrap {
@@ -82,7 +92,7 @@
   gap: 6px;
   height: var(--filter-chip-height);
   padding-inline: var(--filter-chip-padding);
-  border-radius: 999px;
+  border-radius: var(--filter-pill-radius);
   font-size: 14px;
   font-weight: 400;
   line-height: 1.2;
@@ -92,9 +102,9 @@
   width: max-content;
   max-width: min(300px, calc(100vw - 100px));
   justify-content: flex-start;
-  border: 1px solid #eceef1;
-  background: #fafbfc;
-  color: #283447;
+  border: 1px solid var(--filter-border);
+  background: var(--filter-surface);
+  color: var(--filter-ink);
   text-align: left;
   white-space: nowrap;
   transition: background .15s, border-color .15s;
@@ -107,7 +117,7 @@
 }
 
 .select svg, .filterButton svg { flex: none; stroke-width: 1.6; }
-.select svg { color: #647184; }
+.select svg { color: var(--filter-muted); }
 .select svg:last-child { width: 14px; height: 14px; }
 .select:hover { background: #f0f2f5; border-color: #dce1e8; }
 .up { transform: rotate(180deg); }
@@ -149,9 +159,9 @@
   position: relative;
   z-index: 2;
   flex: none;
-  border: 1px solid #eceef1;
-  background: #fafbfc;
-  color: #283447;
+  border: 1px solid var(--filter-border);
+  background: var(--filter-surface);
+  color: var(--filter-ink);
 }
 
 .filterButton:hover { background: #f2f4f6; }
@@ -190,7 +200,7 @@
 .arrow:disabled { visibility: hidden; pointer-events: none; }
 
 :is(.select, .sortClear, .filterButton, .arrow, .appliedChip, .appliedReset):focus-visible {
-  outline: 2px solid #d2445b;
+  outline: 2px solid var(--filter-focus);
   outline-offset: -2px;
 }
 
@@ -223,7 +233,7 @@
   gap: 6px;
   min-height: 32px;
   padding-inline: 10px;
-  border-radius: 999px;
+  border-radius: var(--filter-pill-radius);
   color: var(--filter-selected-ink);
   font-size: 12px;
   line-height: 1.2;
@@ -271,10 +281,10 @@
   min-height: 38px;
   margin: 0 8px 6px;
   padding: 0 10px;
-  border: 1px solid #edf0f5;
-  border-radius: 10px;
-  background: #f7f8fa;
-  color: #98a3b4;
+  border: 1px solid var(--filter-border);
+  border-radius: var(--filter-field-radius);
+  background: var(--filter-surface);
+  color: var(--filter-muted);
 }
 
 .menuSearch input {
@@ -291,7 +301,7 @@
 
 .menuSearch:focus-within,
 .price input:focus-visible {
-  outline: 2px solid #d2445b;
+  outline: 2px solid var(--filter-focus);
   outline-offset: -2px;
 }
 
@@ -380,7 +390,7 @@
 .drawerFieldGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
+  gap: 6px 16px;
 }
 
 .drawerFieldGrid .filterSection {
@@ -392,7 +402,7 @@
 
 .drawerFieldGrid .filterSection h3 { margin-bottom: 9px; }
 .drawerFieldGrid .compactChoices { gap: 6px; }
-.drawerFieldGrid .compactChoices .checkPill { min-height: 34px; }
+.drawerFieldGrid .compactChoices .checkPill { min-height: 38px; }
 .drawerFieldGrid .more { font-size: 13px; }
 
 .drawerGroups {
@@ -404,9 +414,9 @@
   gap: 4px;
   margin: 8px 0 6px;
   padding: 4px;
-  border: 1px solid #e9ebef;
-  border-radius: 12px;
-  background: #f5f6f8;
+  border: 1px solid var(--filter-border);
+  border-radius: var(--filter-action-radius);
+  background: var(--filter-surface);
 }
 
 .drawerGroups > button {
@@ -418,9 +428,9 @@
   min-height: 40px;
   padding: 5px 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(var(--filter-action-radius) - 4px);
   background: transparent;
-  color: #283447;
+  color: var(--filter-ink);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -496,11 +506,16 @@
 .drawerHeader button {
   display: grid;
   place-items: center;
-  padding: 8px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
+  border-radius: var(--filter-pill-radius);
   background: transparent;
-  color: #171a22;
+  color: var(--filter-ink);
 }
+
+.drawerHeader button:hover { background: var(--filter-surface); }
 
 .drawerBody {
   min-height: 0;
@@ -515,9 +530,9 @@
   gap: 8px;
   margin: 8px 0 0;
   padding: 10px 12px;
-  border-radius: 10px;
-  background: #f7f8fa;
-  color: #526174;
+  border-radius: var(--filter-field-radius);
+  background: var(--filter-surface);
+  color: var(--filter-muted);
   font-size: 13px;
   font-weight: 400;
 }
@@ -526,7 +541,7 @@
 
 .filterSection {
   padding: 14px 0 16px;
-  border-bottom: 1px solid #e6e7e9;
+  border-bottom: 1px solid var(--filter-border);
 }
 
 .filterSection h3 { margin: 0 0 12px; font-size: 15px; font-weight: 500; }
@@ -556,10 +571,12 @@
   max-width: 100%;
   margin-bottom: 8px;
   padding: 6px 9px;
-  border-radius: 22px;
-  background: #f7f7f8;
-  color: #313640;
+  border: 1px solid var(--filter-border);
+  border-radius: var(--filter-pill-radius);
+  background: var(--filter-surface);
+  color: var(--filter-ink);
   font-size: 13px;
+  cursor: pointer;
 }
 
 .checkPill input {
@@ -574,11 +591,19 @@
 }
 
 .checkPill:has(input:checked) {
+  border-color: var(--filter-selected-border);
   background: var(--filter-selected-bg);
   color: var(--filter-selected-ink);
 }
 
-.checkPill input:checked { background: #af3048; border-color: #af3048; }
+.checkPill input:checked { background: var(--filter-action); border-color: var(--filter-action); }
+.checkPill:has(input:focus-visible),
+:is(.more, .drawerHeader button, .drawerFooter button):focus-visible {
+  outline: 2px solid var(--filter-focus);
+  outline-offset: -2px;
+}
+
+.checkPill input:focus-visible { outline: none; }
 
 .checkPill input:checked::after {
   content: "";
@@ -624,8 +649,10 @@
   width: 0;
   height: 45px;
   padding-inline: 12px;
-  border: 1px solid #e4e6e9;
-  border-radius: 10px;
+  border: 1px solid var(--filter-border);
+  border-radius: var(--filter-field-radius);
+  color: var(--filter-ink);
+  font-family: inherit;
 }
 
 .drawerFooter {
@@ -639,14 +666,16 @@
 .drawerFooter button {
   flex: 1;
   height: 44px;
-  border: 0;
-  border-radius: 14px;
+  border: 1px solid transparent;
+  border-radius: var(--filter-action-radius);
+  font-family: inherit;
   font-size: 13px;
   font-weight: 500;
 }
 
-.reset { background: #f6f6f6; color: #171a22; }
-.results { background: #fa3a4d; color: #fff; }
+.reset { border-color: var(--filter-border); background: var(--filter-surface); color: var(--filter-ink); }
+.results { background: var(--filter-action); color: #fff; }
+.results:enabled:hover { background: var(--filter-selected-ink); }
 .results:disabled { opacity: .55; cursor: default; }
 
 @media (max-width: 900px) {
@@ -659,13 +688,23 @@
 
 @media (max-width: 640px) {
   .wrap {
-    --filter-chip-height: 36px;
+    --filter-chip-height: 40px;
     --filter-chip-padding: 10px;
     gap: 5px;
     padding-block: 8px;
   }
   .select, .filterButton { font-size: 14px; }
   .chips { gap: 6px; }
+  .drawerFieldGrid .compactChoices .checkPill,
+  .drawerGroups > button { min-height: 44px; }
+  .toolbarViewport[data-more-filters]::after {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 13px;
+    background: linear-gradient(to right, transparent, #fff);
+    pointer-events: none;
+    content: "";
+  }
   .arrow { display: none; }
   .scroller { overscroll-behavior-x: contain; touch-action: pan-x pan-y pinch-zoom; }
   .appliedList { flex-wrap: nowrap; scrollbar-width: none; }
