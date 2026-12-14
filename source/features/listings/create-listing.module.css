@@ -148,29 +148,14 @@
   font-size: 16px;
 }
 
+.panel .plateFieldset input:focus {
+  border-color: var(--brand-logo);
+  box-shadow: 0 0 0 3px var(--brand-blush);
+}
+
 .plateLayouts {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   margin-bottom: 12px;
-}
-
-.plateLayouts button {
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid #e2e6eb;
-  border-radius: 999px;
-  background: #fff;
-  color: #465065;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.plateLayouts button[aria-pressed="true"] {
-  border-color: #f2ccd1;
-  background: #fff0f2;
-  color: #a6283b;
 }
 
 .plateCover {

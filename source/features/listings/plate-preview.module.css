@@ -25,6 +25,8 @@
   min-height: clamp(136px, 18vw, 230px);
 }
 
+.viewerStage[data-compact-viewer] { min-height: 114px; }
+
 .viewerControls {
   display: flex;
   flex-wrap: wrap;
@@ -50,7 +52,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #465269;
+  color: var(--brand-logo);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -59,8 +61,8 @@
 }
 
 .viewerChoices button:hover { background: #f6f7fa; }
-.viewerChoices button[aria-pressed="true"] { background: #fff0f2; color: #9f253b; }
-.viewerChoices button:focus-visible { outline: 2px solid #a6283b; outline-offset: 2px; }
+.viewerChoices button[aria-pressed="true"] { background: var(--brand-blush); color: var(--brand-logo); }
+.viewerChoices button:focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 2px; }
 
 @media (min-width: 701px) {
   .viewerStage > [data-plate-layout="long"] { width: min(100%, 380px); }
@@ -68,22 +70,16 @@
 }
 
 .listingVisual {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  height: 100%;
-  padding: 14px;
-  background: #f1f3f6;
+  padding: 10px;
+  background: var(--soft);
 }
 
-.layoutToggle {
-  display: block;
-  max-width: 100%;
-  margin: 6px 0 0;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--brand-dark, #a6283b);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
+.listingVisual .platePreview[data-plate-layout="short"] {
+  width: min(62%, 132px);
 }
+
+.listingVisual .platePreview > .plateImage { height: auto; object-fit: contain; }

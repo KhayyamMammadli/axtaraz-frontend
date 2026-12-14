@@ -9,8 +9,9 @@ import { APARTMENTS_CATEGORY, APARTMENT_RENT_OPTION, APARTMENT_TRANSACTION_FIELD
 import { CityMetroFields } from "./city-metro-fields";
 import { PlateNumberFields } from "./plate-number-fields";
 import { PlatePreview } from "./plate-preview";
+import { PlateLayoutControl } from "./plate-viewer";
 import { createPlateCover } from "./plate-cover";
-import { emptyPlate, parsePastedPlate, plateFromListing, plateLayoutLabels, plateNumberText, REGISTRATION_PLATES_CATEGORY, type PlateLayout } from "./registration-plates";
+import { emptyPlate, parsePastedPlate, plateFromListing, plateNumberText, REGISTRATION_PLATES_CATEGORY, type PlateLayout } from "./registration-plates";
 import { MobileNumberFields } from "./mobile-number-fields";
 import { MobileNumberPreview } from "./mobile-number-preview";
 import { createMobileNumberCover } from "./mobile-number-cover";
@@ -498,9 +499,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         </section>}
         {plateCategory ? <section className={styles.panel}>
           <h2>Nömrənin görünüşü</h2>
-          <div className={styles.plateLayouts} role="group" aria-label="Nömrənin düzülüşü">
-            {(["long", "short"] as const).map(layout => <button type="button" key={layout} aria-pressed={plateLayout === layout} onClick={() => setPlateLayout(layout)}>{plateLayoutLabels[layout]}</button>)}
-          </div>
+          <div className={styles.plateLayouts}><PlateLayoutControl layout={plateLayout} onChange={setPlateLayout} /></div>
           <div className={styles.plateCover}>{validPlate ? <PlatePreview plate={validPlate} layout={plateLayout} /> : <p>Nömrəni daxil etdikdə burada görünəcək.</p>}</div>
         </section> : mobileNumberCategory ? <section className={styles.panel}>
           <h2>Nömrənin üz qabığı</h2>
