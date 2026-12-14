@@ -5,7 +5,7 @@ import { MOBILE_NUMBERS_CATEGORY, parseMobileNumberQuery, writeMobileNumberQuery
 import { normalizeSearchPrice } from "./price-range";
 import { isSellerType } from "./seller-types";
 import { AUDIO_VIDEO_CATEGORY, isAudioProductType } from "./audio-product-types";
-import { APARTMENT_TRANSACTION_FIELD, getPropertyFilterFields } from "./property-filter-fields";
+import { getPropertyFilterFields } from "./property-filter-fields";
 import { BAKU, PROPERTY_DISTRICT_FIELD, PROPERTY_LANDMARK_FIELD, PROPERTY_SETTLEMENT_FIELD, canonicalPropertyRegion, propertyDistrictRegions, propertySettlementDistricts, propertySettlementRegions } from "./property-geography";
 import { isPropertyFloorRange, isPropertyOption, isPropertyRange } from "./property-filter-values";
 import { getTransportFilterFields } from "./transport-filter-fields";
@@ -97,10 +97,6 @@ export function parseFilters(params: UrlParams): SearchFilters {
       if (min !== undefined && max !== undefined && Number(min) > Number(max)) continue;
       if (min || max) filters.ranges![range[1]] = { min, max };
     }
-  }
-  if (filters.attrs?.property_intent?.includes("wanted")) {
-    const transaction = propertyFields.find(field => field.kind === "transaction");
-    if (transaction && transaction.id !== APARTMENT_TRANSACTION_FIELD) delete filters.attrs[transaction.id];
   }
   const locations = [params.location ?? []].flat().filter(Boolean).map(canonicalPropertyRegion);
   const retain = (field: string, isCompatible: (value: string) => boolean) => {

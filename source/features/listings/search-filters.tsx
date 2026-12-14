@@ -7,7 +7,7 @@ import { usePlaces } from "@/features/listings/use-places";
 import type { SearchFacet, SearchFilters } from "@/features/search/api";
 import { SORTS, attributeFilterKey, filtersToQuery, isSearchSort, rangeFilterKey } from "@/features/search/filter-url";
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
-import { APARTMENT_TRANSACTION_FIELD, FOREIGN_PROPERTY_CATEGORY, isDomesticPropertyCategory, getPropertyFilterFields, getPropertyFilterLayout, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
+import { FOREIGN_PROPERTY_CATEGORY, isDomesticPropertyCategory, getPropertyFilterFields, getPropertyFilterLayout, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
 import { isPropertyFloorRange } from "@/features/search/property-filter-values";
 import {
   BAKU, PROPERTY_DISTRICT_FIELD, PROPERTY_LANDMARK_FIELD, PROPERTY_SETTLEMENT_FIELD, canonicalPropertyRegion,
@@ -54,11 +54,10 @@ function facetField(facet: SearchFacet, selected: string[]): FilterField {
 function propertyField(field: PropertyFilterField, compactChoices: boolean): FilterField {
   if (field.options) {
     const geography = field.kind === "district" || field.kind === "settlement" || field.kind === "landmark";
-    const apartmentTransaction = field.id === APARTMENT_TRANSACTION_FIELD;
     const options = Object.keys(field.options);
     return {
       key: `a${field.id}`, label: field.label, options: [ALL, ...options], valueLabels: field.options,
-      description: apartmentTransaction ? "Bu seçim təklif və axtarış elanlarına tətbiq olunur." : undefined,
+      description: field.kind === "transaction" ? "Bu seçim təklif və axtarış elanlarına tətbiq olunur." : undefined,
       multiple: geography || field.kind === "rooms" || field.kind === "floorPosition" || field.kind === "utilities",
       expandable: geography || field.kind === "rooms",
       searchable: geography,
@@ -69,7 +68,6 @@ function propertyField(field: PropertyFilterField, compactChoices: boolean): Fil
         ] : field.kind === "landmark" ? [{ key: "location", choices: Object.fromEntries(options.map(option => [option, [BAKU]])) }] : undefined,
       visibleWhen: field.kind === "settlement" ? { key: "location" }
         : field.kind === "district" || field.kind === "landmark" ? { key: "location", value: BAKU }
-        : field.kind === "transaction" && !apartmentTransaction ? { key: "aproperty_intent", excludedValue: "wanted", allowEmpty: true }
         : field.requires && { key: `a${field.requires.id}`, value: field.requires.value },
       compactChoices,
       toolbar: !geography && field.kind !== "floorPosition",

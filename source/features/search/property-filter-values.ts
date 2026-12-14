@@ -114,11 +114,32 @@ function listingUtilities(title: string, description: string) {
   return present;
 }
 
-function wantedApartmentTransaction(text: string) {
-  const buying = /\b(?:aliram|aliriq|almaq|alis|alqisatis|satiliq)\b/.test(text);
-  const renting = /\b(?:kiraye\w*|icare\w*|ayliq|gunluk|sutkaliq)\b/.test(text);
-  if (buying === renting) return undefined;
-  return buying ? APARTMENT_SALE_OPTION : APARTMENT_RENT_OPTION;
+function transactionOption(fieldId: PropertyFilterField["id"], sale: boolean, text: string) {
+  switch (fieldId) {
+    case APARTMENT_TRANSACTION_FIELD: return sale ? APARTMENT_SALE_OPTION : APARTMENT_RENT_OPTION;
+    case HOUSE_TRANSACTION_FIELD: return sale ? HOUSE_SALE_OPTION : HOUSE_RENT_OPTION;
+    case GARAGE_TRANSACTION_FIELD: return sale ? "sale" : "rent";
+    case 81: return sale ? "4162" : "4163";
+    case 82: return sale ? "3873" : /\bicare\w*\b/.test(text) ? "3875" : "3874";
+  }
+}
+
+function storedPropertyChoice(field: PropertyFilterField, value: string) {
+  const key = typeof field.id === "number" ? optionAliases[field.id]?.[value] ?? value : value;
+  if (isPropertyOption(field, key)) return key;
+  const text = words(value);
+  const label = Object.entries(field.options ?? {}).find(([, name]) => words(name) === text)?.[0];
+  if (label || field.kind !== "transaction") return label ?? key;
+  if (/^(?:satilir|satiliq|satis|alqi satis)$/.test(text)) return transactionOption(field.id, true, text);
+  if (/^(?:kiraye\w*|icare\w*)(?: verilir)?$/.test(text)) return transactionOption(field.id, false, text);
+}
+
+function wantedTransactionMatches(field: PropertyFilterField, values: string[], text: string) {
+  const buyingText = text.replace(/\b(?:kiraye\w*|icare\w*) (?:aliram|aliriq|almaq)\b/g, "");
+  const sale = /\b(?:aliram|aliriq|almaq|alis|satis|satiliq)\b/.test(buyingText);
+  const rent = /\b(?:kiraye\w*|icare\w*|ayliq|gunluk|sutkaliq)\b/.test(text);
+  return (sale && values.includes(transactionOption(field.id, true, text) ?? ""))
+    || (rent && values.includes(transactionOption(field.id, false, text) ?? ""));
 }
 
 function transactionValue(fieldId: PropertyFilterField["id"], item: Listing, title: string, text: string) {
@@ -135,13 +156,7 @@ function transactionValue(fieldId: PropertyFilterField["id"], item: Listing, tit
       && isLegacyHomeSale(item, text, squareMetres, 10_000)) return "sale";
     return undefined;
   }
-  switch (fieldId) {
-    case APARTMENT_TRANSACTION_FIELD: return sale ? APARTMENT_SALE_OPTION : APARTMENT_RENT_OPTION;
-    case HOUSE_TRANSACTION_FIELD: return sale ? HOUSE_SALE_OPTION : HOUSE_RENT_OPTION;
-    case GARAGE_TRANSACTION_FIELD: return sale ? "sale" : "rent";
-    case 81: return sale ? "4162" : "4163";
-    case 82: return sale ? "3873" : /\bicare\w*\b/.test(text) ? "3875" : "3874";
-  }
+  return transactionOption(fieldId, sale, text);
 }
 
 function numericValue(value: string) {
@@ -329,18 +344,16 @@ ${details}`) : undefined;
     }
 
     if (!values) return true;
-    if (field.id === APARTMENT_TRANSACTION_FIELD && (item.adType === AD_TYPES.WANTED || (!item.adType && wanted.test(title)))) {
-      const explicit = raw && (optionAliases[APARTMENT_TRANSACTION_FIELD][raw] ?? raw);
-      return values.includes(explicit && isPropertyOption(field, explicit) ? explicit : wantedApartmentTransaction(text) ?? "");
+    if (field.kind === "transaction" && (item.adType === AD_TYPES.WANTED || (!item.adType && wanted.test(title)))) {
+      const stored = raw && storedPropertyChoice(field, raw);
+      return stored && isPropertyOption(field, stored) ? values.includes(stored) : wantedTransactionMatches(field, values, text);
     }
     if ((field.kind === "transaction" || field.kind === "deed" || field.kind === "furnished")
         && !isPropertyOffer(item, text, Boolean(raw))) return false;
     if (field.kind === "rentPeriod") return rentPeriods(raw || `${item.title}. ${details}`, Boolean(raw)).some(period => values.includes(period));
     if (raw && typeof field.id === "number") {
       if (field.kind === "rooms") return values.includes(String(numericValue(raw) ?? roomCount(raw) ?? ""));
-      const key = optionAliases[field.id]?.[raw] ?? raw;
-      const labelKey = Object.entries(field.options ?? {}).find(([, label]) => words(label) === words(raw))?.[0];
-      return values.includes(labelKey ?? key);
+      return values.includes(storedPropertyChoice(field, raw) ?? "");
     }
     switch (field.kind) {
       case "intent": return item.adType !== undefined && values.includes(item.adType);

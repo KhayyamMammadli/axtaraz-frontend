@@ -56,7 +56,7 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
   [GENERAL_PROPERTY_CATEGORY]: [intent],
   [APARTMENTS_CATEGORY]: [
     intent,
-    { id: APARTMENT_TRANSACTION_FIELD, label: "Əməliyyat", kind: "transaction", options: { [APARTMENT_SALE_OPTION]: "Alqı-satqı", [APARTMENT_RENT_OPTION]: "Kirayə" } },
+    { id: APARTMENT_TRANSACTION_FIELD, label: "Əməliyyat", kind: "transaction", options: { [APARTMENT_SALE_OPTION]: "Satış", [APARTMENT_RENT_OPTION]: "Kirayə" } },
     {
       id: RENT_PERIOD_FIELD, label: "Kirayə müddəti", kind: "rentPeriod", options: RENT_PERIODS,
       requires: apartmentRentalScope,
@@ -79,7 +79,7 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
   ],
   [HOUSES_CATEGORY]: [
     intent,
-    { id: HOUSE_TRANSACTION_FIELD, label: "Satış / kirayə", kind: "transaction", options: { [HOUSE_SALE_OPTION]: "Satış", [HOUSE_RENT_OPTION]: "Kirayə" } },
+    { id: HOUSE_TRANSACTION_FIELD, label: "Əməliyyat", kind: "transaction", options: { [HOUSE_SALE_OPTION]: "Satış", [HOUSE_RENT_OPTION]: "Kirayə" } },
     {
       id: RENT_PERIOD_FIELD, label: "Kirayə müddəti", kind: "rentPeriod", options: RENT_PERIODS,
       requires: { id: HOUSE_TRANSACTION_FIELD, value: HOUSE_RENT_OPTION },
@@ -102,7 +102,7 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
   ],
   [PREMISES_CATEGORY]: [
     intent,
-    { id: 81, label: "Satış / kirayə", kind: "transaction", options: { "4162": "Satılır", "4163": "İcarəyə verilir" } },
+    { id: 81, label: "Əməliyyat", kind: "transaction", options: { "4162": "Satış", "4163": "Kirayə" } },
     { id: PREMISES_TYPE_FIELD, label: "Əmlakın növü", kind: "propertyType", options: { [OFFICE_OPTION]: "Ofis", "4166": "Obyekt", "4167": "Mağaza" } },
     areaWithoutFormField,
     { ...rooms, native: false, requires: officeScope },
@@ -115,12 +115,12 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
   ],
   [GARAGES_CATEGORY]: [
     intent,
-    { id: GARAGE_TRANSACTION_FIELD, label: "Satış / kirayə", kind: "transaction", native: false, options: { sale: "Satılır", rent: "Kirayə" } },
+    { id: GARAGE_TRANSACTION_FIELD, label: "Əməliyyat", kind: "transaction", native: false, options: { sale: "Satış", rent: "Kirayə" } },
     areaWithoutFormField,
   ],
   [FOREIGN_PROPERTY_CATEGORY]: [
     intent,
-    { id: 82, label: "Satış / kirayə", kind: "transaction", options: { "3873": "Satış", "3874": "Kirayə", "3875": "İcarə" } },
+    { id: 82, label: "Əməliyyat", kind: "transaction", options: { "3873": "Satış", "3874": "Kirayə", "3875": "İcarə" } },
     { id: 83, label: "Sahə, m²", kind: "area" },
   ],
 };

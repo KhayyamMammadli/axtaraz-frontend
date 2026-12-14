@@ -543,8 +543,9 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   function drawerChoices(field: FilterField, searchLabel = field.label) {
     const query = drawerQueries[field.key] ?? "";
     const normalizedQuery = query.trim().toLocaleLowerCase("az");
+    const showAllOption = !field.multiple && (!hasMobileListings || field.key === locationField?.key);
     const options = availableChoices(field, drawerValues).filter(option =>
-      (!field.multiple || option !== (field.allOption ?? "Hamısı"))
+      (showAllOption || option !== (field.allOption ?? "Hamısı"))
       && (!normalizedQuery || choiceLabel(field, option).toLocaleLowerCase("az").includes(normalizedQuery))
     );
     const canExpand = field.expandable && options.length > 7;
