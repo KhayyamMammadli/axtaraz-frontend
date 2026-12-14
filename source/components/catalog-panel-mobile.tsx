@@ -16,7 +16,7 @@ function CatalogLinkStatus() {
 }
 
 export function MobileCatalog({ categories, close }: { categories: CatalogCategory[]; close: () => void }) {
-  const [depth, setDepth] = useState(0);
+  const [{ depth, departing }, setNavigation] = useState({ depth: 0, departing: -1 });
   const [path, setPath] = useState<CatalogCategory[]>([]);
   const prefix = useId();
   const pathname = usePathname();
@@ -44,12 +44,12 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
   function openCategory(category: CatalogCategory) {
     nextFocus.current = backId(category.id);
     if (path[depth]?.id !== category.id) setPath([...path.slice(0, depth), category]);
-    setDepth(depth + 1);
+    setNavigation({ depth: depth + 1, departing: depth });
   }
 
   function goBack(category: CatalogCategory) {
     nextFocus.current = rowId(category.id);
-    setDepth(depth - 1);
+    setNavigation({ depth: depth - 1, departing: depth });
   }
 
   function selectResult(categoryId: number) {
@@ -62,10 +62,14 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
       {[null, ...path].map((parent, index) => {
         const items = parent?.children ?? categories;
         const parentIcon = parent ? getCatalogCategoryIcon(parent.id) : undefined;
+        const active = index === depth;
+        const motion = active && departing === -1 ? "open"
+          : active && departing < depth ? "enter"
+          : index === departing ? (departing < depth ? "underlay" : "exit") : undefined;
 
         return (
-          <section key={parent?.id ?? "root"} className={styles.pane}
-            aria-label={parent?.title ?? "Əsas kateqoriyalar"} inert={index !== depth}>
+          <section key={parent?.id ?? "root"} className={styles.pane} data-motion={motion}
+            aria-label={parent?.title ?? "Əsas kateqoriyalar"} inert={!active}>
             {parent && (
               <div className={styles.heading}>
                 <button type="button" id={backId(parent.id)} onClick={() => goBack(parent)}
@@ -75,7 +79,7 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
                 <h2>{parent.title}</h2>
                 <Link href={categoryHref(parent.id)} prefetch={false} onNavigate={() => selectResult(parent.id)}
                   aria-label={`${parent.title} üzrə bütün elanlar`} className={styles.all}>
-                  Hamısı <CatalogLinkStatus />
+                  <span>Hamısı</span> <CatalogLinkStatus />
                 </Link>
               </div>
             )}

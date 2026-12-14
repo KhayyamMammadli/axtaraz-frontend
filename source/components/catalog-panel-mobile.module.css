@@ -2,6 +2,8 @@
   position: relative;
   width: 100%;
   height: 100%;
+  container-type: inline-size;
+  overflow: hidden;
 }
 
 .pane {
@@ -16,13 +18,57 @@
   visibility: hidden;
 }
 
-.pane:not([inert]) {
-  animation: reveal 150ms ease-out;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .pane[data-motion="open"] :is(.heading > *, .row > *) {
+    animation: drop 300ms ease-in-out;
+  }
 
-@keyframes reveal {
-  from { opacity: .72; }
-  to { opacity: 1; }
+  .pane[data-motion="enter"] {
+    z-index: 1;
+    isolation: isolate;
+    background: transparent;
+  }
+
+  .pane[data-motion="enter"]::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: #fff;
+    content: "";
+  }
+
+  /* Move the artwork and labels. Links and buttons keep their final hit areas. */
+  .pane[data-motion="enter"]::before,
+  .pane[data-motion="enter"] :is(.heading h2, .heading :is(button, a) > :not(.pending), .row > :not(.pending)) {
+    animation: slideIn 300ms ease-in-out;
+    pointer-events: none;
+  }
+
+  .pane[data-motion="enter"] :is(.heading, .list li + li) {
+    animation: revealDividers 300ms ease-in-out;
+  }
+
+  .pane[data-motion="underlay"], .pane[data-motion="exit"] {
+    visibility: visible;
+    pointer-events: none;
+  }
+
+  .pane[data-motion="underlay"] { animation: hidePane 300ms steps(1, end) forwards; }
+
+  .pane[data-motion="exit"] {
+    z-index: 2;
+    animation: slideOut 300ms ease-in-out forwards;
+  }
+
+  @keyframes drop { from { transform: translateY(-14px); opacity: .35; } }
+
+  @keyframes slideIn { from { transform: translateX(100cqw); } }
+
+  @keyframes slideOut { to { transform: translateX(100%); visibility: hidden; } }
+
+  @keyframes hidePane { to { visibility: hidden; } }
+
+  @keyframes revealDividers { from { border-color: transparent; } }
 }
 
 .heading {
@@ -167,8 +213,4 @@
   font-size: 12px;
   font-weight: 400;
   white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pane:not([inert]) { animation: none; }
 }
