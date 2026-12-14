@@ -6,9 +6,23 @@ import { HomeListings } from "./home-listings";
 import { getOwnerships } from "@/features/ownerships/api";
 import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
 import { PostCard } from "@/features/posts/post-card";
+import { getListingCatalog } from "@/features/listings/catalog-api";
+import { categoryHref } from "@/features/listings/catalog-tree";
+import { CatalogPhotoIcon } from "@/components/catalog-photo-icon";
+import { getCatalogCategoryIcon } from "@/components/catalog-category-icons";
+import styles from "./home-page.module.css";
+
+const homeCategoryIds = [2, 1, 3, 8, 6, 4, 9, 22];
 
 export async function HomePage() {
-  const [{ feed: listings, posts, ownerships }, directory] = await Promise.all([getHomeData(), getOwnerships()]);
+  const [{ feed: listings, posts, ownerships }, directory, catalog] = await Promise.all([
+    getHomeData(), getOwnerships(), getListingCatalog().catch(() => []),
+  ]);
+  const rootCategories = new Map(catalog.map(category => [category.id, category]));
+  const shortcuts = homeCategoryIds.flatMap(id => {
+    const category = rootCategories.get(id);
+    return category ? [category] : [];
+  });
   // The home API curates its own list, so also include any eligible businesses from the public directory.
   const homeBusinesses = new Map(ownerships.map(business => [business.id, business]));
   for (const business of directory.filter(isFeaturedBusiness)) homeBusinesses.set(business.id, business);
@@ -16,6 +30,17 @@ export async function HomePage() {
   return (
     <div className="page-shell">
       <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
+      {shortcuts.length > 0 && <nav className={styles.categories} aria-label="Əsas kateqoriyalar">
+        {shortcuts.map(({ id, title }) => {
+          const Icon = getCatalogCategoryIcon(id);
+          return <Link key={id} href={categoryHref(id)} prefetch={false} className={styles.category}>
+            <span className={styles.icon} aria-hidden="true">
+              <CatalogPhotoIcon categoryId={id} size={36} fallback={<Icon size={23} strokeWidth={1.7} />} />
+            </span>
+            <span>{title}</span>
+          </Link>;
+        })}
+      </nav>}
       <PremiumBusinesses businesses={[...homeBusinesses.values()]} />
       <HomeListings initial={listings} banner={
       <section key="home-feed-promo" className="infinity-promo-banner">
