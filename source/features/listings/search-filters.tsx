@@ -16,7 +16,7 @@ import {
 import type { TransportFilterOptions, TransportOption } from "@/features/search/transport-filter-values";
 import { isSellerType, SELLER_TYPES } from "@/features/search/seller-types";
 import { normalizeSearchPrice } from "@/features/search/price-range";
-import { getElectronicsFilterFields, televisionFields, TV_CATEGORY, type ElectronicsFilterOptions } from "@/features/search/electronics-filters";
+import { getElectronicsFilterFields, LAPTOP_CATEGORY, televisionFields, TV_CATEGORY, type ElectronicsFilterOptions } from "@/features/search/electronics-filters";
 
 const ALL = "Hamısı";
 const RELEVANCE = "Uyğunluq";
@@ -137,6 +137,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const transportCategory = isTransportCategory(filters.categoryId);
   const propertyCategory = isPropertyCategory(filters.categoryId);
   const electronicsFields = getElectronicsFilterFields(filters.categoryId);
+  const isLaptop = filters.categoryId === LAPTOP_CATEGORY;
   const electronicsCategory = electronicsFields.length > 0;
   const groupedLayout = transportCategory || propertyCategory || electronicsCategory;
   const partsQuick = [`a${PARTS_PRODUCT_FIELD}`, "price", "atire_size", "arim_diameter", "atire_season", "location"];
@@ -253,7 +254,9 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     } else if (electronicsCategory) {
       const primaryDeviceControls = electronicsControls.filter(control => control.toolbar).map(control => control.key);
       primaryKeys = [audioTypeKey ?? "ael_type", "price", ...primaryDeviceControls.filter(key => key !== "ael_type"), "location", "seller"];
-      toolbarOrder = primaryKeys.filter((key): key is string => key != null && key !== "seller");
+      toolbarOrder = isLaptop
+        ? ["price", "ael_brand", "ael_cpu", "ael_gpu", "ael_screen", "ael_ram", "ael_storage", "location"]
+        : primaryKeys.filter((key): key is string => key != null && key !== "seller");
     } else {
       primaryKeys = [transactionKey, "price", "location", ...propertyFields.filter(field => isPropertyFloorRange(field) || field.kind === "area").map(field => `r${field.id}`), "seller"];
       toolbarOrder = primaryKeys.filter((key): key is string => key !== undefined);
@@ -266,7 +269,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     const advancedFields = fields.filter(field =>
       !primaryKeys.includes(field.key) && field !== sortField && field.key !== "category");
     drawerFields = [...primaryFields, ...advancedFields];
-    advancedDrawer = { label: isCars ? "Texniki filtrlər" : "Əlavə filtrlər", keys: new Set(advancedFields.map(field => field.key)) };
+    advancedDrawer = { label: isCars || isLaptop ? "Texniki filtrlər" : "Əlavə filtrlər", keys: new Set(advancedFields.map(field => field.key)) };
   }
   const config: FilterConfig = {
     fields,

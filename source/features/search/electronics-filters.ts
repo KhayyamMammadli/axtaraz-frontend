@@ -2,6 +2,7 @@ import type { Listing } from "@/features/listings/data";
 import type { ListingFieldOption } from "@/features/listings/edit-api";
 import type { SearchFilters } from "./api";
 import { audioProductType, AUDIO_VIDEO_CATEGORY } from "./audio-product-types";
+import { laptopGraphics, laptopProcessor, laptopProcessorLabel, laptopScreenSize } from "./laptop-specs";
 
 type Device = Pick<Listing, "title" | "description" | "formFieldValues" | "audioTypeFieldValue">;
 type Evidence = { title: string; description: string; item: Device };
@@ -12,6 +13,7 @@ type Field = {
   advanced?: boolean;
   read: (evidence: Evidence) => string[];
   readNative?: (text: string) => string[];
+  display?: (value: string) => string;
 };
 
 const clean = (text: string) => text.trim().normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
@@ -126,7 +128,6 @@ const screen: Field = {
     return value ? found(`${value[1].replace(",", ".")}″`) : [];
   },
 };
-const computerScreen: Field = { ...screen, native: undefined, advanced: true };
 const cpu: Field = {
   id: "el_cpu", label: "Prosessor", advanced: true,
   read: ({ title }) => {
@@ -169,6 +170,7 @@ const tvType = productType(55, [
   ["Pultlar", /\bpult\b/], ["Antenlər", /\banten(?:ler)?\b/], ["Kronşteynlər", /\bkronsteyn\b/], ["Tünerlər", /\btuner\b/],
 ]);
 export const TV_CATEGORY = "72";
+export const LAPTOP_CATEGORY = "69";
 export const televisionFields = new Set(["el_screen", "el_panel", "el_resolution", "el_smart"]);
 
 const declared = (id: string, label: string, native: number): Field => ({ id, label, native, advanced: true, read: () => [] });
@@ -181,7 +183,13 @@ const connection: Field = {
 };
 const electronicsFields: Record<string, readonly Field[]> = {
   "65": [brand(41), phoneModel, storage("mobile", 43), condition, ram, declared("el_color", "Rəng", 42), declared("el_sim", "SIM-kart", 44)],
-  "69": [brand(50), storage("computer"), { ...ram, advanced: false }, condition, cpu, gpu, computerScreen],
+  [LAPTOP_CATEGORY]: [
+    brand(50), storage("computer"), { ...ram, advanced: false },
+    { ...cpu, read: laptopProcessor, display: laptopProcessorLabel },
+    { ...gpu, read: laptopGraphics },
+    { id: "el_screen", label: "Ekran ölçüsü", advanced: true, read: laptopScreenSize },
+    condition,
+  ],
   "70": [productType(51, [["Konsollar üçün oyunlar", /\boyunlar(?:i)?\b/], ["Oyun konsolları", /\b(?:playstation|xbox|nintendo|konsol)\b(?!.*\boyunlar(?:i)?\b)/]]), storage("gaming")],
   [TV_CATEGORY]: [tvType, brand(35), screen, condition, tvPanel, resolution, smart],
   [AUDIO_VIDEO_CATEGORY]: [brand(35), condition, connection],
@@ -238,14 +246,14 @@ export function electronicsInventory(filters: SearchFilters, catalog: readonly L
     const byField = new Map(fields.map(field => [field.id, new Map<string, { value: string; label: string; brandValues?: string[] }>()]));
     for (const item of items) {
       const values = inspect(item);
-      for (const [key, labels] of values) {
-        const choices = byField.get(key)!;
-        for (const label of labels) {
+      for (const field of fields) {
+        const choices = byField.get(field.id)!;
+        for (const label of values.get(field.id) ?? []) {
           const value = slug(label);
           if (!value) continue;
           const previous = choices.get(value);
-          const brandValues = key === "el_model" ? [...new Set([...(previous?.brandValues ?? []), ...(values.get("el_brand") ?? []).map(slug)])] : undefined;
-          choices.set(value, { value, label, brandValues });
+          const brandValues = field.id === "el_model" ? [...new Set([...(previous?.brandValues ?? []), ...(values.get("el_brand") ?? []).map(slug)])] : undefined;
+          choices.set(value, { value, label: field.display?.(label) ?? label, brandValues });
         }
       }
     }
