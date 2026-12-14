@@ -30,6 +30,8 @@
   --number-accent: color-mix(in srgb, var(--brand-dark) 83%, var(--ink));
   --number-tint: color-mix(in srgb, var(--brand) 8%, white);
   --number-tint-hover: color-mix(in srgb, var(--brand) 13%, white);
+  display: flex;
+  flex-direction: column;
   margin: 8px 0 14px;
   padding: 14px;
   border: 1px solid var(--filter-border);
@@ -116,10 +118,13 @@
 .submit:hover:not(:disabled) { background: var(--number-tint-hover); }
 .submit:disabled { opacity: .65; cursor: default; }
 .clear, .place { border-color: transparent; background: transparent; }
-.clear { color: var(--number-accent); }
+.clear { color: var(--number-accent); order: 1; }
+.clear:disabled { color: #747e8f; cursor: default; }
 .place { margin-inline-start: auto; }
 
-.hint { margin: 8px 0 0; color: var(--filter-muted); font-size: 12px; }
+.hint { order: 1; margin: 8px 0 0; color: var(--filter-muted); font-size: 12px; }
+.searchFooter { order: 2; }
+.prefixFace, .groupHint, .mobileChoices { display: none; }
 
 .choices {
   display: flex;
@@ -180,13 +185,88 @@
 }
 
 @media (max-width: 760px) {
-  .searchForm { padding: 12px; }
-  .searchFields { grid-template-columns: minmax(0, 1fr); }
-  .numberControls {
-    grid-template-columns: minmax(0, 1fr);
+  .searchForm {
+    padding: 12px;
+    border-radius: 16px;
+    background: var(--soft);
   }
-  .prefixControl { max-width: 185px; }
-  .positionGroups { gap: 6px; }
-  .place { margin-inline-start: 0; }
-  .choices button { padding-inline: 10px; font-size: 12px; }
+  .hint { order: 0; margin: 0 0 10px; line-height: 1.45; }
+  .hint > span { display: none; }
+  .groupHint { display: block; font-weight: 500; }
+  .searchFields { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .numberControls {
+    position: relative;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .numberControls :is(select, input) { height: 48px; }
+  .numberControls label, .positions legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .prefixPicker { position: relative; }
+  .prefixFace {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 48px;
+    border: 1px solid var(--filter-border);
+    border-radius: var(--filter-field-radius);
+    background: #fff;
+    color: var(--filter-ink);
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .prefixPicker select {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .prefixPicker:has(select:focus-visible) .prefixFace {
+    outline: 2px solid var(--brand-dark);
+    outline-offset: 2px;
+  }
+  .positionGroups {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 2px repeat(2, minmax(0, 1fr)) 2px repeat(2, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .positionGroup { display: contents; }
+  .positionGroup:nth-child(2) input:first-child { grid-column: 5; }
+  .positionGroup:nth-child(3) input:first-child { grid-column: 8; }
+  .searchActions, .mobileChoices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .clear { order: 0; border-color: var(--filter-border); background: #fff; }
+  .submit, .clear { min-height: 48px; border-radius: var(--filter-field-radius); }
+  .choices { display: none; }
+  .searchFooter { margin-top: 9px; gap: 4px; }
+  .mobileChoices {
+    width: 100%;
+  }
+  .mobileChoices :is(button, select) {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 9px;
+    border: 1px solid var(--filter-border);
+    border-radius: var(--filter-field-radius);
+    background: #fff;
+    color: var(--filter-ink);
+    font: inherit;
+    font-size: 12px;
+    text-align: center;
+  }
+  .mobileChoices :is([aria-pressed="true"], [data-selected="true"]) {
+    border-color: var(--number-tint-hover);
+    background: var(--number-tint);
+    color: var(--number-accent);
+  }
+  .place { margin-inline-start: auto; min-height: 40px; }
 }
