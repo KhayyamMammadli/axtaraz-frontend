@@ -8,6 +8,7 @@ import { getPropertyFilterFields } from "./property-filter-fields";
 import { isPropertyFloorRange, isPropertyOption, isPropertyRange } from "./property-filter-values";
 import { getTransportFilterFields } from "./transport-filter-fields";
 import { isTransportOption, isTransportRange } from "./transport-filter-values";
+import { getElectronicsFilterFields, televisionFields, TV_CATEGORY } from "./electronics-filters";
 
 /**
  * Filters of /full-search in the URL:
@@ -16,6 +17,7 @@ import { isTransportOption, isTransportRange } from "./transport-filter-values";
  *   rfloor=<min>~<max>   rbuilding_floors=<min>~<max>   afloor_position=<choice>   adeed=yes|no   arepair=<choice>   afurnished=yes|no   aoffice_building=<choice>
  *   atire_size=<measurement>   atire_width=<mm>   atire_profile=<percent>   arim_diameter=<inches>   atire_season=<choice>
  *   avehicle_credit=1   avehicle_barter=1   rwork_hours=<min>~<max>   rvessel_length=<min>~<max>   rvessel_power=<min>~<max>   rseat_count=<min>~<max>
+ *   ael_<field>=<choice> (supported electronics scopes only)
  *   plate_region=<code>   plate_series=<letters>   plate_serial=<digits or pattern>
  * Other params (title, location, metro, photo, match) are kept as they are.
  */
@@ -24,7 +26,7 @@ export type UrlParams = Record<string, string | string[] | undefined>;
 export const SORTS = { newest: "Ən yenilər", oldest: "Ən köhnələr", cheap: "Ən ucuz", expensive: "Ən bahalı" } as const;
 export const isSearchSort = (value: string | undefined): value is keyof typeof SORTS => value !== undefined && Object.hasOwn(SORTS, value);
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
-export const attributeFilterKey = /^a(\d+|floor_position|deed|repair|furnished|office_building|tire_size|tire_width|tire_profile|rim_diameter|tire_season|vehicle_credit|vehicle_barter)$/;
+export const attributeFilterKey = /^a(\d+|floor_position|deed|repair|furnished|office_building|tire_size|tire_width|tire_profile|rim_diameter|tire_season|vehicle_credit|vehicle_barter|el_[a-z]+)$/;
 export const rangeFilterKey = /^r(\d+|floor|building_floors|work_hours|vessel_length|vessel_power|seat_count)$/;
 
 export function searchParamsRecord(params: URLSearchParams): UrlParams {
@@ -51,12 +53,18 @@ export function parseFilters(params: UrlParams): SearchFilters {
   if (isSearchSort(sort)) filters.sortBy = sort;
   const propertyFields = getPropertyFilterFields(filters.categoryId);
   const transportFields = getTransportFilterFields(filters.categoryId);
+  const electronicsFields = getElectronicsFilterFields(filters.categoryId);
   for (const [key, value] of Object.entries(params)) {
     const attr = attributeFilterKey.exec(key), range = rangeFilterKey.exec(key);
     if (attr && value !== undefined) {
       const candidates = [...new Set([value].flat().filter(item => item && item.length <= 255))].slice(0, 30);
       const field = propertyFields.find(field => String(field.id) === attr[1]);
       const transport = transportFields.find(field => String(field.id) === attr[1]);
+      if (electronicsFields.some(field => field.id === attr[1])) {
+        const values = candidates.filter(value => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value));
+        if (values.length) filters.attrs![attr[1]] = values;
+        continue;
+      }
       if (!field && !transport && !/^\d+$/.test(attr[1])) continue;
       const values = field ? candidates.filter(value => isPropertyOption(field, value)) : transport
         ? candidates.filter(value => isTransportOption(transport, value)
@@ -84,6 +92,10 @@ export function parseFilters(params: UrlParams): SearchFilters {
   }
   for (const field of [...propertyFields, ...transportFields]) {
     if (field.requires && !filters.attrs?.[field.requires.id]?.includes(field.requires.value)) delete filters.attrs![field.id];
+  }
+  if (!filters.attrs?.el_brand?.length) delete filters.attrs!.el_model;
+  if (filters.categoryId === TV_CATEGORY && filters.attrs?.el_type?.length && !filters.attrs.el_type.includes("televizorlar")) {
+    for (const key of televisionFields) delete filters.attrs[key];
   }
   return filters;
 }

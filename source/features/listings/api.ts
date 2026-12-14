@@ -2,6 +2,7 @@ import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { AUDIO_PRODUCT_TYPE_FIELD } from "@/features/search/audio-product-types";
 import { getPropertyFilterFields } from "@/features/search/property-filter-fields";
 import { getTransportFilterFields } from "@/features/search/transport-filter-fields";
+import { getElectronicsFilterFields } from "@/features/search/electronics-filters";
 import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
 import { getOwnershipById } from "@/features/ownerships/public-ownership";
 import { listings as fallbackListings, type Listing, type ListingVideo, type Offer, type OfferType } from "./data";
@@ -77,7 +78,10 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
   const category = product.category_id ?? product.category?.id ?? searchCategoryId;
   const categoryId = category == null ? undefined : String(category);
   const subwayId = Number(product.subway_id);
-  const filterIds = new Set([...getPropertyFilterFields(categoryId), ...getTransportFilterFields(categoryId)].map(field => field.id));
+  const filterIds = new Set([
+    ...[...getPropertyFilterFields(categoryId), ...getTransportFilterFields(categoryId)].map(field => field.id),
+    ...getElectronicsFilterFields(categoryId).map(field => field.native),
+  ]);
   const fieldValues: Record<number, string | number> = {};
   let audioTypeFieldValue: string | number | undefined;
   for (const fields of [product.params?.fields, product.fields]) {

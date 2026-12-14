@@ -16,6 +16,7 @@ import {
 import type { TransportFilterOptions, TransportOption } from "@/features/search/transport-filter-values";
 import { isSellerType, SELLER_TYPES } from "@/features/search/seller-types";
 import { normalizeSearchPrice } from "@/features/search/price-range";
+import { getElectronicsFilterFields, televisionFields, TV_CATEGORY, type ElectronicsFilterOptions } from "@/features/search/electronics-filters";
 
 const ALL = "Hamısı";
 const RELEVANCE = "Uyğunluq";
@@ -87,13 +88,14 @@ function transportField(
 }
 
 /** Static and dynamic listing filters. The URL keeps the applied selection for both text and photo search. */
-export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, categoryTitle, audioTypes = [], transportOptions = {}, previewAvailable = true }: {
+export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, categoryTitle, audioTypes = [], transportOptions = {}, electronicsOptions = {}, previewAvailable = true }: {
   resultCount?: number;
   facets?: SearchFacet[];
   filters?: SearchFilters;
   categoryTitle?: string;
   audioTypes?: { value: AudioProductType; label: string; count: number }[];
   transportOptions?: TransportFilterOptions;
+  electronicsOptions?: ElectronicsFilterOptions;
   previewAvailable?: boolean;
 }) {
   const router = useRouter();
@@ -134,7 +136,9 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const isParts = filters.categoryId === TRANSPORT_PARTS_CATEGORY;
   const transportCategory = isTransportCategory(filters.categoryId);
   const propertyCategory = isPropertyCategory(filters.categoryId);
-  const groupedLayout = transportCategory || propertyCategory;
+  const electronicsFields = getElectronicsFilterFields(filters.categoryId);
+  const electronicsCategory = electronicsFields.length > 0;
+  const groupedLayout = transportCategory || propertyCategory || electronicsCategory;
   const partsQuick = [`a${PARTS_PRODUCT_FIELD}`, "price", "atire_size", "arim_diameter", "atire_season", "location"];
   const transportFields = getTransportFilterFields(filters.categoryId);
   const transportMake = transportFields.find(field => field.kind === "make");
@@ -147,7 +151,31 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   });
   const transportProductType = transportControls.find(({ field }) => field.kind === (isMotorcycles ? "make" : "model"));
   const transportPriority = transportControls.find(({ field }) => field.kind === "make" || field.kind === "category");
-  const hasDeclaredFilters = groupedLayout;
+  const electronicsControls = electronicsFields.flatMap(field => {
+    const observed = electronicsOptions[field.id] ?? [];
+    const selected = filters.attrs?.[field.id] ?? [];
+    const options = [...new Set([...observed.map(option => option.value), ...selected])];
+    if (!options.length) return [];
+    const control: FilterField = {
+      key: `a${field.id}`, label: field.label, options: [ALL, ...options], compactChoices: true,
+      valueLabels: Object.fromEntries(observed.map(option => [option.value, option.label])),
+      toolbar: !field.advanced, searchable: field.id === "el_brand" && options.length > 12,
+      expandable: options.length > 7, multiple: field.id !== "el_brand" && field.id !== "el_type",
+    };
+    if (field.id === "el_model") {
+      control.visibleWhen = { key: "ael_brand" };
+      control.dependency = {
+        key: "ael_brand", matchRequired: true,
+        choices: Object.fromEntries(observed.map(option => [option.value, option.brandValues ?? []])),
+      };
+    }
+    if (filters.categoryId === TV_CATEGORY && televisionFields.has(field.id)) {
+      control.visibleWhen = { key: "ael_type", value: "televizorlar", allowEmpty: true };
+    }
+    return [control];
+  });
+  const replacedNativeKeys = new Set(electronicsFields.filter(field => electronicsOptions[field.id]?.length).map(field => field.native));
+  const nativeFacets = facets.filter(facet => !replacedNativeKeys.has(facet.id) || filters.attrs?.[facet.id]?.length);
 
   const sortField: FilterField = { key: "sort", label: "Çeşidlə", icon: "sort", options: [RELEVANCE, ...Object.keys(SORTS)], valueLabels: SORTS, allOption: RELEVANCE };
   const fields: FilterField[] = [
@@ -161,11 +189,12 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     { key: "price", label: "Qiymət", options: [], type: "price", toolbar: false },
     ...propertyFields.map(field => propertyField(field, Boolean(propertyLayout))),
     ...transportControls.map(({ control }) => control),
-    ...(hasDeclaredFilters ? [] : facets.map(facet => facetField(facet, filters.attrs?.[facet.id] ?? []))),
+    ...electronicsControls,
+    ...(!propertyCategory && !transportCategory ? nativeFacets.map(facet => facetField(facet, filters.attrs?.[facet.id] ?? [])) : []),
     { key: "seller", label: "Satıcı növü", options: [ALL, ...Object.keys(SELLER_TYPES)], valueLabels: SELLER_TYPES, toolbar: !isCars, compactChoices: isCars },
   ];
   if (audioTypeKey === "audioType") {
-    fields.push({ key: "audioType", label: "Məhsul növü", options: [ALL, ...inferredAudioTypes], valueLabels: AUDIO_PRODUCT_TYPES });
+    fields.push({ key: "audioType", label: "Məhsul növü", options: [ALL, ...inferredAudioTypes], valueLabels: AUDIO_PRODUCT_TYPES, compactChoices: true });
   } else if (nativeAudioFacet) {
     const type = fields.find(field => field.key === audioTypeKey);
     if (type) type.label = "Məhsul növü";
@@ -221,6 +250,10 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       primaryKeys = [categoryKey, keys.get("truckBody"), make, model, "price", year, "location", condition,
         keys.get("vesselLength"), keys.get("seatCount"), keys.get("workHours"), "seller"];
       toolbarOrder = vehicleQuick.filter((key): key is string => key !== undefined);
+    } else if (electronicsCategory) {
+      const primaryDeviceControls = electronicsControls.filter(control => control.toolbar).map(control => control.key);
+      primaryKeys = [audioTypeKey ?? "ael_type", "price", ...primaryDeviceControls.filter(key => key !== "ael_type"), "location", "seller"];
+      toolbarOrder = primaryKeys.filter((key): key is string => key != null && key !== "seller");
     } else {
       primaryKeys = [transactionKey, "price", "location", ...propertyFields.filter(field => isPropertyFloorRange(field) || field.kind === "area").map(field => `r${field.id}`), "seller"];
       toolbarOrder = primaryKeys.filter((key): key is string => key !== undefined);
@@ -241,7 +274,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     advancedDrawer,
     mobileListings: {
       productTypeKey: audioTypeKey ?? (isCars ? undefined : transportProductType?.control.key),
-      priorityFieldKey: transactionKey ?? transportPriority?.control.key,
+      priorityFieldKey: transactionKey ?? transportPriority?.control.key ?? (electronicsCategory ? audioTypeKey ?? "ael_type" : undefined),
       scopeKey: filters.categoryId ? "category" : undefined,
       sortInResults: groupedLayout,
       toolbarOrder,

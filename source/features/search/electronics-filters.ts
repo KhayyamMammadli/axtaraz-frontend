@@ -1,0 +1,261 @@
+import type { Listing } from "@/features/listings/data";
+import type { ListingFieldOption } from "@/features/listings/edit-api";
+import type { SearchFilters } from "./api";
+import { audioProductType, AUDIO_VIDEO_CATEGORY } from "./audio-product-types";
+
+type Device = Pick<Listing, "title" | "description" | "formFieldValues" | "audioTypeFieldValue">;
+type Evidence = { title: string; description: string; item: Device };
+type Field = {
+  id: string;
+  label: string;
+  native?: number;
+  advanced?: boolean;
+  read: (evidence: Evidence) => string[];
+  readNative?: (text: string) => string[];
+};
+
+const clean = (text: string) => text.trim().normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
+  .replace(/ı/g, "i").replace(/ə/g, "e").replace(/[‘’]/g, "'");
+const slug = (label: string) => clean(label).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const found = (value: string | undefined) => value ? [value] : [];
+const named = (text: string, choices: readonly (readonly [string, RegExp])[]) =>
+  choices.filter(([, pattern]) => pattern.test(text)).map(([label]) => label);
+const listed = (text: string, choices: readonly string[]) => choices.filter(label =>
+  new RegExp(`(?:^|[^a-z0-9])${clean(label).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[^a-z0-9])`).test(text));
+
+const deviceBrands: readonly (readonly [string, RegExp])[] = [
+  ["Apple", /\b(?:apple|iphone|macbook|ipad|airpods?)\b/], ["Samsung", /\bsamsung\b|\bgalaxy (?:[saz]\s*\d|tab|watch|buds)/],
+  ["Xiaomi", /\b(?:xiaomi|redmi|poco)\b/], ["ASUS", /\basus\b/], ["LG", /\blg\b/],
+  ["HP", /\bhp\b|\blaserjet\b/], ["Lenovo", /\b(?:lenovo|thinkpad)\b/], ["Dell", /\bdell\b/],
+  ["JBL", /\bjbl\b/], ["Sony", /\bsony\b/], ["Canon", /\bcanon\b/], ["Nikon", /\bnikon\b/],
+  ["Logitech", /\blogitech\b/], ["TP-Link", /\btp[ -]?link\b/],
+];
+const otherBrands = ["Acer", "Alienware", "Bose", "Google", "Honor", "Huawei", "MSI", "Motorola", "Nokia", "Nothing", "OnePlus", "OPPO", "Panasonic", "Philips", "Realme", "Sennheiser", "TCL", "Toshiba", "Vivo", "ZTE"];
+const brands = (text: string) => [...named(text, deviceBrands), ...listed(text, otherBrands)];
+const brand = (native?: number): Field => ({
+  id: "el_brand", label: "Marka", native,
+  read: ({ title }) => brands(title),
+  readNative: text => {
+    const recognized = brands(clean(text));
+    return recognized.length ? recognized : found(text);
+  },
+});
+
+function amountLabel(number: string, unit = "GB") {
+  const value = Number(number.replace(",", "."));
+  return value > 0 && value <= 16000 ? `${value} ${unit.toUpperCase()}` : undefined;
+}
+
+function capacity(text: string, expression: RegExp) {
+  const match = text.match(expression);
+  return match ? amountLabel(match[1], match[2]) : undefined;
+}
+
+const capacityOnly = (text: string) => found(capacity(clean(text), /^\s*(\d+(?:[.,]\d+)?)\s*(gb|tb)?\s*$/));
+
+const memoryPair = /\b(\d{1,3})\s*\/\s*(\d{1,4}(?:[.,]\d+)?)\s*(gb|tb)?(?=\W|$)/;
+function storageValue({ title, description }: Evidence, kind: "mobile" | "computer" | "gaming") {
+  const text = `${title}. ${description}`;
+  const pair = kind === "gaming" ? null : text.match(memoryPair);
+  if (pair && Number(pair[1]) <= 128 && (pair[3] || Number(pair[2]) >= 32)) return amountLabel(pair[2], pair[3] ?? "GB");
+  if (kind !== "computer") return capacity(text, /\b(\d+(?:[.,]\d+)?)\s*(gb|tb)\b(?!\s*ram\b)/);
+  return capacity(text, /\b(\d+(?:[.,]\d+)?)\s*(gb|tb)\s*(?:ssd|hdd|nvme)\b/)
+    ?? capacity(text, /\b(?:ssd|hdd|nvme)\s*:?\s*(\d+(?:[.,]\d+)?)\s*(gb|tb)\b/);
+}
+
+const storage = (kind: "mobile" | "computer" | "gaming", native?: number): Field => ({
+  id: "el_storage", label: "Yaddaş", native,
+  read: evidence => found(storageValue(evidence, kind)),
+  readNative: capacityOnly,
+});
+const ram: Field = {
+  id: "el_ram", label: "RAM", advanced: true,
+  read: ({ title, description }) => {
+    const text = `${title}. ${description}`;
+    const pair = text.match(memoryPair);
+    if (pair && Number(pair[1]) <= 128 && (pair[3] || Number(pair[2]) >= 32)) return found(amountLabel(pair[1], "GB"));
+    return found(capacity(text, /\b(\d{1,3})\s*(gb)\s*ram\b/) ?? capacity(text, /\bram\s*:?\s*(\d{1,3})\s*(gb)\b/));
+  },
+};
+
+const conditions: Readonly<Record<string, string>> = { "1": "Yeni", yes: "Yeni", true: "Yeni", yeni: "Yeni", "0": "İşlənmiş", no: "İşlənmiş", false: "İşlənmiş", islenmis: "İşlənmiş" };
+const condition: Field = {
+  id: "el_condition", label: "Vəziyyət", native: 8, advanced: true,
+  read: ({ title, description }) => {
+    const text = `${title}. ${description}`;
+    const used = /\b(?:islenmis|islenib|istifade olunub|yeni kimi(?:dir)?|yeni veziyyetde|ikinci el)\b/.test(text);
+    const fresh = /\b(?:yenidir|tam yeni|hec islenmeyib|acilmamis qutu)\b/.test(text);
+    return used ? (fresh ? [] : ["İşlənmiş"]) : fresh ? ["Yeni"] : [];
+  },
+  readNative: text => found(conditions[clean(text)]),
+};
+
+const phoneModel: Field = {
+  id: "el_model", label: "Model", native: 13,
+  read: ({ title }) => {
+    // A single identifiable device model, even when the title also contains a memory size.
+    if (/\b(?:ve ya|yaxud)\b/.test(title)) return [];
+    const iphone = title.match(/\biphone\s+(\d{1,2})(?!\d)(?:\s+(pro max|pro|plus|mini))?\b/);
+    if (iphone) return [[`iPhone ${iphone[1]}`, iphone[2]?.replace(/\b[a-z]/g, letter => letter.toUpperCase())].filter(Boolean).join(" ")];
+    const galaxy = title.match(/\bgalaxy\s+([aszm]\s?\d{1,3})(?:\s+(ultra|plus|fe))?\b/);
+    if (galaxy) return [[`Galaxy ${galaxy[1].replace(/\s/g, "").toUpperCase()}`, galaxy[2]?.replace(/\b[a-z]/g, letter => letter.toUpperCase())].filter(Boolean).join(" ")];
+    const redmi = title.match(/\bredmi\s+(note\s+)?(\d{1,2})(?:\s+(pro\+?|plus))?(?=\W|$)/);
+    return redmi ? [[`Redmi ${redmi[1] ? "Note " : ""}${redmi[2]}`, redmi[3]?.replace(/\b[a-z]/g, letter => letter.toUpperCase())].filter(Boolean).join(" ")] : [];
+  },
+};
+
+function productType(native: number, choices: readonly (readonly [string, RegExp])[]): Field {
+  return {
+    id: "el_type", label: "Məhsul növü", native,
+    read: ({ title }) => {
+      const matches = named(title, choices);
+      return matches.length === 1 ? matches : [];
+    },
+  };
+}
+
+const screen: Field = {
+  id: "el_screen", label: "Diaqonal", native: 58,
+  read: ({ title }) => {
+    if (/\d\s*[-–—]\s*\d+\s*(?:"|″|duym)/.test(title)) return [];
+    const value = title.match(/\b(\d{2,3}(?:[.,]\d+)?)\s*(?:"|″|duym\b)/);
+    return value ? found(`${value[1].replace(",", ".")}″`) : [];
+  },
+  readNative: text => {
+    const value = clean(text).match(/^(\d{2,3}(?:[.,]\d+)?)\s*(?:"|″|duym)?$/);
+    return value ? found(`${value[1].replace(",", ".")}″`) : [];
+  },
+};
+const computerScreen: Field = { ...screen, native: undefined, advanced: true };
+const cpu: Field = {
+  id: "el_cpu", label: "Prosessor", advanced: true,
+  read: ({ title }) => {
+    const value = title.match(/\b(?:intel\s+)?(?:core\s+)?(i[3579])(?:\s*[- ]\s*\d{4,5}[a-z]{0,2})?\b/)
+      ?? title.match(/\b(ryzen\s+[3579])\b/)
+      ?? title.match(/\bmacbook\b.*?\b(m[1-5](?:\s+(?:pro|max|ultra))?)\b/);
+    return found(value?.[1].replace(/^ryzen/, "Ryzen").replace(/^m(?=\d)/, "M"));
+  },
+};
+const gpu: Field = {
+  id: "el_gpu", label: "Videokart", advanced: true,
+  read: ({ title }) => {
+    const value = title.match(/\b((?:rtx|gtx)\s?\d{4}(?:\s+ti)?|rx\s?\d{4}(?:\s+xt)?)\b/);
+    return found(value?.[1].toUpperCase().replace(/([A-Z])(\d)/, "$1 $2"));
+  },
+};
+const tvPanel: Field = {
+  id: "el_panel", label: "Ekran növü", native: 56, advanced: true,
+  read: ({ title, description }) => listed(`${title}. ${description}`, ["OLED", "QLED", "Mini LED", "LCD", "Plazma"]),
+};
+const resolution: Field = {
+  id: "el_resolution", label: "Ekran icazəsi", native: 57, advanced: true,
+  read: ({ title, description }) => {
+    const text = `${title}. ${description}`;
+    const choice = ["8K", "4K", "2K", "Full HD", "HD"].find(label => listed(text, [label]).length);
+    return found(choice);
+  },
+};
+const smart: Field = {
+  id: "el_smart", label: "Smart TV", native: 59, advanced: true,
+  read: ({ title, description }) => {
+    const text = `${title}. ${description}`;
+    if (/\b(?:smart tv deyil|smart deyil|smart funksiyasi yoxdur)\b/.test(text)) return ["Xeyr"];
+    return /\bsmart tv\b/.test(text) ? ["Bəli"] : [];
+  },
+  readNative: text => /^(?:1|yes|true|beli|smart tv)$/.test(clean(text)) ? ["Bəli"] : /^(?:0|no|false|xeyr)$/.test(clean(text)) ? ["Xeyr"] : [],
+};
+const tvType = productType(55, [
+  ["Televizorlar", /\b(?:tv|televizor|oled|qled)\b(?!.*\b(?:pult|stend|anten|kronsteyn|tuner)\b)/],
+  ["Pultlar", /\bpult\b/], ["Antenlər", /\banten(?:ler)?\b/], ["Kronşteynlər", /\bkronsteyn\b/], ["Tünerlər", /\btuner\b/],
+]);
+export const TV_CATEGORY = "72";
+export const televisionFields = new Set(["el_screen", "el_panel", "el_resolution", "el_smart"]);
+
+const declared = (id: string, label: string, native: number): Field => ({ id, label, native, advanced: true, read: () => [] });
+const connection: Field = {
+  id: "el_connection", label: "Qoşulma", native: 47, advanced: true,
+  read: ({ title, description, item }) => {
+    if (!audioProductType(item.title, item.audioTypeFieldValue)) return [];
+    return named(`${title}. ${description}`, [["Simsiz", /\b(?:bluetooth|simsiz|wireless)\b/], ["Naqilli", /\b(?:naqilli|kabel ile|wired)\b/]]);
+  },
+};
+const electronicsFields: Record<string, readonly Field[]> = {
+  "65": [brand(41), phoneModel, storage("mobile", 43), condition, ram, declared("el_color", "Rəng", 42), declared("el_sim", "SIM-kart", 44)],
+  "69": [brand(50), storage("computer"), { ...ram, advanced: false }, condition, cpu, gpu, computerScreen],
+  "70": [productType(51, [["Konsollar üçün oyunlar", /\boyunlar(?:i)?\b/], ["Oyun konsolları", /\b(?:playstation|xbox|nintendo|konsol)\b(?!.*\boyunlar(?:i)?\b)/]]), storage("gaming")],
+  [TV_CATEGORY]: [tvType, brand(35), screen, condition, tvPanel, resolution, smart],
+  [AUDIO_VIDEO_CATEGORY]: [brand(35), condition, connection],
+  "75": [productType(62, [["Fotoaparatlar", /\b(?:kamera|fotoaparat|fotokamera|dslr)\b/], ["Linzalar", /\b(?:linza|obyektiv)\b/], ["Teleskoplar", /\bteleskop\b/]]), brand(), condition],
+  "76": [productType(63, [["Smart saatlar", /\b(?:saat|watch)\b/], ["Smart qolbaqlar", /\b(?:qolbaq|band)\b/]]), brand(35), condition],
+  "78": [productType(66, [["Planşetlər", /\b(?:planset|ipad|tablet)\b/], ["Elektron kitablar", /\b(?:kindle|elektron kitab)\b/]]), brand(35), storage("mobile", 52), condition, declared("el_color", "Rəng", 68), declared("el_sim", "SIM-kart", 44)],
+  "67": [productType(48, [["Monitorlar və ekranlar", /\bmonitor\b/], ["Videokartlar", /\b(?:videokart|gpu)\b/], ["Prosessorlar (CPU)", /\b(?:prosessor|cpu)\b/]]), brand(), condition],
+  "68": [productType(49, [["Klaviaturalar və kompüter siçanları", /\b(?:klaviatura|sican|mouse)\b/], ["Web kameralar", /\b(?:veb kamera|webcam)\b/], ["Kabellər və adapterlar", /\b(?:kabel|adapter)\b/]]), brand(), condition],
+  "73": [productType(60, [["Routerlər", /\b(?:router|marsrutlayici)\b/], ["Modemlər", /\bmodem\b/], ["Serverlər", /\bserver\b/]]), brand(), condition],
+  "74": [productType(61, [["Printerlər", /\bprinter\b/], ["Surət çıxardan və skanerlər", /\bskaner\b/]]), brand(), condition],
+  "77": [brand(), storage("computer"), { ...ram, advanced: false }, condition, cpu, gpu],
+  "71": [{ id: "el_operator", label: "Operator", native: 53, read: ({ title }) => listed(title, ["Azercell", "Bakcell", "Nar"]) }, condition],
+  "30": [condition],
+  "33": [condition],
+  "35": [condition],
+};
+
+export function getElectronicsFilterFields(categoryId?: string): readonly Field[] {
+  return electronicsFields[categoryId ?? ""] ?? [];
+}
+
+export type ElectronicsFilterOptions = Record<string, { value: string; label: string; brandValues?: string[] }[]>;
+
+// Prefer the published form values. The explicit text rules support older ads without saved form fields.
+function labelsFor(field: Field, evidence: Evidence, catalog: readonly ListingFieldOption[]) {
+  const stored = field.native && evidence.item.formFieldValues?.[field.native]?.toString().trim();
+  if (!stored) return field.read(evidence);
+  const options = catalog.find(input => input.id === field.native)?.options ?? [];
+  const label = options.find(option => option.index === stored || clean(option.value) === clean(stored))?.value ?? stored;
+  if (field.readNative) {
+    if (options.length && /^\d+$/.test(label) && !options.some(option => option.value === label)) return [];
+    return field.readNative(label);
+  }
+  return /^[0-9]+$/.test(label) ? [] : [label];
+}
+
+export function electronicsInventory(filters: SearchFilters, catalog: readonly ListingFieldOption[]) {
+  const fields = getElectronicsFilterFields(filters.categoryId);
+  const selected = fields.filter(field => filters.attrs?.[field.id]?.length);
+
+  function inspect(item: Device) {
+    const evidence = { item, title: clean(item.title), description: clean(item.description ?? "") };
+    const otherTvType = filters.categoryId === TV_CATEGORY && !labelsFor(tvType, evidence, catalog).some(label => slug(label) === "televizorlar");
+    return new Map(fields.map(field => [field.id, televisionFields.has(field.id) && otherTvType ? [] : labelsFor(field, evidence, catalog)]));
+  }
+
+  function matches(item: Device) {
+    if (!selected.length) return true;
+    const values = inspect(item);
+    return selected.every(field => values.get(field.id)?.some(label => filters.attrs?.[field.id]?.includes(slug(label))));
+  }
+
+  function options(items: readonly Device[]): ElectronicsFilterOptions {
+    const byField = new Map(fields.map(field => [field.id, new Map<string, { value: string; label: string; brandValues?: string[] }>()]));
+    for (const item of items) {
+      const values = inspect(item);
+      for (const [key, labels] of values) {
+        const choices = byField.get(key)!;
+        for (const label of labels) {
+          const value = slug(label);
+          if (!value) continue;
+          const previous = choices.get(value);
+          const brandValues = key === "el_model" ? [...new Set([...(previous?.brandValues ?? []), ...(values.get("el_brand") ?? []).map(slug)])] : undefined;
+          choices.set(value, { value, label, brandValues });
+        }
+      }
+    }
+    return Object.fromEntries([...byField].map(([key, values]) => [key, [...values.values()].sort((a, b) =>
+      a.label.localeCompare(b.label, "az", { numeric: true }))]));
+  }
+
+  return { matches, options, hasSelected: selected.length > 0 };
+}
+
+export function withoutElectronicsFilters(filters: SearchFilters): SearchFilters {
+  return { ...filters, attrs: Object.fromEntries(Object.entries(filters.attrs ?? {}).filter(([key]) => !key.startsWith("el_"))) };
+}

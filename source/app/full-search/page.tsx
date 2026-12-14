@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
 import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters } from "@/features/search/api";
 import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/filter-url";
-import { getListingResults, listingLocationMatcher, listingSearchContext, matchesPrice } from "@/features/search/listing-results";
+import { getElectronicsCatalog, getListingResults, listingLocationMatcher, listingSearchContext, matchesPrice } from "@/features/search/listing-results";
+import { electronicsInventory, withoutElectronicsFilters } from "@/features/search/electronics-filters";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "@/features/search/property-filter-values";
 import { isPropertyCategory } from "@/features/search/property-filter-fields";
 import { getTransportOptionCatalog } from "@/features/search/transport-filter-catalog";
 import { isTransportCategory } from "@/features/search/transport-filter-fields";
 import { selectedTransportFilters, transportFilterOptions, transportMatches, withoutTransportFilters } from "@/features/search/transport-filter-values";
-import { audioProductType } from "@/features/search/audio-product-types";
+import { AUDIO_VIDEO_CATEGORY, audioProductType, audioProductTypeOptions } from "@/features/search/audio-product-types";
 import { getListingCategoryPath } from "@/features/listings/catalog-api";
 import { categoryHref, type CatalogCategory } from "@/features/listings/catalog-tree";
 import { ListingCategoryScope, type CategoryBack } from "@/features/listings/category-scope";
@@ -92,12 +93,15 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
   let facets: SearchFacet[] = [];
   let filterFailed = false;
   const propertyFilters = selectedPropertyFilters(filters);
-  const transportCatalog = await getTransportOptionCatalog(filters.categoryId);
+  const [transportCatalog, electronicsCatalog] = await Promise.all([
+    getTransportOptionCatalog(filters.categoryId), getElectronicsCatalog(filters.categoryId),
+  ]);
   const transportFilters = selectedTransportFilters(filters, transportCatalog);
+  const electronics = electronicsInventory(filters, electronicsCatalog);
   if (items.length) {
     const ids = items.map(item => item.id);
     const scores = new Map(items.map(item => [item.id, item.score]));
-    const upstreamFilters = withoutTransportFilters(withoutPropertyFilters(filters, propertyFilters));
+    const upstreamFilters = withoutElectronicsFilters(withoutTransportFilters(withoutPropertyFilters(filters, propertyFilters)));
     const [found, facetResult] = await Promise.allSettled([searchProducts("", ids.length, upstreamFilters, ids), getResultFacets("", filters, ids)]);
     if (found.status === "fulfilled") items = found.value.items.map(item => ({ ...item, score: scores.get(item.id) ?? 0 }));
     else if (metros.length || hasFilters(filters)) { console.error("Photo search filters failed:", found.reason); filterFailed = true; items = []; }
@@ -116,11 +120,14 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
     }
   }
   const transportOptions = transportFilterOptions(filters.categoryId, items, transportCatalog);
+  const electronicsOptions = electronics.options(items);
+  const audioTypes = filters.categoryId === AUDIO_VIDEO_CATEGORY ? audioProductTypeOptions(items) : undefined;
   items = items.filter(item => matchesPrice(item, filters));
   if (filters.sellerType) items = items.filter(item => item.sellerType === filters.sellerType);
   if (filters.audioType) items = items.filter(item => audioProductType(item.title, item.audioTypeFieldValue) === filters.audioType);
   if (propertyFilters.length) items = items.filter(item => propertyMatches(item, propertyFilters));
   if (transportFilters.length) items = items.filter(item => transportMatches(item, transportFilters, transportCatalog));
+  if (electronics.hasSelected) items = items.filter(electronics.matches);
   const plateFilter = filters.registrationPlate;
   if (plateFilter) items = items.filter(item => {
     const plate = plateFromListing(item);
@@ -130,7 +137,7 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
   return (
     <div className="page-shell-wide search-page">
       {category && <ListingCategoryScope id={category.id} title={category.title} back={categoryBack} />}
-      <Suspense><ListingFilterBar resultCount={items.length} facets={facets} filters={filters} categoryTitle={category?.title} transportOptions={transportOptions} previewAvailable={false} /></Suspense>
+      <Suspense><ListingFilterBar resultCount={items.length} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={audioTypes} transportOptions={transportOptions} electronicsOptions={electronicsOptions} previewAvailable={false} /></Suspense>
       <div className="search-results">
         <h1 className="sr-only">Şəkillə axtarış{term ? `: ${term}` : ""}</h1>
         {filterFailed && <p className="empty-state" role="alert">Filtrlər hazırda işləmir, bir az sonra yenidən cəhd edin</p>}
@@ -175,7 +182,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
       {filters.categoryId === REGISTRATION_PLATES_CATEGORY && <Suspense>
         <RegistrationPlateSearch key={filters.registrationPlate && plateNumberText(filters.registrationPlate)} applied={filters.registrationPlate} />
       </Suspense>}
-      <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} transportOptions={result?.transportOptions} previewAvailable={Boolean(result)} /></Suspense>
+      <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} transportOptions={result?.transportOptions} electronicsOptions={result?.electronicsOptions} previewAvailable={Boolean(result)} /></Suspense>
       <div className="search-results">
         {!category && <h1 className="sr-only">{term ? `${term} elanları` : "Elanlar"}</h1>}
         {/* Banners of the panel placement "list_feed" after every N ads */}

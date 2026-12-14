@@ -3,6 +3,7 @@ import type { Listing } from "@/features/listings/data";
 import { getPublicPlaces } from "@/features/listings/places-api";
 import { getListingCategoryPath } from "@/features/listings/catalog-api";
 import { REAL_ESTATE_CATEGORY } from "@/features/listings/catalog-tree";
+import { getListingFieldOptions } from "@/features/listings/edit-api";
 import { parsePastedPlate, plateFromListing, plateMatches, REGISTRATION_PLATES_CATEGORY } from "@/features/listings/registration-plates";
 import { searchProducts, type SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY, audioProductType, audioProductTypeOptions } from "./audio-product-types";
@@ -10,6 +11,7 @@ import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from
 import { getTransportOptionCatalog } from "./transport-filter-catalog";
 import { getTransportFilterFields } from "./transport-filter-fields";
 import { selectedTransportFilters, transportFilterOptions, transportMatches, withoutTransportFilters, type TransportFilterOptions } from "./transport-filter-values";
+import { electronicsInventory, getElectronicsFilterFields, withoutElectronicsFilters, type ElectronicsFilterOptions } from "./electronics-filters";
 
 const pageSize = 60;
 const inventoryPageLimit = 5;
@@ -19,7 +21,13 @@ type ListingResults = {
   count: number;
   audioTypes?: ReturnType<typeof audioProductTypeOptions>;
   transportOptions?: TransportFilterOptions;
+  electronicsOptions?: ElectronicsFilterOptions;
 };
+
+export async function getElectronicsCatalog(categoryId?: string, signal?: AbortSignal) {
+  if (!categoryId || !getElectronicsFilterFields(categoryId).some(field => field.native)) return [];
+  return getListingFieldOptions(categoryId, { revalidate: 900, signal }).catch(() => []);
+}
 
 export function listingSearchContext(params: { title?: string | string[]; location?: string | string[]; metro?: string | string[] }) {
   const title = Array.isArray(params.title) ? params.title[0] : params.title;
@@ -148,37 +156,24 @@ export async function getListingResults(
     }
   }
 
-  if (filters.categoryId === AUDIO_VIDEO_CATEGORY) {
-    const [inventory, indexed] = await Promise.all([
-      boundedInventory({ ...filters, priceFrom: undefined, priceTo: undefined }, signal, countOnly).catch(() => null),
-      term ? searchProducts(term, pageSize, filters, undefined, { signal, countOnly }).catch(() => null) : Promise.resolve(null),
-    ]);
-
-    if (inventory) {
-      const indexedIds = new Set(indexed?.items.map(item => item.id));
-      const query = titleTokens(term);
-      let matching = inventory.filter(item =>
-        (!term || indexedIds.has(item.id) || (query.length > 0 && matchesTerm(item.title, query)))
-        && matchesScope(item) && matchesPrice(item, filters)
-        && (!filters.audioType || audioProductType(item.title, item.audioTypeFieldValue) === filters.audioType)
-      );
-
-      if (term && !filters.sortBy && indexed?.items.length) {
-        const rank = new Map(indexed.items.map((item, index) => [item.id, index]));
-        matching = matching.sort((a, b) => (rank.get(a.id) ?? pageSize) - (rank.get(b.id) ?? pageSize));
-      }
-
+  const electronicsFields = getElectronicsFilterFields(filters.categoryId);
+  if (electronicsFields.length) {
+    const hasLocalSelection = Boolean(filters.audioType || electronicsFields.some(field => filters.attrs?.[field.id]?.length));
+    const catalog = countOnly && !hasLocalSelection ? [] : await getElectronicsCatalog(filters.categoryId, signal);
+    const electronics = electronicsInventory(filters, catalog);
+    const base = withoutElectronicsFilters({ ...filters, audioType: undefined, priceFrom: undefined, priceTo: undefined });
+    const audio = filters.categoryId === AUDIO_VIDEO_CATEGORY;
+    try {
+      const { items, count, inventory } = await filterListingInventory(term, filters, base, item =>
+        electronics.matches(item) && (!filters.audioType || audioProductType(item.title, item.audioTypeFieldValue) === filters.audioType),
+      matchesScope, countOnly, signal);
       return {
-        items: countOnly ? [] : matching.slice(0, pageSize),
-        count: matching.length,
-        audioTypes: countOnly ? undefined : audioProductTypeOptions(inventory),
+        items, count,
+        electronicsOptions: countOnly ? undefined : electronics.options(inventory),
+        audioTypes: audio && !countOnly ? audioProductTypeOptions(inventory) : undefined,
       };
-    }
-
-    if (filters.audioType) throw new Error("Məhsul növü üzrə nəticələr hazırda yüklənmədi.");
-    if (indexed && !needsCompleteInventory) {
-      const items = indexed.items.filter(matchesScope);
-      return { items: countOnly ? [] : items, count: locations.length ? items.length : indexed.total };
+    } catch (error) {
+      if (hasLocalSelection || signal?.aborted) throw error;
     }
   }
 
