@@ -32,10 +32,9 @@ export async function HomePage() {
     <div className="page-shell">
       <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
       {shortcuts.length > 0 && <nav className={styles.categories} aria-label="Əsas kateqoriyalar">
-        {shortcuts.map(({ id, title }, index) => {
+        {shortcuts.map(({ id, title }) => {
           const Icon = getCatalogCategoryIcon(id);
-          return <Link key={id} href={categoryHref(id)} prefetch={false} className={styles.category}
-            title={title} data-desktop-only={index >= featured.length || undefined}>
+          return <Link key={id} href={categoryHref(id)} prefetch={false} className={styles.category} title={title}>
             <span className={styles.icon} aria-hidden="true">
               <CatalogPhotoIcon categoryId={id} size={36} fallback={<Icon size={23} strokeWidth={1.7} />} />
             </span>

@@ -48,7 +48,6 @@
   }
   .categories::-webkit-scrollbar { display: none; }
   .category { flex: 1 0 81px; font-size: 11px; }
-  .category[data-desktop-only] { display: none; }
   .categoryLabel {
     display: -webkit-box;
     -webkit-box-orient: vertical;
