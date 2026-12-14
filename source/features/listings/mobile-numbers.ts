@@ -4,6 +4,7 @@ export const MOBILE_NUMBER_FIELD = 54;
 
 // Numbering plan prefixes are independent of the current operator because numbers can be ported.
 export const mobilePrefixes = ["10", "50", "51", "55", "60", "70", "77", "99"] as const;
+export const mobilePrefixGroups = ["10|50|51", "55|99", "70|77"] as const;
 export type MobileNumber = { prefix: string; digits: string };
 export const emptyMobileNumber: MobileNumber = { prefix: "", digits: "" };
 export const mobilePatternLabels = { repeat: "Eyni son 3", mirror: "Güzgü sonluq", sequence: "Ardıcıl son 3", pairs: "Qoşa sonluq" } as const;
@@ -12,6 +13,10 @@ export type MobileNumberQuery = MobileNumber & { mode?: "anywhere"; pattern?: Pa
 
 export function isMobilePrefix(prefix?: string): boolean {
   return mobilePrefixes.some(candidate => candidate === prefix);
+}
+
+function isMobileSearchPrefix(prefix: string): boolean {
+  return isMobilePrefix(prefix) || mobilePrefixGroups.some(group => group === prefix);
 }
 
 export function validMobileNumber(number: MobileNumber): boolean {
@@ -37,7 +42,16 @@ export function mobileNumberText(number: MobileNumber) {
 }
 
 export function mobileNumberFromListing(title: string, stored?: string | number): MobileNumber | undefined {
-  return parseMobileNumber(stored?.toString()) ?? parseMobileNumber(title.split(" · ", 1)[0]);
+  const explicit = parseMobileNumber(stored?.toString());
+  if (explicit) return explicit;
+
+  const candidates = new Map<string, MobileNumber>();
+  const possibleNumbers = title.match(/(?:\+?\d|\(\d)[\d()\s‐‑–—-]*\d/g) ?? [];
+  for (const candidate of possibleNumbers) {
+    const number = parseMobileNumber(candidate);
+    if (number) candidates.set(mobileNumberText(number), number);
+  }
+  return candidates.size === 1 ? candidates.values().next().value : undefined;
 }
 
 function matchPattern(digits: string, pattern?: Pattern) {
@@ -52,7 +66,7 @@ function matchPattern(digits: string, pattern?: Pattern) {
 }
 
 export function mobileNumberMatches(number: MobileNumber, query: MobileNumberQuery): boolean {
-  if (query.prefix && number.prefix !== query.prefix) return false;
+  if (query.prefix && !query.prefix.split("|").includes(number.prefix)) return false;
   if (!matchPattern(number.digits, query.pattern)) return false;
   if (query.mode === "anywhere") return number.digits.includes(query.digits);
   return [...query.digits].every((digit, index) => digit === "?" || digit === number.digits[index]);
@@ -66,7 +80,7 @@ export function parseMobileNumberQuery(get: (key: string) => string | undefined)
   const mode = get("tel_mode") === "anywhere" ? "anywhere" : undefined;
   const pattern = get("tel_pattern");
   const result: MobileNumberQuery = {
-    prefix: isMobilePrefix(prefix) ? prefix : "",
+    prefix: isMobileSearchPrefix(prefix) ? prefix : "",
     digits: (mode === "anywhere" ? /^\d{0,7}$/ : /^[\d?]{0,7}$/).test(digits) && /\d/.test(digits) ? digits : "",
     mode,
     pattern: pattern && Object.hasOwn(mobilePatternLabels, pattern) ? pattern as Pattern : undefined,

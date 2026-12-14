@@ -4,7 +4,7 @@
   gap: 10px;
 }
 
-.fields label {
+.fields label, .numberControls label, .positions legend {
   display: block;
   margin-bottom: 5px;
   color: var(--filter-ink, #273244);
@@ -12,7 +12,7 @@
   font-weight: 500;
 }
 
-.fields :is(select, input) {
+.fields :is(select, input), .numberControls :is(select, input) {
   width: 100%;
   min-width: 0;
   height: 44px;
@@ -36,10 +36,46 @@
 
 .searchFields {
   display: grid;
-  grid-template-columns: minmax(0, 350px) max-content 1fr;
+  grid-template-columns: minmax(0, 500px) max-content minmax(max-content, 1fr);
   align-items: end;
   gap: 10px;
 }
+
+.numberControls {
+  display: grid;
+  grid-template-columns: 166px minmax(0, 1fr);
+  align-items: end;
+  gap: 10px;
+}
+
+.positions {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.positions legend { padding: 0; }
+
+.positionGroups {
+  display: grid;
+  grid-template-columns: 3fr 2fr 2fr;
+  gap: 7px;
+}
+
+.positionGroup {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+
+.positionGroup input {
+  padding: 0;
+  text-align: center;
+}
+
+.positionGroup input::placeholder { color: var(--filter-muted); }
 
 .submit, .place, .choices button {
   display: inline-flex;
@@ -134,9 +170,14 @@
 
 .previewDigits span { white-space: nowrap; }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .searchFields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .searchFields .fields { grid-column: 1 / -1; }
+  .numberControls {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prefixControl { max-width: 185px; }
+  .positionGroups { gap: 6px; }
   .place { justify-self: stretch; }
   .submit, .place { font-size: 12px; padding-inline: 6px; }
 }
