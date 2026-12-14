@@ -3,7 +3,6 @@ import type { ListingFieldOption } from "@/features/listings/edit-api";
 import { getTransportFilterFields, TRANSPORT_CARS_CATEGORY } from "@/features/search/transport-filter-fields";
 
 export { categoryHref, type CatalogCategory } from "@/features/listings/catalog-tree";
-export const openCatalogEvent = "axtar:open-catalog";
 
 /** Share the in-flight request and loaded tree between the search header and catalog. */
 let catalogRequest: Promise<CatalogCategory[]> | null = null;

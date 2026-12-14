@@ -3,7 +3,6 @@ import { ArrowRight } from "lucide-react";
 import { PremiumBusinesses } from "./premium-businesses";
 import { getHomeData } from "./home-api";
 import { HomeListings } from "./home-listings";
-import { HomeCategoryRail } from "./home-category-rail";
 import { getOwnerships } from "@/features/ownerships/api";
 import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
 import { PostCard } from "@/features/posts/post-card";
@@ -32,7 +31,7 @@ export async function HomePage() {
   return (
     <div className="page-shell">
       <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
-      {shortcuts.length > 0 && <HomeCategoryRail>
+      {shortcuts.length > 0 && <nav className={styles.categories} aria-label="Əsas kateqoriyalar">
         {shortcuts.map(({ id, title }, index) => {
           const Icon = getCatalogCategoryIcon(id);
           return <Link key={id} href={categoryHref(id)} prefetch={false} className={styles.category}
@@ -43,7 +42,7 @@ export async function HomePage() {
             <span className={styles.categoryLabel}>{title}</span>
           </Link>;
         })}
-      </HomeCategoryRail>}
+      </nav>}
       <PremiumBusinesses businesses={[...homeBusinesses.values()]} />
       <HomeListings initial={listings} banner={
       <section key="home-feed-promo" className="infinity-promo-banner">
