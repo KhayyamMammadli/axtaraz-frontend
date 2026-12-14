@@ -31,7 +31,7 @@ const headerScrollStart = 12;
 const headerScrollTravel = 64;
 const filterDirectoryPath = /^\/(?:full-search|posts|ownerships)\/?$/;
 const listingSearchPath = /^\/full-search\/?$/;
-function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, category, resultNavigation, listingFilters, clearCategory, scope, setScope, compact = false, onMobileSearchOpen }: {
+function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, category, resultNavigation, listingFilters, clearCategory, scope, setScope, compact = false, onHome, onMobileSearchOpen }: {
   category?: SearchCategory;
   resultNavigation?: SearchResultsNavigation;
   listingFilters: string;
@@ -45,6 +45,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   metros: string[];
   setMetros: (value: string[]) => void;
   compact?: boolean;
+  onHome: () => void;
   onMobileSearchOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -158,7 +159,10 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
       // Mobile Safari can blur the field with no next focus target before a link is tapped.
       else if (event.relatedTarget) closeSearch();
     }}>
-    <img className={styles.fieldMark} src={searchMarkSrc} alt="" width="18" height="18" />
+    <Link href="/" prefetch={false} className={styles.fieldMark} aria-label="Ana səhifəyə keç"
+      onNavigate={() => { closeSearch(); onHome(); }}>
+      <img src={searchMarkSrc} alt="" width="18" height="18" />
+    </Link>
     {expanded ? <button type="button" className={styles.back} onClick={dismissSearch} aria-label="Axtarışı bağla">
       <ArrowLeft size={20} aria-hidden="true"/>
     </button> : resultBack && <Link href={resultBack.href} prefetch={false} className={styles.back}
@@ -191,8 +195,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     {!scoped && metros.map(value => <input type="hidden" name="metro" value={value} key={value}/>)}
     {!scoped && region.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
     <button type="submit" className={`search-submit ${styles.submit}`} aria-label="Axtar">
-      <Search size={18} className={styles.submitMagnifier} aria-hidden="true" />
-      <img className={styles.submitMark} src={searchMarkSrc} alt="" width="24" height="24" />
+      <Search size={20} aria-hidden="true" />
     </button>
     {open && !scoped && <section id={compact ? "compact-search-discovery" : "search-discovery"} className={styles.panel} aria-label="Axtarış təklifləri">
       <div className={styles.column}>{groups.map(group => <section className={styles.card} key={group.title}>
@@ -373,6 +376,15 @@ export function SiteHeader(){
   const headerRef=useRef<HTMLElement>(null);
   const CatalogIcon = catalogOpen ? X : LayoutGrid;
   const catalogLabel = catalogOpen ? "Kataloqu bağla" : "Kataloq";
+  function resetHomeSearch() {
+    setQuery("");
+    setRegion([]);
+    setMetros([]);
+    setScope("all");
+    setCatalogOpen(false);
+    setMobileMenu(false);
+    if (pathname === "/") window.scrollTo({ top: 0, behavior: "instant" });
+  }
   function clearCategory() {
     const current = new URLSearchParams(window.location.search);
     const { priceFrom, priceTo, sellerType, sortBy } = parseFilters(searchParamsRecord(current));
@@ -504,7 +516,7 @@ export function SiteHeader(){
     {mobileMenu && <InfoMenu close={()=>setMobileMenu(false)}/> }
     {!isMessagesRoute&&<div className="searchbar-wrap page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="searchbar">
       <button type="button" className={catalogOpen ? "catalog-button is-open" : "catalog-button"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "desktop-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={20} strokeWidth={1.8} aria-hidden="true"/>Kataloq</button>
-      <SearchForm category={category} listingFilters={listingFilters} clearCategory={clearCategory} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope}/>
+      <SearchForm onHome={resetHomeSearch} category={category} listingFilters={listingFilters} clearCategory={clearCategory} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope}/>
       <CreateMenu/>
     </div>{catalogOpen&&<CatalogPanel id="desktop-catalog" close={navigateFromCatalog}/>}</div>}
     <div className="compact-header page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && !compact}>
@@ -513,7 +525,7 @@ export function SiteHeader(){
       <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
         {catalogOpen&&<CatalogPanel id="compact-catalog" close={navigateFromCatalog}/>}
       </div>
-      <SearchForm category={category} resultNavigation={resultNavigation} listingFilters={listingFilters} clearCategory={clearCategory} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact onMobileSearchOpen={openMobileSearch}/></>}
+      <SearchForm onHome={resetHomeSearch} category={category} resultNavigation={resultNavigation} listingFilters={listingFilters} clearCategory={clearCategory} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} scope={scope} setScope={setScope} compact onMobileSearchOpen={openMobileSearch}/></>}
       <button className="compact-menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
       {!pathname.startsWith("/messages")&&<CreateMenu compact/>}
       <Link className="compact-favorite" href="/favorites" aria-label="Seçilmişlər"><Heart size={22}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link>
