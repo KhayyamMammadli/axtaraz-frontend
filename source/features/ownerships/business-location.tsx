@@ -17,7 +17,7 @@ export function BusinessLocation({ business }: { business: Ownership }) {
     {open && <LocationDialog business={business} address={address!} onClose={() => setOpen(false)}/>}
   </div>;
 }
-export function LocationDialog({ business, address, onClose }: { business: Ownership; address: string; onClose: () => void }) {
+export function LocationDialog({ business, address, onClose }: { business: Pick<Ownership, "title" | "latitude" | "longitude" | "lat" | "lng">; address: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
@@ -41,7 +41,15 @@ export function LocationDialog({ business, address, onClose }: { business: Owner
         if (cancelled || !container.current) return;
         map = L.map(container.current, { zoomControl: false }).setView(located ? [lat, lng] : [40.3725, 49.8533], located ? 16 : 13);
         L.control.zoom({ position: "topright" }).addTo(map);
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(map);
+        const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+        });
+        let tilesLoaded = false;
+        tiles.on("tileload", () => { tilesLoaded = true; if (!cancelled) setError(""); });
+        tiles.on("load", () => {
+          if (!cancelled && !tilesLoaded) setError("Xəritə yüklənmədi. Ünvanı aşağıdakı xəritə tətbiqlərindən birində aça bilərsiniz.");
+        });
+        tiles.addTo(map);
         const markerIcon = L.divIcon({ className: styles.mapPin, html: '<span></span>', iconSize: [34, 44], iconAnchor: [17, 44] });
         L.marker(located ? [lat, lng] : [40.3725, 49.8533], { icon: markerIcon }).addTo(map);
         map.invalidateSize();
@@ -50,5 +58,5 @@ export function LocationDialog({ business, address, onClose }: { business: Owner
     void initialize();
     return () => { cancelled = true; map?.remove(); document.body.style.overflow = previous; };
   }, [lat, lng, located]);
-  return <dialog ref={dialog} className={styles.mapDialog} aria-labelledby="business-map-title" onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose(); } }}><header><div><h2 id="business-map-title">{located ? business.title : "Bakı — nümunə məkan"}</h2><p>{located ? address : `${address}. Dəqiq koordinatlar qeyd edilməyib; xəritədə Bakı mərkəzi göstərilir.`}</p></div><button onClick={onClose} aria-label="Bağla"><X size={24}/></button></header><div ref={container} className={styles.locationMap}/>{error && <p role="alert">{error}</p>}<footer className={styles.mapDirections}><a href={googleMapsUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/googlemaps/4285F4" alt="" width="23" height="23"/><span>Google Maps ilə get</span><ExternalLink size={15}/></a><a href={wazeUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/waze/33B5E5" alt="" width="25" height="25"/><span>Waze ilə get</span><ExternalLink size={15}/></a></footer></dialog>;
+  return <dialog ref={dialog} className={styles.mapDialog} aria-labelledby="business-map-title" onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose(); } }}><header><div><h2 id="business-map-title">{located ? business.title : "Bakı — nümunə məkan"}</h2><p>{located ? address : `${address}. Dəqiq koordinatlar qeyd edilməyib; xəritədə Bakı mərkəzi göstərilir.`}</p></div><button onClick={onClose} aria-label="Bağla"><X size={24}/></button></header><div ref={container} className={styles.locationMap}/>{error && <p className={styles.mapStatus} role="status">{error}</p>}<footer className={styles.mapDirections}><a href={googleMapsUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/googlemaps/4285F4" alt="" width="23" height="23"/><span>Google Maps ilə get</span><ExternalLink size={15}/></a><a href={wazeUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/waze/33B5E5" alt="" width="25" height="25"/><span>Waze ilə get</span><ExternalLink size={15}/></a></footer></dialog>;
 }

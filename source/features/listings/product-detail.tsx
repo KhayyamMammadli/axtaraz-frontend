@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, ArrowRight, BadgeCheck, ChevronDown, ChevronRight, Clock, Eye, Heart, Maximize2, MessageCircle, MoreHorizontal, Phone, Megaphone, ShieldCheck, UserRound, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, BadgeCheck, ChevronDown, ChevronRight, Clock, Eye, Heart, MapPin, Maximize2, MessageCircle, MoreHorizontal, Phone, Megaphone, ShieldCheck, UserRound, X } from "lucide-react";
 import { ImageViewer } from "@/components/image-viewer";
 import { LocationDialog } from "@/features/ownerships/business-location";
 import { ProductContact } from "./product-contact";
@@ -39,11 +39,52 @@ function PlateDetailMedia({ plate, videoStage, videoButton }: { plate: PlateNumb
   </div>;
 }
 
+function ProductDescription({ description }: { description?: string }) {
+  const id = useId();
+  const text = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+
+  useEffect(() => {
+    const paragraph = text.current;
+    if (!paragraph) return;
+    let active = true;
+    function measure() {
+      if (!active || !paragraph) return;
+      const style = getComputedStyle(paragraph);
+      const previewHeight = parseFloat(style.lineHeight) * Number(style.getPropertyValue("--description-lines"));
+      // Some browsers count only visible lines in scrollHeight while a clamp is active.
+      const clamp = paragraph.style.webkitLineClamp;
+      paragraph.style.webkitLineClamp = "unset";
+      const naturalHeight = paragraph.scrollHeight;
+      paragraph.style.webkitLineClamp = clamp;
+      setHasMore(naturalHeight > previewHeight + 1);
+    }
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(paragraph);
+    void document.fonts.ready.then(measure);
+    measure();
+    return () => { active = false; observer.disconnect(); };
+  }, [description, expanded]);
+
+  return <section className={styles.description}>
+    <h2>Elanın təsviri</h2>
+    <p id={id} ref={text} className={expanded ? undefined : styles.clamped}>
+      {description?.trim() || "Təsvir əlavə edilməyib."}
+    </p>
+    {hasMore && <button type="button" aria-expanded={expanded} aria-controls={id}
+      onClick={() => setExpanded(value => !value)}>
+      {expanded ? "Daha az göstər" : "Daha çox göstər"}<ChevronDown size={16} aria-hidden="true"/>
+    </button>}
+  </section>;
+}
+
 export function ProductDetail({ listing, related, resumePromotion = false }: { listing: Listing; related: Listing[]; resumePromotion?: boolean }) {
   const router = useRouter();
   const session = useSession();
   const { saved, busy: favoriteBusy, toggle: toggleSaved } = useFavorite("products", Number(listing.id), { title: listing.title, image: listing.image || listing.images?.[0], href: `/ad/${listing.slug}` });
-  const [menu, setMenu] = useState(false), [promote, setPromote] = useState(false), [viewer, setViewer] = useState(false), [map, setMap] = useState(false), [expanded, setExpanded] = useState(false);
+  const [menu, setMenu] = useState(false), [promote, setPromote] = useState(false), [viewer, setViewer] = useState(false), [map, setMap] = useState(false);
   const [modal, setModal] = useState<string | null>(null), [notice, setNotice] = useState("");
   const openedPromotion = useRef<string | null>(null);
 
@@ -87,14 +128,14 @@ export function ProductDetail({ listing, related, resumePromotion = false }: { l
     return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
   }, [menu]);
   async function share() { setMenu(false); try { if (navigator.share) await navigator.share({ title: listing.title, url: window.location.href }); else { await navigator.clipboard.writeText(window.location.href); setNotice("Keçid kopyalandı."); } } catch { /* Cancelled by user. */ } }
-  const location = { id: Number(listing.id), title: listing.title, status: "active", level: listing.level || "simple", recommended: false, latitude: listing.latitude, longitude: listing.longitude };
+  const location = { title: listing.title, latitude: listing.latitude, longitude: listing.longitude };
   const hasCoordinates = listing.latitude !== undefined && listing.longitude !== undefined;
-  const address = listing.address || [listing.location, listing.subway].filter(Boolean).join(" · ") || "Ünvan qeyd edilməyib";
+  const address = listing.address?.trim() || [listing.location, listing.subway].filter(Boolean).join(" · ") || (hasCoordinates ? "Elanın xəritə nöqtəsi" : "Ünvan qeyd edilməyib");
   return <div className={styles.screen} data-product-detail><div className={`page-shell-wide ${styles.page}`}>
     <div className={styles.mobileBackRow}><button type="button" className={styles.mobileBack} aria-label="Geri qayıt" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/full-search"); }}><ArrowLeft size={25}/></button></div>
     {listing.inactive && <div className={styles.inactiveNotice} role="alert"><AlertTriangle size={22}/><div><strong>Bu elan aktiv deyil{listing.inactive.label ? ` — ${listing.inactive.label}` : ""}</strong><p>{listing.inactive.reason || INACTIVE_TEXT[listing.inactive.status] || "Elan hazırda saytda göstərilmir."}</p><span>Elanı yalnız siz görürsünüz.</span></div></div>}
     <nav className={styles.breadcrumb} aria-label="Səhifə yolu"><Link href="/">Ana səhifə</Link><ChevronRight size={14}/>{listing.breadcrumb?.length ? listing.breadcrumb.map((item,index)=><span key={item.id}><Link href={`/full-search?category=${item.id}`}>{item.title}</Link>{index < listing.breadcrumb!.length - 1 && " › "}</span>) : <Link href="/full-search">{listing.category || "Elanlar"}</Link>}</nav>
-    <div className={styles.titleRow}><div className={styles.titleCopy}><p className={styles.mobilePrice}>{listing.price}</p><h1>{listing.title}</h1></div><div className={styles.topActions}><button onClick={toggleSaved} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} aria-pressed={saved}><Heart size={21} fill={saved ? "#ff3655" : "currentColor"}/></button><div ref={menuRoot} className={styles.moreWrap}><button onClick={() => setMenu(value => !value)} aria-label="Elan əməliyyatları" aria-expanded={menu}><MoreHorizontal size={23}/></button>{menu && <div className={styles.menu}><button onClick={share}><SiteIcon code="f14d"/>Paylaş</button><button onClick={() => { setMenu(false); setModal("Şikayət et"); }}><SiteIcon code="f071"/>Şikayət et</button></div>}</div></div></div>
+    <div className={styles.titleRow}><div className={styles.titleCopy}>{listing.price && <p className={styles.mobilePrice}>{listing.price}</p>}<h1>{listing.title}</h1></div><div className={styles.topActions}><button onClick={toggleSaved} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} aria-pressed={saved}><Heart size={21} fill={saved ? "#ff3655" : "currentColor"}/></button><div ref={menuRoot} className={styles.moreWrap}><button onClick={() => setMenu(value => !value)} aria-label="Elan əməliyyatları" aria-expanded={menu}><MoreHorizontal size={23}/></button>{menu && <div className={styles.menu}><button onClick={share}><SiteIcon code="f14d"/>Paylaş</button><button onClick={() => { setMenu(false); setModal("Şikayət et"); }}><SiteIcon code="f071"/>Şikayət et</button></div>}</div></div></div>
     {!listing.inactive && <div className={styles.advertiseRow}>
       <button type="button" className={styles.advertise} disabled={session.loading} onClick={openPromotion}><Megaphone size={17} aria-hidden="true"/>Reklam et</button>
     </div>}
@@ -109,19 +150,28 @@ export function ProductDetail({ listing, related, resumePromotion = false }: { l
         <div className={styles.thumbnails}>{images.map((src,index)=><button key={src} onClick={() => { setActiveImage(index); setShowVideo(false); }} aria-label={`${index+1}-ci şəkli göstər`} aria-pressed={activeImage===index}><img src={src} alt=""/></button>)}</div>
       </>}
       <dl className={styles.specs}><div><dt>Kateqoriya</dt><dd>{listing.category || "Qeyd edilməyib"}</dd></div><div><dt>Şəhər</dt><dd>{listing.location || "Qeyd edilməyib"}</dd></div>{!mobileNumber && <div><dt>Vəziyyət</dt><dd>Yeni</dd></div>}</dl>
-      <section className={styles.description}><h2>Elanın təsviri</h2><p className={!expanded ? styles.clamped : ""}>{listing.description || "Təsvir əlavə edilməyib."}</p><button onClick={() => setExpanded(value => !value)}>{expanded ? "Daha az göstər" : "Davamını oxu"}<ChevronDown size={17}/></button></section>
+      <ProductDescription key={listing.id} description={listing.description}/>
       {/* Banner of the panel placement "announcement_inner" */}
       <BannerSlot placement="announcement_inner" variant="inner"/>
       <div className={styles.stats}><span>Elan №<strong>{listing.id}</strong></span><span><Eye size={17}/><strong>{listing.views ?? 0}</strong> baxış</span><span><UserRound size={17}/><strong>{saved ? "Seçilmişlərdə" : "Seçilmişlərə əlavə et"}</strong></span><span><Clock size={17}/><strong>{listing.age || "Bu gün"}</strong></span></div>
     </div><aside className={styles.sidebar}>
-      <section className={styles.seller}><p className={styles.price}>{listing.price}</p><Link className={styles.sellerIdentity} href={sellerHref} aria-label="Elan sahibinin profilinə bax"><span className={styles.avatar}>{listing.seller?.image ? <img src={listing.seller.image} alt=""/> : <UserRound size={43}/>}</span><div><strong>{listing.seller?.name || "Elan sahibi"}</strong><BadgeCheck size={16} fill="#24c46b" color="#fff"/><span>Elan sahibi</span></div></Link><div className={styles.sellerButtons}><button type="button" onClick={toggleSaved} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-pressed={saved}>{saved ? "İzlənir" : "İzlə"}</button><Link href={sellerHref}>Bütün elanlarına bax<ArrowRight size={17}/></Link></div><ProductContact phone={phone} phoneHref={phoneHref}/><Link className={styles.message} href={messageHref}><MessageCircle size={18} fill="currentColor"/>Mesaj yaz</Link></section>
-      <section className={styles.address}><div><h2>Ünvan</h2><button onClick={() => setMap(true)}>Xəritədə bax<ArrowRight size={17}/></button></div><button className={styles.mapPreview} onClick={() => setMap(true)} aria-label="Ünvanı xəritədə aç">{hasCoordinates && <iframe title={address} loading="lazy" tabIndex={-1} src={`https://www.openstreetmap.org/export/embed.html?bbox=${listing.longitude!-.015}%2C${listing.latitude!-.01}%2C${listing.longitude!+.015}%2C${listing.latitude!+.01}&layer=mapnik&marker=${listing.latitude}%2C${listing.longitude}`}/>}<span>{address}</span></button></section>
+      <section className={styles.seller}>{listing.price && <p className={styles.price}>{listing.price}</p>}<Link className={styles.sellerIdentity} href={sellerHref} aria-label="Elan sahibinin profilinə bax"><span className={styles.avatar}>{listing.seller?.image ? <img src={listing.seller.image} alt=""/> : <UserRound size={43}/>}</span><div><strong>{listing.seller?.name || "Elan sahibi"}</strong><BadgeCheck size={16} fill="#24c46b" color="#fff"/><span>Elan sahibi</span></div></Link><div className={styles.sellerButtons}><button type="button" onClick={toggleSaved} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-pressed={saved}>{saved ? "İzlənir" : "İzlə"}</button><Link href={sellerHref}>Bütün elanlarına bax<ArrowRight size={17}/></Link></div><ProductContact phone={phone} phoneHref={phoneHref}/><Link className={styles.message} href={messageHref}><MessageCircle size={18} fill="currentColor"/>Mesaj yaz</Link></section>
+      <section className={styles.address}>
+        <h2>Ünvan</h2>
+        <div className={styles.addressLine}>
+          <MapPin size={19} aria-hidden="true"/>
+          <p>{address}</p>
+        </div>
+        {hasCoordinates && <button type="button" className={styles.mapButton} onClick={() => setMap(true)}>
+          Xəritədə bax<ArrowRight size={16} aria-hidden="true"/>
+        </button>}
+      </section>
       <section className={styles.safety}><span><ShieldCheck size={27}/></span><div><h2>Təhlükəsiz alış-veriş üçün məsləhətlər</h2><p>Ödəniş etməzdən əvvəl məhsulu yerində yoxlayın.</p><button onClick={() => setModal("Təhlükəsiz alış-veriş")}>Ətraflı oxu<ArrowRight size={16}/></button></div></section>
     </aside></div>
     <section className={styles.related}><h2>Oxşar elanlar</h2><div className={`listing-grid ${styles.relatedGrid}`}>{related.map(item => <ListingCard key={item.id} listing={item}/>)}</div></section>
     <div className={styles.mobileContact} aria-label="Satıcı ilə əlaqə">{phoneHref ? <a href={phoneHref}><Phone size={19}/>Zəng et</a> : <span>Nömrə qeyd edilməyib</span>}<Link href={messageHref}><MessageCircle size={19}/>Mesaj yaz</Link></div>
     {viewer && !plate && !mobileNumber && <ImageViewer images={images.map(src=>({src,alt:listing.title}))} initialIndex={activeImage} title={listing.title} onClose={() => setViewer(false)}/>}
-    {map && <LocationDialog business={location} address={address} onClose={() => setMap(false)}/>}
+    {map && hasCoordinates && <LocationDialog business={location} address={listing.address?.trim() || "Elana əlavə edilmiş xəritə nöqtəsi"} onClose={() => setMap(false)}/>}
     {notice && <button className={styles.toast} onClick={() => setNotice("")}>{notice}<X size={15}/></button>}
     {promote && <PromoteListingDialog listing={listing} onClose={() => setPromote(false)}/>}
     {modal && <dialog ref={dialog} className={styles.dialog} onCancel={() => setModal(null)}><div><h2>{modal}</h2><button onClick={() => setModal(null)} aria-label="Bağla"><X size={21}/></button></div>{modal === "Şikayət et" ? <form onSubmit={event => { event.preventDefault(); setModal(null); setNotice("Demo: şikayət forması qəbul edildi."); }}><label>Şikayətin səbəbi<select required defaultValue=""><option value="" disabled>Seçin</option><option>Yanlış məlumat</option><option>Təkrar elan</option><option>Digər</option></select></label><label>Əlavə məlumat<textarea rows={3}/></label><button className={styles.confirm}>Göndər</button></form> : <><p>Məhsulu yoxlayın, satıcının məlumatlarını dəqiqləşdirin və tanımadığınız şəxslərə əvvəlcədən ödəniş göndərməyin.</p><button className={styles.confirm} onClick={() => setModal(null)}>Bağla</button></>}</dialog>}

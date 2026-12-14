@@ -219,7 +219,8 @@ export async function getProductBySlug(slug: string, token?: string): Promise<{ 
       ...(mobileNumber ? { mobileNumber } : {}),
       video: toVideo(payload.video), category: payload.category?.title || "", phone, address: params.address || "",
       subway: params.subway?.title || "", views: typeof payload.view_count === "number" ? payload.view_count : 0,
-      ...(params.latitude != null && params.longitude != null && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : {}),
+      ...(params.latitude != null && params.longitude != null && String(params.latitude).trim() !== "" && String(params.longitude).trim() !== ""
+        && (latitude !== 0 || longitude !== 0) && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : {}),
       ...(sellerName ? { seller: { id: owner.id, name: sellerName, image: sellerImage ? new URL(sellerImage, AXTAR_API_BASE_URL).href : undefined, href: payload.ownership ? `/ownerships/${owner.id}` : `/seller/${owner.id}` } } : {}),
       breadcrumb,
       offers: toOffers(payload.offers),
