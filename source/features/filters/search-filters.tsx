@@ -34,6 +34,7 @@ export type FilterField = {
   icon?: "sort" | "credit" | "delivery" | "discount" | "category" | "author" | "popularity" | "location";
   allOption?: string;
   multiple?: boolean;
+  batchChoices?: boolean;
   type?: "colors" | "price" | "range";
   expandable?: boolean;
   searchable?: boolean;
@@ -254,6 +255,11 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
   const hasMobileListings = Boolean(mobileListings);
   const priceField = mobileListings ? config.fields.find(field => field.type === "price") : undefined;
   const quickRangeField = config.fields.find(field => field.key === drawer && (field.type === "price" || field.type === "range"));
+  const quickChoiceField = config.fields.find(field => field.key === drawer && field.batchChoices);
+  const compactDrawer = Boolean(quickRangeField || quickChoiceField);
+  const drawerTitle = quickRangeField?.label ?? quickChoiceField?.label ?? (quickLocation ? "Yerləşmə" : "Filtrlər");
+  const drawerId = quickRangeField ? "filter-range-dialog" : quickChoiceField ? "filter-choice-dialog"
+    : quickLocation ? "filter-location-dialog" : undefined;
   const draftRange = quickRangeField && drawerRanges[quickRangeField.key];
   const appliedRange = quickRangeField && ranges[quickRangeField.key];
   const quickChoices = quickRangeField?.rangeChoicesKey;
@@ -491,6 +497,8 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       setChoosingRegion(true);
       setLocationDetailKey(undefined);
       setDrawerQueries({});
+    } else if (quickChoiceField) {
+      toggle(quickChoiceField, quickChoiceField.allOption ?? "Hamısı");
     } else if (mobileListings) {
       setDrawerValues(valuesAfterReset);
       setDrawerRanges({});
@@ -550,7 +558,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       </label>}
       {!options.length && (normalizedQuery || field.dependencies?.some(dependency => dependency.matchRequired)) &&
         <p className={styles.drawerSearchEmpty}>Uyğun seçim tapılmadı.</p>}
-      {options.length > 0 && <div className={field.compactChoices || advancedDrawer ? styles.compactChoices : undefined}>
+      {options.length > 0 && <div className={hasMobileListings ? styles.listingChoices : field.compactChoices || advancedDrawer ? styles.compactChoices : undefined}>
         {options.slice(0, canExpand && !isExpanded ? 7 : undefined).map(option => <label className={styles.checkPill} key={option}>
           <input type="checkbox" name={field.key} checked={drawerChosen(field, option)} onChange={() => toggle(field, option)} />
           <span>{choiceLabel(field, option)}</span>
@@ -613,7 +621,9 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       : Boolean(values[key]?.length);
     const nativePrice = key === priceField?.key && priceFormParams !== undefined;
     const isLocation = key === locationField?.key;
-    const opened = isRange || isLocation ? drawer === key : active === key;
+    const opensDrawer = isRange || isLocation || field.batchChoices;
+    const opened = opensDrawer ? drawer === key : active === key;
+    const selectedChoiceCount = field.batchChoices ? values[key]?.length ?? 0 : 0;
     const locationSelection = values.location?.length === 1 ? values.location[0] : label;
     const locationDetailCount = locationCount - Number(Boolean(values.location?.length));
     const locationLabel = isLocation && locationCount
@@ -624,18 +634,18 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       role={sortLabel ? "group" : undefined} aria-label={sortLabel ? "Sıralama" : undefined}>
       <button type="button" ref={resultsSort ? mobileSortButtonRef : node => { buttonRefs.current[key] = node; }}
         className={`${styles.select}${opened ? ` ${styles.selected}` : ""}${(applied || (isLocation && locationCount)) ? ` ${styles.applied}` : ""}`}
-        aria-expanded={nativePrice && !opened ? undefined : opened} aria-haspopup={isRange || isLocation ? "dialog" : undefined} aria-label={isLocation ? `Yerləşmə${locationLabel ? `: ${locationLabel}` : ""}` : undefined}
-        aria-controls={isLocation ? (opened ? "filter-location-dialog" : undefined)
-          : isRange ? (opened ? "filter-range-dialog" : nativePrice ? quickPriceId : undefined) : `filter-menu-${key}`}
+        aria-expanded={nativePrice && !opened ? undefined : opened} aria-haspopup={opensDrawer ? "dialog" : undefined} aria-label={isLocation ? `Yerləşmə${locationLabel ? `: ${locationLabel}` : ""}` : undefined}
+        aria-controls={opened && opensDrawer ? drawerId : nativePrice ? quickPriceId : opensDrawer ? undefined : `filter-menu-${key}`}
         popoverTarget={nativePrice ? quickPriceId : undefined}
         data-listing-sort-trigger={isListingSort ? resultsSort ? "results" : "desktop" : undefined}
         onClick={event => {
           if (nativePrice && "showPopover" in HTMLElement.prototype) return;
-          if (isRange || isLocation) openDrawer(key);
+          if (opensDrawer) openDrawer(key);
           else toggleMenu(key, event.currentTarget, event.detail === 0);
         }}>
         {Icon && <Icon size={16} aria-hidden="true" />}
         <span>{sortLabel ?? locationLabel ?? label}</span>
+        {selectedChoiceCount > 0 && <b className={styles.choiceCount} aria-label={`${selectedChoiceCount} seçim`}>{selectedChoiceCount}</b>}
         {!sortLabel && <ChevronDown size={19} className={opened ? styles.up : ""} aria-hidden="true" />}
       </button>
       {sortLabel && <button type="button" className={styles.sortClear} aria-label="Sıralamanı sil" title="Sıralamanı sil" onClick={() => {
@@ -742,7 +752,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
             const title = field.label === label ? label : `${field.label} · ${label}`;
             return <li key={`${field.key}-${value}`}>
               <button type="button" title={title} className={styles.appliedChip} aria-label={`${title} seçimini sil`} onClick={() => removeValue(field, value)}>
-                <span>{field.visibleWhen || rangeChoiceFields.has(field.key) ? label : title}</span><X size={14} aria-hidden="true" />
+                <span>{field.batchChoices || field.visibleWhen || rangeChoiceFields.has(field.key) ? label : title}</span><X size={14} aria-hidden="true" />
               </button>
             </li>;
           })}
@@ -771,11 +781,12 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       onApply={draft => applyFilters(values, draft.min || draft.max ? { ...ranges, [priceField.key]: draft } : withoutRange(ranges, priceField.key))}
       getPreviewCount={getPreviewCount && ((draft, signal) => getPreviewCount(values, { ...ranges, [priceField.key]: draft }, signal))}
     />}
-    {drawer && createPortal(<div className={`${styles.backdrop}${quickRangeField ? ` ${styles.priceBackdrop}` : ""}`} onClick={event => { if (event.target === event.currentTarget) setDrawer(null); }}>
-      <aside id={quickRangeField ? "filter-range-dialog" : quickLocation ? "filter-location-dialog" : undefined} ref={drawerRef} onKeyDown={drawerKeys} className={`${styles.drawer}${quickRangeField ? ` ${styles.priceDrawer}` : advancedDrawer ? ` ${styles.groupedDrawer}` : ""}`} role="dialog" aria-modal="true" aria-label={quickRangeField?.label ?? (quickLocation ? "Yerləşmə" : "Filtrlər")}>
-        <header className={styles.drawerHeader}><h2>{quickRangeField?.label ?? (quickLocation ? "Yerləşmə" : "Filtrlər")}</h2><button type="button" ref={drawerCloseRef} aria-label="Bağla" onClick={() => setDrawer(null)}><X size={25}/></button></header>
+    {drawer && createPortal(<div className={`${styles.backdrop}${compactDrawer ? ` ${styles.priceBackdrop}` : ""}`} onClick={event => { if (event.target === event.currentTarget) setDrawer(null); }}>
+      <aside id={drawerId} ref={drawerRef} onKeyDown={drawerKeys} className={`${styles.drawer}${compactDrawer ? ` ${styles.priceDrawer}` : hasMobileListings ? ` ${styles.groupedDrawer}` : ""}${quickChoiceField ? ` ${styles.choiceDrawer}` : ""}`} role="dialog" aria-modal="true" aria-label={drawerTitle}>
+        <header className={styles.drawerHeader}><h2>{drawerTitle}</h2><button type="button" ref={drawerCloseRef} aria-label="Bağla" onClick={() => setDrawer(null)}><X size={25}/></button></header>
         <div className={styles.drawerBody} ref={drawerBodyRef}>
           {quickRangeField && rangeInputs(quickRangeField)}
+          {quickChoiceField && <div className={styles.quickChoices}>{drawerChoices(quickChoiceField)}</div>}
           {quickLocation && locationPanel(false)}
           {drawer === "filters" && scopeField && <p className={styles.drawerScope}><Folder size={16} aria-hidden="true" />{values[scopeField.key].map(value => choiceLabel(scopeField, value)).join(", ")}</p>}
           {drawer === "filters" && (advancedDrawer ? <>
@@ -795,7 +806,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
         </div>
         <footer className={styles.drawerFooter}>
           {quickRangeField ? rangeResetLabel && <button type="button" className={styles.reset} onClick={clearQuickRange}>{rangeResetLabel}</button>
-            : <button type="button" className={styles.reset} onClick={resetDrawer}>{quickLocation ? "Təmizlə" : "Sıfırla"}</button>}
+            : <button type="button" className={styles.reset} onClick={resetDrawer} disabled={quickChoiceField ? !drawerValues[quickChoiceField.key]?.length : undefined}>{quickLocation || quickChoiceField ? "Təmizlə" : "Sıfırla"}</button>}
           <button type="button" className={styles.results} disabled={hasRangeError} aria-live={hasPreview ? "polite" : undefined} onClick={() => { setDrawer(null); applyFilters(drawerValues, drawerRanges); }}>
             {previewCount !== undefined ? `${previewCount.toLocaleString("az-AZ")} nəticə göstər` : onApply ? "Nəticələri göstər" : `${resultCount} nəticə`}
           </button>

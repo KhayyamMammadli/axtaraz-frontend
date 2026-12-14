@@ -30,6 +30,7 @@ const propertyLocationDetails = [`a${PROPERTY_DISTRICT_FIELD}`, `a${PROPERTY_SET
 const districtRegions = Object.fromEntries(Object.entries(propertyDistrictRegions).map(([id, region]) => [id, [region]]));
 const settlementRegions = Object.fromEntries(Object.entries(propertySettlementRegions).map(([id, region]) => [id, [region]]));
 const popularRegions = [BAKU, "Abşeron", "Sumqayıt", "Gəncə"];
+const multiSelectCarFields = new Set<TransportFilterField["kind"]>(["make", "model", "condition", "body", "fuel", "transmission", "drive", "color"]);
 
 function facetField(facet: SearchFacet, selected: string[]): FilterField {
   if (facet.kind === "range") {
@@ -86,7 +87,8 @@ function transportField(
   field: TransportFilterField, observed: readonly TransportOption[], selected: string[], categoryId?: string, makeId?: number,
 ): FilterField | undefined {
   const isCars = categoryId === TRANSPORT_CARS_CATEGORY;
-  const toolbar = isCars ? ["make", "model", "year"].includes(field.kind) : field.tier !== "advanced";
+  const toolbar = isCars ? ["make", "model", "year", "fuel", "transmission"].includes(field.kind) : field.tier !== "advanced";
+  const multiple = field.kind === "fuel" || (isCars && multiSelectCarFields.has(field.kind));
   const modelRequiresMake = field.kind === "model" && (isCars || categoryId === TRANSPORT_MOTORCYCLES_CATEGORY);
   if (field.range) {
     const { unit, integer, minimum } = field.range;
@@ -104,7 +106,8 @@ function transportField(
   } : undefined;
   return {
     key: `a${field.id}`, label: field.label, options: [ALL, ...options], valueLabels,
-    expandable: options.length > 7, searchable: field.kind === "make" && options.length > 20, toolbar, dependencies: dependency ? [dependency] : undefined,
+    multiple, batchChoices: multiple,
+    expandable: options.length > 7, searchable: (field.kind === "make" || field.kind === "model") && options.length > 16, toolbar, dependencies: dependency ? [dependency] : undefined,
     visibleWhen: modelRequiresMake && dependency ? { key: dependency.key }
       : field.requires && { key: `a${field.requires.id}`, value: field.requires.value },
     compactChoices: isCars || categoryId === TRANSPORT_PARTS_CATEGORY,
@@ -174,7 +177,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const isLaptop = filters.categoryId === LAPTOP_CATEGORY;
   const isPhone = filters.categoryId === PHONE_CATEGORY;
   const electronicsCategory = filters.categoryId === ELECTRONICS_ROOT_CATEGORY || electronicsFields.length > 0;
-  const groupedLayout = transportCategory || propertyCategory || electronicsCategory;
+  const groupedLayout = Boolean(filters.categoryId);
   const partsQuick = [`a${PARTS_PRODUCT_FIELD}`, "price", "atire_size", "arim_diameter", "atire_season", "location"];
   const transportFields = getTransportFilterFields(filters.categoryId);
   const transportMake = transportFields.find(field => field.kind === "make");
@@ -283,7 +286,9 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     const categoryKey = keys.get("category");
     const make = keys.get("make"), model = keys.get("model"), year = keys.get("year"), condition = keys.get("condition");
     const common = ["price", "location", "seller"];
-    const vehicleQuick = [categoryKey, make, model, "price", year, "location"];
+    const fuel = keys.get("fuel"), transmission = keys.get("transmission");
+    const vehicleQuick = isCars ? [make, model, "price", fuel, transmission, year, "location"]
+      : [categoryKey, make, model, "price", year, "location"];
     let primaryKeys: readonly (string | undefined)[] = common;
     if (propertyLayout) {
       primaryKeys = propertyLayout.primary;
@@ -292,7 +297,8 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       primaryKeys = [`a${PARTS_PRODUCT_FIELD}`, "price", "atire_size", "atire_width", "atire_profile", "arim_diameter", "atire_season", "location", condition];
       toolbarOrder = partsQuick;
     } else if (transportCategory) {
-      primaryKeys = [categoryKey, keys.get("truckBody"), make, model, "price", year, "location", condition,
+      primaryKeys = [categoryKey, keys.get("truckBody"), make, model, "price",
+        isCars ? fuel : undefined, isCars ? transmission : undefined, year, "location", condition,
         keys.get("vesselLength"), keys.get("seatCount"), keys.get("workHours"), "seller"];
       toolbarOrder = vehicleQuick.filter((key): key is string => key !== undefined);
     } else if (electronicsCategory) {
@@ -304,8 +310,9 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
         ? ["price", "ael_brand", "ael_cpu", "ael_gpu", "ael_screen", "ael_ram", "ael_storage", "location"]
         : primaryKeys.filter((key): key is string => key != null && key !== "seller");
     } else {
-      primaryKeys = [transactionKey, "price", "location", ...propertyFields.filter(field => isPropertyFloorRange(field) || field.kind === "area").map(field => `r${field.id}`), "seller"];
-      toolbarOrder = primaryKeys.filter((key): key is string => key !== undefined);
+      const categoryFilters = nativeFacets.slice(0, 4).map(facet => `${facet.kind === "range" ? "r" : "a"}${facet.id}`);
+      primaryKeys = ["price", "location", ...categoryFilters, "seller"];
+      toolbarOrder = primaryKeys.filter((key): key is string => key !== undefined && key !== "seller");
     }
     const byKey = new Map(fields.map(field => [field.key, field]));
     const primaryFields = primaryKeys.flatMap(key => {

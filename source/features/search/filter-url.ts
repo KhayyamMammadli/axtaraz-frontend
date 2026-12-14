@@ -15,7 +15,7 @@ import { getElectronicsFilterFields, televisionFields, TV_CATEGORY } from "./ele
 /**
  * Filters of /full-search in the URL:
  *   category=<id>  audio_type=<type>  seller=business|individual  price_from= price_to=  sort=newest|oldest|cheap|expensive
- *   a<field id>=<value> (repeated: any of them)   r<field id>=<min>~<max>
+ *   a<field id>=<value> (transport facets accept comma-separated or repeated values)   r<field id>=<min>~<max>
  *   rfloor=<min>~<max>   rbuilding_floors=<min>~<max>   afloor_position=<choice>   adeed=yes|no   arepair=<choice>   afurnished=yes|no   aoffice_building=<choice>
  *   aproperty_intent=offer|wanted   aproperty_utilities=gas|water|electricity
  *   aproperty_district=<district>   aproperty_settlement=<settlement>   aproperty_landmark=<landmark>   agarage_transaction=sale|rent
@@ -63,9 +63,11 @@ export function parseFilters(params: UrlParams): SearchFilters {
   for (const [key, value] of Object.entries(params)) {
     const attr = attributeFilterKey.exec(key), range = rangeFilterKey.exec(key);
     if (attr && value !== undefined) {
-      const candidates = [...new Set([value].flat().filter(item => item && item.length <= 255))].slice(0, 30);
       const field = propertyFields.find(field => String(field.id) === attr[1]);
       const transport = transportFields.find(field => String(field.id) === attr[1]);
+      const raw = [value].flat();
+      const candidates = [...new Set((transport ? raw.flatMap(item => item.split(",")) : raw)
+        .filter(item => item && item.length <= 255))].slice(0, 30);
       if (electronicsFields.some(field => field.id === attr[1])) {
         const values = candidates.filter(value => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value));
         if (values.length) filters.attrs![attr[1]] = values;
@@ -141,7 +143,13 @@ export function filtersToQuery(current: URLSearchParams, filters: SearchFilters)
   if (filters.priceFrom) next.set("price_from", filters.priceFrom);
   if (filters.priceTo) next.set("price_to", filters.priceTo);
   if (filters.sortBy) next.set("sort", filters.sortBy);
-  for (const [field, values] of Object.entries(filters.attrs ?? {})) values.forEach(value => next.append(`a${field}`, value));
+  const transportOptions = new Set(getTransportFilterFields(filters.categoryId).filter(field => !field.range).map(field => String(field.id)));
+  for (const [field, values] of Object.entries(filters.attrs ?? {})) {
+    if (!values.length) continue;
+    // The router's segment cache can collapse repeated query keys during navigation.
+    if (transportOptions.has(field)) next.set(`a${field}`, values.join(","));
+    else values.forEach(value => next.append(`a${field}`, value));
+  }
   for (const [field, range] of Object.entries(filters.ranges ?? {})) {
     const min = normalizeFilterNumber(range.min, "decimal");
     const max = normalizeFilterNumber(range.max, "decimal");
