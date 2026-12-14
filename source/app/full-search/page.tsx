@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
 import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters } from "@/features/search/api";
 import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/filter-url";
-import { getListingResults, listingLocationMatcher, listingSearchContext } from "@/features/search/listing-results";
+import { getListingResults, listingLocationMatcher, listingSearchContext, matchesPrice } from "@/features/search/listing-results";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "@/features/search/property-filter-values";
 import { isPropertyCategory } from "@/features/search/property-filter-fields";
 import { getTransportOptionCatalog } from "@/features/search/transport-filter-catalog";
@@ -114,6 +114,7 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
     }
   }
   const transportOptions = transportFilterOptions(filters.categoryId, items, transportCatalog);
+  items = items.filter(item => matchesPrice(item, filters));
   if (filters.sellerType) items = items.filter(item => item.sellerType === filters.sellerType);
   if (filters.audioType) items = items.filter(item => audioProductType(item.title, item.audioTypeFieldValue) === filters.audioType);
   if (propertyFilters.length) items = items.filter(item => propertyMatches(item, propertyFilters));

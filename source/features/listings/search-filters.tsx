@@ -11,6 +11,7 @@ import { APARTMENTS_CATEGORY, APARTMENT_TRANSACTION_FIELD, getPropertyFilterFiel
 import { getTransportFilterFields, isTransportCategory, type TransportFilterField } from "@/features/search/transport-filter-fields";
 import type { TransportOption } from "@/features/search/transport-filter-values";
 import { isSellerType, SELLER_TYPES } from "@/features/search/seller-types";
+import { normalizeSearchPrice } from "@/features/search/price-range";
 
 const ALL = "Hamısı";
 const RELEVANCE = "Uyğunluq";
@@ -201,8 +202,8 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       sortBy: isSearchSort(sort) ? sort : undefined,
       sellerType: isSellerType(seller) ? seller : undefined,
       categoryId: values.category?.[0],
-      priceFrom: ranges.price?.min.trim() || undefined,
-      priceTo: ranges.price?.max.trim() || undefined,
+      priceFrom: normalizeSearchPrice(ranges.price?.min),
+      priceTo: normalizeSearchPrice(ranges.price?.max),
     };
 
     // A category change replaces the old category's form fields.
@@ -248,5 +249,6 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
 
   return <SearchFilterBar key={`${searchParams.toString()}|${facets.map(facet => facet.id).join(",")}`}
     resultCount={resultCount} config={config} initialValues={initialValues} initialRanges={initialRanges} onApply={apply}
+    priceFormParams={[...searchParams.entries()].filter(([key]) => key !== "price_from" && key !== "price_to")}
     getPreviewCount={previewAvailable ? getPreviewCount : undefined}/>;
 }

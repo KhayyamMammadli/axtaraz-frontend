@@ -1,10 +1,13 @@
 "use client";
 
 import { LoadingSpinner } from "@/components/loading-spinner";
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, X, ArrowDownWideNarrow, Percent, Truck, Tag, Folder, UserRound, Flame } from "lucide-react";
 import styles from "./search-filters.module.css";
+import { priceRangeError } from "@/features/search/price-range";
+import { QuickPriceFilter } from "./quick-price-filter";
+import { PriceInput } from "./price-input";
 
 const listingOptions: Record<string, string[]> = {
   sort: ["Ən çox satılanlar", "Ən yenilər", "Ən köhnələr", "Ən ucuz", "Ən bahalı", "Endirimli məhsullar", "Tövsiyə olunanlar"],
@@ -116,13 +119,14 @@ function rangeText(field: FilterField, { min, max }: { min: string; max: string 
 }
 
 function rangeError(field: FilterField, range?: FilterRanges[string]) {
-  const isPrice = field.type === "price";
-  if (!range || (!isPrice && !field.rangeUnit && !field.integerRange)) return undefined;
+  if (!range) return undefined;
+  if (field.type === "price") return priceRangeError(range);
+  if (!field.rangeUnit && !field.integerRange) return undefined;
   const [min, max] = [range.min.trim(), range.max.trim()];
   const numberPattern = field.integerRange ? /^\d+$/ : /^\d+(?:[.,]\d{1,2})?$/;
   if ([min, max].some(value => value && !numberPattern.test(value))) {
     if (field.integerRange) return "Tam ədəd yazın.";
-    return isPrice ? "Qiyməti rəqəmlə yazın." : "Sahəni rəqəmlə yazın.";
+    return "Sahəni rəqəmlə yazın.";
   }
   const minimum = field.rangeMinimum;
   if (minimum !== undefined && [min, max].some(value => value && (!Number.isSafeInteger(Number(value)) || Number(value) < minimum))) {
@@ -130,7 +134,7 @@ function rangeError(field: FilterField, range?: FilterRanges[string]) {
   }
   if (min && max && Number(min.replace(",", ".")) > Number(max.replace(",", "."))) {
     if (field.integerRange) return "Minimum dəyər maksimumdan böyükdür.";
-    return isPrice ? "Minimum qiymət maksimum qiymətdən böyükdür." : "Minimum sahə maksimum sahədən böyükdür.";
+    return "Minimum sahə maksimum sahədən böyükdür.";
   }
 }
 
@@ -166,14 +170,16 @@ function restoreSortFocus(trigger: HTMLButtonElement, afterNavigation: boolean) 
  * initialValues / initialRanges: the selection to start from (e.g. read from the URL).
  * onApply: called with the selection when an option of a toolbar menu is picked, and when the drawer is applied or reset.
  */
-export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig, initialValues, initialRanges, onApply, getPreviewCount }: {
+export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig, initialValues, initialRanges, onApply, getPreviewCount, priceFormParams }: {
   resultCount?: number;
   config?: FilterConfig;
   initialValues?: FilterValues;
   initialRanges?: FilterRanges;
   onApply?: (values: FilterValues, ranges: FilterRanges) => void;
   getPreviewCount?: GetPreviewCount;
+  priceFormParams?: readonly (readonly [string, string])[];
 }) {
+  const quickPriceId = useId();
   const [drawer, setDrawer] = useState<string | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const [values, setValues] = useState<FilterValues>(initialValues ?? config.defaults ?? {});
@@ -489,19 +495,27 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     const error = rangeErrors.get(field.key);
     const errorId = `filter-range-error-${field.key}`;
     const rangeChoices = field.rangeChoicesKey && config.fields.find(choice => choice.key === field.rangeChoicesKey);
-    const minHint = field.rangeHint?.min ?? field.rangeUnit;
-    const maxHint = field.rangeHint?.max ?? field.rangeUnit;
-    const inputMode = field.integerRange ? "numeric" : "decimal";
+    function rangeInput(side: "min" | "max") {
+      const minimum = side === "min";
+      const label = minimum ? "minimum" : "maksimum";
+      const prefix = minimum ? "Min" : "Maks";
+      const hint = (minimum ? field.rangeHint?.min : field.rangeHint?.max) ?? (isPrice ? "₼" : field.rangeUnit);
+      const value = range?.[side] ?? "";
+      const attributes = {
+        "aria-label": isPrice ? `${minimum ? "Minimum" : "Maksimum"} qiymət` : `${field.label}: ${label}`,
+        "aria-invalid": error ? true : undefined,
+        "aria-describedby": error ? errorId : undefined,
+        placeholder: hint ? `${prefix} ${hint}` : prefix,
+      };
+      return isPrice
+        ? <PriceInput {...attributes} currentValue={value} onPriceChange={next => setRange(field.key, side, next)} />
+        : <input {...attributes} inputMode={field.integerRange ? "numeric" : "decimal"} value={value}
+            onChange={event => setRange(field.key, side, event.target.value)} />;
+    }
     return <><div className={styles.price}>
-      <input aria-label={isPrice ? "Minimum qiymət" : `${field.label}: minimum`}
-        placeholder={minHint ? `Min ${minHint}` : "Min"} inputMode={inputMode}
-        aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
-        value={range?.min ?? ""} onChange={event => setRange(field.key, "min", event.target.value)} />
+      {rangeInput("min")}
       <span aria-hidden="true">—</span>
-      <input aria-label={isPrice ? "Maksimum qiymət" : `${field.label}: maksimum`}
-        placeholder={maxHint ? `Maks ${maxHint}` : "Maks"} inputMode={inputMode}
-        aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
-        value={range?.max ?? ""} onChange={event => setRange(field.key, "max", event.target.value)} />
+      {rangeInput("max")}
     </div>{error && <p id={errorId} className={styles.priceError} role="alert">{error}</p>}
       {rangeChoices && <div className={styles.rangeChoices} role="group" aria-label={rangeChoices.label}>{drawerChoices(rangeChoices)}</div>}
     </>;
@@ -517,16 +531,22 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
     const applied = isRange
       ? Boolean(ranges[key]?.min || ranges[key]?.max || (field.rangeChoicesKey && values[field.rangeChoicesKey]?.length))
       : Boolean(values[key]?.length);
+    const nativePrice = key === priceField?.key && priceFormParams !== undefined;
     const opened = isRange ? drawer === key : active === key;
     const hideOnMobile = !mobileSort && (isListingSort || key === scopeField?.key);
     return <div className={`${styles.selectWrap}${hideOnMobile ? ` ${styles.mobileHidden}` : ""}${sortLabel ? ` ${styles.splitSort}` : ""}`} key={key}
       role={sortLabel ? "group" : undefined} aria-label={sortLabel ? "Sıralama" : undefined}>
       <button type="button" ref={mobileSort ? mobileSortButtonRef : node => { buttonRefs.current[key] = node; }}
         className={`${styles.select}${opened ? ` ${styles.selected}` : ""}${applied ? ` ${styles.applied}` : ""}`}
-        aria-expanded={opened} aria-haspopup={isRange ? "dialog" : undefined}
-        aria-controls={isRange ? opened ? "filter-range-dialog" : undefined : `filter-menu-${key}`}
+        aria-expanded={nativePrice && !opened ? undefined : opened} aria-haspopup={isRange ? "dialog" : undefined}
+        aria-controls={isRange ? opened ? "filter-range-dialog" : nativePrice ? quickPriceId : undefined : `filter-menu-${key}`}
+        popoverTarget={nativePrice ? quickPriceId : undefined}
         data-listing-sort-trigger={isListingSort ? mobileSort ? "mobile" : "desktop" : undefined}
-        onClick={event => isRange ? openDrawer(key) : toggleMenu(key, event.currentTarget, event.detail === 0)}>
+        onClick={event => {
+          if (nativePrice && "showPopover" in HTMLElement.prototype) return;
+          if (isRange) openDrawer(key);
+          else toggleMenu(key, event.currentTarget, event.detail === 0);
+        }}>
         {Icon && <Icon size={16} aria-hidden="true" />}
         <span>{sortLabel ?? label}</span>
         {!sortLabel && <ChevronDown size={19} className={opened ? styles.up : ""} aria-hidden="true" />}
@@ -607,6 +627,14 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       </div>}
     </div>
     {menu}
+    {priceField && priceFormParams && <QuickPriceFilter
+      id={quickPriceId}
+      params={priceFormParams}
+      applied={ranges[priceField.key]}
+      resultCount={resultCount}
+      onApply={draft => applyFilters(values, draft.min || draft.max ? { ...ranges, [priceField.key]: draft } : withoutRange(ranges, priceField.key))}
+      getPreviewCount={getPreviewCount && ((draft, signal) => getPreviewCount(values, { ...ranges, [priceField.key]: draft }, signal))}
+    />}
     {drawer && createPortal(<div className={`${styles.backdrop}${quickRangeField ? ` ${styles.priceBackdrop}` : ""}`} onClick={event => { if (event.target === event.currentTarget) setDrawer(null); }}>
       <aside id={quickRangeField ? "filter-range-dialog" : undefined} ref={drawerRef} onKeyDown={drawerKeys} className={`${styles.drawer}${quickRangeField ? ` ${styles.priceDrawer}` : ""}`} role="dialog" aria-modal="true" aria-label={quickRangeField?.label ?? "Filtrlər"}>
         <header className={styles.drawerHeader}><h2>{quickRangeField?.label ?? "Filtrlər"}</h2><button type="button" ref={drawerCloseRef} aria-label="Bağla" onClick={() => setDrawer(null)}><X size={25}/></button></header>

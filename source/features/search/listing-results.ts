@@ -50,10 +50,11 @@ function matchesTerm(title: string, query: string[]) {
   return query.every(token => words.some(word => word === token || (token.length >= 3 && word.startsWith(token))));
 }
 
-function matchesPrice(item: Listing, filters: SearchFilters) {
-  if (filters.priceFrom === undefined && filters.priceTo === undefined) return true;
+export function matchesPrice(item: Listing, filters: SearchFilters) {
+  const minimum = Number(filters.priceFrom ?? 0);
+  if (minimum === 0 && filters.priceTo === undefined) return true;
   if (item.priceAmount === undefined) return false;
-  return item.priceAmount >= Number(filters.priceFrom ?? 0)
+  return item.priceAmount >= minimum
     && item.priceAmount <= Number(filters.priceTo ?? Infinity);
 }
 
@@ -106,8 +107,11 @@ export async function getListingResults(
 ): Promise<ListingResults> {
   const sellerType = filters.sellerType;
   const matchesLocation = await listingLocationMatcher(locations, metros);
-  const matchesScope = (item: Listing) => (!sellerType || item.sellerType === sellerType) && matchesLocation(item);
-  const needsCompleteInventory = Boolean(sellerType || metros.length);
+  // The public backend treats a zero price bound as an empty filter.
+  const hasZeroPriceCeiling = Number(filters.priceTo) === 0;
+  const matchesScope = (item: Listing) => (!sellerType || item.sellerType === sellerType)
+    && matchesLocation(item) && (!hasZeroPriceCeiling || matchesPrice(item, filters));
+  const needsCompleteInventory = Boolean(sellerType || metros.length || hasZeroPriceCeiling);
   const propertyFilters = selectedPropertyFilters(filters);
   if (propertyFilters.length) {
     const baseFilters = withoutPropertyFilters(filters, propertyFilters);

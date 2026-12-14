@@ -1,4 +1,5 @@
 import type { SearchFilters } from "./api";
+import { normalizeSearchPrice } from "./price-range";
 import { isSellerType } from "./seller-types";
 import { AUDIO_VIDEO_CATEGORY, isAudioProductType } from "./audio-product-types";
 import { getPropertyFilterFields } from "./property-filter-fields";
@@ -39,8 +40,8 @@ export function parseFilters(params: UrlParams): SearchFilters {
   if (filters.categoryId === AUDIO_VIDEO_CATEGORY && isAudioProductType(audioType)) filters.audioType = audioType;
   const seller = first(params.seller);
   if (isSellerType(seller)) filters.sellerType = seller;
-  filters.priceFrom = number(first(params.price_from));
-  filters.priceTo = number(first(params.price_to));
+  filters.priceFrom = normalizeSearchPrice(first(params.price_from));
+  filters.priceTo = normalizeSearchPrice(first(params.price_to));
   const sort = first(params.sort);
   if (isSearchSort(sort)) filters.sortBy = sort;
   const propertyFields = getPropertyFilterFields(filters.categoryId);

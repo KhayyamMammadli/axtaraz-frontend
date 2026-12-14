@@ -371,6 +371,18 @@
   animation: priceSlideIn 240ms cubic-bezier(.22, 1, .36, 1);
 }
 
+.nativePrice {
+  display: none;
+  position: fixed;
+  padding: 0;
+  border: 0;
+}
+
+:global(body):has(.nativePrice:popover-open) { overflow: hidden; }
+.nativePrice:popover-open { display: flex; }
+.nativePrice::backdrop { background: #17203358; }
+.nativePrice form { display: flex; min-height: 0; flex-direction: column; }
+
 .priceDrawer .drawerBody { padding-block: 20px 6px; }
 .priceDrawer .drawerFooter { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
 
