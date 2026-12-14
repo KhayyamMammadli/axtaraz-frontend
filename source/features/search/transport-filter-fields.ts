@@ -1,3 +1,5 @@
+import { AD_TYPES } from "@/features/listings/ad-types";
+
 export const TRANSPORT_ROOT_CATEGORY = "1";
 export const TRANSPORT_CARS_CATEGORY = "57";
 export const TRANSPORT_MOTORCYCLES_CATEGORY = "59";
@@ -6,11 +8,12 @@ export const PARTS_PRODUCT_FIELD = 10;
 export const WHEELS_PRODUCT_OPTION = "4050";
 
 export type TransportFilterId = number
+  | "transport_intent"
   | "tire_size" | "tire_width" | "tire_profile" | "rim_diameter" | "rim_bolt_pattern" | "tire_season"
   | "vehicle_credit" | "vehicle_barter" | "work_hours" | "vessel_length" | "vessel_power" | "seat_count";
 const wheelsScope = { id: PARTS_PRODUCT_FIELD, value: WHEELS_PRODUCT_OPTION };
 
-type TransportKind = "make" | "model" | "category" | "color" | "fuel" | "transmission" | "body" | "drive"
+type TransportKind = "intent" | "make" | "model" | "category" | "color" | "fuel" | "transmission" | "body" | "drive"
   | "condition" | "delivery" | "truckBody" | "year" | "mileage" | "engine"
   | "wheelSize" | "tyreWidth" | "tyreProfile" | "wheelDiameter" | "rimBoltPattern" | "tireSeason"
   | "credit" | "barter" | "workHours" | "vesselLength" | "vesselPower" | "seatCount";
@@ -39,6 +42,10 @@ function select(id: number, label: string, kind: TransportKind, choices: readonl
 }
 
 const condition = select(8, "Vəziyyəti", "condition", [[1, "Yeni"], [0, "Sürülmüş"]]);
+const intent: TransportFilterField = {
+  id: "transport_intent", kind: "intent", label: "Elan növü",
+  options: { [AD_TYPES.OFFER]: "Təklif edilir", [AD_TYPES.WANTED]: "Axtarılır", [AD_TYPES.LOST]: "İtkin" },
+};
 const productCondition = select(8, "Vəziyyəti", "condition", [[1, "Yeni"], [0, "İşlənmiş"]]);
 const delivery = select(9, "Çatdırılma", "delivery", [[1, "Var"], [0, "Yoxdur"]]);
 const mileage: TransportFilterField = { id: 21, label: "Yürüş, km", kind: "mileage", tier: "advanced", range: { unit: "km", integer: true } };
@@ -160,7 +167,7 @@ export function isTransportCategory(categoryId?: string): boolean {
 
 export function getTransportFilterFields(categoryId?: string, officialOptions?: TransportOptionCatalog): readonly TransportFilterField[] {
   if (!categoryId || !isTransportCategory(categoryId)) return [];
-  const fields = transportFields[categoryId];
+  const fields = [intent, ...transportFields[categoryId]];
   if (!officialOptions) return fields;
   return fields.map(field => typeof field.id === "number" && officialOptions[field.id]
     ? { ...field, options: { ...field.options, ...officialOptions[field.id] }, hasOfficialOptions: true }

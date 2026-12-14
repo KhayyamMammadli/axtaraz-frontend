@@ -4,6 +4,7 @@ import { getPropertyFilterFields } from "@/features/search/property-filter-field
 import { propertyLocationFields } from "@/features/search/property-geography";
 import { getTransportFilterFields } from "@/features/search/transport-filter-fields";
 import { getElectronicsFilterFields } from "@/features/search/electronics-filters";
+import { getServiceFilterFields } from "@/features/search/service-filters";
 import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
 import { getOwnershipById } from "@/features/ownerships/public-ownership";
 import { listings as fallbackListings, type Listing, type ListingVideo, type Offer, type OfferType } from "./data";
@@ -86,6 +87,7 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
     ...[...propertyFields, ...getTransportFilterFields(categoryId)].map(field => field.id),
     ...(propertyFields.length ? propertyLocationFields : []),
     ...getElectronicsFilterFields(categoryId).map(field => field.native),
+    ...getServiceFilterFields(categoryId).map(field => field.native),
   ]);
   if (categoryId === MOBILE_NUMBERS_CATEGORY) filterIds.add(MOBILE_NUMBER_FIELD);
   const fieldValues: Record<number, string | number> = {};

@@ -62,13 +62,14 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
       {[null, ...path].map((parent, index) => {
         const items = parent?.children ?? categories;
         const parentIcon = parent ? getCatalogCategoryIcon(parent.id) : undefined;
+        const root = index === 0;
         const active = index === depth;
         const motion = active && departing === -1 ? "open"
           : active && departing < depth ? "enter"
           : index === departing ? (departing < depth ? "underlay" : "exit") : undefined;
 
         return (
-          <section key={parent?.id ?? "root"} className={styles.pane} data-motion={motion}
+          <section key={parent?.id ?? "root"} className={styles.pane} data-root={root || undefined} data-motion={motion}
             aria-label={parent?.title ?? "Əsas kateqoriyalar"} inert={!active}>
             {parent && (
               <div className={styles.heading}>
@@ -86,21 +87,21 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
             <ul className={styles.list}>
               {items.map(category => {
                 const Icon = getCatalogCategoryIcon(category.id, parentIcon);
-                const rootIllustrated = index === 0 && hasCatalogRootIllustration(category.id);
+                const rootIllustrated = root && hasCatalogRootIllustration(category.id);
                 const hasChildren = category.children.length > 0;
                 const preview = category.children.slice(0, 3).map(child => child.title).join(" · ");
                 const label = (
                   <>
-                    <span className={styles.icon} data-root={index === 0 || undefined} aria-hidden="true">
-                      <CatalogPhotoIcon categoryId={category.id} size={index === 0 ? 31 : 27} fallback={
-                        rootIllustrated ? <CatalogRootIllustration categoryId={category.id} size={31} /> : <Icon size={index === 0 ? 22 : 19} strokeWidth={1.7} />
+                    <span className={styles.icon} aria-hidden="true">
+                      <CatalogPhotoIcon categoryId={category.id} size={root ? 58 : 47} fallback={
+                        rootIllustrated ? <CatalogRootIllustration categoryId={category.id} size={50} /> : <Icon size={root ? 28 : 23} strokeWidth={1.7} />
                       } />
                     </span>
                     <span className={styles.label}>
                       <span className={styles.title}>{category.title} <span className={styles.count}>({category.count})</span></span>
                       {preview && <span id={previewId(category.id)} className={styles.preview}>{preview}</span>}
                     </span>
-                    {hasChildren && <ChevronRight size={20} strokeWidth={1.8} className={styles.chevron} aria-hidden="true" />}
+                    {hasChildren && <ChevronRight size={18} strokeWidth={1.75} className={styles.chevron} aria-hidden="true" />}
                   </>
                 );
 

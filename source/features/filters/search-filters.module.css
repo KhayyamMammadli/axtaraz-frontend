@@ -7,11 +7,11 @@
   --filter-muted: #566276;
   --filter-surface: #f7f8fa;
   --filter-border: #e3e7ed;
-  --filter-selected-ink: #95243a;
-  --filter-selected-bg: #fff1f3;
-  --filter-selected-border: #f0cbd2;
-  --filter-action: #b52641;
-  --filter-focus: #b52641;
+  --filter-selected-ink: var(--brand-logo);
+  --filter-selected-bg: var(--brand-blush);
+  --filter-selected-border: color-mix(in srgb, var(--brand-logo) 28%, var(--brand-blush));
+  --filter-action: var(--brand-logo);
+  --filter-focus: var(--brand-logo);
   --filter-pill-radius: 999px;
   --filter-field-radius: 11px;
   --filter-action-radius: 13px;
@@ -104,7 +104,7 @@
   justify-content: flex-start;
   border: 1px solid var(--filter-border);
   background: var(--filter-surface);
-  color: var(--filter-ink);
+  color: var(--filter-action);
   text-align: left;
   white-space: nowrap;
   transition: background .15s, border-color .15s;
@@ -153,7 +153,7 @@
   color: var(--filter-selected-ink);
 }
 
-.sortClear:hover { background: #ffe8ed; }
+.sortClear:hover { border-color: var(--filter-action); }
 
 .filterButton {
   position: relative;
@@ -165,7 +165,7 @@
 }
 
 .filterButton:hover { background: #f2f4f6; }
-.filterButton[data-active-filters]:hover { background: #ffedf0; }
+.filterButton[data-active-filters]:hover { background: var(--filter-selected-bg); border-color: var(--filter-action); }
 .filterCount {
   display: grid;
   place-items: center;
@@ -173,7 +173,7 @@
   height: 16px;
   padding-inline: 4px;
   border-radius: 999px;
-  background: #f5dfe4;
+  background: var(--filter-selected-bg);
   color: var(--filter-selected-ink);
   font-size: 11px;
   font-weight: 500;
@@ -246,7 +246,7 @@
   background: var(--filter-selected-bg);
 }
 
-.appliedChip:hover { background: #ffe8ed; }
+.appliedChip:hover { border-color: var(--filter-action); }
 .appliedChip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .appliedChip svg { flex: none; }
 
@@ -430,7 +430,7 @@
   border: 0;
   border-radius: calc(var(--filter-action-radius) - 4px);
   background: transparent;
-  color: var(--filter-ink);
+  color: var(--filter-action);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -438,9 +438,9 @@
 }
 
 .drawerGroups > button[aria-pressed="true"] {
-  background: #fff;
+  background: var(--filter-selected-bg);
   color: var(--filter-selected-ink);
-  box-shadow: 0 1px 4px #29304017;
+  box-shadow: inset 0 0 0 1px var(--filter-selected-border);
 }
 
 .drawerGroups > button:focus-visible { outline: 2px solid var(--filter-selected-ink); outline-offset: -2px; }
@@ -673,9 +673,9 @@
   font-weight: 500;
 }
 
-.reset { border-color: var(--filter-border); background: var(--filter-surface); color: var(--filter-ink); }
-.results { background: var(--filter-action); color: #fff; }
-.results:enabled:hover { background: var(--filter-selected-ink); }
+.reset { border-color: var(--filter-selected-border); background: var(--filter-selected-bg); color: var(--filter-action); }
+.results { background: var(--filter-action); color: var(--ink); }
+.results:enabled:hover { box-shadow: inset 0 0 0 1px var(--ink); }
 .results:disabled { opacity: .55; cursor: default; }
 
 @media (max-width: 900px) {
@@ -810,20 +810,20 @@
   font-size: 13px;
 }
 .locationTabs [aria-pressed="true"] {
-  background: #fff0f3;
-  color: var(--filter-selected-ink, #ab233f);
-  border-color: #f5c6cf;
+  background: var(--filter-selected-bg);
+  color: var(--filter-selected-ink);
+  border-color: var(--filter-selected-border);
 }
 .locationTabs b { font-size: 11px; }
 .locationOptions { margin-top: 9px; }
-.locationSection button:focus-visible { outline: 2px solid var(--filter-selected-ink, #ab233f); outline-offset: 2px; }
+.locationSection button:focus-visible { outline: 2px solid var(--filter-focus); outline-offset: 2px; }
 .fieldDescription { margin: 8px 0 0; color: #536177; font-size: 12px; }
 .locationClear {
   margin-top: 9px;
   padding: 6px 0;
   background: transparent;
   border: 0;
-  color: var(--filter-selected-ink, #ab233f);
+  color: var(--filter-selected-ink);
   font-size: 13px;
 }
 
@@ -855,7 +855,7 @@
 }
 @media (hover:hover) {
   .listingChoices .checkPill:hover { border-color: #b5becb; }
-  .listingChoices .checkPill:has(input:checked):hover { border-color: #cc8c9b; }
+  .listingChoices .checkPill:has(input:checked):hover { border-color: var(--filter-action); }
 }
 @media (prefers-reduced-motion:reduce) {
   .listingChoices .checkPill { transition: none; }
@@ -869,7 +869,7 @@
   height: 20px;
   padding-inline: 4px;
   border-radius: 99px;
-  background: #f5d8df;
+  background: var(--filter-selected-bg);
   color: var(--filter-selected-ink);
   font-size: 11px;
   font-weight: 650;

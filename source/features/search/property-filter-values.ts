@@ -5,7 +5,7 @@ import {
   APARTMENT_RENT_OPTION, APARTMENT_SALE_OPTION, APARTMENT_TRANSACTION_FIELD,
   GARAGE_TRANSACTION_FIELD, HOUSE_RENT_OPTION, HOUSE_SALE_OPTION, HOUSE_TRANSACTION_FIELD, getPropertyFilterFields, type PropertyFilterField,
 } from "./property-filter-fields";
-import { matchesPropertyLandmark, propertyGeography } from "./property-geography";
+import { matchesPropertyLandmark, matchesWantedDistrictAlternative, propertyGeography } from "./property-geography";
 
 type Bounds = { min?: string; max?: string };
 type Selection = { field: PropertyFilterField; values?: string[]; bounds?: Bounds };
@@ -278,6 +278,17 @@ function deedValue(text: string) {
   if (negative !== positive) return positive ? "yes" : "no";
 }
 
+function requestedPropertyFeature(item: Listing, read: (text: string) => string | undefined) {
+  const unspecified = /\b(?:olmasin|istemirem|istemirik|lazim deyil|vacib deyil|ferqi yoxdur|ferq etmez)\b/;
+  const states = new Set<string>();
+  for (const clause of cleanText(`${item.title}\n${item.description ?? ""}`).split(/[.;!?\n]/).map(words)) {
+    if (unspecified.test(clause)) continue;
+    const state = read(clause);
+    if (state) states.add(state);
+  }
+  if (states.size === 1) return [...states][0];
+}
+
 export function isPropertyRange(field: PropertyFilterField) {
   return field.kind === "area" || field.kind === "landArea" || isPropertyFloorRange(field);
 }
@@ -348,6 +359,10 @@ ${details}`) : undefined;
       const stored = raw && storedPropertyChoice(field, raw);
       return stored && isPropertyOption(field, stored) ? values.includes(stored) : wantedTransactionMatches(field, values, text);
     }
+    if ((field.kind === "deed" || field.kind === "furnished") && item.adType === AD_TYPES.WANTED) {
+      const read = field.kind === "deed" ? deedValue : (value: string) => exclusiveMatch(value, furnishingPatterns);
+      return values.includes(requestedPropertyFeature(item, read) ?? "");
+    }
     if ((field.kind === "transaction" || field.kind === "deed" || field.kind === "furnished")
         && !isPropertyOffer(item, text, Boolean(raw))) return false;
     if (field.kind === "rentPeriod") return rentPeriods(raw || `${item.title}. ${details}`, Boolean(raw)).some(period => values.includes(period));
@@ -366,7 +381,7 @@ ${details}`) : undefined;
       case "building": return values.includes(exclusiveMatch(text, buildingPatterns) ?? "");
       case "propertyType": return values.includes(exclusiveMatch(title, field.id === 75 ? housePatterns : premisesPatterns) ?? "");
       case "transaction": return values.includes(transactionValue(field.id, item, title, text) ?? "");
-      case "district": return values.includes(geography?.district ?? "");
+      case "district": return values.includes(geography?.district ?? "") || matchesWantedDistrictAlternative(item, values);
       case "settlement": return values.includes(geography?.settlement ?? "");
       case "landmark": return matchesPropertyLandmark(item, values);
       case "deed": return values.includes(deedValue(text) ?? "");

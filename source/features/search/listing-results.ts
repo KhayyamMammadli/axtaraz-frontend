@@ -8,13 +8,14 @@ import { parsePastedPlate, plateFromListing, plateMatches, REGISTRATION_PLATES_C
 import { MOBILE_NUMBERS_CATEGORY, mobileNumberMatches, parseMobileNumber } from "@/features/listings/mobile-numbers";
 import { searchProducts, type SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY, audioProductType, audioProductTypeOptions } from "./audio-product-types";
-import { isDomesticPropertyCategory } from "./property-filter-fields";
+import { FOREIGN_PROPERTY_CATEGORY, isDomesticPropertyCategory } from "./property-filter-fields";
 import { BAKU, canonicalPropertyRegion, propertyRegion } from "./property-geography";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "./property-filter-values";
 import { getTransportOptionCatalog } from "./transport-filter-catalog";
 import { getTransportFilterFields } from "./transport-filter-fields";
 import { selectedTransportFilters, transportFilterOptions, transportMatches, withoutTransportFilters, type TransportFilterOptions } from "./transport-filter-values";
 import { electronicsInventory, getElectronicsFilterFields, withoutElectronicsFilters, type ElectronicsFilterOptions } from "./electronics-filters";
+import { getServiceFilterFields, serviceInventory, withoutServiceFilters, type ServiceFilterOptions } from "./service-filters";
 
 const pageSize = 60;
 const inventoryPageLimit = 5;
@@ -25,6 +26,7 @@ type ListingResults = {
   audioTypes?: ReturnType<typeof audioProductTypeOptions>;
   transportOptions?: TransportFilterOptions;
   electronicsOptions?: ElectronicsFilterOptions;
+  serviceOptions?: ServiceFilterOptions;
 };
 
 export async function getElectronicsCatalog(categoryId?: string, signal?: AbortSignal) {
@@ -32,12 +34,19 @@ export async function getElectronicsCatalog(categoryId?: string, signal?: AbortS
   return getListingFieldOptions(categoryId, { revalidate: 900, signal }).catch(() => []);
 }
 
-export function listingSearchContext(params: { title?: string | string[]; location?: string | string[]; metro?: string | string[] }) {
+export async function getServiceCatalog(categoryId?: string, signal?: AbortSignal) {
+  if (!categoryId || !getServiceFilterFields(categoryId).some(field => field.native)) return [];
+  return getListingFieldOptions(categoryId, { revalidate: 900, signal }).catch(() => []);
+}
+
+export function listingSearchContext(params: { title?: string | string[]; category?: string | string[]; location?: string | string[]; metro?: string | string[] }) {
   const title = Array.isArray(params.title) ? params.title[0] : params.title;
+  const category = Array.isArray(params.category) ? params.category[0] : params.category;
+  const domesticLocations = category !== FOREIGN_PROPERTY_CATEGORY;
   return {
     term: title?.trim().slice(0, 255) ?? "",
-    locations: [params.location ?? []].flat().map(location => location.trim()).filter(Boolean),
-    metros: [params.metro ?? []].flat().map(metro => metro.trim()).filter(Boolean),
+    locations: domesticLocations ? [params.location ?? []].flat().map(location => location.trim()).filter(Boolean) : [],
+    metros: domesticLocations ? [params.metro ?? []].flat().map(metro => metro.trim()).filter(Boolean) : [],
   };
 }
 
@@ -186,6 +195,20 @@ export async function getListingResults(
       };
     } catch (error) {
       if (hasLocalSelection || signal?.aborted) throw error;
+    }
+  }
+
+  const serviceFields = getServiceFilterFields(filters.categoryId);
+  const hasServiceSelection = serviceFields.some(field => filters.attrs?.[field.id]?.length);
+  if (serviceFields.length && (!countOnly || hasServiceSelection)) {
+    const catalog = await getServiceCatalog(filters.categoryId, signal);
+    const service = serviceInventory(filters, catalog);
+    const base = withoutServiceFilters({ ...filters, priceFrom: undefined, priceTo: undefined });
+    try {
+      const { items, count, inventory } = await filterListingInventory(term, filters, base, service.matches, matchesScope, countOnly, signal);
+      return { items, count, serviceOptions: countOnly ? undefined : service.options(inventory) };
+    } catch (error) {
+      if (hasServiceSelection || signal?.aborted) throw error;
     }
   }
 

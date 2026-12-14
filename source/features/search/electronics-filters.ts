@@ -1,10 +1,12 @@
 import type { Listing } from "@/features/listings/data";
 import type { ListingFieldOption } from "@/features/listings/edit-api";
+import { AD_TYPES } from "@/features/listings/ad-types";
 import type { SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY } from "./audio-product-types";
 import { laptopGraphics, laptopProcessor, laptopProcessorLabel, laptopScreenSize } from "./laptop-specs";
 import { PHONE_CATEGORY, PHONE_STORAGE_FIELD, phoneCondition, phoneMemory, phoneModelName, publishedPhoneRam } from "./phone-specs";
 import { MOBILE_NUMBERS_CATEGORY, MOBILE_OPERATOR_FIELD } from "@/features/listings/mobile-numbers";
+import { declaredDelivery, describedDelivery } from "./listing-delivery";
 import {
   accessoryConnection, cameraSystem, computerUsage, consolePlatform, duplexPrinting, monitorPanel, monitorRefresh,
   printerType, tabletConnection, tabletModel, watchModel, watchSize, wifiStandard,
@@ -21,6 +23,7 @@ type Field = {
   label: string;
   native?: number;
   advanced?: boolean;
+  choices?: readonly string[];
   read: (evidence: Evidence) => string[];
   readNative?: (text: string, evidence: Evidence) => string[];
   display?: (value: string) => string;
@@ -100,6 +103,16 @@ const condition: Field = {
     return used ? (fresh ? [] : ["İşlənmiş"]) : fresh ? ["Yeni"] : [];
   },
   readNative: text => found(conditions[clean(text)]),
+};
+
+function deliveryLabel(available: boolean | undefined) {
+  return available === undefined ? [] : [available ? "Var" : "Yoxdur"];
+}
+
+const delivery: Field = {
+  id: "el_delivery", label: "Çatdırılma", native: 9, advanced: true, choices: ["Var", "Yoxdur"],
+  read: ({ item }) => deliveryLabel(describedDelivery(item.title, item.description ?? "")),
+  readNative: value => deliveryLabel(declaredDelivery(value)),
 };
 
 const phoneBrand = brand(41);
@@ -198,14 +211,15 @@ const electronicsFields: Record<string, readonly Field[]> = {
     condition,
   ],
   "70": [
-    productType(51, [["Konsollar üçün oyunlar", /\boyunlar(?:i)?\b/], ["Oyun konsolları", /\b(?:playstation|xbox|nintendo|konsol)\b(?!.*\boyunlar(?:i)?\b)/]]),
+    { ...productType(51, [["Konsollar üçün oyunlar", /\boyunlar(?:i)?\b/], ["Oyun konsolları", /\b(?:playstation|xbox|nintendo|konsol)\b(?!.*\boyunlar(?:i)?\b)/]]), label: "Məhsul kateqoriyası" },
     { id: "el_platform", label: "Platforma", read: consolePlatform }, storage("gaming", 52),
+    declared("el_subtype", "Məhsul növü", 46),
   ],
   [TV_CATEGORY]: [
     tvType, brand(35), { ...screen, read: televisionScreen, readNative: nativeTelevisionScreen },
     tvPanel, { ...resolution, read: televisionResolution, readNative: nativeTelevisionResolution }, smart, condition,
   ],
-  [AUDIO_VIDEO_CATEGORY]: [brand(35), condition, connection],
+  [AUDIO_VIDEO_CATEGORY]: [brand(35), condition, connection, declared("el_subtype", "Məhsul növü", 46)],
   "75": [
     productType(62, [["Fotoaparatlar", /\b(?:kamera|fotoaparat|fotokamera|dslr)\b/], ["Linzalar", /\b(?:linza|obyektiv)\b/], ["Teleskoplar", /\bteleskop\b/]]),
     brand(), { id: "el_camerasystem", label: "Kamera sistemi", read: cameraSystem }, condition,
@@ -251,18 +265,22 @@ const electronicsFields: Record<string, readonly Field[]> = {
     },
   }, condition],
   "30": [condition],
-  "33": [condition],
-  "35": [condition],
 };
 
+const deliveryFields = Object.fromEntries(Object.entries(electronicsFields).map(([id, fields]) => [id, [...fields, delivery]]));
+const relatedDeviceFields: Readonly<Record<string, readonly Field[]>> = { "33": [condition], "35": [condition] };
+
 export function getElectronicsFilterFields(categoryId?: string): readonly Field[] {
-  return electronicsFields[categoryId ?? ""] ?? [];
+  if (!categoryId) return [];
+  if (categoryId === ELECTRONICS_ROOT_CATEGORY) return [delivery];
+  return deliveryFields[categoryId] ?? relatedDeviceFields[categoryId] ?? [];
 }
 
 export type ElectronicsFilterOptions = Record<string, { value: string; label: string; brandValues?: string[] }[]>;
 
 // Prefer the published form values. The explicit text rules support older ads without saved form fields.
 function labelsFor(field: Field, evidence: Evidence, catalog: readonly ListingFieldOption[]) {
+  if (field === delivery && evidence.item.adType && evidence.item.adType !== AD_TYPES.OFFER) return [];
   const stored = field.native && evidence.item.formFieldValues?.[field.native]?.toString().trim();
   if (!stored) return field.read(evidence);
   const options = catalog.find(input => input.id === field.native)?.options ?? [];
@@ -306,7 +324,12 @@ export function electronicsInventory(filters: SearchFilters, catalog: readonly L
   }
 
   function options(items: readonly Device[]): ElectronicsFilterOptions {
-    const byField = new Map(fields.map(field => [field.id, new Map<string, { value: string; label: string; brandValues?: string[] }>()]));
+    const byField = new Map(fields.map(field => [
+      field.id,
+      new Map<string, { value: string; label: string; brandValues?: string[] }>(
+        field.choices?.map(label => [slug(label), { value: slug(label), label }]),
+      ),
+    ]));
     if (filters.categoryId === MOBILE_NUMBERS_CATEGORY) {
       const operators = catalog.find(input => input.id === MOBILE_OPERATOR_FIELD)?.options ?? [];
       for (const { value: label, disabled } of operators) {

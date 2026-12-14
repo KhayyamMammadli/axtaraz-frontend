@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
 import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters } from "@/features/search/api";
 import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/filter-url";
-import { getElectronicsCatalog, getListingResults, listingLocationMatcher, listingSearchContext, matchesPrice } from "@/features/search/listing-results";
+import { getElectronicsCatalog, getListingResults, getServiceCatalog, listingLocationMatcher, listingSearchContext, matchesPrice } from "@/features/search/listing-results";
 import { electronicsInventory, withoutElectronicsFilters } from "@/features/search/electronics-filters";
+import { SERVICES_CATEGORY, serviceInventory, withoutServiceFilters } from "@/features/search/service-filters";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "@/features/search/property-filter-values";
-import { isDomesticPropertyCategory, isPropertyCategory } from "@/features/search/property-filter-fields";
+import { FOREIGN_PROPERTY_CATEGORY, isDomesticPropertyCategory, isPropertyCategory } from "@/features/search/property-filter-fields";
 import { getTransportOptionCatalog } from "@/features/search/transport-filter-catalog";
 import { isTransportCategory } from "@/features/search/transport-filter-fields";
 import { selectedTransportFilters, transportFilterOptions, transportMatches, withoutTransportFilters } from "@/features/search/transport-filter-values";
@@ -20,6 +21,7 @@ import { plateFromListing, plateMatches, REGISTRATION_PLATES_CATEGORY } from "@/
 import { MobileNumberSearch } from "@/features/listings/mobile-number-search";
 import { MOBILE_NUMBERS_CATEGORY, mobileNumberMatches } from "@/features/listings/mobile-numbers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowLeft, ImageOff } from "lucide-react";
 import { getPhotoSearch, parsePhotoMatch, photoTokenPattern, type PhotoSearchResult } from "@/features/image-search/photo-search-api";
 import { PhotoSearchResults } from "@/features/image-search/photo-search-results";
@@ -76,7 +78,8 @@ const hasFilters = (filters: SearchFilters) => Boolean(filters.categoryId || fil
   || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
 
 function getResultFacets(term: string, filters: SearchFilters, ids?: string[]) {
-  return isPropertyCategory(filters.categoryId) || isTransportCategory(filters.categoryId) || filters.categoryId === REGISTRATION_PLATES_CATEGORY
+  return isPropertyCategory(filters.categoryId) || isTransportCategory(filters.categoryId) || filters.categoryId === SERVICES_CATEGORY
+    || filters.categoryId === REGISTRATION_PLATES_CATEGORY
     ? Promise.resolve([]) : getSearchFacets(term, filters, ids);
 }
 
@@ -96,15 +99,16 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
   let facets: SearchFacet[] = [];
   let filterFailed = false;
   const propertyFilters = selectedPropertyFilters(filters);
-  const [transportCatalog, electronicsCatalog] = await Promise.all([
-    getTransportOptionCatalog(filters.categoryId), getElectronicsCatalog(filters.categoryId),
+  const [transportCatalog, electronicsCatalog, serviceCatalog] = await Promise.all([
+    getTransportOptionCatalog(filters.categoryId), getElectronicsCatalog(filters.categoryId), getServiceCatalog(filters.categoryId),
   ]);
   const transportFilters = selectedTransportFilters(filters, transportCatalog);
   const electronics = electronicsInventory(filters, electronicsCatalog);
+  const service = serviceInventory(filters, serviceCatalog);
   if (items.length) {
     const ids = items.map(item => item.id);
     const scores = new Map(items.map(item => [item.id, item.score]));
-    const upstreamFilters = withoutElectronicsFilters(withoutTransportFilters(withoutPropertyFilters(filters, propertyFilters)));
+    const upstreamFilters = withoutServiceFilters(withoutElectronicsFilters(withoutTransportFilters(withoutPropertyFilters(filters, propertyFilters))));
     const [found, facetResult] = await Promise.allSettled([searchProducts("", ids.length, upstreamFilters, ids), getResultFacets("", filters, ids)]);
     if (found.status === "fulfilled") items = found.value.items.map(item => ({ ...item, score: scores.get(item.id) ?? 0 }));
     else if (metros.length || hasFilters(filters)) { console.error("Photo search filters failed:", found.reason); filterFailed = true; items = []; }
@@ -124,6 +128,7 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
   }
   const transportOptions = transportFilterOptions(filters.categoryId, items, transportCatalog);
   const electronicsOptions = electronics.options(items);
+  const serviceOptions = service.options(items);
   const audioTypes = filters.categoryId === AUDIO_VIDEO_CATEGORY ? audioProductTypeOptions(items) : undefined;
   items = items.filter(item => matchesPrice(item, filters));
   if (filters.sellerType) items = items.filter(item => item.sellerType === filters.sellerType);
@@ -131,6 +136,7 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
   if (propertyFilters.length) items = items.filter(item => propertyMatches(item, propertyFilters));
   if (transportFilters.length) items = items.filter(item => transportMatches(item, transportFilters, transportCatalog));
   if (electronics.hasSelected) items = items.filter(electronics.matches);
+  if (service.hasSelected) items = items.filter(service.matches);
   const plateFilter = filters.registrationPlate;
   if (plateFilter) items = items.filter(item => {
     const plate = plateFromListing(item);
@@ -142,7 +148,7 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
   return (
     <div className="page-shell-wide search-page">
       {category && <ListingCategoryScope id={category.id} title={category.title} back={categoryBack} />}
-      <Suspense><ListingFilterBar resultCount={items.length} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={audioTypes} transportOptions={transportOptions} electronicsOptions={electronicsOptions} previewAvailable={false} /></Suspense>
+      <Suspense><ListingFilterBar resultCount={items.length} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={audioTypes} transportOptions={transportOptions} electronicsOptions={electronicsOptions} serviceOptions={serviceOptions} previewAvailable={false} /></Suspense>
       <div className="search-results">
         <h1 className="sr-only">Şəkillə axtarış{term ? `: ${term}` : ""}</h1>
         {filterFailed && <p className="empty-state" role="alert">Filtrlər hazırda işləmir, bir az sonra yenidən cəhd edin</p>}
@@ -159,8 +165,17 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
 
 export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const { term, locations, metros } = listingSearchContext(params);
   const filters = parseFilters(params);
+  if (filters.categoryId === FOREIGN_PROPERTY_CATEGORY && (params.location !== undefined || params.metro !== undefined)) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && key !== "location" && key !== "metro") {
+        for (const entry of [value].flat()) query.append(key, entry);
+      }
+    }
+    redirect(`/full-search?${query}`);
+  }
+  const { term, locations, metros } = listingSearchContext(params);
   // ?photo={token}: search by photo (from the camera button of the search bar), words and similarity can be added
   if (params.photo && photoTokenPattern.test(params.photo)) {
     const categoryPath = await getListingCategoryPath(filters.categoryId);
@@ -190,7 +205,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
       {filters.categoryId === MOBILE_NUMBERS_CATEGORY && <Suspense>
         <MobileNumberSearch applied={filters.mobileNumber} />
       </Suspense>}
-      <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} transportOptions={result?.transportOptions} electronicsOptions={result?.electronicsOptions} previewAvailable={Boolean(result)} /></Suspense>
+      <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} transportOptions={result?.transportOptions} electronicsOptions={result?.electronicsOptions} serviceOptions={result?.serviceOptions} previewAvailable={Boolean(result)} /></Suspense>
       <div className="search-results">
         {!category && <h1 className="sr-only">{term ? `${term} elanları` : "Elanlar"}</h1>}
         {/* Banners of the panel placement "list_feed" after every N ads */}

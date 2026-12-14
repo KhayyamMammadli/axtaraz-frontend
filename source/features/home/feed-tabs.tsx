@@ -6,6 +6,7 @@ import { feedTabs } from "@/features/listings/data";
 import { ListingLevelIcon } from "@/features/listings/listing-level-icon";
 import { PremiumCrown } from "@/features/listings/premium-crown";
 import type { FeedTab } from "./feed-api";
+import styles from "./home-listings.module.css";
 
 const icons = {
   crown: PremiumCrown,
@@ -38,7 +39,7 @@ export function FeedTabs({ active, onChange }: { active: FeedTab; onChange: (tab
   }, []);
 
   return (
-    <nav ref={navRef} className="feed-tabs" role="tablist" aria-label="Elan bölmələri">
+    <nav ref={navRef} className={`feed-tabs ${styles.statusTabs}`} role="tablist" aria-label="Elan bölmələri">
       {feedTabs.map(tab => {
         const Icon = icons[tab.icon];
         return (

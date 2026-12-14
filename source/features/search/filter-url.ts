@@ -11,6 +11,7 @@ import { isPropertyFloorRange, isPropertyOption, isPropertyRange } from "./prope
 import { getTransportFilterFields } from "./transport-filter-fields";
 import { isTransportOption, isTransportRange } from "./transport-filter-values";
 import { getElectronicsFilterFields, televisionFields, TV_CATEGORY } from "./electronics-filters";
+import { getServiceFilterFields, isServiceFilterValue } from "./service-filters";
 
 /**
  * Filters of /full-search in the URL:
@@ -20,8 +21,10 @@ import { getElectronicsFilterFields, televisionFields, TV_CATEGORY } from "./ele
  *   aproperty_intent=offer|wanted   aproperty_utilities=gas|water|electricity
  *   aproperty_district=<district>   aproperty_settlement=<settlement>   aproperty_landmark=<landmark>   agarage_transaction=sale|rent
  *   atire_size=<measurement>   atire_width=<mm>   atire_profile=<percent>   arim_diameter=<inches>   arim_bolt_pattern=<pattern>   atire_season=<choice>
- *   avehicle_credit=1   avehicle_barter=1   rwork_hours=<min>~<max>   rvessel_length=<min>~<max>   rvessel_power=<min>~<max>   rseat_count=<min>~<max>
+ *   atransport_intent=offer|wanted|lost   avehicle_credit=1   avehicle_barter=1
+ *   rwork_hours=<min>~<max>   rvessel_length=<min>~<max>   rvessel_power=<min>~<max>   rseat_count=<min>~<max>
  *   ael_<field>=<choice> (supported electronics scopes only)
+ *   asrv_<field>=<choice> (supported service scopes only; comma-separated or repeated values)
  *   plate_region=<code>   plate_series=<letters>   plate_serial=<digits or pattern>   plate_pattern=<number pattern>
  *   tel_prefix=<code>   tel_digits=<pattern>
  * Other params (title, location, metro, photo, match) are kept as they are.
@@ -31,7 +34,7 @@ export type UrlParams = Record<string, string | string[] | undefined>;
 export const SORTS = { newest: "Ən yenilər", oldest: "Ən köhnələr", cheap: "Ən ucuz", expensive: "Ən bahalı" } as const;
 export const isSearchSort = (value: string | undefined): value is keyof typeof SORTS => value !== undefined && Object.hasOwn(SORTS, value);
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
-export const attributeFilterKey = /^a(\d+|property_(?:intent|utilities|district|settlement|landmark)|garage_transaction|floor_position|deed|repair|furnished|office_building|tire_size|tire_width|tire_profile|rim_diameter|rim_bolt_pattern|tire_season|vehicle_credit|vehicle_barter|el_[a-z]+)$/;
+export const attributeFilterKey = /^a(\d+|property_(?:intent|utilities|district|settlement|landmark)|garage_transaction|floor_position|deed|repair|furnished|office_building|transport_intent|tire_size|tire_width|tire_profile|rim_diameter|rim_bolt_pattern|tire_season|vehicle_credit|vehicle_barter|(?:el|srv)_[a-z]+)$/;
 export const rangeFilterKey = /^r(\d+|floor|building_floors|work_hours|vessel_length|vessel_power|seat_count)$/;
 
 export function searchParamsRecord(params: URLSearchParams): UrlParams {
@@ -60,14 +63,21 @@ export function parseFilters(params: UrlParams): SearchFilters {
   const propertyFields = getPropertyFilterFields(filters.categoryId);
   const transportFields = getTransportFilterFields(filters.categoryId);
   const electronicsFields = getElectronicsFilterFields(filters.categoryId);
+  const serviceFields = getServiceFilterFields(filters.categoryId);
   for (const [key, value] of Object.entries(params)) {
     const attr = attributeFilterKey.exec(key), range = rangeFilterKey.exec(key);
     if (attr && value !== undefined) {
       const field = propertyFields.find(field => String(field.id) === attr[1]);
       const transport = transportFields.find(field => String(field.id) === attr[1]);
+      const service = serviceFields.find(field => field.id === attr[1]);
       const raw = [value].flat();
-      const candidates = [...new Set((transport ? raw.flatMap(item => item.split(",")) : raw)
+      const candidates = [...new Set((transport || service ? raw.flatMap(item => item.split(",")) : raw)
         .filter(item => item && item.length <= 255))].slice(0, 30);
+      if (service) {
+        const values = candidates.filter(value => isServiceFilterValue(service, value));
+        if (values.length) filters.attrs![attr[1]] = values;
+        continue;
+      }
       if (electronicsFields.some(field => field.id === attr[1])) {
         const values = candidates.filter(value => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value));
         if (values.length) filters.attrs![attr[1]] = values;
@@ -140,10 +150,11 @@ export function filtersToQuery(current: URLSearchParams, filters: SearchFilters)
   if (filters.priceTo) next.set("price_to", filters.priceTo);
   if (filters.sortBy) next.set("sort", filters.sortBy);
   const transportOptions = new Set(getTransportFilterFields(filters.categoryId).filter(field => !field.range).map(field => String(field.id)));
+  const serviceOptions = new Set(getServiceFilterFields(filters.categoryId).map(field => field.id));
   for (const [field, values] of Object.entries(filters.attrs ?? {})) {
     if (!values.length) continue;
     // The router's segment cache can collapse repeated query keys during navigation.
-    if (transportOptions.has(field)) next.set(`a${field}`, values.join(","));
+    if (transportOptions.has(field) || serviceOptions.has(field)) next.set(`a${field}`, values.join(","));
     else values.forEach(value => next.append(`a${field}`, value));
   }
   for (const [field, range] of Object.entries(filters.ranges ?? {})) {

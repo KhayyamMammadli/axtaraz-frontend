@@ -10,6 +10,7 @@ import { useUnreadCount } from "@/features/messages/use-unread-count";
 import { Heart, LayoutGrid, Menu, MessageCircle, X, List, Store, BookOpen, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
 import { AccountMenu } from "./account-menu";
 import { CatalogPanel } from "./catalog-panel";
+import { OPEN_CATALOG_EVENT } from "./catalog-panel-data";
 import { CreateMenu } from "./create-menu";
 import { RegionPicker } from "./region-picker";
 import { SiteInfoAccordion } from "./site-info-accordion";
@@ -17,7 +18,7 @@ import { useFavorites } from "@/features/favorites/favorites-store";
 import { useSession } from "@/features/auth/session";
 import { useListingCategoryScope, type CategoryBack } from "@/features/listings/category-scope";
 import { filtersToQuery, parseFilters, searchParamsRecord } from "@/features/search/filter-url";
-import { isDomesticPropertyCategory } from "@/features/search/property-filter-fields";
+import { FOREIGN_PROPERTY_CATEGORY, isDomesticPropertyCategory } from "@/features/search/property-filter-fields";
 import styles from "./search-discovery.module.css";
 type Scope = "all" | "posts" | "ownerships";
 type SearchCategory = { id: string; title?: string; back?: CategoryBack };
@@ -55,6 +56,9 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   const scoped = scope !== "all";
   const hasQuery = query.length > 0;
   const searchCategory = !scoped && listingSearchPath.test(pathname) ? category : undefined;
+  const domesticLocations = !scoped && searchCategory?.id !== FOREIGN_PROPERTY_CATEGORY;
+  const searchRegions = domesticLocations ? region : [];
+  const searchMetros = domesticLocations ? metros : [];
   const resultBack = compact && listingSearchPath.test(pathname) ? resultNavigation?.back : undefined;
   const compactCategoryScope = compact && Boolean(searchCategory?.back);
   const wideSearch = expanded || compactCategoryScope;
@@ -65,8 +69,8 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   const photoFilters = new URLSearchParams(searchCategory ? retainedFilters : []);
   if (searchCategory) {
     photoFilters.set("category", searchCategory.id);
-    region.forEach(value => photoFilters.append("location", value));
-    metros.forEach(value => photoFilters.append("metro", value));
+    searchRegions.forEach(value => photoFilters.append("location", value));
+    searchMetros.forEach(value => photoFilters.append("metro", value));
   }
 
   const closeSearch = useCallback(() => {
@@ -126,8 +130,8 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     const params = new URLSearchParams({ title });
     if (scoped) return `${scopeInfo[scope].action}?${params}`;
     retainedFilters.forEach(([key, value]) => params.append(key, value));
-    region.forEach(value => params.append("location", value));
-    metros.forEach(value => params.append("metro", value));
+    searchRegions.forEach(value => params.append("location", value));
+    searchMetros.forEach(value => params.append("metro", value));
     return `/full-search?${params}`;
   };
   const suggestions = ["Maşın aksesuarları", "Kişi geyimləri", "Kompüter aksesuarları", "Maus"];
@@ -175,12 +179,12 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
       placeholder={searchPrompt} aria-label={scope === "all" && !searchCategory?.title ? "Elan axtar" : searchPrompt}
       autoComplete="off" enterKeyHint="search" aria-expanded={scoped ? undefined : open} aria-controls={open && !scoped ? discoveryId : undefined}/>
     {!hasQuery && !scoped && <ImageSearch triggerClassName={styles.imageTrigger} searchFilters={photoFilters.toString()} onOpen={() => setOpen(false)}/>}
-    {!scoped && !isDomesticPropertyCategory(searchCategory?.id) && <div className={styles.region} onFocusCapture={()=>setOpen(false)} onPointerDown={()=>setOpen(false)}><RegionPicker value={region} onChange={setRegion} metros={metros} onMetrosChange={setMetros}/></div>}
+    {domesticLocations && !isDomesticPropertyCategory(searchCategory?.id) && <div className={styles.region} onFocusCapture={()=>setOpen(false)} onPointerDown={()=>setOpen(false)}><RegionPicker value={region} onChange={setRegion} metros={metros} onMetrosChange={setMetros}/></div>}
     {hasQuery && <button type="button" className={styles.clear} aria-label="Mətni təmizlə"
       onPointerDown={event => event.preventDefault()} onClick={clearQuery}><X size={19} aria-hidden="true"/></button>}
     {retainedFilters.map(([key, value], index) => <input type="hidden" key={`${key}-${index}`} name={key} value={value}/>)}
-    {!scoped && metros.map(value => <input type="hidden" name="metro" value={value} key={value}/>)}
-    {!scoped && region.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
+    {searchMetros.map(value => <input type="hidden" name="metro" value={value} key={value}/>)}
+    {searchRegions.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
     <button type="submit" className={`search-submit ${styles.submit}`} aria-label="Axtar">
       <SearchMark size={24} />
     </button>
@@ -297,8 +301,9 @@ function SearchUrlSync({ setQuery, setRegion, setMetros, setCategory, setListing
   }, [pathname, title, setQuery]);
   useEffect(() => {
     if (listingSearchPath.test(pathname)) {
-      setRegion(params.getAll("location").filter(Boolean));
-      setMetros(params.getAll("metro").filter(Boolean));
+      const domesticLocations = activeCategory !== FOREIGN_PROPERTY_CATEGORY;
+      setRegion(domesticLocations ? params.getAll("location").filter(Boolean) : []);
+      setMetros(domesticLocations ? params.getAll("metro").filter(Boolean) : []);
       setListingFilters(filtersToQuery(new URLSearchParams(), parseFilters(searchParamsRecord(new URLSearchParams(params.toString())))));
     } else {
       setListingFilters("");
@@ -307,7 +312,7 @@ function SearchUrlSync({ setQuery, setRegion, setMetros, setCategory, setListing
         setMetros([]);
       }
     }
-  }, [pathname, params, setRegion, setMetros, setListingFilters]);
+  }, [activeCategory, pathname, params, setRegion, setMetros, setListingFilters]);
   useEffect(() => {
     const resolvedScope = String(categoryScope?.id) === activeCategory ? categoryScope : null;
     const category = activeCategory && /^\d+$/.test(activeCategory)
@@ -362,6 +367,17 @@ export function SiteHeader(){
     setMobileMenu(false);
     setNavigationHidden(false);
   }
+  useEffect(() => {
+    const openFromHomepage = () => {
+      setMobileMenu(false);
+      setCatalogOpen(true);
+      const triggers = headerRef.current?.querySelectorAll<HTMLButtonElement>("button.catalog-button, button.compact-catalog");
+      Array.from(triggers ?? []).find(button => button.offsetWidth > 0 && !button.closest("[inert]"))
+        ?.focus({ preventScroll: true });
+    };
+    window.addEventListener(OPEN_CATALOG_EVENT, openFromHomepage);
+    return () => window.removeEventListener(OPEN_CATALOG_EVENT, openFromHomepage);
+  }, []);
   useEffect(() => {
     if (!catalogOpen && !mobileMenu) return;
     const onPointerDown = (event: PointerEvent) => {

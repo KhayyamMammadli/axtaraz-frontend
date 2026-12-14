@@ -24,7 +24,7 @@
   border: 1px solid var(--filter-action);
   border-radius: var(--filter-action-radius);
   background: var(--filter-action);
-  color: #fff;
+  color: var(--ink);
   font: inherit;
   font-size: 13px;
   font-weight: 500;

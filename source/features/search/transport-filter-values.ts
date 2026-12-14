@@ -1,6 +1,7 @@
 import type { Listing } from "@/features/listings/data";
 import { AD_TYPES } from "@/features/listings/ad-types";
 import type { SearchFilters } from "./api";
+import { declaredDelivery, describedDelivery } from "./listing-delivery";
 import {
   getTransportFilterFields, PARTS_PRODUCT_FIELD, TRANSPORT_CARS_CATEGORY, WHEELS_PRODUCT_OPTION,
   type TransportFilterField, type TransportFilterId, type TransportOptionCatalog,
@@ -226,6 +227,21 @@ function modelYear(title: string, description: string) {
   return uniqueNumber(explicit);
 }
 
+function wantedYearRange(item: TransportListing, field: TransportFilterField) {
+  if (item.adType !== AD_TYPES.WANTED || typeof field.id !== "number" || item.formFieldValues?.[field.id]) return;
+  const text = `${cleanText(item.title)}. ${cleanText(item.description ?? "")}`;
+  const bounded = [...text.matchAll(/\b((?:19|20)\d{2})\s*[-–—]\s*((?:19|20)\d{2})\b(?!\s*(?:₼|azn\b|manat\b))/gi)];
+  const limits = words(text);
+  const lower = [...limits.matchAll(/\b((?:19|20)\d{2})(?: (?:ci|cu))? il ve yuxari\b/g)];
+  const upper = [...limits.matchAll(/\b((?:19|20)\d{2})(?: (?:ci|cu))? il ve asagi\b/g)];
+  const minimums = [...bounded, ...lower].map(match => Number(match[1]));
+  const maximums = [...bounded.map(match => Number(match[2])), ...upper.map(match => Number(match[1]))];
+  if (new Set(minimums).size > 1 || new Set(maximums).size > 1) return;
+  const [min] = minimums;
+  const [max] = maximums;
+  if ((min !== undefined || max !== undefined) && (min ?? 1900) <= (max ?? 2099)) return { min: min ?? 1900, max: max ?? 2099 };
+}
+
 function mileageKm(title: string, description: string) {
   const text = `${cleanText(title)}, ${cleanText(description)}`;
   const readings = [...text.matchAll(/(?<![\d.,-])(\d+(?:[ .\u00a0\u202f]\d{3})*)\s*(?:km|kilometr)(?!\s*\/|[\p{L}\p{N}])/giu)];
@@ -308,15 +324,6 @@ function dumpTruck(text: string): FieldValue | undefined {
   if (/\bozubosaldan\w*\b/.test(words(text))) return { value: "ozubosaldan", label: "Özüboşaldan" };
 }
 
-function deliveryValue(title: string, details: string) {
-  const clauses = `${cleanText(title)}. ${cleanText(details)}`.split(/[.!?;\n]+/).map(words);
-  const negativeDelivery = /\bcatdirilma(?:si)? (?:yoxdur|yox|olmur|(?:edil|olun)mur|mumkun deyil|nezere tutulmayib)\b/;
-  const positiveDelivery = /\bcatdirilma(?:si)? (?:var|movcuddur|mumkundur|(?:[a-z]+ ){0,5}(?:pulsuzdur|odenislidir))\b|^(?:pulsuz|odenisli) catdirilma$/;
-  const unavailable = clauses.some(clause => negativeDelivery.test(clause));
-  const available = clauses.some(clause => positiveDelivery.test(clause));
-  return available === unavailable ? undefined : available ? "1" : "0";
-}
-
 function saleConditionValue(text: string, kind: "credit" | "barter") {
   const term = kind === "credit" ? "kredit(?:i)?" : "barter";
   const additional = kind === "credit" ? "(?:barter|lizinq)" : "(?:kredit(?:i)?|lizinq)";
@@ -337,8 +344,8 @@ function storedChoice(raw: string, field: TransportFilterField): FieldValue | un
     if (/^(?:false|no|xeyr|islenmis|surulmus|ikinci el)$/.test(normalized)) value = "0";
   }
   if (field.kind === "delivery") {
-    if (/^(?:true|yes|beli|var|mumkundur|on)$/.test(normalized)) value = "1";
-    if (/^(?:false|no|xeyr|yox|yoxdur|off)$/.test(normalized)) value = "0";
+    const declared = declaredDelivery(raw);
+    if (declared !== undefined) value = declared ? "1" : "0";
   }
   if (field.kind === "truckBody") {
     const body = dumpTruck(raw);
@@ -368,6 +375,7 @@ function choiceValue(item: TransportListing, field: TransportFilterField, catego
   const text = `${title} ${details}`;
   let value: string | undefined;
   switch (field.kind) {
+    case "intent": value = item.adType; break;
     case "make": {
       const choices = field.options ?? Object.fromEntries((freeMakes[categoryId] ?? []).map(make => [optionSlug(make), make]));
       return matchingMake(item.title, choices);
@@ -382,7 +390,11 @@ function choiceValue(item: TransportListing, field: TransportFilterField, catego
       return titleModel(item.title, makeField);
     }
     case "truckBody": return dumpTruck(item.title);
-    case "delivery": value = deliveryValue(item.title, item.description ?? ""); break;
+    case "delivery": {
+      const available = describedDelivery(item.title, item.description ?? "");
+      if (available !== undefined) value = available ? "1" : "0";
+      break;
+    }
     case "credit":
     case "barter": value = saleConditionValue(`${item.title}. ${item.description ?? ""}`, field.kind); break;
     case "category": value = classifyCategory(field, title, details, cleanText(item.title)); break;
@@ -492,6 +504,8 @@ export function transportMatches(item: TransportListing, selected: readonly Tran
   return selected.every(({ field, bounds, values }) => {
     if (isWheelMeasurement(field) || field.kind === "rimBoltPattern") return true;
     if (bounds) {
+      const requestedYears = field.kind === "year" ? wantedYearRange(item, field) : undefined;
+      if (requestedYears) return requestedYears.max >= Number(bounds.min ?? 0) && requestedYears.min <= Number(bounds.max ?? Infinity);
       const value = rangeValue(item, field);
       return value !== undefined && value >= Number(bounds.min ?? 0) && value <= Number(bounds.max ?? Infinity);
     }
@@ -533,7 +547,7 @@ export function transportFilterOptions(categoryId: string | undefined, items: re
       }
     }
     // The published subtype choices should remain available even when the current inventory is sparse.
-    const hasFixedChoices = field.kind === "category" || field.kind === "tireSeason"
+    const hasFixedChoices = field.kind === "intent" || field.kind === "category" || field.kind === "tireSeason"
       || (categoryId === TRANSPORT_CARS_CATEGORY && field.kind !== "model");
     if (hasFixedChoices) {
       for (const [value, label] of Object.entries(field.options ?? {})) {

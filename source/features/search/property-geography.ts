@@ -1,3 +1,4 @@
+import { AD_TYPES } from "@/features/listings/ad-types";
 import type { Listing } from "@/features/listings/data";
 import { bakuLandmarks, propertyNeighborhoods, propertyTerritories } from "./property-geography-data";
 
@@ -30,6 +31,7 @@ const districts = propertyTerritories.map(([code, label, city, names]) => {
   return {
     id, label, name, city,
     explicit: placePattern(name, districtMarker),
+    exact: new RegExp(`^${normalizePlace(name)}(?:${districtMarker})?$`),
     pattern: placePattern(name, locationEnding),
     settlements: [...names, ...(propertyNeighborhoods[code] ?? [])].map(name => ({
       id: settlementAliases[`${id}-${placeId(name)}`] ?? `${id}-${placeId(name)}`, name, districtId: id, city,
@@ -92,6 +94,34 @@ function unambiguous<T extends { city: string | null }>(matches: T[], city: stri
   if (matches.length <= 1) return matches[0];
   const sameCity = matches.filter(match => match.city && normalizePlace(match.city) === city);
   return sameCity.length === 1 ? sameCity[0] : undefined;
+}
+
+export function matchesWantedDistrictAlternative(item: Listing, ids: string[]) {
+  if (item.adType !== AD_TYPES.WANTED) return false;
+  const city = normalizePlace(canonicalPropertyRegion(item.location));
+  const scopedDistricts = city ? districts.filter(district => district.city && normalizePlace(district.city) === city) : districts;
+  const source = `${item.title}\n${item.description ?? ""}`.replace(/\br\./gi, "r");
+  for (const clause of source.split(/[.;!?\n]/)) {
+    const fragments = clause.split(/(,|\s+(?:v[əe]\s+ya|yaxud)\s+)/iu);
+    if (fragments.every((fragment, index) => index % 2 === 0 || fragment === ",")) continue;
+    if (/\b(?:olmasin|istemirem|istemirik|uygun deyil)\b/.test(normalizePlace(clause))) continue;
+    let group: string[] = [];
+    let disjunction = false;
+    for (let index = 0; index < fragments.length; index += 2) {
+      const text = normalizePlace(fragments[index]).replace(/^(?:rayonlar?|yerlesme) /, "");
+      const district = unambiguous(scopedDistricts.filter(candidate => candidate.exact.test(text)), city);
+      if (!district) {
+        if (disjunction && group.some(id => ids.includes(id))) return true;
+        group = [];
+        disjunction = false;
+        continue;
+      }
+      if (group.length && fragments[index - 1] !== ",") disjunction = true;
+      group.push(district.id);
+    }
+    if (disjunction && group.some(id => ids.includes(id))) return true;
+  }
+  return false;
 }
 
 export function propertyGeography(item: Listing): { district?: string; settlement?: string } {

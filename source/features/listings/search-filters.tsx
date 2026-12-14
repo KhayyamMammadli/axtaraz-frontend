@@ -22,6 +22,7 @@ import { isSellerType, SELLER_TYPES } from "@/features/search/seller-types";
 import { normalizeSearchPrice } from "@/features/search/price-range";
 import { ELECTRONICS_ROOT_CATEGORY, getElectronicsFilterFields, LAPTOP_CATEGORY, televisionFields, TV_CATEGORY, type ElectronicsFilterOptions } from "@/features/search/electronics-filters";
 import { PHONE_CATEGORY } from "@/features/search/phone-specs";
+import { getServiceFilterFields, isServiceCategory, SERVICE_TYPE_FIELD, type ServiceFilterOptions } from "@/features/search/service-filters";
 
 const ALL = "Hamısı";
 const RELEVANCE = "Uyğunluq";
@@ -85,7 +86,7 @@ function transportField(
   field: TransportFilterField, observed: readonly TransportOption[], selected: string[], categoryId?: string, makeId?: number,
 ): FilterField | undefined {
   const isCars = categoryId === TRANSPORT_CARS_CATEGORY;
-  const toolbar = isCars ? ["make", "model", "year", "fuel", "transmission"].includes(field.kind) : field.tier !== "advanced";
+  const toolbar = isCars ? ["make", "model", "year", "fuel", "transmission", "intent"].includes(field.kind) : field.tier !== "advanced";
   const multiple = field.kind === "fuel" || (isCars && multiSelectCarFields.has(field.kind));
   const modelRequiresMake = field.kind === "model" && (isCars || categoryId === TRANSPORT_MOTORCYCLES_CATEGORY);
   if (field.range) {
@@ -108,12 +109,12 @@ function transportField(
     expandable: options.length > 7, searchable: (field.kind === "make" || field.kind === "model") && options.length > 16, toolbar, dependencies: dependency ? [dependency] : undefined,
     visibleWhen: modelRequiresMake && dependency ? { key: dependency.key }
       : field.requires && { key: `a${field.requires.id}`, value: field.requires.value },
-    compactChoices: isCars || categoryId === TRANSPORT_PARTS_CATEGORY,
+    compactChoices: isCars || categoryId === TRANSPORT_PARTS_CATEGORY || field.kind === "intent",
   };
 }
 
 /** Static and dynamic listing filters. The URL keeps the applied selection for both text and photo search. */
-export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, categoryTitle, audioTypes = [], transportOptions = {}, electronicsOptions = {}, previewAvailable = true }: {
+export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, categoryTitle, audioTypes = [], transportOptions = {}, electronicsOptions = {}, serviceOptions = {}, previewAvailable = true }: {
   resultCount?: number;
   facets?: SearchFacet[];
   filters?: SearchFilters;
@@ -121,6 +122,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   audioTypes?: { value: AudioProductType; label: string; count: number }[];
   transportOptions?: TransportFilterOptions;
   electronicsOptions?: ElectronicsFilterOptions;
+  serviceOptions?: ServiceFilterOptions;
   previewAvailable?: boolean;
 }) {
   const router = useRouter();
@@ -130,8 +132,8 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const domesticProperty = isDomesticPropertyCategory(filters.categoryId);
   const domesticLocations = filters.categoryId !== FOREIGN_PROPERTY_CATEGORY;
   const places = usePlaces("cities", domesticLocations);
-  const locationValues = searchParams.getAll("location").filter(Boolean);
-  const appliedMetros = searchParams.getAll("metro").filter(Boolean);
+  const locationValues = domesticLocations ? searchParams.getAll("location").filter(Boolean) : [];
+  const appliedMetros = domesticLocations ? searchParams.getAll("metro").filter(Boolean) : [];
   const attributes = filters.attrs;
   const legacyRegions = [
     ...(attributes?.[PROPERTY_DISTRICT_FIELD] ?? []).map(id => propertyDistrictRegions[id]),
@@ -142,8 +144,8 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     ? [...new Set(locationValues.length ? locationValues.map(canonicalPropertyRegion) : legacyRegions)]
     : locationValues;
   const bakuTitle = places.data.find(place => place.id === 1)?.title ?? "Bakı";
-  const showMetro = (isPropertyCategory(filters.categoryId) && domesticLocations) || appliedMetros.length > 0;
-  const stations = usePlaces("subways/1", showMetro && domesticLocations);
+  const showMetro = domesticProperty || appliedMetros.length > 0;
+  const stations = usePlaces("subways/1", showMetro);
   // Keep a selected top-level or not-yet-loaded category in the controls.
   const selectedTop = leafCategories.options.some(option => option.value === filters.categoryId)
     ? [] : topCategories.options.filter(option => option.value === filters.categoryId);
@@ -171,6 +173,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const isParts = filters.categoryId === TRANSPORT_PARTS_CATEGORY;
   const transportCategory = isTransportCategory(filters.categoryId);
   const propertyCategory = isPropertyCategory(filters.categoryId);
+  const serviceCategory = isServiceCategory(filters.categoryId);
   const electronicsFields = getElectronicsFilterFields(filters.categoryId);
   const isLaptop = filters.categoryId === LAPTOP_CATEGORY;
   const isPhone = filters.categoryId === PHONE_CATEGORY;
@@ -197,7 +200,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       key: `a${field.id}`, label: field.label, options: [ALL, ...options], compactChoices: true,
       valueLabels: Object.fromEntries(observed.map(option => [option.value, option.label])),
       toolbar: !field.advanced, searchable: field.id === "el_brand" && options.length > 12,
-      expandable: options.length > 7, multiple: field.id !== "el_brand" && field.id !== "el_type",
+      expandable: options.length > 7, multiple: !field.choices && field.id !== "el_brand" && field.id !== "el_type",
     };
     if (field.id === "el_model") {
       control.visibleWhen = { key: "ael_brand" };
@@ -211,7 +214,28 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     }
     return [control];
   });
+  const serviceFields = getServiceFilterFields(filters.categoryId);
+  const serviceControls: FilterField[] = serviceFields.flatMap(field => {
+    const observed = serviceOptions[field.id] ?? [];
+    const selected = filters.attrs?.[field.id] ?? [];
+    const options = [...new Set([...observed.map(option => option.value), ...selected])];
+    if (!options.length) return [];
+    return [{
+      key: `a${field.id}`, label: field.label, options: [ALL, ...options],
+      valueLabels: Object.fromEntries(observed.map(option => [option.value, option.label])),
+      toolbar: !field.advanced, compactChoices: true, multiple: true,
+      expandable: options.length > 7, searchable: options.length > 12,
+    }];
+  });
+  const serviceTypeKey = serviceControls.find(control => control.key === `a${SERVICE_TYPE_FIELD}`)?.key;
   const replacedNativeKeys = new Set(electronicsFields.filter(field => electronicsOptions[field.id]?.length).map(field => field.native));
+  if (serviceCategory) {
+    // The service index also includes legacy color and operating-system data with no service form field.
+    replacedNativeKeys.add(1).add(2);
+    for (const field of serviceFields) {
+      if (field.native && serviceOptions[field.id]?.length) replacedNativeKeys.add(field.native);
+    }
+  }
   const nativeFacets = facets.filter(facet => !replacedNativeKeys.has(facet.id) || filters.attrs?.[facet.id]?.length);
 
   const sortField: FilterField = { key: "sort", label: "Çeşidlə", icon: "sort", options: [RELEVANCE, ...Object.keys(SORTS)], valueLabels: SORTS, allOption: RELEVANCE };
@@ -227,14 +251,15 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     ...propertyFields.map(field => propertyField(field, Boolean(propertyLayout))),
     ...transportControls.map(({ control }) => control),
     ...electronicsControls,
+    ...serviceControls,
     ...(!propertyCategory && !transportCategory ? nativeFacets.map(facet => facetField(facet, filters.attrs?.[facet.id] ?? [])) : []),
     { key: "seller", label: "Satıcı növü", options: [ALL, ...Object.keys(SELLER_TYPES)], valueLabels: SELLER_TYPES, toolbar: !isCars, compactChoices: isCars },
   ];
   if (audioTypeKey === "audioType") {
-    fields.push({ key: "audioType", label: "Məhsul növü", options: [ALL, ...inferredAudioTypes], valueLabels: AUDIO_PRODUCT_TYPES, compactChoices: true });
+    fields.push({ key: "audioType", label: "Məhsul kateqoriyası", options: [ALL, ...inferredAudioTypes], valueLabels: AUDIO_PRODUCT_TYPES, compactChoices: true });
   } else if (nativeAudioFacet) {
     const type = fields.find(field => field.key === audioTypeKey);
-    if (type) type.label = "Məhsul növü";
+    if (type) type.label = "Məhsul kateqoriyası";
   }
   const placeNames = places.data.map(place => place.title);
   const regions = domesticProperty
@@ -242,7 +267,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       .sort((first, second) => first.localeCompare(second, "az"))])]
     : [...new Set([...appliedLocations, ...placeNames])];
 
-  if (domesticLocations || appliedLocations.length) fields.push({
+  if (domesticLocations) fields.push({
     key: "location", label: domesticProperty ? "Yerləşmə" : "Bölgələr",
     options: [domesticProperty ? ALL_REGIONS : ALL, ...regions],
     allOption: domesticProperty ? ALL_REGIONS : undefined,
@@ -282,21 +307,22 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   if (groupedLayout) {
     const keys = new Map(transportControls.map(({ field, control }) => [field.kind, control.key]));
     const categoryKey = keys.get("category");
+    const transportIntent = keys.get("intent");
     const make = keys.get("make"), model = keys.get("model"), year = keys.get("year"), condition = keys.get("condition");
     const common = ["price", "location", "seller"];
     const fuel = keys.get("fuel"), transmission = keys.get("transmission");
-    const vehicleQuick = isCars ? [make, model, "price", fuel, transmission, year, "location"]
-      : [categoryKey, make, model, "price", year, "location"];
+    const vehicleQuick = isCars ? [make, model, "price", fuel, transmission, year, "location", transportIntent]
+      : [categoryKey, make, model, transportIntent, "price", year, "location"];
     let primaryKeys: readonly (string | undefined)[] = common;
     if (propertyLayout) {
       primaryKeys = propertyLayout.primary;
       toolbarOrder = propertyLayout.quick;
     } else if (isParts) {
-      primaryKeys = [`a${PARTS_PRODUCT_FIELD}`, "price", "atire_size", "atire_width", "atire_profile", "arim_diameter", "atire_season", "location", condition];
+      primaryKeys = [`a${PARTS_PRODUCT_FIELD}`, "price", "atire_size", "atire_width", "atire_profile", "arim_diameter", "atire_season", "location", condition, transportIntent];
       toolbarOrder = partsQuick;
     } else if (transportCategory) {
       primaryKeys = [categoryKey, keys.get("truckBody"), make, model, "price",
-        isCars ? fuel : undefined, isCars ? transmission : undefined, year, "location", condition,
+        isCars ? fuel : undefined, isCars ? transmission : undefined, year, "location", condition, transportIntent,
         keys.get("vesselLength"), keys.get("seatCount"), keys.get("workHours"), "seller"];
       toolbarOrder = vehicleQuick.filter((key): key is string => key !== undefined);
     } else if (electronicsCategory) {
@@ -307,6 +333,12 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       toolbarOrder = isLaptop
         ? ["price", "ael_brand", "ael_cpu", "ael_gpu", "ael_screen", "ael_ram", "ael_storage", "location"]
         : primaryKeys.filter((key): key is string => key != null && key !== "seller");
+    } else if (serviceCategory) {
+      const serviceKeys = serviceControls.filter(control => control.toolbar).map(control => control.key);
+      const nativeKeys = nativeFacets.slice(0, 4).map(facet => `${facet.kind === "range" ? "r" : "a"}${facet.id}`);
+      primaryKeys = [...(serviceTypeKey ? [serviceTypeKey] : []), "price", "location",
+        ...serviceKeys.filter(key => key !== serviceTypeKey), ...nativeKeys, "seller"];
+      toolbarOrder = primaryKeys.filter((key): key is string => key !== undefined && key !== "seller");
     } else {
       const categoryFilters = nativeFacets.slice(0, 4).map(facet => `${facet.kind === "range" ? "r" : "a"}${facet.id}`);
       primaryKeys = ["price", "location", ...categoryFilters, "seller"];
@@ -329,7 +361,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     locationGroup: domesticProperty ? { details: propertyLocationDetails } : undefined,
     mobileListings: {
       productTypeKey: audioTypeKey ?? (isCars ? undefined : transportProductType?.control.key),
-      priorityFieldKey: transactionKey ?? transportPriority?.control.key ?? (electronicsCategory ? audioTypeKey ?? "ael_type" : undefined),
+      priorityFieldKey: transactionKey ?? transportPriority?.control.key ?? serviceTypeKey ?? (electronicsCategory ? audioTypeKey ?? "ael_type" : undefined),
       scopeKey: filters.categoryId ? "category" : undefined,
       sortInResults: groupedLayout,
       toolbarOrder,
@@ -378,12 +410,14 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     }
 
     const current = new URLSearchParams(searchParams.toString());
-    const locations = values.location ?? [];
     current.delete("location");
-    locations.forEach(location => current.append("location", location));
     current.delete("metro");
-    if (!locations.length || locations.includes(bakuTitle)) {
-      (values.metro ?? []).forEach(metro => current.append("metro", metro));
+    if (next.categoryId !== FOREIGN_PROPERTY_CATEGORY) {
+      const locations = values.location ?? [];
+      locations.forEach(location => current.append("location", location));
+      if (!locations.length || locations.includes(bakuTitle)) {
+        (values.metro ?? []).forEach(metro => current.append("metro", metro));
+      }
     }
     return filtersToQuery(current, next);
   }

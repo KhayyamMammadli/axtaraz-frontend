@@ -10,38 +10,44 @@ import { getListingCatalog } from "@/features/listings/catalog-api";
 import { categoryHref } from "@/features/listings/catalog-tree";
 import { CatalogPhotoIcon } from "@/components/catalog-photo-icon";
 import { getCatalogCategoryIcon } from "@/components/catalog-category-icons";
+import { HomeCategoryShortcuts } from "./home-category-shortcuts";
+import type { CatalogCategory } from "@/features/listings/catalog-tree";
 import styles from "./home-page.module.css";
 
-const featuredCategoryIds = [2, 1, 3, 8, 6, 4, 9, 22];
+const featuredCategoryIds = [2, 1, 3, 4, 6, 8, 22, 9];
+const shortcutLabels: Partial<Record<number, string>> = { 3: "Daşınmaz əmlak", 6: "Şəxsi əşyalar", 8: "Ev və bağ" };
+
+function categoryShortcut({ id, title }: CatalogCategory) {
+  const Icon = getCatalogCategoryIcon(id);
+  return (
+    <Link key={id} href={categoryHref(id)} prefetch={false} className={styles.category} title={title}>
+      <span className={styles.icon} aria-hidden="true">
+        <CatalogPhotoIcon categoryId={id} size={53} fallback={<Icon size={28} strokeWidth={1.7} />} />
+      </span>
+      <span className={styles.categoryLabel}>{shortcutLabels[id] ?? title}</span>
+    </Link>
+  );
+}
 
 export async function HomePage() {
   const [{ feed: listings, posts, ownerships }, directory, catalog] = await Promise.all([
     getHomeData(), getOwnerships(), getListingCatalog().catch(() => []),
   ]);
   const rootCategories = new Map(catalog.map(category => [category.id, category]));
-  const featured = featuredCategoryIds.flatMap(id => {
+  const shortcuts = featuredCategoryIds.flatMap(id => {
     const category = rootCategories.get(id);
     return category ? [category] : [];
   });
-  const shortcuts = [...featured, ...catalog.filter(category => !featuredCategoryIds.includes(category.id))];
+  const remaining = catalog.filter(category => !featuredCategoryIds.includes(category.id));
   // The home API curates its own list, so also include any eligible businesses from the public directory.
   const homeBusinesses = new Map(ownerships.map(business => [business.id, business]));
   for (const business of directory.filter(isFeaturedBusiness)) homeBusinesses.set(business.id, business);
 
   return (
-    <div className="page-shell">
+    <div className={`page-shell ${styles.homePage}`}>
       <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
-      {shortcuts.length > 0 && <nav className={styles.categories} aria-label="Əsas kateqoriyalar">
-        {shortcuts.map(({ id, title }) => {
-          const Icon = getCatalogCategoryIcon(id);
-          return <Link key={id} href={categoryHref(id)} prefetch={false} className={styles.category} title={title}>
-            <span className={styles.icon} aria-hidden="true">
-              <CatalogPhotoIcon categoryId={id} size={36} fallback={<Icon size={23} strokeWidth={1.7} />} />
-            </span>
-            <span className={styles.categoryLabel}>{title}</span>
-          </Link>;
-        })}
-      </nav>}
+      {shortcuts.length > 0 && <HomeCategoryShortcuts featured={shortcuts.map(categoryShortcut)}
+        remaining={remaining.length ? remaining.map(categoryShortcut) : null} />}
       <PremiumBusinesses businesses={[...homeBusinesses.values()]} />
       <HomeListings initial={listings} banner={
       <section key="home-feed-promo" className="infinity-promo-banner">
