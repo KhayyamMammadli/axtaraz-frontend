@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, ArrowRight, BadgeCheck, ChevronDown, ChevronRight, Clock, Eye, Heart, Maximize2, MessageCircle, MoreHorizontal, Phone, Megaphone, ShieldCheck, UserRound, X } from "lucide-react";
@@ -8,6 +8,8 @@ import { ImageViewer } from "@/components/image-viewer";
 import { LocationDialog } from "@/features/ownerships/business-location";
 import { ProductContact } from "./product-contact";
 import { ListingCard } from "./listing-card";
+import { PlatePreview } from "./plate-preview";
+import { plateLayoutLabels, type PlateLayout, type PlateNumber } from "./registration-plates";
 import type { Listing } from "./data";
 import styles from "./product-detail.module.css";
 import videoStyles from "./product-video.module.css";
@@ -27,6 +29,23 @@ const INACTIVE_TEXT: Record<string, string> = {
   CANCELLED: "Elan qaydalara uyğun gəlmədiyi üçün ləğv edilib.",
   FINISHED: "Elanın müddəti bitib.",
 };
+
+function PlateDetailMedia({ plate, videoStage, videoButton }: { plate: PlateNumber; videoStage: ReactNode; videoButton: ReactNode }) {
+  const [layout, setLayout] = useState<PlateLayout>("long");
+
+  return <div className={styles.plateMedia}>
+    {videoStage || <>
+      <div className={styles.plateStage}><PlatePreview plate={plate} layout={layout} /></div>
+      <div className={styles.plateFormats} role="group" aria-label="Nömrə görünüşü">
+        {(["long", "short"] as const).map(format => <button key={format} type="button" aria-pressed={layout === format} onClick={() => setLayout(format)}>
+          {plateLayoutLabels[format]}
+        </button>)}
+      </div>
+    </>}
+    {videoButton}
+  </div>;
+}
+
 export function ProductDetail({ listing, related, resumePromotion = false }: { listing: Listing; related: Listing[]; resumePromotion?: boolean }) {
   const router = useRouter();
   const session = useSession();
@@ -53,6 +72,11 @@ export function ProductDetail({ listing, related, resumePromotion = false }: { l
   /** The full (silent) video of the ad plays in place of the big photo after "Videoya bax" */
   const [showVideo, setShowVideo] = useState(false);
   const images = listing.images?.length ? listing.images : listing.image ? [listing.image] : [];
+  const plate = listing.registrationPlate;
+  const videoStage = showVideo && listing.video?.url && <div className={videoStyles.stage}><video src={listing.video.url} poster={listing.video.posterUrl} controls autoPlay muted playsInline preload="auto" aria-label={`${listing.title} — video`}/></div>;
+  const videoButton = listing.video?.url && <button type="button" className={`${videoStyles.watch} ${showVideo ? videoStyles.watchActive : ""}`} onClick={() => setShowVideo(value => !value)} aria-pressed={showVideo}>
+    {showVideo ? <><ImageIcon size={18}/>{plate ? "Nömrəyə qayıt" : "Şəkillərə qayıt"}</> : <><PlayCircle size={19}/>Videoya bax</>}
+  </button>;
   const phone = listing.phone || "";
   const digits = phone.replace(/\D/g, "");
   const phoneHref = digits ? `tel:+${digits.startsWith("994") ? digits : digits.startsWith("0") ? `994${digits.slice(1)}` : digits}` : "";
@@ -81,9 +105,11 @@ export function ProductDetail({ listing, related, resumePromotion = false }: { l
       <button type="button" className={styles.advertise} disabled={session.loading} onClick={openPromotion}><Megaphone size={17} aria-hidden="true"/>Reklam et</button>
     </div>}
     <div className={styles.layout}><div className={styles.main}>
-      {showVideo && listing.video?.url ? <div className={videoStyles.stage}><video src={listing.video.url} poster={listing.video.posterUrl} controls autoPlay muted playsInline preload="auto" aria-label={`${listing.title} — video`}/></div> : <button className={styles.hero} onClick={() => setViewer(true)} aria-label="Şəkli tam ekranda aç"><img src={images[activeImage] || listing.image} alt={listing.title}/><span className={styles.counter}><SiteIcon code="f03e"/> {activeImage + 1} / {images.length}</span><span className={styles.maximize}><Maximize2 size={18}/></span><span className={styles.watermark}>axtar.az</span></button>}
-      {listing.video?.url && <button type="button" className={`${videoStyles.watch} ${showVideo ? videoStyles.watchActive : ""}`} onClick={() => setShowVideo(value => !value)} aria-pressed={showVideo}>{showVideo ? <><ImageIcon size={18}/>Şəkillərə qayıt</> : <><PlayCircle size={19}/>Videoya bax</>}</button>}
-      <div className={styles.thumbnails}>{images.map((src,index)=><button key={src} onClick={() => { setActiveImage(index); setShowVideo(false); }} aria-label={`${index+1}-ci şəkli göstər`} aria-pressed={activeImage===index}><img src={src} alt=""/></button>)}</div>
+      {plate ? <PlateDetailMedia key={listing.id} plate={plate} videoStage={videoStage} videoButton={videoButton} /> : <>
+        {videoStage || <button className={styles.hero} onClick={() => setViewer(true)} aria-label="Şəkli tam ekranda aç"><img src={images[activeImage] || listing.image} alt={listing.title}/><span className={styles.counter}><SiteIcon code="f03e"/> {activeImage + 1} / {images.length}</span><span className={styles.maximize}><Maximize2 size={18}/></span><span className={styles.watermark}>axtar.az</span></button>}
+        {videoButton}
+        <div className={styles.thumbnails}>{images.map((src,index)=><button key={src} onClick={() => { setActiveImage(index); setShowVideo(false); }} aria-label={`${index+1}-ci şəkli göstər`} aria-pressed={activeImage===index}><img src={src} alt=""/></button>)}</div>
+      </>}
       <dl className={styles.specs}><div><dt>Kateqoriya</dt><dd>{listing.category || "Qeyd edilməyib"}</dd></div><div><dt>Şəhər</dt><dd>{listing.location || "Qeyd edilməyib"}</dd></div><div><dt>Vəziyyət</dt><dd>Yeni</dd></div></dl>
       <section className={styles.description}><h2>Elanın təsviri</h2><p className={!expanded ? styles.clamped : ""}>{listing.description || "Təsvir əlavə edilməyib."}</p><button onClick={() => setExpanded(value => !value)}>{expanded ? "Daha az göstər" : "Davamını oxu"}<ChevronDown size={17}/></button></section>
       {/* Banner of the panel placement "announcement_inner" */}
@@ -96,7 +122,7 @@ export function ProductDetail({ listing, related, resumePromotion = false }: { l
     </aside></div>
     <section className={styles.related}><h2>Oxşar elanlar</h2><div className={`listing-grid ${styles.relatedGrid}`}>{related.map(item => <ListingCard key={item.id} listing={item}/>)}</div></section>
     <div className={styles.mobileContact} aria-label="Satıcı ilə əlaqə">{phoneHref ? <a href={phoneHref}><Phone size={19}/>Zəng et</a> : <span>Nömrə qeyd edilməyib</span>}<Link href={messageHref}><MessageCircle size={19}/>Mesaj yaz</Link></div>
-    {viewer && <ImageViewer images={images.map(src=>({src,alt:listing.title}))} initialIndex={activeImage} title={listing.title} onClose={() => setViewer(false)}/>}
+    {viewer && !plate && <ImageViewer images={images.map(src=>({src,alt:listing.title}))} initialIndex={activeImage} title={listing.title} onClose={() => setViewer(false)}/>}
     {map && <LocationDialog business={location} address={address} onClose={() => setMap(false)}/>}
     {notice && <button className={styles.toast} onClick={() => setNotice("")}>{notice}<X size={15}/></button>}
     {promote && <PromoteListingDialog listing={listing} onClose={() => setPromote(false)}/>}

@@ -194,16 +194,19 @@ export async function getProductBySlug(slug: string, token?: string): Promise<{ 
   const sellerImage = payload.ownership ? payload.ownership.main_image : payload.customer?.logo;
   const phone = payload.ownership?.mobile_number?.trim() || params.contact_number?.trim() || "";
   const latitude = Number(params.latitude), longitude = Number(params.longitude);
+  const breadcrumb = Array.isArray(payload.breadcrumb) ? payload.breadcrumb.filter((item: { id: number; title: string }) => Number.isInteger(item.id) && typeof item.title === "string") : [];
+  const categoryId = payload.category_id ?? payload.category?.id ?? breadcrumb.at(-1)?.id;
   return {
     listing: {
       id: String(payload.id), slug: payload.id_slug, title: params.title, price: params.price == null ? "" : formatPrice(params.price),
       description: params.description || "", location: typeof params.city?.title === "string" ? params.city.title : "",
       image: images[0] || "", images, age: formatAge(payload.started_at || payload.created_at), level: payload.level || "simple", adType: parseAdType(payload.ad_type),
+      ...(String(categoryId) === REGISTRATION_PLATES_CATEGORY ? { registrationPlate: plateFromListing(params) } : {}),
       video: toVideo(payload.video), category: payload.category?.title || "", phone, address: params.address || "",
       subway: params.subway?.title || "", views: typeof payload.view_count === "number" ? payload.view_count : 0,
       ...(params.latitude != null && params.longitude != null && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : {}),
       ...(sellerName ? { seller: { id: owner.id, name: sellerName, image: sellerImage ? new URL(sellerImage, AXTAR_API_BASE_URL).href : undefined, href: payload.ownership ? `/ownerships/${owner.id}` : `/seller/${owner.id}` } } : {}),
-      breadcrumb: Array.isArray(payload.breadcrumb) ? payload.breadcrumb.filter((item: { id: number; title: string }) => Number.isInteger(item.id) && typeof item.title === "string") : [],
+      breadcrumb,
       offers: toOffers(payload.offers),
       ...(token && payload.inactive_notice && typeof payload.inactive_notice.status === "string" ? { inactive: { status: payload.inactive_notice.status, label: String(payload.inactive_notice.label || ""), reason: typeof payload.inactive_notice.reason === "string" ? payload.inactive_notice.reason : "" } } : {}),
     },

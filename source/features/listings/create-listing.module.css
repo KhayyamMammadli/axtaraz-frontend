@@ -127,3 +127,65 @@
 }
 
 .panel .check{display:flex;align-items:center;gap:10px;align-self:end;min-height:40px;cursor:pointer}.panel .check input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;margin:0;padding:0;accent-color:#ff3558;box-shadow:none;cursor:pointer}
+
+.plateFieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.plateFieldset legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: #293343;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.panel .plateFieldset input:not([type=radio]):not([type=file]) {
+  padding-inline: 9px 28px;
+  font-size: 16px;
+}
+
+.plateLayouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.plateLayouts button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #e2e6eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #465065;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.plateLayouts button[aria-pressed="true"] {
+  border-color: #f2ccd1;
+  background: #fff0f2;
+  color: #a6283b;
+}
+
+.plateCover {
+  display: grid;
+  place-items: center;
+  min-height: 172px;
+  padding: 16px;
+  border: 1px solid #e7eaee;
+  border-radius: 10px;
+  background: #f7f8fa;
+}
+
+.plateCover p {
+  margin: 0;
+  color: #566175;
+  text-align: center;
+  font-size: 13px;
+}

@@ -7,6 +7,10 @@ import { useRouter } from "next/navigation";
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
 import { APARTMENTS_CATEGORY, APARTMENT_RENT_OPTION, APARTMENT_TRANSACTION_FIELD, RENT_PERIOD_FIELD, RENT_PERIODS } from "@/features/search/property-filter-fields";
 import { CityMetroFields } from "./city-metro-fields";
+import { PlateNumberFields } from "./plate-number-fields";
+import { PlatePreview } from "./plate-preview";
+import { createPlateCover } from "./plate-cover";
+import { emptyPlate, parsePastedPlate, plateFromListing, plateLayoutLabels, plateNumberText, REGISTRATION_PLATES_CATEGORY, type PlateLayout } from "./registration-plates";
 import { AddressPicker, type Coordinates } from "./address-picker";
 import { uploadImage } from "@/features/uploads/upload-image";
 import { ReorderButtons, useDragReorder } from "@/features/uploads/use-drag-reorder";
@@ -35,6 +39,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
   const copiedPhotos = useRef<{ traceId: string; names: Set<string> } | null>(null);
+  const uploadedPlateCover = useRef<{ key: string; name: string } | null>(null);
   const { customer } = useSession();
   const loggedIn = Boolean(initialListing || customer);
   const [mobileViewport, setMobileViewport] = useState(false);
@@ -88,6 +93,13 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     store: initialListing ? (initialListing.ownershipId ? String(initialListing.ownershipId) : "personal") : "",
     lostAt: initialListing?.lostAt ?? "", approximateAt: initialListing?.estimatedAt ?? "", reward: initialListing?.rewardAmount ?? "",
   });
+  const plateCategory = data.category === REGISTRATION_PLATES_CATEGORY;
+  const [plateDraft, setPlateDraft] = useState(() =>
+    initialListing && String(initialListing.categoryId) === REGISTRATION_PLATES_CATEGORY ? plateFromListing(initialListing) ?? emptyPlate : emptyPlate);
+  const [plateLayout, setPlateLayout] = useState<PlateLayout>("long");
+  const validPlate = plateCategory ? parsePastedPlate(plateNumberText(plateDraft), false) : null;
+  const listingTitle = plateCategory ? validPlate ? plateNumberText(validPlate) : "" : data.title;
+  const plateComplete = Boolean(validPlate);
   const [coordinates, setCoordinates] = useState<Coordinates | null>(initialListing?.coordinates ?? null);
   // Video: uploaded in parts with a progress bar and converted by the server before the ad is sent
   const [videoValue, setVideoValue] = useState<VideoValue>(() => initialListing?.video
@@ -186,7 +198,8 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     if (submitLock.current) return;
     if (!loggedIn) { setError("Elan yerləşdirmək üçün hesabınıza daxil olun."); return; }
     if (!traceId) { setError("Yükləmə sessiyasının hazırlanmasını gözləyin."); return; }
-    if (!photos.length) { setError("Minimum 1 şəkil əlavə edin."); inputRef.current?.focus(); return; }
+    if (plateCategory && !validPlate) { setError("Qeydiyyat nişanını tam daxil edin."); return; }
+    if (!plateCategory && !photos.length) { setError("Minimum 1 şəkil əlavə edin."); inputRef.current?.focus(); return; }
     if (videoValue.busy) { setError("Video hələ yüklənir və ya emal olunur. Hazır olanda elanı göndərin."); return; }
 
     if (!categoryOptions.some(option => option.value === data.category) || !cities.options.some(option => option.value === data.city)) { setError("Kateqoriya və şəhər seçin."); return; }
@@ -203,7 +216,18 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     submitLock.current = true; setSubmitting(true); setError("");
     let completed = false;
     try {
-      if (initialListing && photos.some(photo => photo.existingName) && copiedPhotos.current?.traceId !== traceId) {
+      let platePhoto: Omit<Photo, "url"> | undefined;
+      if (validPlate) {
+        const key = `${traceId}:${listingTitle}`;
+        if (uploadedPlateCover.current?.key !== key) {
+          setNotice("Nömrənin üz qabığı hazırlanır…");
+          const cover = await createPlateCover(validPlate);
+          uploadedPlateCover.current = { key, name: await uploadImage(traceId, cover) };
+        }
+        platePhoto = { id: key, name: listingTitle, uploadedName: uploadedPlateCover.current.name };
+      }
+      const photosToUpload = platePhoto ? [platePhoto] : photos;
+      if (initialListing && photosToUpload.some(photo => photo.existingName) && copiedPhotos.current?.traceId !== traceId) {
         setNotice("Elanın mövcud şəkilləri hazırlanır…");
         const response = await fetch(`/api/uploads/traces/${encodeURIComponent(traceId)}/self-files`, {
           method: "POST",
@@ -213,14 +237,14 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         const payload = await response.json();
         if (!response.ok || !Array.isArray(payload.data?.added)) throw new Error(payload.message || "Mövcud şəkillər hazırlanmadı.");
         const names = new Set<string>(payload.data.added);
-        if (photos.some(photo => photo.existingName && !names.has(photo.existingName))) {
+        if (photosToUpload.some(photo => photo.existingName && !names.has(photo.existingName))) {
           throw new Error("Bəzi mövcud şəkillər sessiyaya köçürülmədi. Yenidən cəhd edin.");
         }
         copiedPhotos.current = { traceId, names };
       }
 
       const uploaded: { id: string; name: string }[] = [];
-      for (const [index, photo] of photos.entries()) {
+      for (const [index, photo] of photosToUpload.entries()) {
         let name = photo.uploadedName;
         if (photo.existingName) {
           if (!copiedPhotos.current?.names.has(photo.existingName)) throw new Error(`${photo.name}: mövcud şəkil köçürülmədi.`);
@@ -228,7 +252,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         }
         if (!name) {
           if (!photo.file) throw new Error("Şəkli yenidən seçin.");
-          setNotice(`Şəkillər yüklənir: ${index+1}/${photos.length}`);
+          setNotice(`Şəkillər yüklənir: ${index+1}/${photosToUpload.length}`);
           name = await uploadImage(traceId, photo.file);
           setPhotos(current => current.map(item => item.id === photo.id ? {...item, uploadedName: name} : item));
         }
@@ -256,7 +280,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           // Address and map are optional
           address: data.address.trim() || null,
           ...(coordinates ? { latitude: Number(coordinates.latitude.toFixed(7)), longitude: Number(coordinates.longitude.toFixed(7)) } : {}),
-          title_product: data.title,
+          title_product: listingTitle,
           trace_id: traceId,
           images,
           fields,
@@ -301,7 +325,13 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
             setFieldError("");
             setFieldAttempt(0);
           }} options={categoryOptions} disabled={categories.loading || !!categories.error} loading={categories.loading}/>{categories.error&&<p role="alert">{categories.error} <button type="button" onClick={categories.retry}>Yenidən cəhd et</button></p>}</div>
-          <label>Elanın adı <em>*</em><input required maxLength={100} placeholder="Placeholder text..." {...field("title")}/></label>
+          {plateCategory ? <div className={styles.full}>
+            <fieldset className={styles.plateFieldset}>
+              <legend>Qeydiyyat nişanı <em>*</em></legend>
+              <PlateNumberFields plate={plateDraft} onChange={setPlateDraft} hintId="listing-plate-hint" />
+              <p id="listing-plate-hint" className={styles.help}>Tam nömrəni də yapışdıra bilərsiniz. Elanın adı nömrədən yaranır.</p>
+            </fieldset>
+          </div> : <label>Elanın adı <em>*</em><input required maxLength={100} placeholder="Placeholder text..." {...field("title")}/></label>}
           <label>{priceLabel} <em>*</em><input required type="number" min="0" step="0.01" placeholder="Placeholder text..." {...field("price")}/></label>
           <CityMetroFields idPrefix="listing" cities={cities} city={data.city} metro={subway} cityRequired
             onCityChange={value => { setData(current => ({ ...current, city: value })); setSubway(""); }}
@@ -321,7 +351,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
             </div>
           </div>}
         </section>
-        {data.category&&<section className={styles.panel}><h2>Əlavə xüsusiyyətlər</h2>
+        {data.category && (!plateCategory || fieldsLoading || fieldError || fieldOptions.length > 0) && <section className={styles.panel}><h2>Əlavə xüsusiyyətlər</h2>
           {fieldsLoading ? <LoadingSpinner label="Xüsusiyyətlər yüklənir"/>
             : fieldError ? <p role="alert">{fieldError} <button type="button" onClick={() => { setFieldError(""); setFieldAttempt(current => current + 1); }}>Yenidən cəhd et</button></p>
             : !fieldOptions.length ? <p className={styles.help}>Bu kateqoriya üçün əlavə xüsusiyyət yoxdur.</p>
@@ -345,11 +375,17 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
                 placeholder={option.placeholder || `${option.title} daxil edin`} value={fieldValues[option.id] ?? ""} onChange={event => setFieldValue(option.id, event.target.value)}/></label>;
             })}</div>}
         </section>}
-        <section className={styles.panel}><h2>Şəkillər</h2><p className={styles.subtitle}>Məhsulunuzu daha yaxşı təqdim etmək üçün aydın və keyfiyyətli şəkillər əlavə edin.</p>
+        {plateCategory ? <section className={styles.panel}>
+          <h2>Nömrənin görünüşü</h2>
+          <div className={styles.plateLayouts} role="group" aria-label="Nömrənin düzülüşü">
+            {(["long", "short"] as const).map(layout => <button type="button" key={layout} aria-pressed={plateLayout === layout} onClick={() => setPlateLayout(layout)}>{plateLayoutLabels[layout]}</button>)}
+          </div>
+          <div className={styles.plateCover}>{plateComplete ? <PlatePreview plate={plateDraft} layout={plateLayout} /> : <p>Nömrəni daxil etdikdə burada görünəcək.</p>}</div>
+        </section> : <section className={styles.panel}><h2>Şəkillər</h2><p className={styles.subtitle}>Məhsulunuzu daha yaxşı təqdim etmək üçün aydın və keyfiyyətli şəkillər əlavə edin.</p>
           <label className={styles.upload} onDragOver={event => event.preventDefault()} onDrop={event => {event.preventDefault();addPhotos(event.dataTransfer.files);}}><UploadCloud size={31}/><strong>Şəkil əlavə edin</strong><span>JPG, PNG formatında, maksimum 5 MB<br/>Minimum 1 şəkil əlavə olunur</span><input ref={inputRef} type="file" accept="image/jpeg,image/png" multiple onChange={event => {addPhotos(event.target.files);event.target.value="";}}/></label>
           <h3>Əlavə edilən şəkillər <span>({photos.length}/20)</span></h3><div className={styles.photos}>{photos.length ? photos.map((photo, index) => <div key={photo.id} {...photoOrder.bind(index, styles.photo)}><ReorderButtons reorder={photoOrder} index={index}/><button type="button" aria-label={index === 0 ? "Ön şəkil" : "Ön şəkil et"} className={index === 0 ? styles.cover : ""} onClick={() => photoOrder.move(index, 0)}><img src={photo.url} alt={photo.name}/>{index === 0 && <span>Ön şəkil</span>}</button><button type="button" className={styles.remove} aria-label="Şəkli sil" onClick={() => removePhoto(photo)}><Trash2 size={15}/></button></div>) : <p>Şəkil əlavə edildikdən sonra burada görünəcək</p>}</div>
           <div className={styles.info}><Info size={17}/>İpucu: Birinci şəkil ön şəkildir. Şəklin üzərinə kliklədikdə o, birinci yerə keçir; sıranı dəyişmək üçün şəkli sürükləyib istədiyiniz yerə buraxın.</div>
-        </section>
+        </section>}
         <section className={styles.panel}><h2>Video</h2><p className={styles.subtitle}>İstəyə görə: elanınızı videoyla təqdim edin. Video elanın içində «Videoya bax» düyməsi ilə göstəriləcək və siyahılarda video işarəsi çıxacaq.</p>
           <VideoField value={videoValue} onChange={setVideoValue} disabled={submitting} listingId={initialListing?.id} savedVideoId={initialListing?.video?.id} premium={initialListing?.level === "premium"}/>
         </section>
@@ -366,7 +402,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       </form>
       <button ref={previewTrigger} type="button" className={styles.previewTrigger} aria-label="Elanın önbaxışını aç" aria-expanded={previewOpen} aria-controls="listing-mobile-preview" onClick={() => { editorScroll.current = window.scrollY; setPreviewOpen(true); }}><Eye size={25}/></button>
       <div className={styles.mobilePublish} inert={previewOpen}><button type="submit" form="listing-editor-form" disabled={!traceId || submitting || videoValue.busy}>{initialListing ? "Dəyişiklikləri saxla" : "Elanı yerləşdir"}<ArrowRight size={19}/></button></div>
-      <aside ref={previewRef} id="listing-mobile-preview" className={`${styles.preview} ${previewOpen ? styles.previewOpen : ""}`} role={mobileViewport ? "dialog" : undefined} aria-modal={mobileViewport && previewOpen ? true : undefined} aria-label="Elanın önbaxışı" inert={mobileViewport && !previewOpen}><header className={styles.mobilePreviewHeader}><button ref={previewBack} type="button" onClick={closePreview} aria-label="Redaktəyə qayıt"><ArrowLeft size={20}/></button><strong>Elanınız belə görünəcək</strong></header><h2>Elanınız belə görünəcək</h2><div className={styles.previewCard}><nav>Ana səhifə <ChevronRight size={15}/>{categoryLabel || "Kateqoriya"}<ChevronRight size={15}/>Elan</nav><div className={styles.previewTitle}><h3>{data.title || "Elanın adı burada görünəcək"}</h3><MoreHorizontal size={23}/></div><div className={styles.previewGrid}><div><div className={styles.previewImage}>{image ? <img src={image} alt={data.title || "Elanın ön şəkli"}/> : <><ImageIcon size={62}/><strong>Şəkil əlavə edilməyib</strong></>}</div><div className={styles.facts}>{[[priceLabel,`${data.price || 0} ₼`],["Kateqoriya",categoryLabel || "Seçin"],["Tarix",date],["Elan nömrəsi","—"]].map(([label,value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><div className={styles.description}><h4>{isLost ? "İtkin haqqında məlumat" : "Elanın təsviri"}</h4>{isLost && rewardEnabled && data.reward && <div className={styles.rewardPreview}><Gift size={17}/>{data.reward} ₼ mükafat</div>}<p>{data.description || "Elan haqqında daxil etdiyiniz məlumat burada görünəcək."}</p><span>Daha ətraflı →</span></div><div className={styles.stats}><span><Eye size={12}/>Baxış: 0</span><span>ID: —</span><span>Saxla</span><span>24 saat qalır</span></div></div><div className={styles.seller}><strong className={styles.price}>{data.price || 0} ₼</strong><div className={styles.owner}><span className={styles.avatar}/><div><small>Elan sahibi</small><strong>{[data.first,data.last].filter(Boolean).join(" ") || "İstifadəçi"}</strong><small className={styles.green}>● Onlayndır</small></div></div><p className={styles.green}><CircleCheck size={13}/>Aktivdir</p><div className={styles.previewActions}><span>İzlə</span><span className={styles.green}><Phone size={13}/>+994 {data.phone || "50 000 00 00"}</span><span>Mesaj yaz</span></div><div className={styles.miniPanel}><strong>Ünvan</strong><span className={styles.blue}>Xəritədə göstər →</span><div className={styles.miniMap}><MapPin size={31}/>{data.address && <small>{data.address}</small>}</div></div><div className={styles.safety}><ShieldCheck size={26}/><div><strong>Təhlükəsiz alış-veriş üçün məsləhətlər</strong><p>Nağd ödəniş edərkən diqqətli olun.</p><span>Ətraflı oxu →</span></div></div></div></div></div><footer className={styles.mobilePreviewFooter}><button type="button" onClick={closePreview}>Redaktəyə qayıt</button><button type="button" disabled={!traceId || submitting || videoValue.busy} onClick={publishPreview}>{initialListing ? "Yadda saxla" : "Elanı yerləşdir"}<ArrowRight size={17}/></button></footer></aside>
+      <aside ref={previewRef} id="listing-mobile-preview" className={`${styles.preview} ${previewOpen ? styles.previewOpen : ""}`} role={mobileViewport ? "dialog" : undefined} aria-modal={mobileViewport && previewOpen ? true : undefined} aria-label="Elanın önbaxışı" inert={mobileViewport && !previewOpen}><header className={styles.mobilePreviewHeader}><button ref={previewBack} type="button" onClick={closePreview} aria-label="Redaktəyə qayıt"><ArrowLeft size={20}/></button><strong>Elanınız belə görünəcək</strong></header><h2>Elanınız belə görünəcək</h2><div className={styles.previewCard}><nav>Ana səhifə <ChevronRight size={15}/>{categoryLabel || "Kateqoriya"}<ChevronRight size={15}/>Elan</nav><div className={styles.previewTitle}><h3>{listingTitle || "Elanın adı burada görünəcək"}</h3><MoreHorizontal size={23}/></div><div className={styles.previewGrid}><div><div className={styles.previewImage}>{plateCategory ? (validPlate ? <PlatePreview plate={validPlate} layout={plateLayout}/> : <strong>Qeydiyyat nişanını daxil edin</strong>) : image ? <img src={image} alt={listingTitle || "Elanın ön şəkli"}/> : <><ImageIcon size={62}/><strong>Şəkil əlavə edilməyib</strong></>}</div><div className={styles.facts}>{[[priceLabel,`${data.price || 0} ₼`],["Kateqoriya",categoryLabel || "Seçin"],["Tarix",date],["Elan nömrəsi","—"]].map(([label,value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><div className={styles.description}><h4>{isLost ? "İtkin haqqında məlumat" : "Elanın təsviri"}</h4>{isLost && rewardEnabled && data.reward && <div className={styles.rewardPreview}><Gift size={17}/>{data.reward} ₼ mükafat</div>}<p>{data.description || "Elan haqqında daxil etdiyiniz məlumat burada görünəcək."}</p><span>Daha ətraflı →</span></div><div className={styles.stats}><span><Eye size={12}/>Baxış: 0</span><span>ID: —</span><span>Saxla</span><span>24 saat qalır</span></div></div><div className={styles.seller}><strong className={styles.price}>{data.price || 0} ₼</strong><div className={styles.owner}><span className={styles.avatar}/><div><small>Elan sahibi</small><strong>{[data.first,data.last].filter(Boolean).join(" ") || "İstifadəçi"}</strong><small className={styles.green}>● Onlayndır</small></div></div><p className={styles.green}><CircleCheck size={13}/>Aktivdir</p><div className={styles.previewActions}><span>İzlə</span><span className={styles.green}><Phone size={13}/>+994 {data.phone || "50 000 00 00"}</span><span>Mesaj yaz</span></div><div className={styles.miniPanel}><strong>Ünvan</strong><span className={styles.blue}>Xəritədə göstər →</span><div className={styles.miniMap}><MapPin size={31}/>{data.address && <small>{data.address}</small>}</div></div><div className={styles.safety}><ShieldCheck size={26}/><div><strong>Təhlükəsiz alış-veriş üçün məsləhətlər</strong><p>Nağd ödəniş edərkən diqqətli olun.</p><span>Ətraflı oxu →</span></div></div></div></div></div><footer className={styles.mobilePreviewFooter}><button type="button" onClick={closePreview}>Redaktəyə qayıt</button><button type="button" disabled={!traceId || submitting || videoValue.busy} onClick={publishPreview}>{initialListing ? "Yadda saxla" : "Elanı yerləşdir"}<ArrowRight size={17}/></button></footer></aside>
     </div>
   </div></div>;
 }

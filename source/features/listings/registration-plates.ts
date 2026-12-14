@@ -29,6 +29,8 @@ export function plateMatches(plate: PlateNumber, pattern: PlateNumber) {
 }
 
 export function plateFromListing({ title, description }: { title: string; description?: string }) {
+  const titled = parsePastedPlate(title, false);
+  if (titled) return titled;
   const text = `${title}\n${description ?? ""}`.replace(/<[^>]+>/g, " ").toUpperCase();
   const candidates = new Map<string, PlateNumber>();
   for (const match of text.matchAll(/(?<![\p{L}\p{N}])(?:AZ[\t\p{Zs}]*)?(\d{2,3})[\t\p{Zs}‐‑–—-]*([A-Z]{2})[\t\p{Zs}‐‑–—-]*(\d{3})(?![\p{L}\p{N}])/gu)) {
