@@ -1,5 +1,6 @@
 export const APARTMENTS_CATEGORY = "79";
 export const APARTMENT_TRANSACTION_FIELD = 69;
+export const APARTMENT_SALE_OPTION = "3722";
 export const APARTMENT_RENT_OPTION = "3724";
 export const RENT_PERIOD_FIELD = 70;
 export const RENT_PERIODS = { daily: "Günlük", monthly: "Aylıq" } as const;
@@ -25,7 +26,7 @@ const areaWithoutFormField: PropertyFilterField = { id: 72, label: "Sahə, m²",
 // Numeric option keys follow the ad form schema. Named IDs are search filters for existing listing text.
 const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> = {
   [APARTMENTS_CATEGORY]: [
-    { id: APARTMENT_TRANSACTION_FIELD, label: "Elan növü", kind: "transaction", options: { "3722": "Satılır", [APARTMENT_RENT_OPTION]: "Kirayə verilir" } },
+    { id: APARTMENT_TRANSACTION_FIELD, label: "Elan növü", kind: "transaction", options: { [APARTMENT_SALE_OPTION]: "Satılır", [APARTMENT_RENT_OPTION]: "Kirayə verilir" } },
     {
       id: RENT_PERIOD_FIELD, label: "Kirayə müddəti", kind: "rentPeriod", options: RENT_PERIODS,
       requires: { id: APARTMENT_TRANSACTION_FIELD, value: APARTMENT_RENT_OPTION },

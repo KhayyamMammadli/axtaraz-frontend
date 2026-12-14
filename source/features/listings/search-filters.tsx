@@ -248,7 +248,8 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   }
 
   return <SearchFilterBar key={`${searchParams.toString()}|${facets.map(facet => facet.id).join(",")}`}
-    resultCount={resultCount} config={config} initialValues={initialValues} initialRanges={initialRanges} onApply={apply}
+    resultCount={resultCount} config={config} showDesktopCount={filters.categoryId === APARTMENTS_CATEGORY && previewAvailable}
+    initialValues={initialValues} initialRanges={initialRanges} onApply={apply}
     priceFormParams={[...searchParams.entries()].filter(([key]) => key !== "price_from" && key !== "price_to")}
     getPreviewCount={previewAvailable ? getPreviewCount : undefined}/>;
 }

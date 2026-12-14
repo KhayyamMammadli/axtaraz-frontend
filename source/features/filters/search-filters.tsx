@@ -170,8 +170,9 @@ function restoreSortFocus(trigger: HTMLButtonElement, afterNavigation: boolean) 
  * initialValues / initialRanges: the selection to start from (e.g. read from the URL).
  * onApply: called with the selection when an option of a toolbar menu is picked, and when the drawer is applied or reset.
  */
-export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig, initialValues, initialRanges, onApply, getPreviewCount, priceFormParams }: {
+export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig, showDesktopCount = false, initialValues, initialRanges, onApply, getPreviewCount, priceFormParams }: {
   resultCount?: number;
+  showDesktopCount?: boolean;
   config?: FilterConfig;
   initialValues?: FilterValues;
   initialRanges?: FilterRanges;
@@ -621,7 +622,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
         </ul>
         <button type="button" className={styles.appliedReset} onClick={resetFilters}>Sıfırla</button>
       </div>}
-      {mobileListings && <div className={styles.mobileResults}>
+      {mobileListings && <div className={`${styles.listingResults}${showDesktopCount ? ` ${styles.desktopCount}` : ""}`}>
         <p className={styles.resultCount} aria-live="polite">{resultCount.toLocaleString("az-AZ")} elan</p>
         {sortField && toolbarField(sortField, true)}
       </div>}

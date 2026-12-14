@@ -1,14 +1,16 @@
 import { AD_TYPES } from "@/features/listings/ad-types";
 import type { Listing } from "@/features/listings/data";
 import type { SearchFilters } from "./api";
-import { APARTMENT_RENT_OPTION, getPropertyFilterFields, type PropertyFilterField } from "./property-filter-fields";
+import {
+  APARTMENT_RENT_OPTION, APARTMENT_SALE_OPTION, APARTMENT_TRANSACTION_FIELD, getPropertyFilterFields, type PropertyFilterField,
+} from "./property-filter-fields";
 
 type Bounds = { min?: string; max?: string };
 type Selection = { field: PropertyFilterField; values?: string[]; bounds?: Bounds };
 type Interval = { min: number; max: number };
 
 const optionAliases: Record<number, Record<string, string>> = {
-  69: { 841: "3722", 842: "3724" },
+  [APARTMENT_TRANSACTION_FIELD]: { 841: APARTMENT_SALE_OPTION, 842: APARTMENT_RENT_OPTION },
   71: { 843: "3849", 844: "3850" },
   75: { 845: "7432", 846: "7431", 847: "7433" },
   76: { 848: "3869", 849: "3870" },
@@ -68,13 +70,16 @@ const premisesPatterns = [
   ["4167", /\bmagaza\w*\b/],
 ] as const;
 
-function transactionValue(fieldId: number, title: string, text: string) {
+function transactionValue(fieldId: number, item: Listing, title: string, text: string) {
   if (bothTransactions.test(text)) return undefined;
   const sale = (sold.test(text) || /^(?:satis|satiliq)\b/.test(title)) && !notSold.test(text);
   const rent = (explicitRent.test(text) || recurringRent.test(text) || ((rentalTitle.test(title) || periodicRentalTitle.test(title)) && !rentalPotential.test(title))) && !notRented.test(text);
-  if (sale === rent) return undefined;
+  if (sale && rent) return undefined;
+  if (!sale && !rent) {
+    return fieldId === APARTMENT_TRANSACTION_FIELD && isLegacyApartmentSale(item, text) ? APARTMENT_SALE_OPTION : undefined;
+  }
   switch (fieldId) {
-    case 69: return sale ? "3722" : APARTMENT_RENT_OPTION;
+    case APARTMENT_TRANSACTION_FIELD: return sale ? APARTMENT_SALE_OPTION : APARTMENT_RENT_OPTION;
     case 76: return sale ? "3869" : "3870";
     case 81: return sale ? "4162" : "4163";
     case 82: return sale ? "3873" : /\bicare\w*\b/.test(text) ? "3875" : "3874";
@@ -105,6 +110,21 @@ function textualArea(text: string, pattern: RegExp, houseArea: boolean): Interva
     value = { min, max };
   }
   return value;
+}
+
+const legacySaleMinimumPrice = 50_000;
+const rentalOrExchangeTerms = /\b(?:kiray[ae]|icare|ayliq|gunluk|sutkaliq|depozit|barter|mubadile|deyisirem|deyisdirilir|rent|lease|deposit)\w*\b|\bper (?:day|month)\b/;
+const russianRentalTerms = /(?:^|\s)(?:аренд\p{L}*|сдам|сдается|помесячно)(?=\s|$)/u;
+
+// Legacy offers can lack the transaction field. Only infer a sale when several clues agree.
+function isLegacyApartmentSale(item: Listing, text: string) {
+  const price = item.priceAmount ?? 0;
+  if (item.adType !== AD_TYPES.OFFER || !Number.isFinite(price) || price < legacySaleMinimumPrice
+      || notSold.test(text) || rentalOrExchangeTerms.test(text) || russianRentalTerms.test(text)
+      || rentPeriods(`${item.title} ${item.description ?? ""}`, false).length) return false;
+
+  const area = textualArea(`${item.title} ${item.description ?? ""}`, squareMetres, false);
+  return area !== undefined && area.min === area.max;
 }
 
 function roomCount(text: string) {
@@ -244,7 +264,7 @@ ${details}`) : undefined;
       case "rooms": return values.includes(roomCount(item.title) ?? roomCount(details) ?? "");
       case "building": return values.includes(exclusiveMatch(text, buildingPatterns) ?? "");
       case "propertyType": return values.includes(exclusiveMatch(title, field.id === 75 ? housePatterns : premisesPatterns) ?? "");
-      case "transaction": return typeof field.id === "number" && values.includes(transactionValue(field.id, title, text) ?? "");
+      case "transaction": return typeof field.id === "number" && values.includes(transactionValue(field.id, item, title, text) ?? "");
       case "deed": return values.includes(deedValue(text) ?? "");
       case "floorPosition":
         return floor !== undefined && values.every(value => {
