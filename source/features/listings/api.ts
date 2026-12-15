@@ -1,3 +1,4 @@
+import { productSpecs } from "./product-detail-specs";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { AUDIO_PRODUCT_TYPE_FIELD } from "@/features/search/audio-product-types";
 import { getPropertyFilterFields } from "@/features/search/property-filter-fields";
@@ -225,6 +226,7 @@ export async function getProductBySlug(slug: string, token?: string): Promise<{ 
         && (latitude !== 0 || longitude !== 0) && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : {}),
       ...(sellerName ? { seller: { id: owner.id, name: sellerName, image: sellerImage ? new URL(sellerImage, AXTAR_API_BASE_URL).href : undefined, href: payload.ownership ? `/ownerships/${owner.id}` : `/seller/${owner.id}` } } : {}),
       breadcrumb,
+      specs: await productSpecs(String(categoryId ?? ""), params.title, payload.fields?.length ? payload.fields : params.fields),
       offers: toOffers(payload.offers),
       ...(token && payload.inactive_notice && typeof payload.inactive_notice.status === "string" ? { inactive: { status: payload.inactive_notice.status, label: String(payload.inactive_notice.label || ""), reason: typeof payload.inactive_notice.reason === "string" ? payload.inactive_notice.reason : "" } } : {}),
     },

@@ -1,14 +1,82 @@
 "use client";
 
-import { ChevronDown, Clock, Phone } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowRight, Check, MessageCircle, Phone, Plus, UserRound } from "lucide-react";
+import { profileLogoSources } from "@/features/auth/types";
+import { useFavorite } from "@/features/favorites/favorites-store";
+import type { Listing } from "./data";
 import styles from "./product-detail.module.css";
 
-export function ProductContact({ phone, phoneHref }: { phone: string; phoneHref: string }) {
-  return <div className={styles.contactAccordion}>
-    {phoneHref ? <details className={styles.contactSection}>
-      <summary className={styles.phoneSummary}><Phone size={18}/><strong>{phone}</strong><ChevronDown size={17}/></summary>
-      <div className={styles.contactDetails}><h3>Əlaqə nömrəsi</h3><a className={styles.phoneNumber} href={phoneHref}><Phone size={17}/><span>{phone}</span></a></div>
-    </details> : <p className={styles.contactNote}>Əlaqə nömrəsi qeyd edilməyib.</p>}
-    <div className={styles.contactNote}><Clock size={17}/><span>İş saatları qeyd edilməyib.</span></div>
-  </div>;
+type Seller = NonNullable<Listing["seller"]>;
+
+function FollowBusiness({ seller }: { seller: Seller }) {
+  const { saved, busy, toggle } = useFavorite("ownerships", seller.id, {
+    title: seller.name,
+    image: seller.image,
+    href: seller.href,
+  });
+  return (
+    <button
+      type="button"
+      className={styles.follow}
+      onClick={(event) => void toggle(event)}
+      disabled={busy}
+      aria-pressed={saved}
+    >
+      {saved ? <Check size={16} /> : <Plus size={16} />}
+      {saved ? "İzlənir" : "İzlə"}
+    </button>
+  );
+}
+
+export function SellerProfile({ seller }: { seller: Seller }) {
+  const [index, setIndex] = useState(0);
+  const src = seller.image && profileLogoSources(seller.image)[index];
+  const business = seller.href.startsWith("/ownerships/");
+  return (
+    <div className={styles.sellerProfile}>
+      <Link className={styles.sellerIdentity} href={seller.href}>
+        <span className={styles.avatar}>
+          {src ? <img src={src} alt="" onError={() => setIndex((value) => value + 1)} /> : <UserRound size={24} />}
+        </span>
+        <span>
+          <strong>{seller.name}</strong>
+          <small>{business ? "Biznes" : "Fərdi satıcı"}</small>
+        </span>
+      </Link>
+      {business && <FollowBusiness seller={seller} />}
+      <Link className={styles.sellerLink} href={seller.href}>
+        Bütün elanlarına bax
+        <ArrowRight size={16} />
+      </Link>
+    </div>
+  );
+}
+
+export function ProductContact({
+  phone,
+  phoneHref,
+  messageHref,
+  mobile = false,
+}: {
+  phone: string;
+  phoneHref: string;
+  messageHref: string;
+  mobile?: boolean;
+}) {
+  return (
+    <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Satıcı ilə əlaqə">
+      {phoneHref && (
+        <a href={phoneHref}>
+          <Phone size={18} />
+          {mobile ? "Zəng et" : phone}
+        </a>
+      )}
+      <Link href={messageHref}>
+        <MessageCircle size={18} />
+        Mesaj yaz
+      </Link>
+    </div>
+  );
 }
