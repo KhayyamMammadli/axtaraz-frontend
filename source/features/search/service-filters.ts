@@ -47,7 +47,7 @@ const warranty: ServiceField = {
 
 const onsite: ServiceField = {
   id: "srv_onsite", label: "Ünvana gəlir", offersOnly: true, advanced: true,
-  choices: [["yes", "Bəli", /\b(?:eve gelis\w*|eve gelib|unvana gel\w*)\b/]],
+  choices: [["yes", "Bəli", /\b(?:eve|unvana) gel(?:ir\w*|is\w*|ib|mek|me|ecey\w*)\b/]],
   veto: /\b(?:eve|unvana)\s+(?:gelmir\w*|gelis yoxdur|getmir\w*)\b/,
 };
 
@@ -60,7 +60,103 @@ const rentalPeriod: ServiceField = {
   ],
 };
 
+// These categories have no form schema yet. Keep their taxonomy selectable even
+// without listings, and count only explicit evidence from this category.
+const serviceChannel: ServiceField = {
+  id: "srv_channel", label: "Xidmət forması", advanced: true,
+  choices: [
+    ["online", "Onlayn", /\b(?:onlayn|online|distant|uzaqdan)\b(?! (?:odenis|qeydiyyat|novbe))/],
+    ["office", "Ofisdə", /\b(?:ofisde|ofisimizde|ofise yaxinlas\w*)\b/],
+  ],
+};
+
+const specialtyFields: Readonly<Record<string, readonly ServiceField[]>> = {
+  "98": [serviceType("Avadanlıq növü", [
+    ["climate", "Kondisioner", /\b(?:kondisioner\w*|vrv|vrf)\b/],
+    ["ventilation", "Havalandırma", /\b(?:havalandirma|ventilyasiya)\b/],
+    ["antenna", "Peyk antenası", /\b(?:peyk anten\w*|krosna\w*)\b/],
+    ["heating", "İstilik sistemi", /\b(?:kombi(?:ler|nin|si)?|istilik sistem\w*|isti doseme)\b/],
+    ["camera", "Müşahidə kamerası", /\b(?:videomusahide|musahide kamera\w*|tehlukesizlik kamera\w*|cctv)\b/],
+    ["gps", "GPS", /\bgps\b/],
+  ]), warranty],
+  "99": [serviceType("Xidmətin növü", [
+    ["bookkeeping", "Mühasibat uçotu", /\b(?:muhasibat(?:liq)?(?: ucotu| xidmet\w*)?|muhasib xidmet\w*)\b/],
+    ["tax", "Vergi və bəyannamə", /\b(?:vergi\w*|beyanname\w*)\b/],
+    ["payroll", "Əməkhaqqı hesablanması", /\b(?:emek ?haqq\w*|maas\w*) hesablan\w*\b/],
+    ["hr", "Kadr uçotu", /\bkadr(?:lar)? (?:ucot\w*|isler\w*|xidmet\w*|uzre|sened\w*)\b/],
+    ["accounting-software", "1C xidmətləri", /\b1[cс]\b/],
+  ]), serviceChannel],
+  "100": [serviceType("Xidmətin növü", [
+    ["host", "Aparıcı və tamada", /\b(?:aparici(?:liq)?|tamada\w*)\b/],
+    ["dj", "DJ", /\b(?:dj|dicey)\b/],
+    ["music", "Canlı musiqi", /\b(?:canli musiqi\w*|musiqici\w*|mugenni\w*|musiqi qrupu)\b/],
+    ["entertainment", "Animator və şou", /\b(?:animator\w*|kloun\w*|sehrbaz\w*|kopuk sou\w*)\b/],
+    ["decor", "Dekor və bəzək", /\b(?:dekor\w*|bezedil\w*|sar bezey\w*)\b/],
+    ["planning", "Tədbir təşkili", /\b(?:tedbir\w*|toy\w*|nisan\w*) (?:teskil\w*|planlasdir\w*)\b/],
+  ]), {
+    id: "srv_event", label: "Tədbir", choices: [
+      ["wedding", "Toy və nişan", /\b(?:toy|toylar|nisan|xina)(?:a|da|lar)?\b/],
+      ["birthday", "Ad günü", /\bad gunu\w*\b/],
+      ["corporate", "Korporativ", /\bkorporativ\b/],
+    ],
+  }],
+  "101": [serviceType("Xidmətin növü", [
+    ["buffet", "Keyterinq və banket", /\b(?:banket\w*|furset(?:ler|i)?|keyterinq|catering)\b/],
+    ["meals", "Yemək sifarişi", /\b(?:ev yemek\w*|yemek sifaris\w*|hazir yemek\w*|yemeklerin hazirlan\w*)\b/],
+    ["desserts", "Tort və şirniyyat", /\b(?:tort(?:lar|u)?|sirniyyat\w*|paxlava\w*)\b/],
+    ["chef", "Aşpaz və kababçı", /\b(?:aspaz\w*|kababci\w*)\b/],
+    ["office-meals", "Ofis yeməkləri", /\b(?:ofis\w* (?:ucun )?yemek\w*|biznes lanc|business lunch)\b/],
+  ]), delivery],
+  "103": [serviceType("Xidmətin növü", [
+    ["hair", "Saç və bərbər", /\b(?:berber\w*|sac (?:ustasi|kesim\w*|duzum\w*|boya\w*|qirx\w*))\b/],
+    ["nails", "Manikür və pedikür", /\b(?:manikur\w*|pedikur\w*|dirnaq qaynag\w*)\b/],
+    ["makeup", "Makiyaj", /\b(?:makiyaj\w*|vizajist\w*|make ?up)\b/],
+    ["lashes", "Qaş və kirpik", /\b(?:qas|kirpik)\w* (?:korreksiya\w*|laminasiya\w*|qaynag\w*|uzadilm\w*|ustasi)\b/],
+    ["cosmetology", "Kosmetologiya", /\bkosmetolo[gq]\w*\b/],
+    ["massage", "Masaj", /\bmasaj\w*\b/],
+  ]), onsite],
+  "104": [serviceType("Qulluq növü", [
+    ["child", "Uşaq baxımı", /\b(?:daye\w*|usa[qg]\w* (?:baxic\w*|baxim\w*|qulluq))\b/],
+    ["elderly", "Yaşlılara qulluq", /\b(?:yasli\w*|ahill?er\w*|qoca\w*) (?:insan\w* |sexs\w* )?(?:baxic\w*|baxim\w*|qulluq)\b/],
+    ["patient", "Xəstə baxımı", /\bxeste\w* (?:baxic\w*|baxim\w*|qulluq)\b/],
+  ]), {
+    id: "srv_schedule", label: "İş rejimi", choices: [
+      ["hourly", "Saatlıq", /\bsaatliq\b/],
+      ["day", "Gündüz", /\bgunduz(?:ler)?\b/],
+      ["night", "Gecə", /\bgece(?:ler)?\b/],
+      ["live-in", "Qalmaqla", /\b(?:yatili|qalmaqla)\b/],
+    ],
+  }],
+  "105": [serviceType("Xidmətin növü", [
+    ["nurse", "Tibb bacısı", /\btibb bacisi\w*\b/],
+    ["dentistry", "Stomatologiya", /\b(?:stomatolo[gq]\w*|dis hekimi\w*)\b/],
+    ["psychology", "Psixoloq", /\bpsixolo(?:q\w*|giya|ji meslehet\w*)\b/],
+    ["rehabilitation", "Reabilitasiya", /\b(?:reabilitasiya\w*|fizioterap\w*)\b/],
+    ["doctor", "Həkim konsultasiyası", /\bhekim (?:meslehet\w*|konsultasiya\w*|qebul\w*|muayine\w*)\b/],
+  ]), onsite],
+  "108": [serviceType("Sığorta növü", [
+    ["motor", "Avtomobil", /\b(?:avto|avtomobil\w*|neqliyyat vasit\w*) (?:icbari )?sigorta\w*\b|\b(?:avtosigorta\w*|kasko|casco|icbari avto\w*)\b/],
+    ["property", "Əmlak", /\b(?:emlak\w*|menzil\w*|ev(?:lerin|in)?|dasinmaz emlak\w*) (?:icbari )?sigorta\w*\b/],
+    ["travel", "Səyahət", /\b(?:seyahet|sefer|turist) sigorta\w*\b/],
+    ["health", "Tibbi", /\b(?:tibbi|saglamliq) sigorta\w*\b/],
+    ["life", "Həyat", /\bheyat sigorta\w*\b/],
+  ]), {
+    id: "srv_cover", label: "Sığorta forması", choices: [
+      ["mandatory", "İcbari", /\bicbari\b/],
+      ["voluntary", "Könüllü", /\bkonullu\b/],
+    ],
+  }, serviceChannel],
+  "110": [serviceType("Xidmətin növü", [
+    ["tailoring", "Tikiş və dərzi", /\b(?:derzi\w*|paltar tikis\w*|geyim temir\w*)\b/],
+    ["handmade", "Sifarişlə əl işləri", /\b(?:el isleri\w*|sifarisle (?:portret\w*|toxunma\w*|suvenir\w*|buket\w*))\b/],
+    ["ceremonies", "Mərasim xidmətləri", /\b(?:merasim xidmet\w*|merasim cadir\w*|yas cadir\w*|ritual xidmet\w*)\b/],
+    ["travel", "Turizm", /\b(?:turizm\w*|tur paket\w*|seyahet tur\w*)\b/],
+    ["locksmith", "Çilingər", /\b(?:cilinger\w*|acar ustasi|seyf ustasi)\b/],
+  ])],
+};
+
 const fieldsByCategory: Readonly<Record<string, readonly ServiceField[]>> = {
+  ...specialtyFields,
   "32": [condition, delivery],
   "85": [
     serviceType("Avadanlıq kateqoriyası", [
@@ -173,8 +269,19 @@ function normalize(text: string) {
     .replace(/\p{M}/gu, "").replace(/[əı]/g, letter => letter === "ə" ? "e" : "i").replace(/\s+/g, " ").trim();
 }
 
+// A named service in a refusal is not an offer. A negative statement also
+// overrides a repeated title, e.g. "Tort sifarişi. Tort sifarişi qəbul edilmir".
+function specialtyMatches(field: ServiceField, text: string) {
+  const clauses = text.split(/[.!?;,\n]+/);
+  const denied = /\b(?:yox(?:dur)?|deyil|olmur|olunmur|edilmir|etmir\w*|verilmir|mumkun deyil|gostermir\w*|qebul etmir\w*|daxil deyil|gelmir\w*|istemirem|lazim deyil)\b/;
+  return field.choices
+    .filter(([, , evidence]) => evidence?.test(text) && !clauses.some(clause => denied.test(clause) && evidence.test(clause)))
+    .map(([value]) => value);
+}
+
 export function serviceInventory(filters: SearchFilters, catalog: readonly ListingFieldOption[] = []) {
   const fields = getServiceFilterFields(filters.categoryId);
+  const isSpecialty = Boolean(filters.categoryId && Object.hasOwn(specialtyFields, filters.categoryId));
   const available = fields.map(field => {
     const native = catalog.find(entry => entry.id === field.native);
     const official = new Map(native?.options.filter(option => !option.disabled).map(option => [option.index, option.value]));
@@ -205,6 +312,7 @@ export function serviceInventory(filters: SearchFilters, catalog: readonly Listi
     }
     const text = `${normalize(item.title)}. ${normalize(item.description ?? "")}`;
     if (field.veto?.test(text)) return [];
+    if (isSpecialty) return specialtyMatches(field, text);
     const matches = field.choices.filter(([, , pattern]) => pattern?.test(text)).map(([value]) => value);
     if (field.native === 8 && matches.length !== 1) return [];
     return matches;
@@ -219,7 +327,8 @@ export function serviceInventory(filters: SearchFilters, catalog: readonly Listi
         for (const item of items) {
           for (const value of values(item, option)) counts.set(value, (counts.get(value) ?? 0) + 1);
         }
-        const valuesToShow = new Set([...counts.keys(), ...option.official.keys(), ...option.selected]);
+        const declared = isSpecialty ? option.labels : option.official;
+        const valuesToShow = new Set([...counts.keys(), ...declared.keys(), ...option.selected]);
         const facets = [...valuesToShow].flatMap(value => {
           const label = option.labels.get(value);
           return label ? [{ value, label, count: counts.get(value) ?? 0 }] : [];

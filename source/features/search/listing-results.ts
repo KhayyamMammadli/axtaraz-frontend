@@ -1,3 +1,6 @@
+import { cache } from "react";
+import { catalogFilters, catalogMatcher, hasCatalogSelection, withoutCatalogFilters } from "./catalog-filters";
+import { LOST_ITEMS, usesCatalogForm } from "./catalog-scope";
 import { listProducts } from "@/features/listings/listing-api";
 import type { Listing } from "@/features/listings/data";
 import { getPublicPlaces } from "@/features/listings/places-api";
@@ -28,6 +31,16 @@ type ListingResults = {
   electronicsOptions?: ElectronicsFilterOptions;
   serviceOptions?: ServiceFilterOptions;
 };
+
+// The drawer and result matcher must use exactly the same public form schema.
+export const getCatalogFilters = cache(async (id?: string) => {
+  if (id === LOST_ITEMS) return catalogFilters(id, []);
+  if (!id || !usesCatalogForm(id)) return [];
+  const form = await getListingFieldOptions(id, { revalidate: 900 });
+  const fields = catalogFilters(id, form);
+  if (!fields.length) throw new Error("Kateqoriya filtrləri yüklənmədi.");
+  return fields;
+});
 
 export async function getElectronicsCatalog(categoryId?: string, signal?: AbortSignal) {
   if (!categoryId || !getElectronicsFilterFields(categoryId).some(field => field.native)) return [];
@@ -150,6 +163,14 @@ export async function getListingResults(
       return { items, count };
     }
   }
+  if (hasCatalogSelection(filters)) {
+    const fields = await getCatalogFilters(filters.categoryId);
+    const base = withoutCatalogFilters({ ...filters, priceFrom: undefined, priceTo: undefined });
+    const { items, count } = await filterListingInventory(term, filters, base,
+      catalogMatcher(filters, fields), matchesScope, countOnly, signal);
+    return { items, count };
+  }
+
   const propertyFilters = selectedPropertyFilters(filters);
   if (propertyFilters.length) {
     const baseFilters = withoutPropertyFilters(filters, propertyFilters);

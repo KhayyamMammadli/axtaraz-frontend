@@ -35,7 +35,7 @@ export type FilterField = {
   allOption?: string;
   multiple?: boolean;
   batchChoices?: boolean;
-  type?: "colors" | "price" | "range";
+  type?: "colors" | "price" | "range" | "text";
   expandable?: boolean;
   searchable?: boolean;
   toolbar?: boolean;
@@ -44,6 +44,7 @@ export type FilterField = {
   rangeUnit?: string;
   integerRange?: boolean;
   rangeMinimum?: number;
+  rangeMaximum?: number;
   rangeChoicesKey?: string;
   compactChoices?: boolean;
   visibleWhen?: { key: string; value?: string; excludedValue?: string; allowEmpty?: boolean };
@@ -117,7 +118,7 @@ function fieldIsVisible(field: FilterField, values: FilterValues) {
 }
 
 function fieldHasControls(field: FilterField, values: FilterValues) {
-  if (field.type === "price" || field.type === "range" || values[field.key]?.length) return true;
+  if (field.type === "text" || field.type === "price" || field.type === "range" || values[field.key]?.length) return true;
   if (field.type === "colors") return Boolean((field.swatches ?? field.options).length);
   return availableChoices(field, values).some(option => option !== (field.allOption ?? "Hamısı"));
 }
@@ -158,6 +159,10 @@ function rangeError(field: FilterField, range?: FilterRanges[string]) {
   const minimum = field.rangeMinimum;
   if (minimum !== undefined && [min, max].some(value => value !== undefined && Number(value) < minimum)) {
     return `Ən azı ${minimum} yazın.`;
+  }
+  const maximum = field.rangeMaximum;
+  if (maximum !== undefined && [min, max].some(value => value !== undefined && Number(value) > maximum)) {
+    return `Ən çox ${maximum} yazın.`;
   }
   if (min !== undefined && max !== undefined && Number(min) > Number(max)) return "Minimum dəyər maksimumdan böyükdür.";
 }
@@ -699,7 +704,14 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
       {field.status && (field.retry
         ? <p role="alert">{field.status}<button type="button" onClick={field.retry}>Yenidən cəhd et</button></p>
         : <LoadingSpinner label={field.status} />)}
-      {field.type === "price" || field.type === "range" ? rangeInputs(field)
+      {field.type === "text" ? <label className={styles.menuSearch}>
+        <SearchMark size={16} />
+        <input aria-label={field.label} type="search" placeholder={`${field.label} üzrə axtar`} autoComplete="off"
+          maxLength={80} value={drawerValues[field.key]?.[0] ?? ""} onChange={event => {
+            const value = event.currentTarget.value;
+            setDrawerValues(current => withFilterValues(current, field.key, value.trim() ? [value] : []));
+          }} />
+      </label> : field.type === "price" || field.type === "range" ? rangeInputs(field)
         : field.type === "colors" ? <div className={styles.colors}>
           {(field.swatches ?? colors).map(color => <label key={color} aria-label={choiceLabel(field, color)}>
             <input type="checkbox" checked={drawerValues[field.key]?.includes(color) ?? false} onChange={() => toggle(field, color)} />

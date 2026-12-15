@@ -14,7 +14,7 @@ export function describedDelivery(title: string, description: string): boolean |
     .split(/[.!?;\n]+/)
     .map(clause => clause.replace(/[^\p{L}\p{N}]+/gu, " ").trim());
   const negative = /\bcatdirilma(?:si)? (?:yoxdur|yox|olmur|(?:edil|olun)mur|mumkun deyil|nezere tutulmayib)\b/;
-  const positive = /\bcatdirilma(?:si)? (?:var|movcuddur|mumkundur|(?:[a-z]+ ){0,5}(?:pulsuzdur|odenislidir))\b|^(?:pulsuz|odenisli) catdirilma$/;
+  const positive = /\bcatdirilma(?:si)? (?:var|movcuddur|mumkundur|(?:ve (?:yigilma|qurasdirilma) )?(?:pulsuz|odenisli)(?:dur|dir)?(?! (?:deyil|olmur))|(?:[a-z]+ ){1,5}(?:pulsuzdur|odenislidir))\b|^(?:pulsuz|odenisli) catdirilma$/;
   const unavailable = clauses.some(clause => negative.test(clause));
   const available = clauses.some(clause => positive.test(clause));
   return available === unavailable ? undefined : available;

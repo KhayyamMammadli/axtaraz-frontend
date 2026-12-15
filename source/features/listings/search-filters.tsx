@@ -5,6 +5,8 @@ import { SearchFilterBar, type FilterConfig, type FilterField, type FilterRanges
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
 import { usePlaces } from "@/features/listings/use-places";
 import type { SearchFacet, SearchFilters } from "@/features/search/api";
+import { ageLimits, isCatalogAttribute } from "@/features/search/catalog-scope";
+import type { CatalogFilter } from "@/features/search/catalog-filters";
 import { SORTS, attributeFilterKey, filtersToQuery, isSearchSort, rangeFilterKey } from "@/features/search/filter-url";
 import { AUDIO_PRODUCT_TYPES, AUDIO_VIDEO_CATEGORY, isAudioProductType, type AudioProductType } from "@/features/search/audio-product-types";
 import { FOREIGN_PROPERTY_CATEGORY, isDomesticPropertyCategory, getPropertyFilterFields, getPropertyFilterLayout, isPropertyCategory, type PropertyFilterField } from "@/features/search/property-filter-fields";
@@ -32,6 +34,24 @@ const districtRegions = Object.fromEntries(Object.entries(propertyDistrictRegion
 const settlementRegions = Object.fromEntries(Object.entries(propertySettlementRegions).map(([id, region]) => [id, [region]]));
 const popularRegions = [BAKU, "Abşeron", "Sumqayıt", "Gəncə"];
 const multiSelectCarFields = new Set<TransportFilterField["kind"]>(["make", "model", "condition", "body", "fuel", "transmission", "drive", "color"]);
+
+function catalogControl(field: CatalogFilter): FilterField {
+  const label = field.label;
+  if (field.kind === "age") {
+    return { key: `r${field.id}`, label, type: "range", options: [], integerRange: true,
+      rangeMinimum: ageLimits.min, rangeMaximum: ageLimits.max,
+      rangeHint: { min: String(ageLimits.min), max: String(ageLimits.max) } };
+  }
+  const key = `a${field.id}`;
+  if (field.kind === "text") return { key, label, type: "text", options: [], toolbar: false };
+  const choices = Object.keys(field.options);
+  const binary = choices.length === 2 && choices.includes("0") && choices.includes("1");
+  return {
+    key, label, options: [ALL, ...choices], valueLabels: field.options,
+    multiple: !binary, batchChoices: !binary, compactChoices: true,
+    expandable: choices.length > 7, searchable: choices.length > 10,
+  };
+}
 
 function facetField(facet: SearchFacet, selected: string[]): FilterField {
   if (facet.kind === "range") {
@@ -114,8 +134,9 @@ function transportField(
 }
 
 /** Static and dynamic listing filters. The URL keeps the applied selection for both text and photo search. */
-export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, categoryTitle, audioTypes = [], transportOptions = {}, electronicsOptions = {}, serviceOptions = {}, previewAvailable = true }: {
+export function ListingFilterBar({ resultCount = 0, catalogFields = [], facets = [], filters = {}, categoryTitle, audioTypes = [], transportOptions = {}, electronicsOptions = {}, serviceOptions = {}, previewAvailable = true }: {
   resultCount?: number;
+  catalogFields?: CatalogFilter[];
   facets?: SearchFacet[];
   filters?: SearchFilters;
   categoryTitle?: string;
@@ -236,6 +257,15 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       if (field.native && serviceOptions[field.id]?.length) replacedNativeKeys.add(field.native);
     }
   }
+  // Prefer indexed controls when available, without losing a selection made before re-indexing.
+  const catalogControls = catalogFields.flatMap(field => {
+    if (field.native !== undefined) {
+      const indexed = facets.find(facet => facet.id === field.native && (facet.kind === "range" || facet.options?.length));
+      if (indexed && !filters.attrs?.[field.id]?.length && !filters.ranges?.[field.id]) return [];
+      replacedNativeKeys.add(field.native);
+    }
+    return [catalogControl(field)];
+  });
   const nativeFacets = facets.filter(facet => !replacedNativeKeys.has(facet.id) || filters.attrs?.[facet.id]?.length);
 
   const sortField: FilterField = { key: "sort", label: "Çeşidlə", icon: "sort", options: [RELEVANCE, ...Object.keys(SORTS)], valueLabels: SORTS, allOption: RELEVANCE };
@@ -252,6 +282,7 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
     ...transportControls.map(({ control }) => control),
     ...electronicsControls,
     ...serviceControls,
+    ...catalogControls,
     ...(!propertyCategory && !transportCategory ? nativeFacets.map(facet => facetField(facet, filters.attrs?.[facet.id] ?? [])) : []),
     { key: "seller", label: "Satıcı növü", options: [ALL, ...Object.keys(SELLER_TYPES)], valueLabels: SELLER_TYPES, toolbar: !isCars, compactChoices: isCars },
   ];
@@ -293,12 +324,12 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
   const fieldKeys = new Set(fields.map(field => field.key));
   for (const [id, selected] of Object.entries(filters.attrs ?? {})) {
     if (selected.length && !fieldKeys.has(`a${id}`)) {
-      fields.push({ key: `a${id}`, label: `Filtr #${id}`, options: [ALL, ...selected], multiple: true });
+      fields.push({ key: `a${id}`, label: isCatalogAttribute(id) ? "Əvvəlki seçim" : `Filtr #${id}`, options: [ALL, ...selected], multiple: true });
     }
   }
   for (const id of Object.keys(filters.ranges ?? {})) {
     if (!fieldKeys.has(`r${id}`)) {
-      fields.push({ key: `r${id}`, label: `Filtr #${id}`, options: [], type: "range", toolbar: false });
+      fields.push({ key: `r${id}`, label: isCatalogAttribute(id) ? "Əvvəlki seçim" : `Filtr #${id}`, options: [], type: "range", toolbar: false });
     }
   }
   let drawerFields: FilterField[] | undefined;
@@ -333,6 +364,12 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {}, c
       toolbarOrder = isLaptop
         ? ["price", "ael_brand", "ael_cpu", "ael_gpu", "ael_screen", "ael_ram", "ael_storage", "location"]
         : primaryKeys.filter((key): key is string => key != null && key !== "seller");
+    } else if (catalogControls.length) {
+      const choices = catalogControls.filter(field => field.type !== "text").map(field => field.key);
+      const quick = [...choices, ...nativeFacets.map(facet => `${facet.kind === "range" ? "r" : "a"}${facet.id}`)];
+      const [first, ...rest] = quick;
+      primaryKeys = [first, "price", "location", ...rest.slice(0, 3), "seller"];
+      toolbarOrder = primaryKeys.filter((key): key is string => !!key && key !== "seller");
     } else if (serviceCategory) {
       const serviceKeys = serviceControls.filter(control => control.toolbar).map(control => control.key);
       const nativeKeys = nativeFacets.slice(0, 4).map(facet => `${facet.kind === "range" ? "r" : "a"}${facet.id}`);

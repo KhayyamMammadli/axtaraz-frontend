@@ -1,3 +1,4 @@
+import { usesCatalogForm } from "@/features/search/catalog-scope";
 import { productSpecs } from "./product-detail-specs";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { AUDIO_PRODUCT_TYPE_FIELD } from "@/features/search/audio-product-types";
@@ -84,6 +85,7 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
   const categoryId = category == null ? undefined : String(category);
   const subwayId = Number(product.subway_id);
   const propertyFields = getPropertyFilterFields(categoryId);
+  const catalogForm = usesCatalogForm(categoryId);
   const filterIds = new Set([
     ...[...propertyFields, ...getTransportFilterFields(categoryId)].map(field => field.id),
     ...(propertyFields.length ? propertyLocationFields : []),
@@ -97,10 +99,10 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
     if (!Array.isArray(fields)) continue;
     for (const field of fields) {
       const id = Number(field?.field_id);
-      const value = field?.value;
+      const value = typeof field?.value === "boolean" ? Number(field.value) : field?.value;
       if (typeof value !== "number" && typeof value !== "string") continue;
       if (id === AUDIO_PRODUCT_TYPE_FIELD) audioTypeFieldValue = value;
-      if (filterIds.has(id)) fieldValues[id] = value;
+      if (filterIds.has(id) || (catalogForm && Number.isSafeInteger(id) && id > 0)) fieldValues[id] = value;
     }
   }
   return {

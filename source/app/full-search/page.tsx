@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
 import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters } from "@/features/search/api";
 import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/filter-url";
-import { getElectronicsCatalog, getListingResults, getServiceCatalog, listingLocationMatcher, listingSearchContext, matchesPrice } from "@/features/search/listing-results";
+import { catalogMatcher, hasCatalogSelection, withoutCatalogFilters } from "@/features/search/catalog-filters";
+import { getCatalogFilters, getElectronicsCatalog, getListingResults, getServiceCatalog, listingLocationMatcher, listingSearchContext, matchesPrice } from "@/features/search/listing-results";
 import { electronicsInventory, withoutElectronicsFilters } from "@/features/search/electronics-filters";
 import { SERVICES_CATEGORY, serviceInventory, withoutServiceFilters } from "@/features/search/service-filters";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "@/features/search/property-filter-values";
@@ -99,7 +100,8 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
   let facets: SearchFacet[] = [];
   let filterFailed = false;
   const propertyFilters = selectedPropertyFilters(filters);
-  const [transportCatalog, electronicsCatalog, serviceCatalog] = await Promise.all([
+  const [catalog, transportCatalog, electronicsCatalog, serviceCatalog] = await Promise.all([
+    getCatalogFilters(filters.categoryId).catch(() => null),
     getTransportOptionCatalog(filters.categoryId), getElectronicsCatalog(filters.categoryId), getServiceCatalog(filters.categoryId),
   ]);
   const transportFilters = selectedTransportFilters(filters, transportCatalog);
@@ -108,7 +110,8 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
   if (items.length) {
     const ids = items.map(item => item.id);
     const scores = new Map(items.map(item => [item.id, item.score]));
-    const upstreamFilters = withoutServiceFilters(withoutElectronicsFilters(withoutTransportFilters(withoutPropertyFilters(filters, propertyFilters))));
+    const base = withoutCatalogFilters(withoutPropertyFilters(filters, propertyFilters));
+    const upstreamFilters = withoutServiceFilters(withoutElectronicsFilters(withoutTransportFilters(base)));
     const [found, facetResult] = await Promise.allSettled([searchProducts("", ids.length, upstreamFilters, ids), getResultFacets("", filters, ids)]);
     if (found.status === "fulfilled") items = found.value.items.map(item => ({ ...item, score: scores.get(item.id) ?? 0 }));
     else if (metros.length || hasFilters(filters)) { console.error("Photo search filters failed:", found.reason); filterFailed = true; items = []; }
@@ -137,6 +140,10 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
   if (transportFilters.length) items = items.filter(item => transportMatches(item, transportFilters, transportCatalog));
   if (electronics.hasSelected) items = items.filter(electronics.matches);
   if (service.hasSelected) items = items.filter(service.matches);
+  if (hasCatalogSelection(filters)) {
+    if (catalog) items = items.filter(catalogMatcher(filters, catalog));
+    else { filterFailed = true; items = []; }
+  }
   const plateFilter = filters.registrationPlate;
   if (plateFilter) items = items.filter(item => {
     const plate = plateFromListing(item);
@@ -148,7 +155,7 @@ async function PhotoSearch({ token, term, match, locations, metros, filters, cat
   return (
     <div className="page-shell-wide search-page">
       {category && <ListingCategoryScope id={category.id} title={category.title} back={categoryBack} />}
-      <Suspense><ListingFilterBar resultCount={items.length} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={audioTypes} transportOptions={transportOptions} electronicsOptions={electronicsOptions} serviceOptions={serviceOptions} previewAvailable={false} /></Suspense>
+      <Suspense><ListingFilterBar catalogFields={catalog ?? []} resultCount={items.length} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={audioTypes} transportOptions={transportOptions} electronicsOptions={electronicsOptions} serviceOptions={serviceOptions} previewAvailable={false} /></Suspense>
       <div className="search-results">
         <h1 className="sr-only">Şəkillə axtarış{term ? `: ${term}` : ""}</h1>
         {filterFailed && <p className="empty-state" role="alert">Filtrlər hazırda işləmir, bir az sonra yenidən cəhd edin</p>}
@@ -183,8 +190,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
     return <PhotoSearch token={params.photo} term={term} match={parsePhotoMatch(params.match)} locations={locations} metros={metros} filters={filters} category={category} categoryBack={categoryBackLink(categoryPath, params, filters)}/>;
   }
 
-  const [found, facetResult, breadcrumbs] = await Promise.allSettled([
-    getListingResults(term, filters, locations, { metros }), getResultFacets(term, filters), getListingCategoryPath(filters.categoryId),
+  const [found, facetResult, breadcrumbs, catalog] = await Promise.allSettled([
+    getListingResults(term, filters, locations, { metros }), getResultFacets(term, filters), getListingCategoryPath(filters.categoryId), getCatalogFilters(filters.categoryId),
   ]);
   if (found.status === "rejected") console.error("Search failed:", found.reason);
   if (facetResult.status === "rejected") console.error("Search filters failed:", facetResult.reason);
@@ -205,7 +212,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
       {filters.categoryId === MOBILE_NUMBERS_CATEGORY && <Suspense>
         <MobileNumberSearch applied={filters.mobileNumber} />
       </Suspense>}
-      <Suspense><ListingFilterBar resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} transportOptions={result?.transportOptions} electronicsOptions={result?.electronicsOptions} serviceOptions={result?.serviceOptions} previewAvailable={Boolean(result)} /></Suspense>
+      <Suspense><ListingFilterBar catalogFields={catalog.status === "fulfilled" ? catalog.value : []} resultCount={result?.count} facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes} transportOptions={result?.transportOptions} electronicsOptions={result?.electronicsOptions} serviceOptions={result?.serviceOptions} previewAvailable={Boolean(result)} /></Suspense>
+      {catalog.status === "rejected" && <p role="alert">Kateqoriya filtrləri yüklənmədi. Səhifəni yeniləyin.</p>}
       <div className="search-results">
         {!category && <h1 className="sr-only">{term ? `${term} elanları` : "Elanlar"}</h1>}
         {/* Banners of the panel placement "list_feed" after every N ads */}
