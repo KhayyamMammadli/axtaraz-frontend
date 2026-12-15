@@ -98,7 +98,15 @@
 .section h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 18px; font-size: 24px; font-weight: 650; letter-spacing: -.025em; }
 .section h2 > span { color: var(--b-muted); font-size: 15px; font-weight: 500; }
 .about { max-width: 78ch; margin: 0; color: var(--b-muted); font-size: 15px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
-.contacts { flex-wrap: wrap; gap: 16px 28px; }
+.contacts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  align-items: start; gap: 12px;
+}
+.contacts > * { padding: 14px 16px; border: 1px solid var(--b-line); border-radius: 16px; min-width: 0; }
+.contacts > *:hover { background: var(--soft); }
+.contacts .fact { min-height: 40px; }
+.contacts > .fact { min-height: 70px; }
+.contacts svg { color: var(--b-muted); }
 .contacts > a:not(.fact) { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; min-height: 44px; }
 .empty { margin: 0; padding: 24px; border: 1px dashed var(--b-line); border-radius: 18px; color: var(--b-muted); text-align: center; }
 

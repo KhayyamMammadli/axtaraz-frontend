@@ -11,11 +11,10 @@ import styles from "./home-listings.module.css";
 type HomeListingsProps = {
  initial: HomeFeed | null;
  banner: ReactNode;
- businesses?: ReactNode;
  numberPreview?: readonly [Listing, Listing];
 };
 
-export function HomeListings({ initial, banner, businesses, numberPreview }: HomeListingsProps) {
+export function HomeListings({ initial, banner, numberPreview }: HomeListingsProps) {
  const [tab,setTab]=useState<FeedTab>("premium");
  const [items,setItems]=useState<Listing[]>(initial?.items||[]),[page,setPage]=useState(initial?.page||0),[lastPage,setLastPage]=useState(initial?.lastPage||0);
  const [loaded,setLoaded]=useState(!!initial),[pending,setPending]=useState(false),[error,setError]=useState(initial?"":"Elanlar yüklənmədi.");
@@ -35,7 +34,7 @@ export function HomeListings({ initial, banner, businesses, numberPreview }: Hom
   <FeedTabs active={tab} onChange={change}/>
   {preview && <p id="nomre-kartlari" className={styles.previewNote}>Qeydiyyat nişanı və mobil nömrə yerli sınaq kartlarıdır.</p>}
   {/* Banners of the panel placement "home_feed" after every N ads; the static promo banner while it has none */}
-  <ListingsWithBanners items={displayedItems} previewIds={preview?.map(item => item.id)} placement="home_feed" firstGridInset={businesses} gridClassName="listing-grid home-listings" fallback={banner}/>
+  <ListingsWithBanners items={displayedItems} previewIds={preview?.map(item => item.id)} placement="home_feed" gridClassName="listing-grid home-listings" fallback={banner}/>
   {loaded&&!pending&&!items.length&&<p className="empty-state">Bu bölmədə hazırda elan yoxdur.</p>}
   <div className={styles.more} aria-busy={pending}>
    {error&&<p role="alert">{error}</p>}

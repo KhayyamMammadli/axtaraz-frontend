@@ -13,8 +13,6 @@ type Props = {
   placement: BannerPlacementKey;
   gridClassName?: string;
   label?: string;
-  /** Optional full-width content in the first grid. It does not count towards banner frequency. */
-  firstGridInset?: ReactNode;
   /** Shown once (after `fallbackAfter` ads) while the placement has no banner in the panel */
   fallback?: ReactNode;
   fallbackAfter?: number;
@@ -25,11 +23,10 @@ type Props = {
  * come in a random order and the slots take them one after another, so 3 banners rotate randomly through the feed.
  * A list shorter than N still gets one banner after it.
  */
-export function ListingsWithBanners({ items, previewIds, placement, gridClassName = "listing-grid", label, firstGridInset, fallback, fallbackAfter = 25 }: Props) {
+export function ListingsWithBanners({ items, previewIds, placement, gridClassName = "listing-grid", label, fallback, fallbackAfter = 25 }: Props) {
   const loaded = useBannerPlacements([placement])?.[placement];
   const every = loaded ? loaded.everyN || fallbackAfter : fallbackAfter;
   const grid = (list: Listing[], index: number) => <section className={gridClassName} aria-label={index ? `${label || "Elanlar"} (davamı)` : label || "Elanlar"}>
-    {index === 0 && firstGridInset}
     {/* The home page puts the premium ads first, every other list boxes them and writes "Premium" under them */}
     {list.map((item) => <ListingCard key={item.id} listing={item} premiumBox={placement !== "home_feed"}
       preview={previewIds?.includes(item.id) ? {} : undefined} />)}

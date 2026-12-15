@@ -1,17 +1,12 @@
-import { ChevronDown } from "lucide-react";
 import type { Ownership } from "@/features/ownerships/api";
-import styles from "./home-page.module.css";
+import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
+import { PremiumBusinessesCarousel } from "./premium-businesses-carousel";
 
-export function BusinessShortcut({ businesses }: { businesses: Ownership[] }) {
-  return (
-    <a href="#premium-businesses-title" className={styles.businessShortcut}>
-      <span className={styles.businessLogos} aria-hidden="true">
-        {businesses.slice(0, 3).map(business => {
-          const logo = business.main_image_full || business.main_image || business.images_full?.[0];
-          return logo ? <img key={business.id} src={logo} alt="" width={26} height={26} /> : null;
-        })}
-      </span>
-      Seçilmiş bizneslər <ChevronDown size={16} aria-hidden="true" />
-    </a>
-  );
+/** Businesses of the home page: they come with the cached home data (features/home/home-api.ts) */
+export function PremiumBusinesses({ businesses }: { businesses: Ownership[] }) {
+  const featured = businesses.filter(isFeaturedBusiness);
+
+  if (featured.length === 0) return null;
+
+  return <PremiumBusinessesCarousel businesses={featured} />;
 }

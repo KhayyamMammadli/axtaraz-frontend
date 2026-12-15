@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { BusinessShortcut } from "./premium-businesses";
-import { PremiumBusinessesCarousel } from "./premium-businesses-carousel";
+import { PremiumBusinesses } from "./premium-businesses";
 import { getHomeData } from "./home-api";
 import { HomeListings } from "./home-listings";
 import { getOwnerships } from "@/features/ownerships/api";
@@ -59,17 +58,13 @@ export async function HomePage({ showNumberPreview }: { showNumberPreview: boole
   const homeBusinesses = new Map(ownerships.map(business => [business.id, business]));
   for (const business of directory.filter(isFeaturedBusiness)) homeBusinesses.set(business.id, business);
 
-  const featuredBusinesses = [...homeBusinesses.values()].filter(isFeaturedBusiness);
-  const hasBusinesses = featuredBusinesses.length > 0;
-
   return (
     <div className={`page-shell ${styles.homePage}`}>
       <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
       {shortcuts.length > 0 && <HomeCategoryShortcuts featured={shortcuts.map(categoryShortcut)}
         remaining={remaining.length ? remaining.map(categoryShortcut) : null} />}
-      {hasBusinesses && <BusinessShortcut businesses={featuredBusinesses} />}
-      <HomeListings initial={listings} numberPreview={showNumberPreview ? numberCardPreview : undefined}
-        businesses={hasBusinesses && <PremiumBusinessesCarousel key="featured-businesses" businesses={featuredBusinesses} />} banner={
+      <PremiumBusinesses businesses={[...homeBusinesses.values()]} />
+      <HomeListings initial={listings} numberPreview={showNumberPreview ? numberCardPreview : undefined} banner={
       <section key="home-feed-promo" className="infinity-promo-banner">
         <div className="infinity-promo-banner__content">
           <h2>Axtar.az&apos;da elan yerləşdir, satışların artsın.</h2>

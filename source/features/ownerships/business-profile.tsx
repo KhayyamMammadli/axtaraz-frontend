@@ -1,6 +1,5 @@
 "use client";
 
-import { SearchMark } from "@/components/search-mark";
 import { SearchButton } from "@/components/search-button";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -103,36 +102,36 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
     { id: "contact", label: "Əlaqə", visible: showContact },
   ].filter(section => section.visible !== false);
   const sectionIds = sections.map(section => section.id).join(",");
-  const offersHref = (number: number, category?: number, type: AdType | null | undefined = adType) => {
+  const offersHref = (number: number, category?: number, type: AdType | null = adType ?? null, term = query) => {
     const params = new URLSearchParams();
     if (number > 1) params.set("page", String(number));
-    if (query) params.set("q", query);
+    if (term) params.set("q", term);
     if (type) params.set("ad_type", type);
     if (category) params.set("category_id", String(category));
     return `/ownerships/${business.id}${params.size ? `?${params}` : ""}#business-offers`;
   };
 
+  // A section is a view of the same profile. Keep one browser entry for the visit.
   useEffect(() => {
-    const targets = sectionIds.split(",").map(id => document.getElementById(`business-${id}`));
-    function updateActive() {
-      const threshold = (menu.current?.offsetHeight ?? 0) + 32;
-      // Short sections near the bottom cannot always scroll up to the sticky menu.
-      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-      const selected = atEnd && targets.find(target => target && "#" + target.id === window.location.hash
-        && target.getBoundingClientRect().top >= 0);
-      const current = selected || targets.filter(target => target && target.getBoundingClientRect().top <= threshold).at(-1);
-      setActive(current?.id.slice("business-".length) || "home");
+    function syncSection() {
+      const id = window.location.hash.replace(/^#business-/, "");
+      const selected = sectionIds.split(",").includes(id) ? id : "home";
+      setActive(selected);
+      if (selected !== "home" && selected !== "offers") window.scrollTo({ top: 0 });
     }
-    updateActive();
-    window.addEventListener("scroll", updateActive, { passive: true });
-    window.addEventListener("resize", updateActive);
-    window.addEventListener("hashchange", updateActive);
-    return () => {
-      window.removeEventListener("scroll", updateActive);
-      window.removeEventListener("resize", updateActive);
-      window.removeEventListener("hashchange", updateActive);
-    };
-  }, [sectionIds]);
+    syncSection();
+    window.addEventListener("hashchange", syncSection);
+    return () => window.removeEventListener("hashchange", syncSection);
+  }, [business.id, sectionIds, query, page, adType, categoryId]);
+
+  function selectSection(id: string) {
+    window.history.replaceState(null, "", `#business-${id}`);
+    setActive(id);
+    requestAnimationFrame(() => {
+      if (id === "offers") document.getElementById("business-offers")?.scrollIntoView({ block: "start" });
+      else window.scrollTo({ top: 0 });
+    });
+  }
 
   useEffect(() => {
     const link = menu.current?.querySelector<HTMLElement>("[aria-current]");
@@ -170,7 +169,7 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
           {artwork && <img className={styles.artwork} src={artwork} alt="" onError={() => imageFailed(artwork)}/>}
         </div>}
         <div className={styles.topbar}>
-          <button type="button" aria-label="Geri qayıt" title="Geri qayıt" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/ownerships"); }}>
+          <button type="button" aria-label="Geri qayıt" title="Geri qayıt" onClick={() => { if (window.history.length > 1) router.back(); else router.replace("/ownerships"); }}>
             <ChevronLeft size={24} aria-hidden="true"/>
           </button>
           <div>
@@ -199,7 +198,7 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
             </button>
           </div>
         </div>
-        <div className={styles.info}>
+        {active !== "contact" && <div className={styles.info}>
           <BusinessLocation business={business}/>
           <BusinessHours workDays={business.work_days} names={business.work_day_names}/>
           {phoneHref && <a className={styles.fact} href={phoneHref}>
@@ -208,13 +207,18 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
           {storefrontHref && <a className={styles.fact} href={storefrontHref} target="_blank" rel="noopener noreferrer">
             <Globe size={18}/><span>Veb-sayt<strong>{siteName}<ArrowUpRight size={14}/></strong></span>
           </a>}
-        </div>
+        </div>}
       </div>
     </header>
 
     {sections.length > 1 && <nav ref={menu} className={styles.tabs} aria-label="Biznes bölmələri">
       <div>
-        {sections.map(({ id, label, count }) => <a key={id} href={`#business-${id}`} aria-label={label} aria-current={active === id ? "location" : undefined}>
+        {sections.map(({ id, label, count }) => <a key={id} href={`#business-${id}`} aria-label={label} aria-current={active === id ? "location" : undefined}
+          onClick={event => {
+            if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            selectSection(id);
+          }}>
           {id === "home" ? <><House size={18}/><span>{label}</span></> : label}
           {count !== undefined && <small>{count}</small>}
         </a>)}
@@ -222,11 +226,16 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
     </nav>}
 
     <div className={styles.content}>
-      {showOffers && <section id="business-offers" className={styles.section}>
+      {showOffers && <section id="business-offers" className={styles.section} hidden={active !== "home" && active !== "offers"}>
         <div className={styles.offersHead}>
           <h2>Elanlar <span>{offers?.total ?? count}</span></h2>
-          <form action={`/ownerships/${business.id}#business-offers`} className={styles.search} role="search" aria-label="Biznes elanları">
-            <SearchMark size={17}/>
+          <form action={`/ownerships/${business.id}#business-offers`} className={styles.search} role="search" aria-label="Biznes elanları"
+            onSubmit={event => {
+              event.preventDefault();
+              const term = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+              router.replace(offersHref(1, categoryId, adType, term));
+              setActive("offers");
+            }}>
             <input key={query} name="q" maxLength={200} aria-label="Bu biznesin elanlarında axtar" placeholder="Bu biznesin elanlarında axtar..." defaultValue={query}/>
             {adType && <input type="hidden" name="ad_type" value={adType}/>}
             {categoryId && <input type="hidden" name="category_id" value={categoryId}/>}
@@ -234,16 +243,16 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
           </form>
         </div>
         {((offers?.types.length ?? 0) > 1 || adType) && <nav className={styles.types} aria-label="Elan növü">
-          <Link href={offersHref(1, categoryId, null)} aria-current={!adType ? "page" : undefined}>Hamısı</Link>
-          {offers?.types.map(type => <Link key={type} href={offersHref(1, categoryId, type)}
+          <Link replace href={offersHref(1, categoryId, null)} aria-current={!adType ? "page" : undefined}>Hamısı</Link>
+          {offers?.types.map(type => <Link key={type} replace href={offersHref(1, categoryId, type)}
             aria-current={adType === type ? "page" : undefined}>{typeLabels[type]}</Link>)}
         </nav>}
         {(categories.length > 1 || categoryId) && <nav className={styles.categories} aria-label="Elan kateqoriyaları">
-          <Link href={offersHref(1)} aria-current={!categoryId ? "page" : undefined}>
+          <Link replace href={offersHref(1)} aria-current={!categoryId ? "page" : undefined}>
             <Grid2X2 size={15} aria-hidden="true"/> {(offers?.types.length ?? 0) > 1 || adType ? "Bütün kateqoriyalar" : "Hamısı"}
           </Link>
           {categories.map(category => (
-            <Link key={category.id} href={offersHref(1, category.id)} prefetch={false} aria-current={categoryId === category.id ? "page" : undefined}>
+            <Link key={category.id} replace href={offersHref(1, category.id)} prefetch={false} aria-current={categoryId === category.id ? "page" : undefined}>
               {category.title}
             </Link>
           ))}
@@ -251,19 +260,19 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
         {offers && offers.items.length > 0 && <div className={`listing-grid ${styles.offers}`}>{offers.items.map(item => <ListingCard key={item.id} listing={item}/>)}</div>}
         {!offers?.items.length && <p className={styles.empty} role="status">
           {offers ? "Uyğun elan tapılmadı." : "Elanlar yüklənmədi."}
-          {(query || adType || categoryId) && <Link href={`/ownerships/${business.id}#business-offers`}>Filtrləri sıfırla</Link>}
+          {(query || adType || categoryId) && <Link replace href={`/ownerships/${business.id}#business-offers`}>Filtrləri sıfırla</Link>}
         </p>}
         {offers && (offers.lastPage > 1 || page > 1) && <nav className={styles.pagination} aria-label="Elan səhifələri">
-          {page > 1 && <Link href={offersHref(page - 1, categoryId)}><ArrowLeft size={16}/>Əvvəlki</Link>}
+          {page > 1 && <Link replace href={offersHref(page - 1, categoryId)}><ArrowLeft size={16}/>Əvvəlki</Link>}
           <span>{page} / {Math.max(offers.lastPage, page)}</span>
-          {page < offers.lastPage && <Link href={offersHref(page + 1, categoryId)}>Növbəti<ArrowRight size={16}/></Link>}
+          {page < offers.lastPage && <Link replace href={offersHref(page + 1, categoryId)}>Növbəti<ArrowRight size={16}/></Link>}
         </nav>}
       </section>}
-      {showAbout && <section id="business-about" className={styles.section}>
+      {showAbout && <section id="business-about" className={styles.section} hidden={active !== "home" && active !== "about"}>
         <h2>Haqqımızda</h2>
         <p className={styles.about}>{description}</p>
       </section>}
-      {gallery.length > 0 && <section id="business-gallery" className={styles.section}>
+      {gallery.length > 0 && <section id="business-gallery" className={styles.section} hidden={active !== "home" && active !== "gallery"}>
         <h2>Qalereya <span>{gallery.length}</span></h2>
         <div className={styles.gallery} data-count={Math.min(gallery.length, 5)}>
           {gallery.map((image, index) => <button key={image} type="button" onClick={() => setPreview(image)} aria-label={`Şəkli böyüt, ${index + 1}`}>
@@ -271,13 +280,14 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
           </button>)}
         </div>
       </section>}
-      {showContact && <section id="business-contact" className={styles.section}>
+      {showContact && <section id="business-contact" className={styles.section} hidden={active !== "home" && active !== "contact"}>
         <h2>Əlaqə</h2>
         <div className={styles.contacts}>
-          {phoneHref && <a href={phoneHref}><Phone size={17}/>{displayPhone(phone)}</a>}
-          {storefrontHref && <a href={storefrontHref} target="_blank" rel="noopener noreferrer"><Globe size={17}/>{siteName}</a>}
+          {phoneHref && <a className={styles.fact} href={phoneHref}><Phone size={18}/><span>Telefon<strong>{displayPhone(phone)}</strong></span></a>}
+          {storefrontHref && <a className={styles.fact} href={storefrontHref} target="_blank" rel="noopener noreferrer"><Globe size={18}/><span>Veb-sayt<strong>{siteName}<ArrowUpRight size={14}/></strong></span></a>}
           {socials.map(({ href, label, icon }) => <a key={icon} href={href} target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight size={15}/></a>)}
           <BusinessLocation business={business}/>
+          {active === "contact" && <BusinessHours workDays={business.work_days} names={business.work_day_names}/>}
         </div>
       </section>}
     </div>

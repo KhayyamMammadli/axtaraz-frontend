@@ -64,12 +64,6 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
   const showPremiumMark = showcase && (packageTier === "premium" || premiumPreview);
   const premiumLabel = premiumPreview ? "Biznes Premium nişanı — nümunə" : "Biznes Premium";
   const { saved, busy, toggle } = useFavorite("ownerships", business.id, { title: business.title, image: avatarImage || coverImage, href });
-  const external = true;
-  function openBusiness(event: MouseEvent<HTMLAnchorElement>) {
-    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-      event.currentTarget.target = window.matchMedia("(max-width: 640px)").matches ? "_self" : "_blank";
-    }
-  }
 
   function openCard(event: MouseEvent<HTMLElement>) {
     if (!(event.target instanceof Element) || event.target.closest("a, button")) return;
@@ -77,12 +71,6 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
     coverRef.current?.click();
   }
 
-  const linkProps = {
-    href,
-    target: external ? "_blank" : undefined,
-    rel: external ? "noopener noreferrer" : undefined,
-    onClick: openBusiness,
-  };
   const address = business.address?.trim();
   const city = address?.split(",")[0]?.trim();
   const category = business.category?.title?.trim() || "";
@@ -93,7 +81,7 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
   const paymentLabel = showcase ? "Kredit barədə məlumat göstərilməyib" : "Ödəniş üsulları";
   const title = (
     <div className="bcard-title">
-      <h3><Link {...linkProps} title={business.title}>{business.title}</Link></h3>
+      <h3><Link href={href} title={business.title}>{business.title}</Link></h3>
     </div>
   );
   const followButton = (
@@ -117,7 +105,7 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
         {onEdit && <button type="button" onClick={onEdit} aria-label={`${business.title} — redaktə et`}><Pencil size={17}/></button>}
         {onDelete && <button type="button" onClick={onDelete} aria-label={`${business.title} — sil`}><Trash2 size={17}/></button>}
       </div>}
-      <Link {...linkProps} ref={coverRef} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
+      <Link href={href} ref={coverRef} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
         aria-describedby={(showcase ? showPremiumMark : packageTier) ? packageBadgeId : undefined}>
         {coverImage ? (
           <img src={coverImage} alt="" loading="lazy" />
@@ -133,7 +121,7 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
       </Link>
       <div className="bcard-head">
         <div className="bcard-avatar-wrap">
-          <Link {...linkProps} className="bcard-avatar" aria-hidden="true" tabIndex={-1}>
+          <Link href={href} className="bcard-avatar" aria-hidden="true" tabIndex={-1}>
             {avatarImage ? (
               <img key={avatarImage} ref={avatarRef} src={avatarImage} alt="" loading="lazy"
                 onError={() => setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage])} />
