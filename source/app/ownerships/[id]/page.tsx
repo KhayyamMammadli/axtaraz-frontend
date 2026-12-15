@@ -1,11 +1,12 @@
 import { AD_TYPE_VALUES } from "@/features/listings/ad-types";
 import { notFound } from "next/navigation";
 import { getOfferCategories, getOwnershipById, getOwnershipOffers } from "@/features/ownerships/api";
+import { getPosts } from "@/features/posts/api";
 import { BusinessProfile } from "@/features/ownerships/business-profile";
 
 export default async function BusinessPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ q?: string; page?: string; category_id?: string; ad_type?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; category_id?: string; ad_type?: string; preview?: string }>;
 }) {
   const [{ id }, search] = await Promise.all([params, searchParams]);
   const business = await getOwnershipById(id);
@@ -18,7 +19,7 @@ export default async function BusinessPage({ params, searchParams }: {
   const categoryId = Number.isSafeInteger(rawCategory) && rawCategory > 0 ? rawCategory : undefined;
   const showOffers = business.active_menu_links?.includes("products") !== false;
   const categoriesRequest = showOffers ? getOfferCategories().catch(() => []) : Promise.resolve([]);
-  const [offers, categories] = await Promise.all([
+  const [offers, categories, posts] = await Promise.all([
     showOffers
       ? (categoryId
         ? categoriesRequest.then(categories => getOwnershipOffers(business.id, {
@@ -27,10 +28,13 @@ export default async function BusinessPage({ params, searchParams }: {
         : getOwnershipOffers(business.id, { page, query, adType })).catch(() => null)
       : null,
     categoriesRequest,
+    business.active_menu_links?.includes("blog") !== false
+      ? getPosts().then(items => items.filter(post => Number(post.ownership_id) === business.id)) : [],
   ]);
   const available = offers?.availableCategoryIds;
   const menuCategories = categories
     .filter(category => !available || category.id === categoryId || category.productCategoryIds.some(id => available.has(id)))
     .map(({ id, title }) => ({ id, title }));
-  return <BusinessProfile business={business} offers={offers} query={query} page={offers?.page ?? page} categories={menuCategories} categoryId={categoryId} adType={adType}/>;
+  const preview = process.env.NODE_ENV === "development" && search.preview === "biznes";
+  return <BusinessProfile key={business.id} business={business} preview={preview} posts={posts} offers={offers} query={query} page={offers?.page ?? page} categories={menuCategories} categoryId={categoryId} adType={adType}/>;
 }

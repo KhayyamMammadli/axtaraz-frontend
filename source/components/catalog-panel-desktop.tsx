@@ -55,7 +55,7 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
     const branch = category.children.length > 0;
     const quick = getCatalogQuickFilter(category.id);
     const active = path[depth]?.id === category.id;
-    const Icon = getCatalogCategoryIcon(category.id, parentIcon);
+    const Icon = getCatalogCategoryIcon(category.iconId ?? category.id, parentIcon);
     const rootIllustrated = depth === 0 && hasCatalogRootIllustration(category.id);
     const pointerProps = {
       onPointerEnter: (event: PointerEvent<HTMLElement>) => {
@@ -75,19 +75,19 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
     };
     const label = <>
       <span className={styles.icon} aria-hidden="true">
-        <CatalogPhotoIcon categoryId={category.id} size={depth === 0 ? 28 : 24} fallback={
+        <CatalogPhotoIcon categoryId={category.iconId ?? category.id} size={depth === 0 ? 28 : 24} fallback={
           rootIllustrated ? <CatalogRootIllustration categoryId={category.id} size={28} /> : <Icon size={depth === 0 ? 20 : 18} strokeWidth={1.7} />
         } />
       </span>
       <span className={styles.name}>
-        {category.title} <span className={styles.count}>({category.count})</span>
+        {category.title} {!category.href && <span className={styles.count}>({category.count})</span>}
       </span>
       {branch && <ChevronRight size={16} className={styles.chevron} aria-hidden="true" />}
     </>;
 
     if (quick && !branch) {
       return <li key={category.id} className={styles.quickRow} data-active={active || undefined}>
-        <Link id={rowId(category.id)} href={categoryHref(category.id)} prefetch={false} className={styles.row}
+        <Link id={rowId(category.id)} href={category.href ?? categoryHref(category.id)} prefetch={false} className={styles.row}
           data-catalog-row onNavigate={close} {...pointerProps}>{label}</Link>
         <button type="button" className={styles.quickExpand}
           aria-label={`${category.title} · ${quick === "make" ? "Markalar" : "Elan növləri"}`}
@@ -106,7 +106,7 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
           {label}
         </button>
       ) : (
-        <Link href={categoryHref(category.id)} prefetch={false} className={styles.row} data-catalog-row
+        <Link href={category.href ?? categoryHref(category.id)} prefetch={false} className={styles.row} data-catalog-row
           onNavigate={close} {...pointerProps}>
           {label}
         </Link>
@@ -127,7 +127,7 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
         return <section key={category.id} id={columnId(category.id)} className={styles.level} aria-label={category.title}>
           <div className={styles.heading}>
             <h2>{category.title}</h2>
-            <Link href={categoryHref(category.id)} prefetch={false} onNavigate={close} aria-label={`${category.title} üzrə bütün elanlar`}>
+            <Link href={category.href ?? categoryHref(category.id)} prefetch={false} onNavigate={close} aria-label={`${category.title} üzrə bütün elanlar`}>
               Hamısı <ArrowUpRight size={13} aria-hidden="true" />
             </Link>
           </div>

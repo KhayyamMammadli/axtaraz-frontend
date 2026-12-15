@@ -32,7 +32,13 @@ async function categories(): Promise<ApiCategory[]> {
 }
 
 // Keep one tree lookup per render; Redis owns cross-request invalidation.
-export const getListingCatalog = cache(async () => clean(await categories()));
+export const getListingCatalog = cache(async () => {
+  const tree = clean(await categories());
+  if (process.env.NODE_ENV !== "development") return tree;
+  const { getLocalSamples } = await import("@/features/search/local-samples");
+  const addSamples = (item: CatalogCategory) => ({ ...item, count: item.count + getLocalSamples(String(item.id)).length });
+  return tree.map(root => ({ ...addSamples(root), children: root.children.map(addSamples) }));
+});
 
 export async function getListingCategoryPath(id: string | undefined) {
   if (!id) return [];

@@ -30,22 +30,33 @@ function FollowBusiness({ seller }: { seller: Seller }) {
   );
 }
 
-export function SellerProfile({ seller }: { seller: Seller }) {
+export function SellerProfile({ seller, own = false }: { seller: Seller; own?: boolean }) {
   const [index, setIndex] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const src = seller.image && profileLogoSources(seller.image)[index];
   const business = seller.href.startsWith("/ownerships/");
   return (
     <div className={styles.sellerProfile}>
       <Link className={styles.sellerIdentity} href={seller.href}>
         <span className={styles.avatar}>
-          {src ? <img src={src} alt="" onError={() => setIndex((value) => value + 1)} /> : <UserRound size={24} />}
+          {!loaded && <UserRound size={24} />}
+          {src && (
+            <img
+              key={src}
+              src={src}
+              alt=""
+              hidden={!loaded}
+              onLoad={() => setLoaded(true)}
+              onError={() => { setLoaded(false); setIndex((value) => value + 1); }}
+            />
+          )}
         </span>
         <span>
           <strong>{seller.name}</strong>
           <small>{business ? "Biznes" : "Fərdi satıcı"}</small>
         </span>
       </Link>
-      {business && <FollowBusiness seller={seller} />}
+      {business && !own && <FollowBusiness seller={seller} />}
       <Link className={styles.sellerLink} href={seller.href}>
         Bütün elanlarına bax
         <ArrowRight size={16} />

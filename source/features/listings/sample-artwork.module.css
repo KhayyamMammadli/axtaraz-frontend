@@ -1,0 +1,16 @@
+.frame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse at center, #fff 20%, #f4f5f7);
+  container-type: size;
+}
+
+@container (max-height: 145px) {
+  .frame > span { transform: scale(.74); }
+}
+
+@container (min-height: 260px) {
+  .frame > span { transform: scale(1.6); }
+}

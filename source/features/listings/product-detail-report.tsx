@@ -1,20 +1,23 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { MessageApiError } from "@/features/messages/api";
 import { createTicket, maxSupportText } from "@/features/support/api";
 import type { Listing } from "./data";
 import styles from "./product-detail.module.css";
 
 export function ListingReport({ listing }: { listing: Listing }) {
+  const inFlight = useRef(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [ticket, setTicket] = useState<number>();
   const context = `Elan №${listing.id} · ${listing.title}\nhttps://axtar.az/ad/${encodeURIComponent(listing.slug)}`;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending) return;
+    if (inFlight.current) return;
     const data = new FormData(event.currentTarget);
+    inFlight.current = true;
     setSending(true);
     setError("");
     try {
@@ -22,8 +25,9 @@ export function ListingReport({ listing }: { listing: Listing }) {
       const details = String(data.get("details") || "").trim();
       setTicket(await createTicket(subject, [context, details].filter(Boolean).join("\n")));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Şikayət göndərilmədi. Yenidən cəhd edin.");
+      setError(reason instanceof MessageApiError ? reason.message : "Göndəriş təsdiqlənmədi. Müraciətlərinizi yoxlayın.");
     } finally {
+      inFlight.current = false;
       setSending(false);
     }
   }

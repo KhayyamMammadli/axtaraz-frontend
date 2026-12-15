@@ -1,3 +1,4 @@
+import { searchPublicInventory } from "./public-search";
 import { cookies, headers } from "next/headers";
 import { sessionCookie } from "@/features/auth/server-session";
 import { clientIp } from "@/features/client-ip";
@@ -82,6 +83,14 @@ export async function getSearchFacets(query: string, filters: SearchFilters = {}
 
 /** GET {search}/search/products: the answer is { data: [...], meta: { total, ... }, success } */
 export async function searchProducts(query: string, perPage = 60, filters: SearchFilters = {}, ids?: string[], request: ProductRequest = {}): Promise<{ items: Listing[]; total: number }> {
+  if (!ids && query.trim()) {
+    const current = await searchPublicInventory(query, filters).catch(() => null);
+    if (current) {
+      const start = ((request.page ?? 1) - 1) * perPage;
+      const items = await toListings(current.slice(start, start + perPage), { categoryId: filters.categoryId, countOnly: request.countOnly });
+      return { items, total: current.length };
+    }
+  }
   const params = filterParams(query, filters, true, ids);
   params.set("per_page", String(perPage));
   if (request.page) params.set("page", String(request.page));

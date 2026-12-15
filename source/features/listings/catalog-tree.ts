@@ -1,4 +1,4 @@
-export type CatalogCategory = { id: number; title: string; count: number; children: CatalogCategory[] };
+export type CatalogCategory = { id: number; title: string; count: number; children: CatalogCategory[]; href?: string; iconId?: number };
 export const REAL_ESTATE_CATEGORY = 3;
 
 export const categoryHref = (id: number) => `/full-search?category=${id}`;

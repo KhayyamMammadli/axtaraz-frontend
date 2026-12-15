@@ -191,7 +191,7 @@ function toOffers(value: unknown): Partial<Record<OfferType, Offer[]>> {
 }
 
 /** `token` (the signed customer) is sent only to let the owner open an ad that is not active; those answers are never cached */
-export async function getProductBySlug(slug: string, token?: string): Promise<{ listing: Listing; related: Listing[] } | null> {
+export async function getProductBySlug(slug: string, token?: string): Promise<{ listing: Listing; related: Listing[]; active: boolean } | null> {
   if (!slug || slug.length > 300 || /[\s/\\?#]/.test(slug)) return null;
   const response = await fetch(`${PRODUCTS_API_URL}/${encodeURIComponent(slug)}`, token
     ? { headers: { Accept: "application/json", Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(12000) }
@@ -215,8 +215,14 @@ export async function getProductBySlug(slug: string, token?: string): Promise<{ 
       ? params.fields.find((field: { field_id?: unknown }) => Number(field?.field_id) === MOBILE_NUMBER_FIELD)?.value
       : undefined)
     : undefined;
+  const before = params.price_before ?? payload.price_before;
+  const discounted = (typeof before === "string" || typeof before === "number")
+    && params.price != null && String(params.price).trim() !== "" && Number(params.price) >= 0
+    && Number.isFinite(Number(before)) && Number(before) > Number(params.price);
   return {
+    active: typeof payload.status === "string" && payload.status.toLowerCase() === "active",
     listing: {
+      ...(discounted ? { oldPrice: formatPrice(before) } : {}),
       id: String(payload.id), slug: payload.id_slug, title: params.title, price: params.price == null ? "" : formatPrice(params.price),
       description: params.description || "", location: typeof params.city?.title === "string" ? params.city.title : "",
       image: images[0] || "", images, age: formatAge(payload.started_at || payload.created_at), level: payload.level || "simple", adType: parseAdType(payload.ad_type),
@@ -227,7 +233,8 @@ export async function getProductBySlug(slug: string, token?: string): Promise<{ 
       ...(params.latitude != null && params.longitude != null && String(params.latitude).trim() !== "" && String(params.longitude).trim() !== ""
         && (latitude !== 0 || longitude !== 0) && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : {}),
       ...(sellerName ? { seller: { id: owner.id, name: sellerName, image: sellerImage ? new URL(sellerImage, AXTAR_API_BASE_URL).href : undefined, href: payload.ownership ? `/ownerships/${owner.id}` : `/seller/${owner.id}` } } : {}),
-      breadcrumb,
+      breadcrumb: breadcrumb.map((item: { id: number; title: string }) =>
+        item.id === 2 && item.title === "Elektroika" ? { ...item, title: "Elektronika" } : item),
       specs: await productSpecs(String(categoryId ?? ""), params.title, payload.fields?.length ? payload.fields : params.fields),
       offers: toOffers(payload.offers),
       ...(token && payload.inactive_notice && typeof payload.inactive_notice.status === "string" ? { inactive: { status: payload.inactive_notice.status, label: String(payload.inactive_notice.label || ""), reason: typeof payload.inactive_notice.reason === "string" ? payload.inactive_notice.reason : "" } } : {}),

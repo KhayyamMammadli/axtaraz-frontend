@@ -1,4 +1,5 @@
 import { AD_TYPE_VALUES, parseAdType, type AdType } from "@/features/listings/ad-types";
+import { searchScore } from "@/features/search/search-relevance";
 import type { ListingProduct } from "@/features/listings/api";
 
 export type BusinessFilters = {
@@ -26,8 +27,10 @@ export function filterBusinessInventory(products: ListingProduct[], { categoryId
     types.add(type);
     if ((allowed && !allowed.has(id)) || (adType && type !== adType)) return false;
     if (!terms.length) return true;
-    const content = searchable([item.title, item.description, item.id].join(" "));
-    return terms.every(term => content.includes(term));
+    if (searchScore({ title: item.title, description: [item.description, item.id].join(" ") }, query)) return true;
+    // Keep partial text matches while requiring exact model and listing numbers.
+    const content = searchable([item.title, item.description].join(" "));
+    return terms.every(term => !/\d/.test(term) && content.includes(term));
   });
   const pageSize = 12;
   const lastPage = Math.max(1, Math.ceil(matches.length / pageSize));

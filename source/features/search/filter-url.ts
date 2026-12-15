@@ -1,3 +1,4 @@
+import { discoveryFields } from "./discovery-filters";
 import { AGE_FIELD, ageLimits, LOST_ITEMS, usesCatalogForm } from "./catalog-scope";
 import { lostItemFields } from "./lost-item-filters";
 import type { SearchFilters } from "./api";
@@ -37,8 +38,8 @@ export type UrlParams = Record<string, string | string[] | undefined>;
 export const SORTS = { newest: "Ən yenilər", oldest: "Ən köhnələr", cheap: "Ən ucuz", expensive: "Ən bahalı" } as const;
 export const isSearchSort = (value: string | undefined): value is keyof typeof SORTS => value !== undefined && Object.hasOwn(SORTS, value);
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
-export const attributeFilterKey = /^a(\d+|property_(?:intent|utilities|district|settlement|landmark)|garage_transaction|floor_position|deed|repair|furnished|office_building|transport_intent|tire_size|tire_width|tire_profile|rim_diameter|rim_bolt_pattern|tire_season|vehicle_credit|vehicle_barter|(?:el|srv|lost)_[a-z]+|(?:form|text)_\d{1,6})$/;
-export const rangeFilterKey = /^r(\d+|floor|building_floors|work_hours|vessel_length|vessel_power|seat_count|form_125)$/;
+export const attributeFilterKey = /^a(dx_[a-z_]+|\d+|property_(?:intent|utilities|district|settlement|landmark)|garage_transaction|floor_position|deed|repair|furnished|office_building|transport_intent|tire_size|tire_width|tire_profile|rim_diameter|rim_bolt_pattern|tire_season|vehicle_credit|vehicle_barter|(?:el|srv|lost)_[a-z]+|(?:form|text)_\d{1,6})$/;
+export const rangeFilterKey = /^r(dx_[a-z_]+|\d+|floor|building_floors|work_hours|vessel_length|vessel_power|seat_count|form_125)$/;
 
 export function searchParamsRecord(params: URLSearchParams): UrlParams {
   const result: UrlParams = Object.create(null);
@@ -67,6 +68,7 @@ export function parseFilters(params: UrlParams): SearchFilters {
   const transportFields = getTransportFilterFields(filters.categoryId);
   const electronicsFields = getElectronicsFilterFields(filters.categoryId);
   const serviceFields = getServiceFilterFields(filters.categoryId);
+  const discovery = discoveryFields(filters.categoryId);
   for (const [key, value] of Object.entries(params)) {
     const attr = attributeFilterKey.exec(key), range = rangeFilterKey.exec(key);
     if (attr && value !== undefined) {
@@ -74,6 +76,12 @@ export function parseFilters(params: UrlParams): SearchFilters {
       const transport = transportFields.find(field => String(field.id) === attr[1]);
       const service = serviceFields.find(field => field.id === attr[1]);
       const raw = [value].flat();
+      if (attr[1].startsWith("dx_")) {
+        const choices = discovery.find(field => `dx_${field.id}` === attr[1])?.choices;
+        const valid = [...new Set(raw.flatMap(item => item.split(",")))].filter(option => choices && Object.hasOwn(choices, option));
+        if (valid.length) filters.attrs![attr[1]] = valid;
+        continue;
+      }
       if (attr[1].startsWith("text_") && usesCatalogForm(filters.categoryId)) {
         const text = raw[0]?.trim().slice(0, 80);
         if (text) filters.attrs![attr[1]] = [text];
@@ -112,10 +120,11 @@ export function parseFilters(params: UrlParams): SearchFilters {
       const field = propertyFields.find(field => String(field.id) === range[1]);
       const transport = transportFields.find(field => String(field.id) === range[1]);
       const age = filters.categoryId === "135" && range[1] === AGE_FIELD;
-      if (!age && !field && !transport && !/^\d+$/.test(range[1])) continue;
+      const extra = discovery.find(field => field.measure && `dx_${field.id}` === range[1]);
+      if (!extra && !age && !field && !transport && !/^\d+$/.test(range[1])) continue;
       if ((field && !isPropertyRange(field)) || (transport && !isTransportRange(transport))) continue;
       const floor = field && isPropertyFloorRange(field);
-      const format = age || floor || transport?.range?.integer ? "integer" : "decimal";
+      const format = extra?.integer || age || floor || transport?.range?.integer ? "integer" : "decimal";
       const min = normalizeFilterNumber(from, format), max = normalizeFilterNumber(to, format);
       if ((from.trim() && min === undefined) || (to.trim() && max === undefined)) continue;
       if (age && [min, max].some(value => value !== undefined && (Number(value) < ageLimits.min || Number(value) > ageLimits.max))) continue;
@@ -171,7 +180,7 @@ export function filtersToQuery(current: URLSearchParams, filters: SearchFilters)
   for (const [field, values] of Object.entries(filters.attrs ?? {})) {
     if (!values.length) continue;
     // The router's segment cache can collapse repeated query keys during navigation.
-    if (transportOptions.has(field) || serviceOptions.has(field) || /^(form|lost)_/.test(field)) next.set(`a${field}`, values.join(","));
+    if (transportOptions.has(field) || serviceOptions.has(field) || /^(form|lost|dx)_/.test(field)) next.set(`a${field}`, values.join(","));
     else values.forEach(value => next.append(`a${field}`, value));
   }
   for (const [field, range] of Object.entries(filters.ranges ?? {})) {

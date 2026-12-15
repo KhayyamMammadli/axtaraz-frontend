@@ -16,6 +16,7 @@ import {
   Maximize2,
   MoreHorizontal,
   Megaphone,
+  Pencil,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -124,13 +125,31 @@ function ProductDescription({ description }: { description?: string }) {
   );
 }
 
+function ListingPrice({ listing, mobile = false }: { listing: Listing; mobile?: boolean }) {
+  if (!listing.price) return null;
+  return (
+    <p className={mobile ? styles.mobilePrice : styles.price}>
+      {listing.oldPrice ? (
+        <>
+          <span className={styles.discountPrice}><span className="sr-only">Yeni qiymət </span>{listing.price}</span>
+          <s className={styles.oldPrice}><span className="sr-only">Əvvəlki qiymət </span>{listing.oldPrice}</s>
+        </>
+      ) : listing.price}
+    </p>
+  );
+}
+
 export function ProductDetail({
   listing,
   related,
+  ownerCustomerId,
+  promotionAvailable = false,
   resumePromotion = false,
 }: {
   listing: Listing;
   related: Listing[];
+  ownerCustomerId?: number;
+  promotionAvailable?: boolean;
   resumePromotion?: boolean;
 }) {
   const router = useRouter();
@@ -152,21 +171,22 @@ export function ProductDetail({
     [notice, setNotice] = useState("");
   const openedPromotion = useRef<string | null>(null);
 
-  function openPromotion() {
-    if (listing.inactive) return;
-    if (session.customer) setPromote(true);
-    else openLoginModal({ next: `/ad/${encodeURIComponent(listing.slug)}?promote=1` });
-  }
+  const own = ownerCustomerId !== undefined && (session.loading || session.customer?.id === ownerCustomerId);
+  const canPromote = own && promotionAvailable && !listing.inactive && !session.loading && !session.error;
 
   useEffect(() => {
-    if (!resumePromotion || !session.customer || listing.inactive || openedPromotion.current === listing.id)
+    if (!canPromote) {
+      setPromote(false);
       return;
+    }
+    if (!resumePromotion || openedPromotion.current === listing.id) return;
     openedPromotion.current = listing.id;
     const current = new URL(window.location.href);
     current.searchParams.delete("promote");
     window.history.replaceState(window.history.state, "", current);
     setPromote(true);
-  }, [resumePromotion, session.customer, listing.id, listing.inactive]);
+  }, [resumePromotion, canPromote, listing.id]);
+
   const [activeImage, setActiveImage] = useState(0);
   /** The full (silent) video of the ad plays in place of the big photo after "Videoya bax" */
   const [showVideo, setShowVideo] = useState(false);
@@ -219,7 +239,22 @@ export function ProductDetail({
     { label: "Şəhər", value: listing.location },
     { label: "Metro", value: listing.subway },
   ].filter((item) => item.value);
-  const contact = { phone, phoneHref, messageHref };
+  const actions = (mobile = false) => own ? (
+    <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Elanı idarə et">
+      <Link href={`/ad/create?type=${listing.adType || "offer"}&edit=${encodeURIComponent(listing.id)}`}>
+        <Pencil size={17} />
+        Redaktə et
+      </Link>
+      {promotionAvailable && !listing.inactive && (
+        <button type="button" disabled={!canPromote} onClick={() => setPromote(true)}>
+          <Megaphone size={18} />
+          Reklam et
+        </button>
+      )}
+    </div>
+  ) : (
+    <ProductContact phone={phone} phoneHref={phoneHref} messageHref={messageHref} mobile={mobile} />
+  );
   const menuRoot = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -310,19 +345,21 @@ export function ProductDetail({
         )}
         <div className={styles.titleRow}>
           <div className={styles.titleCopy}>
-            {listing.price && <p className={styles.mobilePrice}>{listing.price}</p>}
+            <ListingPrice listing={listing} mobile />
             <h1>{listing.title}</h1>
           </div>
           <div className={styles.topActions}>
-            <button
-              onClick={toggleSaved}
-              disabled={favoriteBusy}
-              aria-busy={favoriteBusy}
-              aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"}
-              aria-pressed={saved}
-            >
-              <Heart size={21} fill={saved ? "currentColor" : "none"} />
-            </button>
+            {!own && (
+              <button
+                onClick={toggleSaved}
+                disabled={favoriteBusy}
+                aria-busy={favoriteBusy}
+                aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"}
+                aria-pressed={saved}
+              >
+                <Heart size={21} fill={saved ? "currentColor" : "none"} />
+              </button>
+            )}
             <div ref={menuRoot} className={styles.moreWrap}>
               <button
                 onClick={() => setMenu((value) => !value)}
@@ -337,16 +374,18 @@ export function ProductDetail({
                     <SiteIcon code="f14d" />
                     Paylaş
                   </button>
-                  <button
-                    onClick={() => {
-                      setMenu(false);
-                      if (!session.customer) openLoginModal();
-                      else setModal("Şikayət et");
-                    }}
-                  >
-                    <SiteIcon code="f071" />
-                    Şikayət et
-                  </button>
+                  {!own && (
+                    <button
+                      onClick={() => {
+                        setMenu(false);
+                        if (!session.customer) openLoginModal();
+                        else setModal("Şikayət et");
+                      }}
+                    >
+                      <SiteIcon code="f071" />
+                      Şikayət et
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -438,25 +477,12 @@ export function ProductDetail({
                 </span>
               )}
             </div>
-            {!listing.inactive && (
-              <div className={styles.advertiseRow}>
-                <button
-                  type="button"
-                  className={styles.advertise}
-                  disabled={session.loading}
-                  onClick={openPromotion}
-                >
-                  <Megaphone size={17} aria-hidden="true" />
-                  Reklam et
-                </button>
-              </div>
-            )}
           </div>
           <aside className={styles.sidebar}>
             <section className={styles.seller}>
-              {listing.price && <p className={styles.price}>{listing.price}</p>}
-              <ProductContact {...contact} />
-              {listing.seller && <SellerProfile key={listing.seller.href} seller={listing.seller} />}
+              <ListingPrice listing={listing} />
+              {actions()}
+              {listing.seller && <SellerProfile key={listing.seller.href} seller={listing.seller} own={own} />}
             </section>
             {(hasCoordinates || listing.address || listing.location || listing.subway) && (
               <section className={styles.address}>
@@ -473,7 +499,7 @@ export function ProductDetail({
                 )}
               </section>
             )}
-            <section className={styles.safety}>
+            {!own && <section className={styles.safety}>
               <span>
                 <ShieldCheck size={27} />
               </span>
@@ -485,7 +511,7 @@ export function ProductDetail({
                   <ArrowRight size={16} />
                 </button>
               </div>
-            </section>
+            </section>}
           </aside>
         </div>
         {related.length > 0 && (
@@ -498,7 +524,7 @@ export function ProductDetail({
             </div>
           </section>
         )}
-        <ProductContact {...contact} mobile />
+        {actions(true)}
         {viewer && !plate && !mobileNumber && (
           <ImageViewer
             images={images.map((src) => ({ src, alt: listing.title }))}
@@ -520,7 +546,7 @@ export function ProductDetail({
             <X size={15} />
           </button>
         )}
-        {promote && <PromoteListingDialog listing={listing} onClose={() => setPromote(false)} />}
+        {canPromote && promote && <PromoteListingDialog listing={listing} onClose={() => setPromote(false)} />}
         {modal && (
           <dialog ref={dialog} aria-label={modal} className={styles.dialog} onCancel={() => setModal(null)}>
             <div>

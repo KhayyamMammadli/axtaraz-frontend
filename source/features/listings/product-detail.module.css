@@ -8,7 +8,7 @@
 .screen :is(button,input,select,textarea) { font-family: inherit; }
 .screen :is(button,a):focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 3px; }
 .page, .main, .sidebar, .titleCopy { min-width: 0; }
-.breadcrumb, .path, .topActions, .titleRow, .stats, .stats span, .addressLine, .sellerIdentity, .sellerLink, .follow, .advertise, .contact, .contact a, .mobileContact a, .safety button, .mapButton, .description > button {
+.breadcrumb, .path, .topActions, .titleRow, .stats, .stats span, .addressLine, .sellerIdentity, .sellerLink, .follow, .contact, .contact a, .mobileContact a, .safety button, .mapButton, .description > button {
   display: flex; align-items: center; gap: 8px;
 }
 .breadcrumb { flex-wrap: wrap; color: var(--label); font-size: 13px; }
@@ -59,23 +59,26 @@
 .description > button[aria-expanded=true] svg { transform: rotate(180deg); }
 .stats { flex-wrap: wrap; gap: 8px 18px; color: var(--label); font-size: 13px; margin: 16px 0; }
 .stats span { gap: 5px; }
-.advertise { min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--brand-blush); color: var(--brand-logo); font-size: 14px; font-weight: 550; }
-.advertise:disabled, .confirm:disabled { opacity: .65; cursor: wait; }
+.contact button:disabled, .mobileContact button:disabled, .confirm:disabled { opacity: .65; cursor: wait; }
 
 .sidebar { display: flex; flex-direction: column; gap: 14px; }
 .seller { padding: 22px; }
 .price, .mobilePrice { font-size: 32px; line-height: 1.2; color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; margin: 0 0 18px; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.discountPrice { color: var(--brand-logo); }
+.oldPrice { color: var(--label); font-size: .6em; font-weight: 500; margin-left: 10px; white-space: nowrap; letter-spacing: normal; }
 .contact { flex-wrap: wrap; }
-.contact a, .mobileContact a {
+.contact :is(a,button), .mobileContact :is(a,button) {
+  display: flex; gap: 8px; align-items: center; border: 0;
   flex: 1 0 auto; justify-content: center; min-height: 46px; padding: 0 12px; background: var(--brand-logo);
   color: white; border-radius: 13px; font-size: 14px; font-weight: 600;
 }
-.contact a + a, .mobileContact a + a { color: var(--brand-logo); background: var(--brand-blush); }
+.contact a + :is(a,button), .mobileContact a + :is(a,button) { color: var(--brand-logo); background: var(--brand-blush); }
 .sellerProfile { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; padding-top: 18px; border-top: var(--edge); }
 .sellerIdentity { flex: 1; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
 .sellerIdentity strong { display: block; font-size: 16px; font-weight: 600; }
 .sellerIdentity small { font-size: 13px; color: var(--label); }
 .avatar { display: grid; place-items: center; flex: none; background: var(--soft); border: var(--edge); border-radius: 50%; width: 52px; height: 52px; color: var(--label); overflow: hidden; }
+.avatar img[hidden] { display: none; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .follow { padding: 8px 12px; border: 0; color: var(--brand-logo); background: var(--brand-blush); border-radius: 12px; font-size: 14px; font-weight: 550; }
 .sellerLink { width: 100%; justify-content: space-between; color: var(--label); font-size: 14px; min-height: 34px; }
@@ -140,11 +143,10 @@
   .sidebar { order: 6; gap: 12px; }
   .seller:not(:has(.sellerProfile)), .seller > .price, .contact { display: none; }
   .sellerProfile { margin: 0; padding: 0; border: 0; }
-  .advertiseRow { order: 7; margin-top: 16px; }
   .related { order: 8; }
   .related > h2 { font-size: 21px; }
   .relatedGrid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
   .mobileContact { display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fffffff5; border-top: var(--edge); backdrop-filter: blur(14px); }
-  .mobileContact a { flex: 1; padding: 0 4px; height: 48px; }
+  .mobileContact :is(a,button) { flex: 1; padding: 0 4px; height: 48px; }
   .toast { bottom: calc(env(safe-area-inset-bottom) + 80px); }
 }

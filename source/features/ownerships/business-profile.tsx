@@ -1,12 +1,15 @@
 "use client";
 
-import { SearchButton } from "@/components/search-button";
+import { BusinessSearch } from "./business-search";
+import { BusinessMessage } from "./business-message";
+import { ProfileSections } from "./profile-sections";
+import type { BlogPost } from "@/features/posts/api";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, Globe, Grid2X2, House,
-  ChevronLeft, Expand, MessageCircle, Phone, Plus, Share, X,
+  ChevronLeft, Expand, Phone, Plus, Share, X,
 } from "lucide-react";
 import type { AdType } from "@/features/listings/ad-types";
 import { ImageViewer } from "@/components/image-viewer";
@@ -50,7 +53,9 @@ function webHref(value?: string | null) {
   }
 }
 
-export function BusinessProfile({ business, offers, query, page, categories, categoryId, adType }: {
+export function BusinessProfile({ business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
+  preview: boolean;
+  posts: BlogPost[];
   business: Ownership;
   offers: Awaited<ReturnType<typeof getOwnershipOffers>> | null;
   query: string;
@@ -92,18 +97,27 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
   const siteName = storefrontHref && new URL(storefrontHref).hostname;
   const description = business.description?.replace(/<[^>]*>/g, "").trim();
   const showOffers = enabled("products") && Boolean(count || offers?.items.length || !offers || query || categoryId || adType);
+  const contacts = offers?.contacts ?? [];
+  const discounts = offers?.discounts ?? [];
+  const canMessage = contacts.length > 0;
   const showAbout = enabled("about") && Boolean(description);
   const showContact = Boolean(phoneHref || business.address?.trim() || storefrontHref || socials.length);
   const sections = [
     { id: "home", label: "Ana səhifə" },
     { id: "offers", label: "Elanlar", count, visible: showOffers },
+    { id: "discounts", label: "Kampaniyalar", visible: Boolean(discounts.length || sample) },
+    { id: "posts", label: "Bloqlar", visible: Boolean(posts.length || sample) },
+    { id: "branches", label: "Filiallar", visible: sample },
+    { id: "ratings", label: "Rəylər", visible: sample },
     { id: "about", label: "Haqqımızda", visible: showAbout },
     { id: "gallery", label: "Qalereya", count: gallery.length, visible: gallery.length > 0 },
+    { id: "stats", label: "Statistika", visible: Boolean(offers?.count) },
     { id: "contact", label: "Əlaqə", visible: showContact },
   ].filter(section => section.visible !== false);
   const sectionIds = sections.map(section => section.id).join(",");
   const offersHref = (number: number, category?: number, type: AdType | null = adType ?? null, term = query) => {
     const params = new URLSearchParams();
+    if (sample) params.set("preview", "biznes");
     if (number > 1) params.set("page", String(number));
     if (term) params.set("q", term);
     if (type) params.set("ad_type", type);
@@ -192,7 +206,7 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
             {business.slogan?.trim() && <p className={styles.slogan}>{business.slogan}</p>}
           </div>
           <div className={styles.actions}>
-            <Link className={styles.message} href="/messages"><MessageCircle size={17}/>Mesaj yaz</Link>
+            <BusinessMessage contacts={contacts} name={business.title}/>
             <button className={styles.follow} type="button" disabled={followPending} onClick={event => void toggleFollowing(event)} aria-pressed={following}>
               {following ? <Check size={16}/> : <Plus size={16}/>}{following ? "İzlənir" : "İzlə"}
             </button>
@@ -226,21 +240,12 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
     </nav>}
 
     <div className={styles.content}>
+      {sample && <p className={styles.previewNotice}>Yerli önizləmə · Nümunə kimi işarələnən məlumatlar biznesə aid deyil.</p>}
       {showOffers && <section id="business-offers" className={styles.section} hidden={active !== "home" && active !== "offers"}>
         <div className={styles.offersHead}>
-          <h2>Elanlar <span>{offers?.total ?? count}</span></h2>
-          <form action={`/ownerships/${business.id}#business-offers`} className={styles.search} role="search" aria-label="Biznes elanları"
-            onSubmit={event => {
-              event.preventDefault();
-              const term = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-              router.replace(offersHref(1, categoryId, adType, term));
-              setActive("offers");
-            }}>
-            <input key={query} name="q" maxLength={200} aria-label="Bu biznesin elanlarında axtar" placeholder="Bu biznesin elanlarında axtar..." defaultValue={query}/>
-            {adType && <input type="hidden" name="ad_type" value={adType}/>}
-            {categoryId && <input type="hidden" name="category_id" value={categoryId}/>}
-            <SearchButton label="Bu biznesin elanlarında axtar" />
-          </form>
+          <h2 aria-live="polite">Elanlar <span>{offers?.total ?? count}</span></h2>
+          <BusinessSearch key={`${categoryId}-${adType}`} query={query}
+            href={term => offersHref(1, categoryId, adType, term)} onSearch={() => setActive("offers")} />
         </div>
         {((offers?.types.length ?? 0) > 1 || adType) && <nav className={styles.types} aria-label="Elan növü">
           <Link replace href={offersHref(1, categoryId, null)} aria-current={!adType ? "page" : undefined}>Hamısı</Link>
@@ -260,7 +265,7 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
         {offers && offers.items.length > 0 && <div className={`listing-grid ${styles.offers}`}>{offers.items.map(item => <ListingCard key={item.id} listing={item}/>)}</div>}
         {!offers?.items.length && <p className={styles.empty} role="status">
           {offers ? "Uyğun elan tapılmadı." : "Elanlar yüklənmədi."}
-          {(query || adType || categoryId) && <Link replace href={`/ownerships/${business.id}#business-offers`}>Filtrləri sıfırla</Link>}
+          {(query || adType || categoryId) && <Link replace href={offersHref(1, undefined, null, "")}>Filtrləri sıfırla</Link>}
         </p>}
         {offers && (offers.lastPage > 1 || page > 1) && <nav className={styles.pagination} aria-label="Elan səhifələri">
           {page > 1 && <Link replace href={offersHref(page - 1, categoryId)}><ArrowLeft size={16}/>Əvvəlki</Link>}
@@ -268,6 +273,8 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
           {page < offers.lastPage && <Link replace href={offersHref(page + 1, categoryId)}>Növbəti<ArrowRight size={16}/></Link>}
         </nav>}
       </section>}
+      <ProfileSections active={active} preview={sample} posts={posts} discounts={discounts}
+        views={offers?.views} count={offers?.count ?? 0} />
       {showAbout && <section id="business-about" className={styles.section} hidden={active !== "home" && active !== "about"}>
         <h2>Haqqımızda</h2>
         <p className={styles.about}>{description}</p>
@@ -292,10 +299,10 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
       </section>}
     </div>
 
-    <div className={styles.mobileContact} aria-label="Bizneslə əlaqə">
+    {(canMessage || phoneHref) && <div className={styles.mobileContact} aria-label="Bizneslə əlaqə">
       {phoneHref && <a href={phoneHref}><Phone size={19}/>Zəng et</a>}
-      <Link href="/messages"><MessageCircle size={19}/>Mesaj yaz</Link>
-    </div>
+      <BusinessMessage contacts={contacts} name={business.title}/>
+    </div>}
     {notice && <button className={styles.notice} onClick={() => setNotice("")}>{notice} <X size={15}/></button>}
     {preview && previewImages.includes(preview) && <ImageViewer title={business.title} images={previewImages.map(src => ({ src, alt: business.title }))} initialIndex={previewImages.indexOf(preview)} onClose={() => setPreview(null)}/>}
   </div>;

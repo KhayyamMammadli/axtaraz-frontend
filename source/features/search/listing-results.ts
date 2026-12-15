@@ -1,4 +1,7 @@
 import { cache } from "react";
+import { getLocalSamples } from "./local-samples";
+import { searchScore } from "./search-relevance";
+import { hasDiscoveryFilters, withoutDiscoveryFilters, matchesDiscovery } from "./discovery-filters";
 import { catalogFilters, catalogMatcher, hasCatalogSelection, withoutCatalogFilters } from "./catalog-filters";
 import { LOST_ITEMS, usesCatalogForm } from "./catalog-scope";
 import { listProducts } from "@/features/listings/listing-api";
@@ -78,15 +81,6 @@ export async function listingLocationMatcher(locations: string[], metros: string
   };
 }
 
-function titleTokens(text: string) {
-  return text.toLocaleLowerCase("az").normalize("NFKD").replace(/\p{M}/gu, "").replace(/ı/g, "i").replace(/ə/g, "e").match(/[\p{L}\p{N}]+/gu) ?? [];
-}
-
-function matchesTerm(title: string, query: string[]) {
-  const words = titleTokens(title);
-  return query.every(token => words.some(word => word === token || (token.length >= 3 && word.startsWith(token))));
-}
-
 export function matchesPrice(item: Listing, filters: SearchFilters) {
   const minimum = Number(filters.priceFrom ?? 0);
   if (minimum === 0 && filters.priceTo === undefined) return true;
@@ -108,8 +102,29 @@ async function collectInventory(loadPage: (page: number) => Promise<{ items: Lis
   return items;
 }
 
-function boundedInventory(filters: SearchFilters, signal?: AbortSignal, countOnly = false) {
-  return collectInventory(page => listProducts(pageSize, filters, { page, signal, countOnly }));
+/** Local rows are added only after the remote page totals have been validated. */
+function withLocalSamples(items: Listing[], filters: SearchFilters, term = "") {
+  const samples = getLocalSamples(filters.categoryId, term).filter(item => {
+    if (!matchesPrice(item, filters)) return false;
+    const value = (key: string) => item.formFieldValues?.[Number(key)];
+    return Object.entries(filters.attrs ?? {}).every(([key, selected]) =>
+      !selected.length || selected.includes(String(value(key))))
+      && Object.entries(filters.ranges ?? {}).every(([key, range]) => {
+        const amount = Number(value(key));
+        return amount >= Number(range.min ?? -Infinity) && amount <= Number(range.max ?? Infinity);
+      });
+  });
+  if (!samples.length) return items;
+  const all = filters.sortBy === "newest" ? [...samples, ...items] : [...items, ...samples];
+  const direction = filters.sortBy === "cheap" ? 1 : filters.sortBy === "expensive" ? -1 : 0;
+  if (direction) all.sort((a, b) => direction * ((a.priceAmount ?? 0) - (b.priceAmount ?? 0)));
+  else if (term && !filters.sortBy) all.sort((a, b) => searchScore(b, term) - searchScore(a, term));
+  return all;
+}
+
+async function boundedInventory(filters: SearchFilters, signal?: AbortSignal, countOnly = false) {
+  const rows = await collectInventory(page => listProducts(pageSize, filters, { page, signal, countOnly }));
+  return rows && withLocalSamples(rows, filters);
 }
 
 async function filterListingInventory(
@@ -125,10 +140,9 @@ async function filterListingInventory(
   if (!inventory) throw new Error("Filtrlər üzrə tam nəticə hazırda yüklənmədi.");
 
   const keywordRanks = new Map(indexed?.items.map((item, index) => [item.id, index]));
-  const query = titleTokens(term);
   const matches = inventory.filter(item =>
     matchesScope(item) && matchesPrice(item, filters)
-    && (!term || keywordRanks.has(item.id) || (query.length > 0 && matchesTerm(item.title, query)))
+    && (!term || keywordRanks.has(item.id) || searchScore(item, term) > 0)
     && matchesFieldFilters(item)
   );
 
@@ -142,14 +156,17 @@ export async function getListingResults(
   term: string, filters: SearchFilters, locations: string[],
   { countOnly = false, metros = [], signal }: { countOnly?: boolean; metros?: string[]; signal?: AbortSignal } = {},
 ): Promise<ListingResults> {
+  const discovery = filters;
+  filters = withoutDiscoveryFilters(discovery);
+  const discoveryActive = hasDiscoveryFilters(discovery);
   const sellerType = filters.sellerType;
   const domesticProperty = isDomesticPropertyCategory(filters.categoryId);
   const matchesLocation = await listingLocationMatcher(locations, metros, domesticProperty);
   // The public backend treats a zero price bound as an empty filter.
   const hasZeroPriceCeiling = Number(filters.priceTo) === 0;
   const matchesScope = (item: Listing) => (!sellerType || item.sellerType === sellerType)
-    && matchesLocation(item) && (!hasZeroPriceCeiling || matchesPrice(item, filters));
-  const needsCompleteInventory = Boolean(sellerType || metros.length || hasZeroPriceCeiling || (domesticProperty && locations.length));
+    && matchesDiscovery(item, discovery) && matchesLocation(item) && (!hasZeroPriceCeiling || matchesPrice(item, filters));
+  const needsCompleteInventory = Boolean(discoveryActive || sellerType || metros.length || hasZeroPriceCeiling || locations.length);
   if (filters.categoryId === REGISTRATION_PLATES_CATEGORY) {
     const typedPlate = term && parsePastedPlate(term);
     const typedPlateText = typedPlate ? plateNumberText(typedPlate) : "";
@@ -188,7 +205,7 @@ export async function getListingResults(
         item => transportMatches(item, selected, catalog), matchesScope, countOnly, signal);
       return { items, count, transportOptions: countOnly ? undefined : transportFilterOptions(filters.categoryId, inventory, catalog) };
     } catch (error) {
-      if (selected.length || signal?.aborted) throw error;
+      if (discoveryActive || selected.length || signal?.aborted) throw error;
       // An unfiltered category can still use the regular backend listing when the complete fallback is unavailable.
       filters = withoutTransportFilters(filters);
     }
@@ -216,7 +233,7 @@ export async function getListingResults(
         audioTypes: audio && !countOnly ? audioProductTypeOptions(inventory) : undefined,
       };
     } catch (error) {
-      if (hasLocalSelection || signal?.aborted) throw error;
+      if (discoveryActive || hasLocalSelection || signal?.aborted) throw error;
     }
   }
 
@@ -230,8 +247,13 @@ export async function getListingResults(
       const { items, count, inventory } = await filterListingInventory(term, filters, base, service.matches, matchesScope, countOnly, signal);
       return { items, count, serviceOptions: countOnly ? undefined : service.options(inventory) };
     } catch (error) {
-      if (hasServiceSelection || signal?.aborted) throw error;
+      if (discoveryActive || hasServiceSelection || signal?.aborted) throw error;
     }
+  }
+
+  if (discoveryActive) {
+    const { items, count } = await filterListingInventory(term, filters, filters, () => true, matchesScope, countOnly, signal);
+    return { items, count };
   }
 
   const limit = countOnly && !locations.length ? 1 : pageSize;
@@ -241,22 +263,22 @@ export async function getListingResults(
       ? await collectInventory(page => searchProducts(term, pageSize, filters, undefined, { page, signal, countOnly }))
       : await boundedInventory(filters, signal, countOnly);
     if (!inventory) throw new Error("Filtrlər üzrə tam nəticə hazırda yüklənmədi.");
-    result = { items: inventory, total: inventory.length };
+    const rows = term ? withLocalSamples(inventory, filters, term) : inventory;
+    result = { items: rows, total: rows.length };
   } else {
-    result = term
+    const remote = term
       ? await searchProducts(term, limit, filters, undefined, { signal, countOnly })
       : await listProducts(limit, filters, { signal, countOnly });
+    const rows = withLocalSamples(remote.items, filters, term);
+    result = { items: rows, total: remote.total + rows.length - remote.items.length };
   }
   const items = result.items.filter(matchesScope);
   if (term && !items.length && !result.total && filters.categoryId) {
     const [root] = await getListingCategoryPath(filters.categoryId);
     if (root?.id === REAL_ESTATE_CATEGORY) {
-      const query = titleTokens(term);
-      if (query.length) {
-        const inventory = await boundedInventory(filters, signal, countOnly).catch(() => null);
-        const matched = inventory?.filter(item => matchesScope(item) && matchesTerm(item.title, query));
-        if (matched) return { items: countOnly ? [] : matched.slice(0, pageSize), count: matched.length };
-      }
+      const inventory = await boundedInventory(filters, signal, countOnly).catch(() => null);
+      const matched = inventory?.filter(item => matchesScope(item) && searchScore(item, term) > 0);
+      if (matched) return { items: countOnly ? [] : matched.slice(0, pageSize), count: matched.length };
     }
   }
   return { items: countOnly ? [] : items.slice(0, pageSize), count: needsCompleteInventory || locations.length ? items.length : result.total };

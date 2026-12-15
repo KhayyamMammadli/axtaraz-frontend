@@ -1,5 +1,6 @@
 "use client";
 
+import { discoveryFields } from "@/features/search/discovery-filters";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SearchFilterBar, type FilterConfig, type FilterField, type FilterRanges } from "@/features/filters/search-filters";
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
@@ -269,6 +270,17 @@ export function ListingFilterBar({ resultCount = 0, catalogFields = [], facets =
   const nativeFacets = facets.filter(facet => !replacedNativeKeys.has(facet.id) || filters.attrs?.[facet.id]?.length);
 
   const sortField: FilterField = { key: "sort", label: "Çeşidlə", icon: "sort", options: [RELEVANCE, ...Object.keys(SORTS)], valueLabels: SORTS, allOption: RELEVANCE };
+  const discoveryControls: FilterField[] = discoveryFields(filters.categoryId)
+    .filter(field => filters.categoryId || filters.attrs?.[`dx_${field.id}`]?.length)
+    .map((field): FilterField => {
+      const common = { label: field.label, toolbar: !!field.primary };
+      if (field.measure) return { ...common, type: "range", key: `rdx_${field.id}`, options: [],
+        rangeUnit: field.unit, integerRange: field.integer };
+      const entries = Object.entries(field.choices ?? {});
+      return { ...common, key: `adx_${field.id}`, options: [ALL, ...entries.map(([key]) => key)],
+        valueLabels: Object.fromEntries(entries.map(([key, [label]]) => [key, label])),
+        multiple: true, batchChoices: true, compactChoices: true, expandable: entries.length > 6, searchable: entries.length > 8 };
+    });
   const fields: FilterField[] = [
     sortField,
     {
@@ -283,6 +295,7 @@ export function ListingFilterBar({ resultCount = 0, catalogFields = [], facets =
     ...electronicsControls,
     ...serviceControls,
     ...catalogControls,
+    ...discoveryControls,
     ...(!propertyCategory && !transportCategory ? nativeFacets.map(facet => facetField(facet, filters.attrs?.[facet.id] ?? [])) : []),
     { key: "seller", label: "Satıcı növü", options: [ALL, ...Object.keys(SELLER_TYPES)], valueLabels: SELLER_TYPES, toolbar: !isCars, compactChoices: isCars },
   ];
@@ -380,6 +393,11 @@ export function ListingFilterBar({ resultCount = 0, catalogFields = [], facets =
       const categoryFilters = nativeFacets.slice(0, 4).map(facet => `${facet.kind === "range" ? "r" : "a"}${facet.id}`);
       primaryKeys = ["price", "location", ...categoryFilters, "seller"];
       toolbarOrder = primaryKeys.filter((key): key is string => key !== undefined && key !== "seller");
+    }
+    const quick = discoveryControls.filter(field => field.toolbar).map(field => field.key);
+    if (quick.length) {
+      primaryKeys = [...primaryKeys.slice(0, 1), ...quick, ...primaryKeys.slice(1)];
+      toolbarOrder = [...(toolbarOrder ?? []), ...quick];
     }
     const byKey = new Map(fields.map(field => [field.key, field]));
     const primaryFields = primaryKeys.flatMap(key => {

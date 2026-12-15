@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore, useState } from "react";
+import { withTopicLinks } from "@/features/search/discovery-topics";
 import { loadCatalog, type CatalogCategory } from "./catalog-panel-data";
 import { DesktopCatalog } from "./catalog-panel-desktop";
 import { MobileCatalog } from "./catalog-panel-mobile";
@@ -25,7 +26,7 @@ export function CatalogPanel({ id, close }: { id: string; close: () => void }) {
   useEffect(() => {
     let mounted = true;
     loadCatalog().then(data => {
-      if (mounted) setCategories(data);
+      if (mounted) setCategories(withTopicLinks(data));
     }).catch(() => {
       if (mounted) setFailed(true);
     });

@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Plus } from "lucide-react";
 import { emptyMobileNumber, mobilePrefixes, mobilePrefixGroups, MOBILE_NUMBERS_CATEGORY, parseMobileNumber, writeMobileNumberQuery, type MobileNumberQuery } from "./mobile-numbers";
 import { SearchButton } from "@/components/search-button";
@@ -25,29 +25,49 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const params = useSearchParams();
   const caption = useId();
   const positions = useRef<Array<HTMLInputElement | null>>([]);
-  const appliedKey = JSON.stringify(applied);
-  const [draftSource, setDraftSource] = useState(appliedKey);
-  const [draft, setDraft] = useState(applied);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [local, setLocal] = useState<MobileNumberQuery | null>(null);
   const [pending, startTransition] = useTransition();
+  const draft = local ?? applied;
   const canClear = Boolean(draft.prefix || draft.digits || applied.prefix || applied.digits);
   const groupedPrefix = draft.prefix.includes("|");
 
-  if (draftSource !== appliedKey) {
-    setDraftSource(appliedKey);
-    setDraft(applied);
-  }
+  useEffect(() => {
+    function reset() {
+      clearTimeout(timer.current);
+      setLocal(null);
+    }
+    window.addEventListener("popstate", reset);
+    return () => {
+      clearTimeout(timer.current);
+      window.removeEventListener("popstate", reset);
+    };
+  }, []);
 
-  function apply(filter?: MobileNumberQuery) {
-    const query = new URLSearchParams(params);
+  function apply(filter: MobileNumberQuery) {
+    clearTimeout(timer.current);
+    // Read the latest URL so changes to other filters during typing are preserved.
+    const query = new URLSearchParams(window.location.search);
+    const previous = query.toString();
     if (parseMobileNumber(query.get("title") ?? "")) query.delete("title");
     writeMobileNumberQuery(query, filter);
-    if (query.toString() !== params.toString()) {
-      const search = query.toString();
-      startTransition(() => router.push(search ? `${pathname}?${search}` : pathname, { scroll: false }));
-    }
+    query.delete("page");
+    const search = query.toString();
+    startTransition(() => {
+      if (pending || search !== previous) {
+        router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
+      }
+      setLocal(null);
+    });
+  }
+
+  function update(next: MobileNumberQuery, immediate = false) {
+    clearTimeout(timer.current);
+    setLocal(next);
+    if (immediate) apply(next);
+    else timer.current = setTimeout(() => apply(next), 350);
   }
 
   function focusPosition(index: number) {
@@ -59,7 +79,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
   function enterDigits(index: number, value: string) {
     if (!/^\d*$/.test(value)) return;
     const entered = value.slice(0, positionCount - index);
-    setDraft(current => ({ ...current, digits: putDigits(current.digits, index, entered || "?") }));
+    update({ ...draft, digits: putDigits(draft.digits, index, entered || "?") });
     if (entered) focusPosition(Math.min(positionCount - 1, index + entered.length));
   }
 
@@ -78,7 +98,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
               {groupedPrefix ? "Qrup" : draft.prefix ? `0${draft.prefix}` : "Kod"}<ChevronDown size={13}/>
             </span>
             <select id={`${caption}-prefix`} value={draft.prefix} aria-describedby={groupedPrefix ? caption : undefined}
-              onChange={event => setDraft({ ...draft, prefix: event.target.value })}>
+              onChange={event => update({ ...draft, prefix: event.target.value }, true)}>
               <option value="">Hamısı</option>
               {mobilePrefixes.map(prefix => <option key={prefix} value={prefix}>0{prefix}</option>)}
               <optgroup label="Prefiks qrupları">
@@ -97,6 +117,10 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
                 onFocus={event => event.currentTarget.select()}
                 onChange={event => enterDigits(index, event.target.value)}
                 onKeyDown={event => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    apply(draft);
+                  }
                   if (event.key === "ArrowLeft" && index > 0) {
                     event.preventDefault();
                     focusPosition(index - 1);
@@ -116,7 +140,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
                   const pasted = event.clipboardData.getData("text").trim();
                   const complete = parseMobileNumber(pasted);
                   if (complete) {
-                    setDraft(current => ({ ...current, ...complete }));
+                    update(complete, true);
                     focusPosition(positionCount - 1);
                     return;
                   }
@@ -131,8 +155,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
       <div className={styles.searchActions}>
         <button type="button" className={styles.clear} disabled={!canClear} aria-label="Nömrə filtrlərini təmizlə" onClick={event => {
           event.currentTarget.form?.querySelector("select")?.focus();
-          setDraft(emptyMobileNumber);
-          apply();
+          update(emptyMobileNumber, true);
         }}>Təmizlə</button>
         <SearchButton label="Nömrəni axtar" pending={pending} />
       </div>

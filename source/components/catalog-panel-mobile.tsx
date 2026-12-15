@@ -52,9 +52,9 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
     setNavigation({ depth: depth - 1, departing: depth });
   }
 
-  function selectResult(categoryId: number) {
+  function selectResult(categoryId: number, href = categoryHref(categoryId)) {
     // The same URL has no navigation commit to dismiss the panel.
-    if (categoryHref(categoryId) === currentHref) close();
+    if (href === currentHref) close();
   }
 
   return (
@@ -86,19 +86,19 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
             )}
             <ul className={styles.list}>
               {items.map(category => {
-                const Icon = getCatalogCategoryIcon(category.id, parentIcon);
+                const Icon = getCatalogCategoryIcon(category.iconId ?? category.id, parentIcon);
                 const rootIllustrated = root && hasCatalogRootIllustration(category.id);
                 const hasChildren = category.children.length > 0;
                 const preview = category.children.slice(0, 3).map(child => child.title).join(" · ");
                 const label = (
                   <>
                     <span className={styles.icon} aria-hidden="true">
-                      <CatalogPhotoIcon categoryId={category.id} size={root ? 58 : 47} fallback={
+                      <CatalogPhotoIcon categoryId={category.iconId ?? category.id} size={root ? 58 : 47} fallback={
                         rootIllustrated ? <CatalogRootIllustration categoryId={category.id} size={50} /> : <Icon size={root ? 28 : 23} strokeWidth={1.7} />
                       } />
                     </span>
                     <span className={styles.label}>
-                      <span className={styles.title}>{category.title} <span className={styles.count}>({category.count})</span></span>
+                      <span className={styles.title}>{category.title} {!category.href && <span className={styles.count}>({category.count})</span>}</span>
                       {preview && <span id={previewId(category.id)} className={styles.preview}>{preview}</span>}
                     </span>
                     {hasChildren && <ChevronRight size={18} strokeWidth={1.75} className={styles.chevron} aria-hidden="true" />}
@@ -114,7 +114,7 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
                         {label}
                       </button>
                     ) : (
-                      <Link href={categoryHref(category.id)} prefetch={false} onNavigate={() => selectResult(category.id)} className={styles.row}>
+                      <Link href={category.href ?? categoryHref(category.id)} prefetch={false} onNavigate={() => selectResult(category.id, category.href)} className={styles.row}>
                         {label} <CatalogLinkStatus />
                       </Link>
                     )}
