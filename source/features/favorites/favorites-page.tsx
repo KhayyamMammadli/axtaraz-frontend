@@ -2,6 +2,7 @@
 
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ListingCard } from "@/features/listings/listing-card";
 import type { Listing } from "@/features/listings/data";
 import { OwnershipCard } from "@/features/ownerships/ownership-card";
@@ -48,6 +49,7 @@ export function FavoritesPage() {
     return () => controller.abort();
   }, [ready, kind, pageNumber, key]);
 
+  const changePage = (value: number) => { setPage(value); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const current = result?.key === key ? result : undefined;
   const items = current?.data.filter(item => ids[kind].includes(Number(item.id))) ?? [];
   return <div className={`page-shell-wide ${styles.page}`}>
@@ -74,9 +76,9 @@ export function FavoritesPage() {
         {(items as BlogPost[]).map(post => <PostCard key={post.id} post={post} favoriteRemoval/>)}
       </div>)}
     {current && !current.error && (current.lastPage > 1 || pageNumber > 1) && <nav className={styles.pagination} aria-label="Favorit səhifələri">
-      <button type="button" disabled={pageNumber <= 1} onClick={() => setPage(pageNumber - 1)}>Əvvəlki</button>
-      <span>{pageNumber} / {current.lastPage}</span>
-      <button type="button" disabled={pageNumber >= current.lastPage} onClick={() => setPage(pageNumber + 1)}>Növbəti</button>
+      <button type="button" disabled={pageNumber <= 1} onClick={() => changePage(pageNumber - 1)}><ChevronLeft size={17}/>Əvvəlki</button>
+      <span className={styles.pageInfo}><b>{pageNumber}</b> / {current.lastPage}</span>
+      <button type="button" disabled={pageNumber >= current.lastPage} onClick={() => changePage(pageNumber + 1)}>Növbəti<ChevronRight size={17}/></button>
     </nav>}
   </div>;
 }

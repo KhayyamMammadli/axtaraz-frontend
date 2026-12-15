@@ -34,4 +34,14 @@
   color: inherit;
   cursor: pointer;
 }
-.pagination { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 24px; }
+.pagination { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 32px; }
+.pagination button {
+  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 18px;
+  border: 1px solid #e3e6ea; border-radius: 999px; background: #fff; color: #232833;
+  font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color .15s, color .15s, background .15s;
+}
+.pagination button:hover:not(:disabled) { border-color: #fa3a4d; color: #fa3a4d; }
+.pagination button:disabled { color: #b3b8c2; background: #f7f8fa; border-color: #eef0f3; cursor: default; }
+.pageInfo { min-width: 64px; text-align: center; color: #6e7480; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pageInfo b { color: #232833; font-weight: 700; }
+@media (max-width: 600px) { .pagination { gap: 8px; margin-top: 24px; } .pagination button { height: 38px; padding: 0 14px; } }
