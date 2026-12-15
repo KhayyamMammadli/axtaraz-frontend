@@ -25,7 +25,7 @@ export type Listing = {
   seller?: { id: number; name: string; image?: string; href: string };
   /** The business (ownership) the ad belongs to: its name is shown under the title of the list card */
   business?: { id: number; name: string };
-  breadcrumb?: { id: number; title: string }[];
+  breadcrumb?: { id: number; title: string; slug?: string | null }[];
   /** Paid ad services from the panel "Service prices" (item_types): days and price in AZN of each offer */
   offers?: Partial<Record<OfferType, Offer[]>>;
   /** Set only when the owner opens an ad that is not active: its status label and the moderator's reason */

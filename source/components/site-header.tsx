@@ -12,7 +12,8 @@ import { RegionPicker } from "./region-picker";
 import { useFavorites } from "@/features/favorites/favorites-store";
 import { useSession } from "@/features/auth/session";
 import styles from "./search-discovery.module.css";
-type CatalogCategory = { id: number; title: string; count: number; children: CatalogCategory[] };
+import { categoryHref } from "@/features/categories/category-url";
+type CatalogCategory = { id: number; title: string; slug?: string | null; count: number; children: CatalogCategory[] };
 const catalogIcons: Record<number, string> = {
   1: "🚗", 2: "📺", 3: "🏡", 4: "🛠️", 5: "📱", 6: "👜", 7: "💻", 8: "🪴", 9: "🧺", 10: "🧱", 11: "🦴", 12: "🛒", 13: "⚙️", 14: "🔩",
   15: "👕", 16: "💄", 17: "🎨", 18: "💼", 19: "🏷️", 20: "🔍", 21: "🧸", 22: "🐾", 23: "🏢", 24: "🏥", 25: "💍", 26: "🍽️", 27: "🧃", 28: "⚽",
@@ -162,7 +163,7 @@ function CatalogPanel({ close }: { close: () => void }) {
     <div className="catalog-subcategories" aria-label={activeCategory.title}>
       <div className="catalog-mobile-heading"><button ref={backButton} type="button" onClick={() => { setSubcategoriesOpen(false); categoryButtons.current[activeIndex]?.focus({ preventScroll: true }); }} aria-label="Kateqoriyalara qayıt"><ArrowLeft size={20}/></button><strong>{activeCategory.title}</strong></div>
       {(activeCategory.children.length ? activeCategory.children : [activeCategory]).map(item => <Link key={item.id}
-        href={`/full-search?category=${item.id}`} onClick={close}>
+        href={categoryHref(item)} onClick={close}>
         {item.title} <span>({item.count})</span>
       </Link>)}
     </div>

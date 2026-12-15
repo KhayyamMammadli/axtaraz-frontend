@@ -15,6 +15,7 @@ import { ImageIcon, PlayCircle } from "lucide-react";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import { PaymentFlow } from "@/features/payments/payment-flow";
 import { BannerSlot } from "@/features/banners/banner-slot";
+import { categoryHref } from "@/features/categories/category-url";
 
 function SiteIcon({ code }: { code: string }) { return <span className={styles.siteIcon} aria-hidden="true">{String.fromCodePoint(parseInt(code, 16))}</span>; }
 /** Ad tools of the menu and the item_types type whose days / prices each one shows */
@@ -37,6 +38,18 @@ export function ProductDetail({ listing, related }: { listing: Listing; related:
   const [paying, setPaying] = useState<number | null>(null);
   const offers = modal && OFFER_TYPES[modal] ? listing.offers?.[OFFER_TYPES[modal]] || [] : [];
   useEffect(() => { setOfferId(offers[0]?.id ?? null); }, [modal]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** "Davamını oxu" only when the description does not fit in its 3 clamped lines */
+  const descriptionRef = useRef<HTMLParagraphElement>(null);
+  const [descriptionLong, setDescriptionLong] = useState(false);
+  useEffect(() => {
+    const element = descriptionRef.current;
+    if (!element || expanded) return;
+    const measure = () => setDescriptionLong(element.scrollHeight - element.clientHeight > 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [expanded, listing.description]);
   const [activeImage, setActiveImage] = useState(0);
   /** The full (silent) video of the ad plays in place of the big photo after "Videoya bax" */
   const [showVideo, setShowVideo] = useState(false);
@@ -63,14 +76,14 @@ export function ProductDetail({ listing, related }: { listing: Listing; related:
   return <div className={styles.screen} data-product-detail><div className={`page-shell-wide ${styles.page}`}>
     <div className={styles.mobileBackRow}><button type="button" className={styles.mobileBack} aria-label="Geri qayıt" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/full-search"); }}><ArrowLeft size={25}/></button></div>
     {listing.inactive && <div className={styles.inactiveNotice} role="alert"><AlertTriangle size={22}/><div><strong>Bu elan aktiv deyil{listing.inactive.label ? ` — ${listing.inactive.label}` : ""}</strong><p>{listing.inactive.reason || INACTIVE_TEXT[listing.inactive.status] || "Elan hazırda saytda göstərilmir."}</p><span>Elanı yalnız siz görürsünüz.</span></div></div>}
-    <nav className={styles.breadcrumb} aria-label="Səhifə yolu"><Link href="/">Ana səhifə</Link><ChevronRight size={14}/>{listing.breadcrumb?.length ? listing.breadcrumb.map((item,index)=><span key={item.id}><Link href={`/full-search?category=${item.id}`}>{item.title}</Link>{index < listing.breadcrumb!.length - 1 && " › "}</span>) : <Link href="/full-search">{listing.category || "Elanlar"}</Link>}</nav>
+    <nav className={styles.breadcrumb} aria-label="Səhifə yolu"><Link href="/">Ana səhifə</Link><ChevronRight size={14}/>{listing.breadcrumb?.length ? listing.breadcrumb.map((item,index)=><span key={item.id}><Link href={categoryHref(item)}>{item.title}</Link>{index < listing.breadcrumb!.length - 1 && " › "}</span>) : <Link href="/full-search">{listing.category || "Elanlar"}</Link>}</nav>
     <div className={styles.titleRow}><div className={styles.titleCopy}><p className={styles.mobilePrice}>{listing.price}</p><h1>{listing.title}</h1></div><div className={styles.topActions}><button onClick={toggleSaved} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} aria-pressed={saved}><Heart size={21} fill={saved ? "#ff3655" : "currentColor"}/></button><div ref={menuRoot} className={styles.moreWrap}><button onClick={() => setMenu(value => !value)} aria-label="Elan əməliyyatları" aria-expanded={menu}><MoreHorizontal size={23}/></button>{menu && <div className={styles.menu}><button onClick={share}><SiteIcon code="f14d"/>Paylaş</button><button onClick={() => { setMenu(false); setModal("Şikayət et"); }}><SiteIcon code="f071"/>Şikayət et</button><div className={styles.promotion} onMouseEnter={() => setPromote(true)} onMouseLeave={() => setPromote(false)}><button onClick={() => setPromote(value => !value)} aria-expanded={promote}><SiteIcon code="f1d8"/>Reklam alətləri<ChevronRight size={16}/></button>{promote && <div className={styles.submenu}>{[{ text: "Premium et", code: "f521" }, { text: "VIP et", code: "f3a5" }, { text: "Təcili et", code: "f0e7" }, { text: "İrəli çək", code: "f08d" }].map(item => <button key={item.text} onClick={() => { setModal(item.text); setMenu(false); }}><SiteIcon code={item.code}/>{item.text}</button>)}</div>}</div></div>}</div></div></div>
     <div className={styles.layout}><div className={styles.main}>
       {showVideo && listing.video?.url ? <div className={videoStyles.stage}><video src={listing.video.url} poster={listing.video.posterUrl} controls autoPlay muted playsInline preload="auto" aria-label={`${listing.title} — video`}/></div> : <button className={styles.hero} onClick={() => setViewer(true)} aria-label="Şəkli tam ekranda aç"><img src={images[activeImage] || listing.image} alt={listing.title}/><span className={styles.counter}><SiteIcon code="f03e"/> {activeImage + 1} / {images.length}</span><span className={styles.maximize}><Maximize2 size={18}/></span><span className={styles.watermark}>axtar.az</span></button>}
       {listing.video?.url && <button type="button" className={`${videoStyles.watch} ${showVideo ? videoStyles.watchActive : ""}`} onClick={() => setShowVideo(value => !value)} aria-pressed={showVideo}>{showVideo ? <><ImageIcon size={18}/>Şəkillərə qayıt</> : <><PlayCircle size={19}/>Videoya bax</>}</button>}
       <div className={styles.thumbnails}>{images.map((src,index)=><button key={src} onClick={() => { setActiveImage(index); setShowVideo(false); }} aria-label={`${index+1}-ci şəkli göstər`} aria-pressed={activeImage===index}><img src={src} alt=""/></button>)}</div>
       <dl className={styles.specs}><div><dt>Kateqoriya</dt><dd>{listing.category || "Qeyd edilməyib"}</dd></div><div><dt>Şəhər</dt><dd>{listing.location || "Qeyd edilməyib"}</dd></div><div><dt>Vəziyyət</dt><dd>Yeni</dd></div></dl>
-      <section className={styles.description}><h2>Elanın təsviri</h2><p className={!expanded ? styles.clamped : ""}>{listing.description || "Təsvir əlavə edilməyib."}</p><button onClick={() => setExpanded(value => !value)}>{expanded ? "Daha az göstər" : "Davamını oxu"}<ChevronDown size={17}/></button></section>
+      <section className={styles.description}><h2>Elanın təsviri</h2><p ref={descriptionRef} className={!expanded ? styles.clamped : ""}>{listing.description || "Təsvir əlavə edilməyib."}</p>{(descriptionLong || expanded) && <button onClick={() => setExpanded(value => !value)}>{expanded ? "Daha az göstər" : "Davamını oxu"}<ChevronDown size={17}/></button>}</section>
       {/* Banner of the panel placement "announcement_inner" */}
       <BannerSlot placement="announcement_inner" variant="inner"/>
       <div className={styles.stats}><span>Elan №<strong>{listing.id}</strong></span><span><Eye size={17}/><strong>{listing.views ?? 0}</strong> baxış</span><span><UserRound size={17}/><strong>{saved ? "Seçilmişlərdə" : "Seçilmişlərə əlavə et"}</strong></span><span><Clock size={17}/><strong>{listing.age || "Bu gün"}</strong></span></div>

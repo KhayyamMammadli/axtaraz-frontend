@@ -24,7 +24,9 @@ export async function GET(request: Request) {
     }
 
     const sources = profileLogoSources(logo).map(source => new URL(source))
-      .filter(source => source.protocol === "https:" && !source.port && !source.username && !source.password && imageHosts.has(source.hostname));
+      .filter(source => !source.username && !source.password && (source.protocol === "https:" && !source.port && imageHosts.has(source.hostname)
+        // dev: the storage server of the local API (STORAGE_SERVER_DOMAIN=http://127.0.0.1:7050)
+        || process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1"].includes(source.hostname)));
     for (const source of sources) {
       try {
         const image = await fetch(source, {

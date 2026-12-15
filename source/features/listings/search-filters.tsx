@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SearchFilterBar, type FilterConfig, type FilterField, type FilterRanges } from "@/features/filters/search-filters";
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
 import type { SearchFacet, SearchFilters } from "@/features/search/api";
@@ -18,6 +18,7 @@ type SortKey = keyof typeof SORTS;
 export function ListingFilterBar({ resultCount = 0, facets = [], filters = {} }: { resultCount?: number; facets?: SearchFacet[]; filters?: SearchFilters }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const leafCategories = useBusinessOptions("product-categories");
   // A top level category (the footer links) is not in the leaf list: it is put first, so it shows as selected
   const topCategories = useBusinessOptions("categories");
@@ -78,6 +79,15 @@ export function ListingFilterBar({ resultCount = 0, facets = [], filters = {} }:
     // a category change shows other ads: their own form fields replace the old ones
     if (next.categoryId !== filters.categoryId) { next.attrs = {}; next.ranges = {}; }
     const query = filtersToQuery(new URLSearchParams(searchParams.toString()), next);
+    // On /category/{slug} the same category stays on that page (its id is not put in the query); another category goes
+    // through /full-search?category={id}, which redirects to the slug page of it
+    if (pathname.startsWith("/category/") && next.categoryId && next.categoryId === filters.categoryId) {
+      const own = new URLSearchParams(query);
+      own.delete("category");
+      const rest = own.toString();
+      router.push(rest ? `${pathname}?${rest}` : pathname, { scroll: false });
+      return;
+    }
     router.push(query ? `/full-search?${query}` : "/full-search", { scroll: false });
   }
 
