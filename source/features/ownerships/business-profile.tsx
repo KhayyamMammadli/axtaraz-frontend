@@ -2,26 +2,22 @@
 
 import { SearchMark } from "@/components/search-mark";
 import { SearchButton } from "@/components/search-button";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft, ArrowRight, BadgeCheck, Check, Contact, Crown, Folder, Globe, Grid2X2, Images,
+  ArrowLeft, ArrowRight, ArrowUpRight, Check, Globe, Grid2X2, House,
   Maximize2, MessageCircle, Phone, Plus, Share2, X,
 } from "lucide-react";
 import { ImageViewer } from "@/components/image-viewer";
 import { useFavorite } from "@/features/favorites/favorites-store";
+import { isFeaturedBusiness } from "./featured-business";
 import { BusinessLocation } from "./business-location";
 import { BusinessHours } from "./business-hours";
 import type { getOwnershipOffers, Ownership } from "./api";
 import { ListingCard } from "@/features/listings/listing-card";
 import styles from "./business-profile.module.css";
 
-const sections = [
-  { id: "about", key: "about", label: "Haqqımızda", icon: Contact },
-  { id: "gallery", key: "gallery", label: "Qalereya", icon: Images },
-  { id: "offers", key: "products", label: "Təkliflər", icon: Folder },
-];
 const networks = {
   instagram: { label: "Instagram", base: "https://www.instagram.com/" },
   facebook: { label: "Facebook", base: "https://www.facebook.com/" },
@@ -29,7 +25,12 @@ const networks = {
   telegram: { label: "Telegram", base: "https://t.me/" },
   youtube: { label: "YouTube", base: "https://www.youtube.com/@" },
 };
-const levels: Record<string, string> = { vip: "VIP", premium: "Premium" };
+
+function displayPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  return digits.replace(/^(994|0)(\d{2})(\d{3})(\d{2})(\d{2})$/, (_, prefix, code, first, second, third) =>
+    `${prefix === "994" ? "+994 " : "0"}${code} ${first} ${second} ${third}`);
+}
 
 function socialHref(value: string, base: string) {
   const handle = value.trim().replace(/^@/, "");
@@ -61,38 +62,43 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
     image: business.main_image_full || business.main_image || business.cover_image_full || business.cover_image,
     href: `/ownerships/${business.id}`,
   });
-  const visibleSections = sections.filter(section =>
-    business.active_menu_links?.includes(section.key) !== false);
-  const [active, setActive] = useState(visibleSections[0]?.id);
+  const [active, setActive] = useState("home");
+  const menu = useRef<HTMLElement>(null);
   const [notice, setNotice] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
-  const [failedCovers, setFailedCovers] = useState<string[]>([]);
-  const avatar = business.main_image_full || business.main_image;
-  const gallery = [...new Set((business.images_full?.length ? business.images_full : business.images) || [])].filter(Boolean);
-  // The banner, or the first gallery photo when there is none, is shown as it is.
-  const ownCover = [business.cover_image_full, business.cover_image, gallery[0]]
-    .find((image): image is string => Boolean(image && !failedCovers.includes(image)));
-  // With neither, the hero takes its colours from the logo, blurred.
-  const backdrop = ownCover ?? (avatar && !failedCovers.includes(avatar) ? avatar : undefined);
-  const previewImages = [...new Set([...(ownCover ? [ownCover] : []), ...gallery])];
-  const isActive = business.status === "active";
-  const statusLabel = isActive ? "Aktiv" : business.status === "pending" ? "Gözləmədə" : "Deaktiv";
+  const [failedImages, setFailedImages] = useState<string[]>([]);
+  const avatar = [business.main_image_full, business.main_image].find(src => src && !failedImages.includes(src));
+  const enabled = (key: string) => business.active_menu_links?.includes(key) !== false;
+  const gallery = enabled("gallery")
+    ? [...new Set((business.images_full?.length ? business.images_full : business.images) || [])].filter(src => src && !failedImages.includes(src))
+    : [];
+  const cover = [business.cover_image_full, business.cover_image].find(src => src && !failedImages.includes(src));
+  const artwork = cover || gallery[0];
+  const backdrop = artwork || avatar;
+  const previewImages = [...new Set([...(artwork ? [artwork] : []), ...gallery])];
   const count = business.products_count ?? offers?.total ?? 0;
-  const level = levels[business.level];
-  const joined = business.created_at ? new Date(business.created_at).getUTCFullYear() : NaN;
-  const phone = business.mobile_number?.trim();
-  const digits = phone?.replace(/\D/g, "") ?? "";
-  const phoneHref = digits ? `tel:${phone?.startsWith("+") || digits.startsWith("994") ? "+" : ""}${digits}` : "";
+  const phone = business.mobile_number?.trim() || "";
+  const digits = phone.replace(/\D/g, "");
+  const phoneHref = digits ? `tel:${phone.startsWith("+") || digits.startsWith("994") ? "+" : ""}${digits}` : "";
   const socials = Object.entries(networks).flatMap(([key, { label, base }]) => {
     const value = business.socials?.[key];
     const href = value ? socialHref(value, base) : undefined;
     return href ? [{ label, href, icon: key }] : [];
   });
   const storefrontHref = webHref(business.url);
-  const hasSection = (id: string) => visibleSections.some(section => section.id === id);
-  const sectionCount: Record<string, number | undefined> = { gallery: gallery.length, offers: count };
-  const sectionIds = visibleSections.map(section => section.id).join(",");
+  const siteName = storefrontHref && new URL(storefrontHref).hostname;
   const description = business.description?.replace(/<[^>]*>/g, "").trim();
+  const showOffers = enabled("products") && Boolean(count || offers?.items.length || !offers || query || categoryId);
+  const showAbout = enabled("about") && Boolean(description);
+  const showContact = Boolean(phoneHref || business.address?.trim() || storefrontHref || socials.length);
+  const sections = [
+    { id: "home", label: "Ana səhifə" },
+    { id: "offers", label: "Təkliflər", count, visible: showOffers },
+    { id: "about", label: "Haqqımızda", visible: showAbout },
+    { id: "gallery", label: "Qalereya", count: gallery.length, visible: gallery.length > 0 },
+    { id: "contact", label: "Əlaqə", visible: showContact },
+  ].filter(section => section.visible !== false);
+  const sectionIds = sections.map(section => section.id).join(",");
   const offersHref = (number: number, category?: number) => {
     const params = new URLSearchParams();
     if (number > 1) params.set("page", String(number));
@@ -101,156 +107,162 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
     return `/ownerships/${business.id}${params.size ? `?${params}` : ""}#business-offers`;
   };
 
-  // The section crossing the upper part of the screen is the one marked in the sticky bar.
   useEffect(() => {
-    const targets = sectionIds.split(",").flatMap(id => document.getElementById(`business-${id}`) ?? []);
-    if (!targets.length) return;
-    const observer = new IntersectionObserver(entries => {
-      const entry = entries.find(item => item.isIntersecting);
-      if (entry) setActive(entry.target.id.replace("business-", ""));
-    }, { rootMargin: "-25% 0px -65% 0px" });
-    targets.forEach(target => observer.observe(target));
-    return () => observer.disconnect();
+    const targets = sectionIds.split(",").map(id => document.getElementById(`business-${id}`));
+    function updateActive() {
+      const threshold = (menu.current?.offsetHeight ?? 0) + 32;
+      // Short sections near the bottom cannot always scroll up to the sticky menu.
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      const selected = atEnd && targets.find(target => target && "#" + target.id === window.location.hash
+        && target.getBoundingClientRect().top >= 0);
+      const current = selected || targets.filter(target => target && target.getBoundingClientRect().top <= threshold).at(-1);
+      setActive(current?.id.slice("business-".length) || "home");
+    }
+    updateActive();
+    window.addEventListener("scroll", updateActive, { passive: true });
+    window.addEventListener("resize", updateActive);
+    window.addEventListener("hashchange", updateActive);
+    return () => {
+      window.removeEventListener("scroll", updateActive);
+      window.removeEventListener("resize", updateActive);
+      window.removeEventListener("hashchange", updateActive);
+    };
   }, [sectionIds]);
+
+  useEffect(() => {
+    const link = menu.current?.querySelector<HTMLElement>("[aria-current]");
+    const row = link?.parentElement;
+    if (link && row && row.scrollWidth > row.clientWidth) {
+      row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2;
+    }
+  }, [active]);
+
+  function imageFailed(src: string) {
+    setFailedImages(current => current.includes(src) ? current : [...current, src]);
+  }
 
   async function share() {
     try {
       if (navigator.share) await navigator.share({ title: business.title, url: window.location.href });
       else { await navigator.clipboard.writeText(window.location.href); setNotice("Keçid kopyalandı."); }
-    } catch { setNotice("Paylaşım tamamlanmadı."); }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setNotice("Paylaşım tamamlanmadı.");
+    }
   }
 
   return <div className={styles.screen} data-business-profile>
-    <header className={styles.hero}>
-      {backdrop && <div className={styles.backdrop} data-ambient={!ownCover} aria-hidden="true">
-        <img key={backdrop} src={backdrop} alt="" onError={() => setFailedCovers(current => [...current, backdrop])}/>
-      </div>}
-      <div className={styles.heroInner}>
+    <header id="business-home" className={styles.hero}>
+      <div className={styles.cover}>
+        {backdrop && <div className={styles.backdrop} data-cover={Boolean(cover)} aria-hidden="true">
+          {!cover && <img className={styles.ambient} src={backdrop} alt="" onError={() => imageFailed(backdrop)}/>}
+          {artwork && <img className={styles.artwork} src={artwork} alt="" onError={() => imageFailed(artwork)}/>}
+        </div>}
         <div className={styles.topbar}>
           <button type="button" aria-label="Geri qayıt" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/ownerships"); }}>
             <ArrowLeft size={18}/><span>Geri</span>
           </button>
           <div>
-            {ownCover && <button type="button" aria-label="Banner şəklini böyüt" onClick={() => setPreview(ownCover)}>
-              <Maximize2 size={17}/><span>Banner</span>
+            {artwork && <button type="button" aria-label="Üz qabığını böyüt" onClick={() => setPreview(artwork)}>
+              <Maximize2 size={17}/>
             </button>}
             <button type="button" onClick={share} aria-label="Biznesi paylaş"><Share2 size={17}/><span>Paylaş</span></button>
           </div>
         </div>
-        <div className={styles.heroBody}>
+      </div>
+      <div className={styles.profile}>
+        <div className={styles.identity}>
           <div className={styles.logo}>
-            {avatar ? <img src={avatar} alt={`${business.title} loqosu`}/> : <span>{business.title[0]}</span>}
-            <BadgeCheck className={styles.verified} size={32}/>
+            {avatar ? <img src={avatar} alt={`${business.title} loqosu`} onError={() => imageFailed(avatar)}/> : <span>{business.title[0]}</span>}
+            {isFeaturedBusiness(business) && <img className={styles.featured} src="/img/featured-business-badge.svg" alt="Seçilmiş biznes"/>}
           </div>
-          <div className={styles.heroText}>
-            <p className={styles.eyebrow}>
-              {level && <span className={styles.level}><Crown size={13}/>{level}</span>}
-              {business.category?.title || "Biznes profili"}
-            </p>
+          <div className={styles.intro}>
+            {business.category?.title && <p className={styles.eyebrow}>{business.category.title}</p>}
             <h1>{business.title}</h1>
-            {business.slogan && <p className={styles.slogan}>{business.slogan}</p>}
-            <ul className={styles.facts}>
-              <li><strong>{count}</strong> elan</li>
-              {hasSection("gallery") && <li><strong>{gallery.length}</strong> şəkil</li>}
-              {Number.isFinite(joined) && <li>Qoşulub: <strong>{joined}</strong></li>}
-              <li className={styles.status} data-active={isActive}>{statusLabel}</li>
-            </ul>
+            {business.slogan?.trim() && <p className={styles.slogan}>{business.slogan}</p>}
           </div>
           <div className={styles.actions}>
-            <button className={styles.follow} type="button" disabled={followPending} onClick={event => void toggleFollowing(event)} aria-pressed={following}>
-              {following ? <Check size={18}/> : <Plus size={18}/>}{following ? "İzlənir" : "İzlə"}
-            </button>
-            {phoneHref && <a className={styles.call} href={phoneHref}><Phone size={17}/>Zəng et</a>}
             <Link className={styles.message} href="/messages"><MessageCircle size={17}/>Mesaj yaz</Link>
+            <button className={styles.follow} type="button" disabled={followPending} onClick={event => void toggleFollowing(event)} aria-pressed={following}>
+              {following ? <Check size={16}/> : <Plus size={16}/>}{following ? "İzlənir" : "İzlə"}
+            </button>
           </div>
+        </div>
+        <div className={styles.info}>
+          <BusinessLocation business={business}/>
+          <BusinessHours workDays={business.work_days} names={business.work_day_names}/>
+          {phoneHref && <a className={styles.fact} href={phoneHref}>
+            <Phone size={18}/><span>Telefon<strong>{displayPhone(phone)}</strong></span>
+          </a>}
+          {storefrontHref && <a className={styles.fact} href={storefrontHref} target="_blank" rel="noopener noreferrer">
+            <Globe size={18}/><span>Veb-sayt<strong>{siteName}<ArrowUpRight size={14}/></strong></span>
+          </a>}
         </div>
       </div>
     </header>
 
-    {visibleSections.length > 0 && <nav className={styles.tabs} aria-label="Biznes bölmələri">
+    {sections.length > 1 && <nav ref={menu} className={styles.tabs} aria-label="Biznes bölmələri">
       <div>
-        {visibleSections.map(({ id, label, icon: Icon }) => <a key={id} href={`#business-${id}`} aria-current={active === id ? "true" : undefined} onClick={() => setActive(id)}>
-          <Icon size={17}/>{label}{sectionCount[id] !== undefined && <span>{sectionCount[id]}</span>}
+        {sections.map(({ id, label, count }) => <a key={id} href={`#business-${id}`} aria-label={label} aria-current={active === id ? "location" : undefined}>
+          {id === "home" ? <><House size={18}/><span>{label}</span></> : label}
+          {count !== undefined && <small>{count}</small>}
         </a>)}
       </div>
     </nav>}
 
-    <div className={styles.layout}>
-      <aside className={styles.card} aria-label="Əlaqə məlumatları">
-        <BusinessHours workDays={business.work_days} names={business.work_day_names}/>
-        <BusinessLocation business={business}/>
-        <div className={styles.block}>
-          <h2>Telefon</h2>
-          {phoneHref ? <a className={styles.phone} href={phoneHref}><Phone size={18}/>{phone}</a> : <p className={styles.blank}>Nömrə qeyd edilməyib</p>}
+    <div className={styles.content}>
+      {showOffers && <section id="business-offers" className={styles.section}>
+        <div className={styles.offersHead}>
+          <h2>Təkliflər <span>{offers?.total ?? count}</span></h2>
+          <form action={`/ownerships/${business.id}#business-offers`} className={styles.search} role="search" aria-label="Biznes təklifləri">
+            <SearchMark size={17}/>
+            <input key={query} name="q" maxLength={200} aria-label="Təkliflərdə axtar" placeholder="Təkliflərdə axtar..." defaultValue={query}/>
+            {categoryId && <input type="hidden" name="category_id" value={categoryId}/>}
+            <SearchButton label="Təkliflərdə axtar" />
+          </form>
         </div>
-        {(business.subdomain || storefrontHref) && <div className={styles.block}>
-          <h2>İnternetdə</h2>
-          <dl className={styles.web}>
-            {storefrontHref && <div><dt><Globe size={16}/><span className="sr-only">Veb-sayt</span></dt><dd><a href={storefrontHref} target="_blank" rel="noopener noreferrer">{business.url?.replace(/^https?:\/\//, "")}</a></dd></div>}
-            {business.subdomain && <div><dt>Subdomen</dt><dd>{business.subdomain}</dd></div>}
-          </dl>
-        </div>}
-        {socials.length > 0 && <div className={styles.block}>
-          <h2>Sosial media</h2>
-          <div className={styles.socials} role="group" aria-label="Sosial media">
-            {socials.map(({ href, label, icon }) => <a key={icon} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
-              <img src={`https://cdn.simpleicons.org/${icon}`} alt="" width={19} height={19}/>
-            </a>)}
-          </div>
-        </div>}
-      </aside>
-
-      <div className={styles.content}>
-        {hasSection("about") && <section id="business-about" className={styles.section}>
-          <h2>Haqqımızda</h2>
-          <div className={styles.about}>
-            <p className={styles.lede}>{business.slogan || business.title}</p>
-            {description && <p>{description}</p>}
-          </div>
-        </section>}
-
-        {hasSection("gallery") && <section id="business-gallery" className={styles.section}>
-          <h2>Qalereya <span>{gallery.length}</span></h2>
-          {gallery.length > 0
-            ? <div className={styles.gallery} data-count={Math.min(gallery.length, 5)}>
-              {gallery.map(image => <button key={image} type="button" onClick={() => setPreview(image)} aria-label="Şəkli böyüt"><img src={image} alt={`${business.title} qalereyası`} loading="lazy"/></button>)}
-            </div>
-            : <p className={styles.empty}>Qalereyada şəkil yoxdur.</p>}
-        </section>}
-
-        {hasSection("offers") && <section id="business-offers" className={styles.section}>
-          <div className={styles.offersHead}>
-            <h2>Təkliflər <span>{count}</span></h2>
-            <form action={`/ownerships/${business.id}#business-offers`} className={styles.search} role="search" aria-label="Biznes təklifləri">
-              <SearchMark size={17}/>
-              <input key={query} name="q" maxLength={200} aria-label="Təkliflərdə axtar" placeholder="Təkliflərdə axtar..." defaultValue={query}/>
-              {categoryId && <input type="hidden" name="category_id" value={categoryId}/>}
-              <SearchButton label="Təkliflərdə axtar" />
-            </form>
-          </div>
-          <nav className={styles.categories} aria-label="Təklif kateqoriyaları">
-            <Link href={offersHref(1)} aria-current={!categoryId ? "page" : undefined}>
-              <Grid2X2 size={15} aria-hidden="true"/> Hamısı
+        {(categories.length > 1 || categoryId) && <nav className={styles.categories} aria-label="Təklif kateqoriyaları">
+          <Link href={offersHref(1)} aria-current={!categoryId ? "page" : undefined}>
+            <Grid2X2 size={15} aria-hidden="true"/> Hamısı
+          </Link>
+          {categories.map(category => (
+            <Link key={category.id} href={offersHref(1, category.id)} prefetch={false} aria-current={categoryId === category.id ? "page" : undefined}>
+              {category.title}
             </Link>
-            {categories.map(category => (
-              <Link key={category.id} href={offersHref(1, category.id)} prefetch={false} aria-current={categoryId === category.id ? "page" : undefined}>
-                {category.title}
-              </Link>
-            ))}
-          </nav>
-          {offers && offers.items.length > 0 && <div className={`listing-grid ${styles.offers}`}>{offers.items.map(item => <ListingCard key={item.id} listing={item}/>)}</div>}
-          {!offers?.items.length && <p className={styles.empty}>{offers ? "Təklif tapılmadı." : "Təkliflər yüklənmədi."}</p>}
-          {offers && (offers.lastPage > 1 || page > 1) && <nav className={styles.pagination} aria-label="Təklif səhifələri">
-            {page > 1 && <Link href={offersHref(page - 1, categoryId)}><ArrowLeft size={16}/>Əvvəlki</Link>}
-            <span>{page} / {Math.max(offers.lastPage, page)}</span>
-            {page < offers.lastPage && <Link href={offersHref(page + 1, categoryId)}>Növbəti<ArrowRight size={16}/></Link>}
-          </nav>}
-        </section>}
-      </div>
+          ))}
+        </nav>}
+        {offers && offers.items.length > 0 && <div className={`listing-grid ${styles.offers}`}>{offers.items.map(item => <ListingCard key={item.id} listing={item}/>)}</div>}
+        {!offers?.items.length && <p className={styles.empty}>{offers ? "Təklif tapılmadı." : "Təkliflər yüklənmədi."}</p>}
+        {offers && (offers.lastPage > 1 || page > 1) && <nav className={styles.pagination} aria-label="Təklif səhifələri">
+          {page > 1 && <Link href={offersHref(page - 1, categoryId)}><ArrowLeft size={16}/>Əvvəlki</Link>}
+          <span>{page} / {Math.max(offers.lastPage, page)}</span>
+          {page < offers.lastPage && <Link href={offersHref(page + 1, categoryId)}>Növbəti<ArrowRight size={16}/></Link>}
+        </nav>}
+      </section>}
+      {showAbout && <section id="business-about" className={styles.section}>
+        <h2>Haqqımızda</h2>
+        <p className={styles.about}>{description}</p>
+      </section>}
+      {gallery.length > 0 && <section id="business-gallery" className={styles.section}>
+        <h2>Qalereya <span>{gallery.length}</span></h2>
+        <div className={styles.gallery} data-count={Math.min(gallery.length, 5)}>
+          {gallery.map((image, index) => <button key={image} type="button" onClick={() => setPreview(image)} aria-label={`Şəkli böyüt, ${index + 1}`}>
+            <img src={image} alt={`${business.title} qalereyası`} loading="lazy" onError={() => imageFailed(image)}/>
+          </button>)}
+        </div>
+      </section>}
+      {showContact && <section id="business-contact" className={styles.section}>
+        <h2>Əlaqə</h2>
+        <div className={styles.contacts}>
+          {phoneHref && <a href={phoneHref}><Phone size={17}/>{displayPhone(phone)}</a>}
+          {storefrontHref && <a href={storefrontHref} target="_blank" rel="noopener noreferrer"><Globe size={17}/>{siteName}</a>}
+          {socials.map(({ href, label, icon }) => <a key={icon} href={href} target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight size={15}/></a>)}
+          <BusinessLocation business={business}/>
+        </div>
+      </section>}
     </div>
 
     <div className={styles.mobileContact} aria-label="Bizneslə əlaqə">
-      {phoneHref ? <a href={phoneHref}><Phone size={19}/>Zəng et</a> : <span>Nömrə qeyd edilməyib</span>}
+      {phoneHref && <a href={phoneHref}><Phone size={19}/>Zəng et</a>}
       <Link href="/messages"><MessageCircle size={19}/>Mesaj yaz</Link>
     </div>
     {notice && <button className={styles.notice} onClick={() => setNotice("")}>{notice} <X size={15}/></button>}

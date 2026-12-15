@@ -26,5 +26,9 @@ export default async function BusinessPage({ params, searchParams }: {
       : null,
     categoriesRequest,
   ]);
-  return <BusinessProfile business={business} offers={offers} query={query} page={page} categories={categories.map(({ id, title }) => ({ id, title }))} categoryId={categoryId}/>;
+  const available = offers?.availableCategoryIds;
+  const menuCategories = categories
+    .filter(category => !available || category.id === categoryId || category.productCategoryIds.some(id => available.has(id)))
+    .map(({ id, title }) => ({ id, title }));
+  return <BusinessProfile business={business} offers={offers} query={query} page={page} categories={menuCategories} categoryId={categoryId}/>;
 }

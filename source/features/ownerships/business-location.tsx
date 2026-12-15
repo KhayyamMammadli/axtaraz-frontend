@@ -10,12 +10,17 @@ import styles from "./business-profile.module.css";
 export function BusinessLocation({ business }: { business: Ownership }) {
   const [open, setOpen] = useState(false);
   const address = business.address?.trim();
-  return <div className={styles.block}>
-    <h2>Ünvan</h2>
-    {address ? <p className={styles.address}><MapPin size={18}/>{address}</p> : <p className={styles.blank}>Ünvan qeyd edilməyib</p>}
-    {address && <button type="button" className={styles.mapButton} onClick={() => setOpen(true)}>Xəritədə bax<ExternalLink size={15}/></button>}
-    {open && <LocationDialog business={business} address={address!} onClose={() => setOpen(false)}/>}
-  </div>;
+  if (!address) return null;
+  const hasCoordinates = [business.latitude ?? business.lat, business.longitude ?? business.lng]
+    .every((value, i) => value != null && String(value).trim() !== "" && Math.abs(Number(value)) <= (i ? 180 : 90));
+  const label = <><MapPin size={18}/><span>Ünvan<strong>{address}<ExternalLink size={14}/></strong></span></>;
+  if (!hasCoordinates) {
+    return <a className={styles.fact} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer">{label}</a>;
+  }
+  return <>
+    <button type="button" className={styles.fact} onClick={() => setOpen(true)}>{label}</button>
+    {open && <LocationDialog business={business} address={address} onClose={() => setOpen(false)}/>}
+  </>;
 }
 export function LocationDialog({ business, address, onClose }: { business: Pick<Ownership, "title" | "latitude" | "longitude" | "lat" | "lng">; address: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);

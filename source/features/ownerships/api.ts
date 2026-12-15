@@ -89,9 +89,15 @@ export async function getOwnershipOffers(id: number, { page, query, categoryIds 
 
   const first = await loadPage(categoryIds ? 1 : page);
   const active = (item: OwnershipProduct) => !item.status || item.status === "active";
+  function categorySet(products: OwnershipProduct[]) {
+    return new Set(products.flatMap(item => item.category ? [item.category.id] : []));
+  }
   if (!categoryIds) {
+    const products = first.data.filter(active);
     return {
-      items: await toListings(first.data.filter(active)),
+      // A partial page alone cannot tell us which categories the other pages contain.
+      availableCategoryIds: (first.meta?.last_page ?? 1) === 1 && page === 1 ? categorySet(products) : undefined,
+      items: await toListings(products),
       total: first.meta?.total ?? first.data.length,
       lastPage: first.meta?.last_page ?? 1,
     };
@@ -105,10 +111,11 @@ export async function getOwnershipOffers(id: number, { page, query, categoryIds 
     pages.push(...await Promise.all(Array.from({ length: count }, (_, offset) => loadPage(start + offset))));
   }
   const allowed = new Set(categoryIds);
-  const matches = pages.flatMap(result => result.data).filter(item =>
-    active(item) && item.category && allowed.has(item.category.id));
+  const products = pages.flatMap(result => result.data).filter(active);
+  const matches = products.filter(item => item.category && allowed.has(item.category.id));
   const pageSize = first.meta?.per_page || 12;
   return {
+    availableCategoryIds: categorySet(products),
     items: await toListings(matches.slice((page - 1) * pageSize, page * pageSize)),
     total: matches.length,
     lastPage: Math.max(1, Math.ceil(matches.length / pageSize)),
@@ -119,6 +126,10 @@ export async function getOfferCategories() {
   const { data } = await getOwnershipCollection<OfferCategory>(`${AXTAR_API_BASE_URL}categories`);
   return data
     .filter(category => Number.isSafeInteger(category.id) && typeof category.title === "string")
-    .map(category => ({ id: category.id, title: category.title, productCategoryIds: descendantIds(category) }))
+    .map(category => ({
+      id: category.id,
+      title: category.id === 2 && category.title === "Elektroika" ? "Elektronika" : category.title,
+      productCategoryIds: descendantIds(category),
+    }))
     .sort((a, b) => a.id - b.id);
 }
