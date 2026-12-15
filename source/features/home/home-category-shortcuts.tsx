@@ -46,7 +46,7 @@ export function HomeCategoryShortcuts({ featured, remaining }: { featured: React
       </div>}
       <nav id="home-category-shortcuts" className={styles.categories} aria-labelledby="home-category-title">
         {featured}
-        {expanded && remaining}
+        {remaining && <div className={styles.extraCategories} data-expanded={expanded}>{remaining}</div>}
       </nav>
     </section>
   );

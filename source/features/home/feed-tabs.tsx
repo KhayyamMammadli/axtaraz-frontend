@@ -21,20 +21,33 @@ export function FeedTabs({ active, onChange }: { active: FeedTab; onChange: (tab
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const tabs = navRef.current?.querySelectorAll('[data-feed-tab]:not([data-feed-tab="premium"])');
-    if (!tabs?.length) return;
+    const tabs = Array.from(navRef.current?.querySelectorAll("[data-feed-tab]") ?? []);
+    if (!tabs.length) return;
 
-    const visibleThreshold = 0.5;
+    const visible = new Set<Element>();
+    let current: Element | undefined;
+    const playNext = () => {
+      if (document.hidden) return;
+      const candidates = tabs.filter(tab => visible.has(tab));
+      const index = current ? candidates.indexOf(current) : -1;
+      current?.removeAttribute("data-icon-motion");
+      current = candidates.length ? candidates[(index + 1) % candidates.length] : undefined;
+      current?.setAttribute("data-icon-motion", "");
+    };
     const observer = new IntersectionObserver(entries => {
       for (const { target, intersectionRatio } of entries) {
-        target.toggleAttribute("data-icon-motion", intersectionRatio >= visibleThreshold);
+        if (intersectionRatio >= 0.5) visible.add(target);
+        else visible.delete(target);
       }
-    }, { threshold: visibleThreshold });
+      if (!current || !visible.has(current)) playNext();
+    }, { threshold: 0.5 });
 
     tabs.forEach(tab => observer.observe(tab));
+    const timer = window.setInterval(playNext, 2200);
     return () => {
+      window.clearInterval(timer);
       observer.disconnect();
-      tabs.forEach(tab => tab.removeAttribute("data-icon-motion"));
+      current?.removeAttribute("data-icon-motion");
     };
   }, []);
 

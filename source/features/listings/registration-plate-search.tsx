@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, X } from "lucide-react";
 import { CustomSelect } from "@/components/custom-select";
@@ -77,28 +77,50 @@ export function PlateSearchControls({ plate, onChange, onClear, pending }: {
 export function RegistrationPlateSearch({ applied = emptyPlateSearch }: { applied?: PlateSearchFilter }) {
   const router = useRouter();
   const params = useSearchParams();
-  const appliedKey = `${applied.region}-${applied.firstLetter}-${applied.secondLetter}-${applied.serial}`;
-  const [draftSource, setDraftSource] = useState(appliedKey);
-  const [draft, setDraft] = useState(applied);
+  const [draft, setDraft] = useState<PlateSearchFilter | null>(null);
   const [pending, startTransition] = useTransition();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const current = draft ?? applied;
 
-  if (draftSource !== appliedKey) {
-    setDraftSource(appliedKey);
-    setDraft(applied);
-  }
+  useEffect(() => {
+    const reset = () => {
+      clearTimeout(timer.current);
+      setDraft(null);
+    };
+    window.addEventListener("popstate", reset);
+    return () => {
+      clearTimeout(timer.current);
+      window.removeEventListener("popstate", reset);
+    };
+  }, []);
 
   function apply(plate: PlateSearchFilter) {
-    const query = new URLSearchParams(params);
+    clearTimeout(timer.current);
+    const query = new URLSearchParams(window.location.search);
     writePlateSearch(query, plate);
-    if (query.toString() !== params.toString()) {
-      startTransition(() => router.push(`/full-search?${query}`, { scroll: false }));
+    query.delete("page");
+    startTransition(() => {
+      if (pending || query.toString() !== params.toString()) {
+        router.replace(`/full-search?${query}`, { scroll: false });
+      }
+      setDraft(null);
+    });
+  }
+
+  function update(next: PlateSearchFilter) {
+    clearTimeout(timer.current);
+    setDraft(next);
+    if (next.serial && next.serial !== current.serial && next.serial.length < 3) {
+      timer.current = setTimeout(() => apply(next), 350);
+    } else {
+      apply(next);
     }
   }
 
   return <form aria-label="Qeydiyyat nişanı üzrə axtarış" aria-busy={pending} className={`${filterStyles.plateFilter} ${styles.form}`} onSubmit={event => {
     event.preventDefault();
-    if (!pending) apply(draft);
+    apply(current);
   }}>
-    <PlateSearchControls plate={draft} onChange={setDraft} onClear={apply} pending={pending} />
+    <PlateSearchControls plate={current} onChange={update} pending={pending} />
   </form>;
 }

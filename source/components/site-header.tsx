@@ -1,4 +1,5 @@
 "use client";
+import { SearchSuggestions } from "./search-suggestions";
 import { SearchMark } from "@/components/search-mark";
 import { loginLinkClick } from "@/features/auth/login-modal-store";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -7,7 +8,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { ImageSearch } from "@/features/image-search/image-search";
 import { useUnreadCount } from "@/features/messages/use-unread-count";
-import { Heart, LayoutGrid, Menu, MessageCircle, X, List, Store, BookOpen, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
+import { Heart, LayoutGrid, Menu, MessageCircle, X, List, Store, BookOpen, ArrowLeft, Home, UserRound } from "lucide-react";
 import { AccountMenu } from "./account-menu";
 import { CatalogPanel } from "./catalog-panel";
 import { CreateMenu } from "./create-menu";
@@ -93,31 +94,12 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   }
 
   useEffect(closeSearch, [pathname, searchCategory?.id, closeSearch]);
-  // Real suggestions (api /search/suggestions through /api/search/suggestions): typo tolerant, logged as site-suggest
-  type LiveSuggestions = { items: { id: number; slug: string; title: string; highlight: string; price: number | string | null; image: string; category: string }[]; references: { title: string; highlight: string }[]; categories: { title: string; highlight: string }[] };
-  const [live, setLive] = useState<LiveSuggestions | null>(null);
-
   function clearQuery() {
     setQuery("");
-    setLive(null);
     input.current?.focus();
     openSearch();
   }
 
-  useEffect(() => {
-    const word = query.trim();
-    if (scoped || word.length < 2) { setLive(null); return; }
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      fetch(`/api/search/suggestions?${new URLSearchParams({ q: word })}`, { signal: controller.signal, cache: "no-store" })
-        .then(response => response.ok ? response.json() : null)
-        .then(data => {
-          if (!controller.signal.aborted) setLive(data && Array.isArray(data.items) ? data : null);
-        })
-        .catch(() => {});
-    }, 300);
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, [query, scoped]);
   useEffect(() => {
     if (!open && !expanded) return;
     const outside = (event: PointerEvent) => {
@@ -134,22 +116,6 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     searchMetros.forEach(value => params.append("metro", value));
     return `/full-search?${params}`;
   };
-  const suggestions = ["Maşın aksesuarları", "Kişi geyimləri", "Kompüter aksesuarları", "Maus"];
-  const categories = ["Qadın saatları", "Kişi ayaqqabıları", "Qış geyimləri və aksesuarları"];
-  const products = [
-    { title: "Paltaryuyan maşın Bosch...", category: "Paltaryuyan maşınlar", query: "Paltaryuyan maşınlar", price: "1099", oldPrice: "", image: 1 },
-    { title: "Televizor LG UHD AI...", category: "Elektronika", query: "Televizor", price: "799.99", oldPrice: "1149.99", image: 2 },
-    { title: "Soyuducu LG GN...", category: "Məişət texnikası", query: "Soyuducu", price: "1199", oldPrice: "1459.99", image: 3 },
-  ];
-  const matches = (text: string) => text.toLocaleLowerCase("az").includes(query.trim().toLocaleLowerCase("az"));
-  const visibleProducts = live
-    ? live.items.map(item => ({ title: item.title, category: item.category, query: item.title, price: item.price == null ? "" : String(item.price), oldPrice: "", image: item.image, key: String(item.id) }))
-    : products.filter(product => matches(`${product.title} ${product.category}`)).map(product => ({ ...product, image: `/img/product/product-${product.image}.jpg`, key: String(product.image) }));
-  // Live lists come from Meilisearch (typos, synonyms): they are shown as they are, only the mock lists are filtered by text
-  const groups = [
-    { title: "Tez-tez axtarılanlar", items: live ? live.references.map(reference => reference.title) : suggestions.filter(matches) },
-    { title: "Kateqoriyalar", items: live ? (live.categories ?? []).map(category => category.title) : categories.filter(matches) },
-  ];
   return <Form ref={root} action={scopeInfo[scope].action} prefetch={false} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${wideSearch ? " is-search-expanded" : ""}${resultBack ? ` ${styles.mobileResult}` : ""}${compactCategoryScope ? ` ${styles.mobileCategory}` : ""}${hasQuery ? ` ${styles.typing}` : ""}${scopedWithoutText ? ` ${styles.scopeOnly}` : ""}${categoryHintOnly ? ` ${styles.categoryHint}` : ""}`}
     onSubmit={closeSearch}
     onKeyDown={event => {
@@ -188,20 +154,8 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     <button type="submit" className={`search-submit ${styles.submit}`} aria-label="Axtar">
       <SearchMark size={24} />
     </button>
-    {open && !scoped && <section id={discoveryId} className={styles.panel} aria-label="Axtarış təklifləri">
-      <div className={styles.column}>{groups.map(group => <section className={styles.card} key={group.title}>
-        <h2>{group.title}</h2><ul className={styles.suggestions}>{group.items.map(item => <li key={item}><Link href={searchHref(item)} onClick={closeSearch}><SearchMark size={18}/><span>{item}</span><ChevronRight size={15}/></Link></li>)}</ul>
-        {!group.items.length && <p className={styles.empty}>Uyğun təklif tapılmadı</p>}
-      </section>)}</div>
-      <div className={styles.column}><section className={styles.card}><h2>Məhsullar</h2><ul className={styles.products}>{visibleProducts.map(product => <li key={product.key}><Link href={searchHref(product.query)} onClick={closeSearch}>
-        <span className={styles.thumb}><img src={product.image} alt="" width="72" height="72"/></span>
-        <span className={styles.copy}><small>{product.category}</small><strong>{product.title}</strong></span>
-        <span className={styles.prices}>{product.oldPrice && <del>{product.oldPrice} AZN</del>}<strong>{product.price} <small>AZN</small></strong></span>
-      </Link></li>)}</ul>{!visibleProducts.length && <p className={styles.empty}>Uyğun məhsul tapılmadı</p>}</section>
-      <Link href={searchHref("Məişət texnikası")} className={styles.banner} onClick={closeSearch} aria-label="Məişət texnikasına bax"><img src="/img/banner/household.webp" alt="Məişət texnikası"/></Link>
-      </div>
-      {query.trim() && <Link className={styles.allResults} href={searchHref(query)} onClick={closeSearch}>“{query}” üçün bütün elanlara bax <ChevronRight size={17}/></Link>}
-    </section>}
+    {open && !scoped && <SearchSuggestions id={discoveryId} query={query} categoryId={searchCategory?.id}
+      searchHref={searchHref} onClose={closeSearch} />}
   </Form>;
 }
 const sectionLinks = [

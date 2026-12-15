@@ -40,3 +40,10 @@
     margin-block-start: 15px;
   }
 }
+
+/* One visible tab takes a turn at a time. Listing cards retain their own motion. */
+.statusTabs [data-feed-tab]:not([data-icon-motion]) :global(.feed-tab-icon) * { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .statusTabs [data-feed-tab="premium"] :global(.feed-tab-icon) svg { animation-duration: 3s; }
+  .statusTabs [data-feed-tab="urgent"] :global(.listing-service-icon) { animation-delay: -2s; }
+}

@@ -1,3 +1,4 @@
+import { orderRootCategories } from "@/features/listings/catalog-order";
 import type { CatalogCategory } from "@/features/listings/catalog-tree";
 import type { ListingFieldOption } from "@/features/listings/edit-api";
 import { getTransportFilterFields, TRANSPORT_CARS_CATEGORY } from "@/features/search/transport-filter-fields";
@@ -10,7 +11,7 @@ export function loadCatalog(): Promise<CatalogCategory[]> {
   catalogRequest ??= fetch("/api/catalog").then(async response => {
     const payload = await response.json();
     if (!response.ok || !Array.isArray(payload.data)) throw new Error("Catalog failed");
-    return payload.data as CatalogCategory[];
+    return orderRootCategories(payload.data as CatalogCategory[]);
   }).catch(error => { catalogRequest = null; throw error; });
   return catalogRequest;
 }
