@@ -2,7 +2,6 @@
 
 import { ArrowUpRight, ChevronUp } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { OPEN_CATALOG_EVENT } from "@/components/catalog-panel-data";
 import styles from "./home-page.module.css";
 
 const desktopCategories = "(min-width: 641px)";
@@ -38,17 +37,13 @@ export function HomeCategoryShortcuts({ featured, remaining }: { featured: React
 
   return (
     <section className={styles.categorySection} ref={section}>
-      <div className={styles.categoryHeading}>
-        <h2 id="home-category-title">Kateqoriyalar</h2>
-        <button type="button" className={`${styles.allCategories} ${styles.catalogAction}`}
-          onClick={() => window.dispatchEvent(new Event(OPEN_CATALOG_EVENT))}>
-          Hamısı <ArrowUpRight size={14} aria-hidden="true" />
-        </button>
-        {remaining && <button type="button" ref={toggle} className={`${styles.allCategories} ${styles.expandAction}`}
+      <h2 id="home-category-title" className="sr-only">Kateqoriyalar</h2>
+      {remaining && <div className={styles.categoryHeading}>
+        <button type="button" ref={toggle} className={styles.allCategories}
           aria-controls="home-category-shortcuts" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
           {expanded ? <>Yığışdır <ChevronUp size={15} aria-hidden="true" /></> : <>Hamısı <ArrowUpRight size={14} aria-hidden="true" /></>}
-        </button>}
-      </div>
+        </button>
+      </div>}
       <nav id="home-category-shortcuts" className={styles.categories} aria-labelledby="home-category-title">
         {featured}
         {expanded && remaining}

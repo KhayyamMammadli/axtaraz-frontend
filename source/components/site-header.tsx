@@ -10,7 +10,6 @@ import { useUnreadCount } from "@/features/messages/use-unread-count";
 import { Heart, LayoutGrid, Menu, MessageCircle, X, List, Store, BookOpen, ChevronRight, ArrowLeft, Home, UserRound } from "lucide-react";
 import { AccountMenu } from "./account-menu";
 import { CatalogPanel } from "./catalog-panel";
-import { OPEN_CATALOG_EVENT } from "./catalog-panel-data";
 import { CreateMenu } from "./create-menu";
 import { RegionPicker } from "./region-picker";
 import { SiteInfoAccordion } from "./site-info-accordion";
@@ -368,17 +367,6 @@ export function SiteHeader(){
     setMobileMenu(false);
     setNavigationHidden(false);
   }
-  useEffect(() => {
-    const openFromHomepage = () => {
-      setMobileMenu(false);
-      setCatalogOpen(true);
-      const triggers = headerRef.current?.querySelectorAll<HTMLButtonElement>("button.catalog-button, button.compact-catalog");
-      Array.from(triggers ?? []).find(button => button.offsetWidth > 0 && !button.closest("[inert]"))
-        ?.focus({ preventScroll: true });
-    };
-    window.addEventListener(OPEN_CATALOG_EVENT, openFromHomepage);
-    return () => window.removeEventListener(OPEN_CATALOG_EVENT, openFromHomepage);
-  }, []);
   useEffect(() => {
     if (!catalogOpen && !mobileMenu) return;
     const onPointerDown = (event: PointerEvent) => {

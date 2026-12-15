@@ -4,8 +4,6 @@ import { getTransportFilterFields, TRANSPORT_CARS_CATEGORY } from "@/features/se
 
 export { categoryHref, type CatalogCategory } from "@/features/listings/catalog-tree";
 
-export const OPEN_CATALOG_EVENT = "axtar:open-catalog";
-
 /** Share the in-flight request and loaded tree between the search header and catalog. */
 let catalogRequest: Promise<CatalogCategory[]> | null = null;
 export function loadCatalog(): Promise<CatalogCategory[]> {

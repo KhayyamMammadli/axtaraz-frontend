@@ -15,15 +15,6 @@
   margin-block-end: 8px;
 }
 
-.categoryHeading h2 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .allCategories {
   display: inline-flex;
   min-height: 33px;
@@ -40,12 +31,10 @@
 
 .allCategories svg { width: 18px; height: 18px; }
 
-.catalogAction { display: none; }
-
 @media (min-width: 641px) {
   .categorySection { padding-block-start: 8px; }
   .categoryHeading { min-height: 28px; margin-block-end: 5px; }
-  .expandAction { min-height: 28px; }
+  .allCategories { min-height: 28px; }
 }
 
 .categories {
@@ -97,12 +86,8 @@
 }
 
 @media (max-width: 640px) {
-  .expandAction { display: none; }
-  .catalogAction { display: inline-flex; }
   .categorySection { padding-block-start: 10px; }
-  .categoryHeading { margin-block-end: 6px; }
-  .allCategories { min-height: 42px; gap: 5px; font-size: 13px; }
-  .allCategories svg { width: 16px; height: 16px; }
+  .categoryHeading { display: none; }
 
   .categories {
     display: flex;
