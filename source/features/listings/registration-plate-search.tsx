@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, X } from "lucide-react";
+import { CustomSelect } from "@/components/custom-select";
 import { SearchButton } from "@/components/search-button";
 import filterStyles from "@/features/filters/search-filters.module.css";
 import { plateRegionOptions } from "./registration-plate-regions";
@@ -37,6 +38,8 @@ export function PlateSearchControls({ plate, onChange, onClear, pending }: {
   pending?: boolean;
 }) {
   const serialInput = useRef<HTMLInputElement>(null);
+  const regions = plate.region && !plateRegionOptions.some(option => option.value === plate.region)
+    ? [{ value: plate.region, label: plate.region }, ...plateRegionOptions] : plateRegionOptions;
   function update(key: keyof PlateSearchFilter, value: string) {
     const next = { ...plate, [key]: value };
     onChange(next);
@@ -45,8 +48,8 @@ export function PlateSearchControls({ plate, onChange, onClear, pending }: {
 
   return (
     <div className={styles.controls}>
-      <PlateSelect label="Region kodu" emptyLabel="Bütün regionlar" value={plate.region}
-        options={plateRegionOptions} onChange={value => update("region", value)} />
+      <CustomSelect compactFilter label="Region kodu" placeholder="" clearLabel="Bütün regionlar" value={plate.region}
+        options={regions} onChange={value => update("region", value)} />
       <PlateSelect label="Birinci hərf" emptyLabel="İstənilən hərf" value={plate.firstLetter}
         options={seriesOptions} onChange={value => update("firstLetter", value)} />
       <PlateSelect label="İkinci hərf" emptyLabel="İstənilən hərf" value={plate.secondLetter}

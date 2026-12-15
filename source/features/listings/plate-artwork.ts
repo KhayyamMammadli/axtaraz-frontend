@@ -8,7 +8,7 @@ const numeralOutlines: Record<string, string> = {
 };
 
 const glyphStrokes: Record<string, string> = {
-  "1": "M19 23 37 8V92",
+  "1": "M9 23 27 8V92",
   "2": "M9 27C11 2 54 1 54 28C54 42 41 54 13 82Q9 86 9 92H55",
   "3": "M10 19C17 4 53 3 53 26C53 40 43 47 28 47H25M28 47C48 47 55 56 55 70C55 99 20 99 9 82",
   "5": "M53 8H14L11 45C31 29 55 41 55 67C55 98 22 99 9 82",
@@ -43,7 +43,7 @@ const glyphStrokes: Record<string, string> = {
   Z: "M9 8H55L9 92H55",
 };
 
-const glyphWidths: Record<string, number> = { I: 32, W: 80 };
+const glyphWidths: Record<string, number> = { "1": 44, I: 32, W: 80 };
 const ink = "#121414";
 
 function glyphGroup(text: string, center: number, top: number, maxWidth: number, height: number, weight = 14) {
@@ -74,7 +74,7 @@ function flag(x: number, y: number) {
 }
 
 function separator(x: number) {
-  return `<rect x="${x}" y="51" width="14" height="9" rx="1.7" fill="${ink}"/>`;
+  return `<rect x="${x}" y="53" width="14" height="10" rx="1.7" fill="${ink}"/>`;
 }
 
 function chipCover(x: number, y: number, width: number) {
@@ -92,11 +92,11 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout, withChip =
   const markings = wide
     ? [
         glyphGroup("AZ", 48, 56, 45, 26, 10),
-        glyphGroup(plate.region, 141, 17, 106, 76),
-        separator(200),
-        glyphGroup(plate.series, 268, 17, 107, 76),
-        separator(327),
-        glyphGroup(plate.serial, 426, 17, 151, 76),
+        glyphGroup(plate.region, 138, 19, 106, 75),
+        separator(197),
+        glyphGroup(plate.series, 270, 19, 107, 75),
+        separator(326),
+        glyphGroup(plate.serial, 422, 19, 146, 75),
       ]
     : [
         glyphGroup("AZ", 38, 45, 43, 26, 10),
@@ -113,7 +113,7 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout, withChip =
         <linearGradient id="face" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset=".68" stop-color="#fcfbf7"/><stop offset="1" stop-color="#eeece6"/></linearGradient>
         ${withChip ? '<linearGradient id="chip" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset=".7" stop-color="#f9f7f0"/><stop offset="1" stop-color="#eeebe2"/></linearGradient>' : ""}
         <filter id="raised-glyphs" x="-5%" y="-8%" width="110%" height="120%" color-interpolation-filters="sRGB">
-          <feDropShadow dx="1" dy="2" stdDeviation="1.15" flood-color="#202631" flood-opacity=".42" result="depth"/>
+          <feDropShadow dx=".6" dy="1.15" stdDeviation=".75" flood-color="#202631" flood-opacity=".28" result="depth"/>
           <feOffset in="SourceAlpha" dx=".65" dy=".9" result="shifted"/>
           <feComposite in="SourceAlpha" in2="shifted" operator="out" result="upper-edge"/>
           <feFlood flood-color="#a7b0b9" flood-opacity=".55" result="light"/>

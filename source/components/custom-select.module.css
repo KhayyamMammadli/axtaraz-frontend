@@ -24,3 +24,22 @@
 @media(prefers-reduced-motion:reduce){.popup{animation:none}.trigger,.trigger>svg{transition:none}}
 .trigger:disabled{cursor:not-allowed;background:#f5f6f9;border-color:#e8ebf0;color:#9ca6b7;box-shadow:none}
 .trigger:disabled>svg{opacity:.5}
+
+.wrap[data-compact-filter] { margin: 0; }
+.wrap[data-compact-filter] .trigger {
+  min-height: var(--compact-select-height, 36px);
+  padding: 0 4px 0 7px;
+  gap: 4px;
+  border: 0;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.wrap[data-compact-filter] .trigger:is(.open, :focus-visible) {
+  background: var(--brand-blush);
+  outline: 1px solid var(--brand-logo);
+  outline-offset: -1px;
+}
+.wrap[data-compact-filter] .trigger > svg { width: 13px; height: 13px; }
+.wrap[data-compact-filter] .open > svg { color: var(--brand-logo); }
+.popup[data-compact-filter] .selected { background: var(--brand-blush); color: var(--brand-logo); }
+.popup[data-compact-filter] .search:focus-within { border-color: var(--brand-logo); }
