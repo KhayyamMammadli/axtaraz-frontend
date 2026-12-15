@@ -7,9 +7,9 @@ import { useRouter } from "next/navigation";
 import { CustomSelect } from "@/components/custom-select";
 import { EditorPreview } from "@/components/editor-preview";
 import { ArrowLeft, ArrowRight, Check, Headphones, LockKeyhole, ImageIcon, UploadCloud, Trash2, Plus, MapPin, Phone, Eye, Star, ShoppingBag, Gem, Users, Send, X } from "lucide-react";
-import { businessPlanLook, planPrice } from "./business-plans";
+import { businessPlanLook, planDifferences, planPrice } from "./business-plans";
 import { BusinessPackageIcon } from "./business-package-icon";
-import { featureLabel, formatAzn, packageGalleryLimit, type PaymentRequest } from "@/features/payments/api";
+import { featureLabel, formatAzn, packageFeature, packageGalleryLimit, type PaymentRequest } from "@/features/payments/api";
 import { useBusinessPackages } from "@/features/payments/use-business-packages";
 import { PaymentFlow } from "@/features/payments/payment-flow";
 import { ReorderButtons, useDragReorder } from "@/features/uploads/use-drag-reorder";
@@ -83,6 +83,7 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
   const plan = plans.find(item => item.slug === viewedPlanId) ?? chosenPlan;
   const planLook = plan && businessPlanLook(plan);
   const planParent = plans.find(item => item.id === plan?.parent_id);
+  const allowSocials = packageFeature(chosenPlan, "social_links")?.value === "1";
   const periods = chosenPlan?.prices.map(price => price.days) ?? [];
   const activePeriod = periods.includes(period) ? period : periods[0] ?? period;
   const topPlan = plans[plans.length - 1];
@@ -201,7 +202,7 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
           description: data.about.trim(),
           work_days: fields.weekDays,
           template: selectedTemplate,
-          social_instagram: data.instagram.trim() || null,
+          social_instagram: allowSocials ? data.instagram.trim() || null : null,
           // Address and the map point (optional): chosen by the address search or a click on the map
           address: data.address.trim() || null,
           ...(coordinates ? { latitude: Number(coordinates.latitude.toFixed(7)), longitude: Number(coordinates.longitude.toFixed(7)) } : {}),
@@ -242,9 +243,9 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
       <button type="button" aria-label="Bildirişi bağla" onClick={() => setToast(null)}><X size={18}/></button>
     </div>}
     <div className={styles.layout}>
-      <aside className={`${styles.panel} ${styles.packages}`}><h2>1. Paket seçim</h2><p>Ehtiyacınıza ən uyğun paketi seçərək başlayın.</p><div className={styles.planTabs}>{plans.map(item=><button type="button" key={item.id} aria-pressed={item.id===chosenPlan?.id} className={item.id===chosenPlan?.id?styles.active:""} onClick={()=>setViewedPlanId(item.slug)}>{item.title}</button>)}</div>
+      <aside className={`${styles.panel} ${styles.packages}`}><h2>1. Paket seçimi</h2><p>Ehtiyacınıza ən uyğun paketi seçərək başlayın.</p><div className={styles.planTabs}>{plans.map(item=><button type="button" key={item.id} aria-pressed={item.id===plan?.id} className={item.id===plan?.id?styles.active:""} onClick={()=>setViewedPlanId(item.slug)}>{item.title}</button>)}</div>
         {packages.loading ? <LoadingSpinner label="Paketlər yüklənir"/> : packages.error ? <p className={styles.message} role="alert">{packages.error} <button type="button" onClick={packages.retry}>Yenidən cəhd et</button></p> : null}
-        {plan && planLook && <div className={styles.planCard} style={{"--plan-color":planLook.color} as React.CSSProperties}><div className={styles.planHead}><BusinessPackageIcon tier={planLook.tier}/><div><h3>{plan.title}</h3><strong>{planPrice(plan, activePeriod) ? `${formatAzn(planPrice(plan, activePeriod)!)} AZN` : "—"}<small>/ {activePeriod} gün</small></strong></div></div><ul>{planParent&&<li><Check size={15}/>{planParent.title} paketin bütün imkanları</li>}{plan.features.filter(feature=>!(feature.value_type==="boolean"&&feature.value!=="1")&&!(planParent&&feature.inherited)).map(feature=><li key={feature.feature_id}><Check size={15}/>{featureLabel(feature)}</li>)}</ul><button type="button" className={styles.chosen} aria-pressed={chosenPlan?.id === plan.id} disabled={!planPrice(plan, activePeriod)} onClick={() => selectPlan(plan.slug)}>{chosenPlan?.id === plan.id ? <>Seçildi <Check size={17}/></> : "Seç"}</button></div>}
+        {plan && planLook && <div className={styles.planCard} style={{"--plan-color":planLook.color} as React.CSSProperties}><div className={styles.planHead}><BusinessPackageIcon tier={planLook.tier}/><div><h3>{plan.title}</h3><strong>{planPrice(plan, activePeriod) ? `${formatAzn(planPrice(plan, activePeriod)!)} AZN` : "—"}<small>/ {activePeriod} gün</small></strong></div></div><ul>{planParent&&<li><Check size={15}/>{planParent.title} paketinin imkanları</li>}{planDifferences(plan, planParent).map(feature=><li key={feature.feature_id}><Check size={15}/>{featureLabel(feature)}</li>)}</ul><button type="button" className={styles.chosen} aria-pressed={chosenPlan?.id === plan.id} disabled={!planPrice(plan, activePeriod)} onClick={() => selectPlan(plan.slug)}>{chosenPlan?.id === plan.id ? <>Seçildi <Check size={17}/></> : "Seç"}</button></div>}
         <div className={styles.periods}>{periods.map(value=><button type="button" key={value} aria-pressed={activePeriod===value} className={activePeriod===value?styles.active:""} onClick={()=>setPeriod(value)}>{value} gün{value===activePeriod&&<span>seçili</span>}</button>)}</div>
         <div className={styles.secure}><LockKeyhole size={13}/>Ödəniş təhlükəsizdir və məlumatlarınız qorunur.</div><a href="https://axtar.az/contact" className={styles.help}><Headphones size={27}/><div><strong>Yardıma ehtiyacınız var?</strong><p>Bizə yazın, sizə kömək edək.</p></div></a>
       </aside>
@@ -280,7 +281,7 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
         <h3>Əlaqə məlumatları</h3><label>Əsas telefon <em>*</em><div className={styles.phone}><span>+994</span><input required type="tel" pattern="[0-9 ()-]{9,16}" placeholder="55 123 45 67" {...field("phone")}/></div></label>
         {phones.map((phone,index)=><div className={styles.extraPhone} key={phone.id}><label>Əlavə telefon {index+1}<input type="tel" placeholder="+994" value={phone.value} onChange={event=>setPhones(current=>current.map(item=>item.id===phone.id?{...item,value:event.target.value}:item))}/></label><button type="button" aria-label="Əlavə telefonu sil" onClick={()=>setPhones(current=>current.filter(item=>item.id!==phone.id))}><Trash2 size={16}/></button></div>)}
         <button type="button" className={styles.add} onClick={()=>setPhones(current=>[...current,{id:crypto.randomUUID(),value:""}])}><Plus size={16}/>Əlavə telefon əlavə et</button>
-        <label>Instagram <small>(istəyə bağlı)</small><input placeholder="@biznesiniz" {...field("instagram")}/></label>
+        {allowSocials && <label>Instagram <small>(istəyə bağlı)</small><input placeholder="@biznesiniz" {...field("instagram")}/></label>}
         <label>Subdomen <em>*</em> <small>(5–30 simvol, hərf və rəqəmlər)</small>
           <div className={styles.subdomain}><input required minLength={5} maxLength={30} pattern="[a-z0-9]{5,30}" placeholder="biznesiniz"
             value={data.subdomain} onChange={event => { const value = event.target.value.toLowerCase(); setData(current => ({ ...current, subdomain: value })); }}/><span>.axtar.az</span></div>
@@ -301,8 +302,8 @@ export function BusinessEditor({ initialPlan, initialPeriod }: { initialPlan: st
       <EditorPreview className={`${styles.panel} ${styles.preview}`} formId="business-editor-form" title="Biznesiniz belə görünəcək" submitLabel="Yoxlamaya göndər"><h2>3. Biznes səhifəniz belə görünəcək</h2><div className={styles.previewCard}><div className={styles.cover}>{cover&&<img src={cover} alt="Biznesin örtük şəkli"/>}</div><div className={styles.identity}><div className={styles.avatar}>{logo?<img src={logo} alt="Biznes loqosu"/>:<ImageIcon size={24}/>}</div><div className={styles.businessName}><h3>{data.name||"Biznesin adı"}</h3>{chosenPlan&&chosenPlan.level!=="start"&&<span className={styles.premium}>{chosenPlan.title}</span>}<p>{data.slogan||categories.find(option=>option.value===data.category)?.label||"Kateqoriya seçilməyib"}</p><strong className={styles.rating}><Star size={17}/>Hələ rəy yoxdur</strong></div><div className={styles.actions}><span><Eye size={14}/>İzlə</span><span><Phone size={13}/>+994 {data.phone||"55 123 45 67"}</span><span>Mesaj yaz</span></div></div>
         <div className={styles.stats}>{[[ShoppingBag,"0","Elan"],[Gem,"0","Baxış"],[Users,"0","İzləyici"]].map(([Icon,value,label])=>{const StatIcon=Icon as typeof ShoppingBag;return <div key={String(label)}><StatIcon size={21}/><strong>{String(value)}<small>{String(label)}</small></strong></div>;})}</div>
         <div className={styles.location}><span><MapPin size={14}/>{data.address||"Ünvan seçilməyib"}</span><span>{hours.length?`${sameHours?"Hər gün":hours[0].day} ${hours[0].start} – ${hours[0].end}`:"İş saatları seçilməyib"}</span><strong>Açıqdır</strong></div>
-        <div className={styles.tabs}>{["Haqqımızda","Təkliflər","Qalereya","Rəylər (0)"].map(value=><button type="button" key={value} className={tab===value?styles.currentTab:""} onClick={()=>setTab(value)}>{value}</button>)}</div>
-        <div className={styles.previewBody}>{tab==="Haqqımızda"&&<><p className={expandedAbout?styles.expandedAbout:styles.about}>{data.about||"Biznesiniz haqqında yazdığınız məlumat burada görünəcək."}</p><button type="button" className={styles.more} onClick={()=>setExpandedAbout(current=>!current)}>{expandedAbout?"Daha az göstər":"Daha çox oxu"} →</button></>}{tab==="Təkliflər"&&<p>Hələ təklif əlavə edilməyib.</p>}{tab==="Rəylər (0)"&&<p>Hələ rəy yoxdur.</p>}{(tab==="Haqqımızda"||tab==="Qalereya")&&<><h3>Qalereya</h3><div className={styles.previewGallery}>{pictures.gallery.length?pictures.gallery.slice(0,4).map(picture=><img key={picture.id} src={picture.url} alt={picture.name}/>):Array.from({length:4},(_,index)=><span key={index}/>)}</div></>}</div>
+        <div className={styles.tabs}>{["Haqqımızda","Elanlar","Qalereya","Rəylər (0)"].map(value=><button type="button" key={value} className={tab===value?styles.currentTab:""} onClick={()=>setTab(value)}>{value}</button>)}</div>
+        <div className={styles.previewBody}>{tab==="Haqqımızda"&&<><p className={expandedAbout?styles.expandedAbout:styles.about}>{data.about||"Biznesiniz haqqında yazdığınız məlumat burada görünəcək."}</p><button type="button" className={styles.more} onClick={()=>setExpandedAbout(current=>!current)}>{expandedAbout?"Daha az göstər":"Daha çox oxu"} →</button></>}{tab==="Elanlar"&&<p>Hələ elan əlavə edilməyib.</p>}{tab==="Rəylər (0)"&&<p>Hələ rəy yoxdur.</p>}{(tab==="Haqqımızda"||tab==="Qalereya")&&<><h3>Qalereya</h3><div className={styles.previewGallery}>{pictures.gallery.length?pictures.gallery.slice(0,4).map(picture=><img key={picture.id} src={picture.url} alt={picture.name}/>):Array.from({length:4},(_,index)=><span key={index}/>)}</div></>}</div>
       </div></EditorPreview>
     </div></div>
     {paying && chosenPlan && planPrice(chosenPlan, activePeriod) && <PaymentFlow

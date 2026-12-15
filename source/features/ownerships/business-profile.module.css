@@ -23,12 +23,17 @@
 .topbar, .topbar > div, .actions, .identity, .contacts { display: flex; align-items: center; gap: 10px; }
 .topbar { width: var(--b-width); margin: auto; justify-content: space-between; padding-top: 22px; }
 .topbar button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; min-width: 40px;
-  padding-inline: 15px; border-radius: 24px; border: 1px solid #ffffff45; color: white; background: #15162380;
-  backdrop-filter: blur(16px); font-size: 13px; font-weight: 500;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid #ffffff45; border-radius: 50%; color: #fff; background: #16182485;
+  backdrop-filter: saturate(130%) blur(18px); box-shadow: inset 0 1px 0 #ffffff15, 0 2px 8px #00000012;
+  transition: background .18s, transform .18s;
 }
-.topbar button:not(:has(span)) { padding: 0; }
-.topbar button:hover { background: #151623b3; }
+.topbar svg { stroke-width: 1.8; }
+.topbar button:focus-visible { outline-color: white; }
+@media (hover: hover) {
+  .topbar button:hover { background: #191b27bf; transform: translateY(-1px); }
+}
+.topbar button:active { transform: scale(.94); }
 .profile {
   position: relative; width: var(--b-width); margin: -48px auto 0; border: 1px solid var(--b-line);
   border-radius: 24px; background: #fff; box-shadow: 0 8px 32px #1720330a, 0 1px 4px #17203304;
@@ -119,6 +124,21 @@
 .search > button { border-radius: 999px; }
 .search svg { flex: none; }
 .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--b-ink); font-size: 14px; }
+.types {
+  display: flex; width: fit-content; max-width: 100%; gap: 2px; padding: 3px; margin-bottom: 14px;
+  background: var(--soft); border-radius: 14px; overflow-x: auto; scrollbar-width: none;
+}
+.types a {
+  display: grid; flex: none; place-items: center; min-height: 38px; padding-inline: 16px;
+  color: var(--b-muted); border-radius: 11px; font-size: 14px; font-weight: 500;
+}
+.types a[aria-current] { color: var(--b-ink); background: #fff; box-shadow: 0 1px 4px #16182418; }
+.types a:focus-visible { outline-offset: -2px; }
+.empty a { display: block; color: var(--b-accent); margin-top: 10px; }
+@media (max-width: 700px) {
+  .types { width: 100%; }
+  .types a { flex: 1 0 auto; padding-inline: 8px; font-size: 13px; }
+}
 .categories { display: flex; gap: 8px; margin-bottom: 20px; padding-bottom: 4px; overflow-x: auto; scrollbar-width: none; }
 .categories a {
   display: flex; align-items: center; flex: none; gap: 7px; padding: 8px 15px; border: 1px solid var(--b-line);
@@ -157,8 +177,7 @@
   .cover { height: clamp(174px, 48vw, 228px); }
   .backdrop[data-cover="false"] .artwork { height: calc(100% - 18px); }
   .topbar { padding-top: 12px; }
-  .topbar button { width: 40px; padding: 0; }
-  .topbar span, .actions .message, .tabs a:first-child span { display: none; }
+  .actions .message, .tabs a:first-child span { display: none; }
   .profile { margin-top: -24px; border-radius: 20px; }
   .identity { gap: 13px; padding: 16px 14px; }
   .logo { width: 60px; height: 60px; border-radius: 15px; }
@@ -216,7 +235,7 @@
   .tabs a { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gallery img, .actions > * { transition: none; }
+  .gallery img, .actions > *, .topbar button { transition: none; }
 }
 
 /* Map dialog, shared with the ad page. */

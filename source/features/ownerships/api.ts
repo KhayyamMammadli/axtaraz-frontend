@@ -1,5 +1,6 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { toListings, type ListingProduct } from "@/features/listings/api";
+import { filterBusinessInventory, type BusinessFilters } from "./business-inventory";
 export { getOwnershipById } from "./public-ownership";
 export type Ownership = {
   id: number;
@@ -71,55 +72,27 @@ async function getOwnershipCollection<T>(url: string | URL) {
   return payload as { data: T[]; meta?: { total: number; last_page: number; per_page: number } };
 }
 
-type OwnershipProduct = ListingProduct & { category?: { id: number } };
 type OfferCategory = { id: number; title: string; children?: OfferCategory[] };
 
 function descendantIds(category: OfferCategory): number[] {
   return [category.id, ...(category.children ?? []).flatMap(descendantIds)];
 }
 
-export async function getOwnershipOffers(id: number, { page, query, categoryIds }: {
-  page: number; query: string; categoryIds?: number[];
-}) {
-  function loadPage(number: number) {
-    const params = new URLSearchParams({ page: String(number) });
-    if (query) params.set("q", query);
-    return getOwnershipCollection<OwnershipProduct>(`${OWNERSHIPS_API_URL}/${id}/products?${params}`);
+export async function getOwnershipOffers(id: number, filters: BusinessFilters) {
+  // This endpoint does not reliably filter by title, type or category. Reuse the same
+  // cached inventory for every combination, and only enrich the visible page.
+  const loadPage = (page: number) =>
+    getOwnershipCollection<ListingProduct>(`${OWNERSHIPS_API_URL}/${id}/products?page=${page}&per_page=60`);
+  const first = await loadPage(1);
+  const products = [...first.data];
+  const last = first.meta?.last_page ?? 1;
+  for (let start = 2; start <= last; start += 4) {
+    const count = Math.min(4, last - start + 1);
+    const pages = await Promise.all(Array.from({ length: count }, (_, offset) => loadPage(start + offset)));
+    for (const result of pages) products.push(...result.data);
   }
-
-  const first = await loadPage(categoryIds ? 1 : page);
-  const active = (item: OwnershipProduct) => !item.status || item.status === "active";
-  function categorySet(products: OwnershipProduct[]) {
-    return new Set(products.flatMap(item => item.category ? [item.category.id] : []));
-  }
-  if (!categoryIds) {
-    const products = first.data.filter(active);
-    return {
-      // A partial page alone cannot tell us which categories the other pages contain.
-      availableCategoryIds: (first.meta?.last_page ?? 1) === 1 && page === 1 ? categorySet(products) : undefined,
-      items: await toListings(products),
-      total: first.meta?.total ?? first.data.length,
-      lastPage: first.meta?.last_page ?? 1,
-    };
-  }
-
-  // The ownership products endpoint paginates but does not apply category_id.
-  const pages = [first];
-  const lastPage = first.meta?.last_page ?? 1;
-  for (let start = 2; start <= lastPage; start += 4) {
-    const count = Math.min(4, lastPage - start + 1);
-    pages.push(...await Promise.all(Array.from({ length: count }, (_, offset) => loadPage(start + offset))));
-  }
-  const allowed = new Set(categoryIds);
-  const products = pages.flatMap(result => result.data).filter(active);
-  const matches = products.filter(item => item.category && allowed.has(item.category.id));
-  const pageSize = first.meta?.per_page || 12;
-  return {
-    availableCategoryIds: categorySet(products),
-    items: await toListings(matches.slice((page - 1) * pageSize, page * pageSize)),
-    total: matches.length,
-    lastPage: Math.max(1, Math.ceil(matches.length / pageSize)),
-  };
+  const { items, ...summary } = filterBusinessInventory(products, filters);
+  return { ...summary, items: await toListings(items) };
 }
 
 export async function getOfferCategories() {

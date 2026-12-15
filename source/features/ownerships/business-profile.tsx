@@ -7,8 +7,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, Globe, Grid2X2, House,
-  Maximize2, MessageCircle, Phone, Plus, Share2, X,
+  ChevronLeft, Expand, MessageCircle, Phone, Plus, Share, X,
 } from "lucide-react";
+import type { AdType } from "@/features/listings/ad-types";
 import { ImageViewer } from "@/components/image-viewer";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import { isFeaturedBusiness } from "./featured-business";
@@ -17,6 +18,8 @@ import { BusinessHours } from "./business-hours";
 import type { getOwnershipOffers, Ownership } from "./api";
 import { ListingCard } from "@/features/listings/listing-card";
 import styles from "./business-profile.module.css";
+
+const typeLabels: Record<AdType, string> = { offer: "Təklif edilir", wanted: "Axtarılır", lost: "İtkin" };
 
 const networks = {
   instagram: { label: "Instagram", base: "https://www.instagram.com/" },
@@ -48,13 +51,14 @@ function webHref(value?: string | null) {
   }
 }
 
-export function BusinessProfile({ business, offers, query, page, categories, categoryId }: {
+export function BusinessProfile({ business, offers, query, page, categories, categoryId, adType }: {
   business: Ownership;
   offers: Awaited<ReturnType<typeof getOwnershipOffers>> | null;
   query: string;
   page: number;
   categories: { id: number; title: string }[];
   categoryId?: number;
+  adType?: AdType;
 }) {
   const router = useRouter();
   const { saved: following, busy: followPending, toggle: toggleFollowing } = useFavorite("ownerships", business.id, {
@@ -76,7 +80,7 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
   const artwork = cover || gallery[0];
   const backdrop = artwork || avatar;
   const previewImages = [...new Set([...(artwork ? [artwork] : []), ...gallery])];
-  const count = business.products_count ?? offers?.total ?? 0;
+  const count = offers?.count ?? business.products_count ?? 0;
   const phone = business.mobile_number?.trim() || "";
   const digits = phone.replace(/\D/g, "");
   const phoneHref = digits ? `tel:${phone.startsWith("+") || digits.startsWith("994") ? "+" : ""}${digits}` : "";
@@ -88,21 +92,22 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
   const storefrontHref = webHref(business.url);
   const siteName = storefrontHref && new URL(storefrontHref).hostname;
   const description = business.description?.replace(/<[^>]*>/g, "").trim();
-  const showOffers = enabled("products") && Boolean(count || offers?.items.length || !offers || query || categoryId);
+  const showOffers = enabled("products") && Boolean(count || offers?.items.length || !offers || query || categoryId || adType);
   const showAbout = enabled("about") && Boolean(description);
   const showContact = Boolean(phoneHref || business.address?.trim() || storefrontHref || socials.length);
   const sections = [
     { id: "home", label: "Ana səhifə" },
-    { id: "offers", label: "Təkliflər", count, visible: showOffers },
+    { id: "offers", label: "Elanlar", count, visible: showOffers },
     { id: "about", label: "Haqqımızda", visible: showAbout },
     { id: "gallery", label: "Qalereya", count: gallery.length, visible: gallery.length > 0 },
     { id: "contact", label: "Əlaqə", visible: showContact },
   ].filter(section => section.visible !== false);
   const sectionIds = sections.map(section => section.id).join(",");
-  const offersHref = (number: number, category?: number) => {
+  const offersHref = (number: number, category?: number, type: AdType | null | undefined = adType) => {
     const params = new URLSearchParams();
     if (number > 1) params.set("page", String(number));
     if (query) params.set("q", query);
+    if (type) params.set("ad_type", type);
     if (category) params.set("category_id", String(category));
     return `/ownerships/${business.id}${params.size ? `?${params}` : ""}#business-offers`;
   };
@@ -141,10 +146,17 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
     setFailedImages(current => current.includes(src) ? current : [...current, src]);
   }
 
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 3000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   async function share() {
+    const url = new URL(window.location.pathname, window.location.origin).href;
     try {
-      if (navigator.share) await navigator.share({ title: business.title, url: window.location.href });
-      else { await navigator.clipboard.writeText(window.location.href); setNotice("Keçid kopyalandı."); }
+      if (navigator.share) await navigator.share({ title: business.title, url });
+      else { await navigator.clipboard.writeText(url); setNotice("Keçid kopyalandı."); }
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) setNotice("Paylaşım tamamlanmadı.");
     }
@@ -158,14 +170,14 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
           {artwork && <img className={styles.artwork} src={artwork} alt="" onError={() => imageFailed(artwork)}/>}
         </div>}
         <div className={styles.topbar}>
-          <button type="button" aria-label="Geri qayıt" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/ownerships"); }}>
-            <ArrowLeft size={18}/><span>Geri</span>
+          <button type="button" aria-label="Geri qayıt" title="Geri qayıt" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/ownerships"); }}>
+            <ChevronLeft size={24} aria-hidden="true"/>
           </button>
           <div>
-            {artwork && <button type="button" aria-label="Üz qabığını böyüt" onClick={() => setPreview(artwork)}>
-              <Maximize2 size={17}/>
+            {artwork && <button type="button" aria-label="Üz qabığını böyüt" title="Üz qabığını böyüt" onClick={() => setPreview(artwork)}>
+              <Expand size={20} aria-hidden="true"/>
             </button>}
-            <button type="button" onClick={share} aria-label="Biznesi paylaş"><Share2 size={17}/><span>Paylaş</span></button>
+            <button type="button" onClick={share} aria-label="Biznesi paylaş" title="Biznesi paylaş"><Share size={20} aria-hidden="true"/></button>
           </div>
         </div>
       </div>
@@ -212,17 +224,23 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
     <div className={styles.content}>
       {showOffers && <section id="business-offers" className={styles.section}>
         <div className={styles.offersHead}>
-          <h2>Təkliflər <span>{offers?.total ?? count}</span></h2>
-          <form action={`/ownerships/${business.id}#business-offers`} className={styles.search} role="search" aria-label="Biznes təklifləri">
+          <h2>Elanlar <span>{offers?.total ?? count}</span></h2>
+          <form action={`/ownerships/${business.id}#business-offers`} className={styles.search} role="search" aria-label="Biznes elanları">
             <SearchMark size={17}/>
-            <input key={query} name="q" maxLength={200} aria-label="Təkliflərdə axtar" placeholder="Təkliflərdə axtar..." defaultValue={query}/>
+            <input key={query} name="q" maxLength={200} aria-label="Bu biznesin elanlarında axtar" placeholder="Bu biznesin elanlarında axtar..." defaultValue={query}/>
+            {adType && <input type="hidden" name="ad_type" value={adType}/>}
             {categoryId && <input type="hidden" name="category_id" value={categoryId}/>}
-            <SearchButton label="Təkliflərdə axtar" />
+            <SearchButton label="Bu biznesin elanlarında axtar" />
           </form>
         </div>
-        {(categories.length > 1 || categoryId) && <nav className={styles.categories} aria-label="Təklif kateqoriyaları">
+        {((offers?.types.length ?? 0) > 1 || adType) && <nav className={styles.types} aria-label="Elan növü">
+          <Link href={offersHref(1, categoryId, null)} aria-current={!adType ? "page" : undefined}>Hamısı</Link>
+          {offers?.types.map(type => <Link key={type} href={offersHref(1, categoryId, type)}
+            aria-current={adType === type ? "page" : undefined}>{typeLabels[type]}</Link>)}
+        </nav>}
+        {(categories.length > 1 || categoryId) && <nav className={styles.categories} aria-label="Elan kateqoriyaları">
           <Link href={offersHref(1)} aria-current={!categoryId ? "page" : undefined}>
-            <Grid2X2 size={15} aria-hidden="true"/> Hamısı
+            <Grid2X2 size={15} aria-hidden="true"/> {(offers?.types.length ?? 0) > 1 || adType ? "Bütün kateqoriyalar" : "Hamısı"}
           </Link>
           {categories.map(category => (
             <Link key={category.id} href={offersHref(1, category.id)} prefetch={false} aria-current={categoryId === category.id ? "page" : undefined}>
@@ -231,8 +249,11 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
           ))}
         </nav>}
         {offers && offers.items.length > 0 && <div className={`listing-grid ${styles.offers}`}>{offers.items.map(item => <ListingCard key={item.id} listing={item}/>)}</div>}
-        {!offers?.items.length && <p className={styles.empty}>{offers ? "Təklif tapılmadı." : "Təkliflər yüklənmədi."}</p>}
-        {offers && (offers.lastPage > 1 || page > 1) && <nav className={styles.pagination} aria-label="Təklif səhifələri">
+        {!offers?.items.length && <p className={styles.empty} role="status">
+          {offers ? "Uyğun elan tapılmadı." : "Elanlar yüklənmədi."}
+          {(query || adType || categoryId) && <Link href={`/ownerships/${business.id}#business-offers`}>Filtrləri sıfırla</Link>}
+        </p>}
+        {offers && (offers.lastPage > 1 || page > 1) && <nav className={styles.pagination} aria-label="Elan səhifələri">
           {page > 1 && <Link href={offersHref(page - 1, categoryId)}><ArrowLeft size={16}/>Əvvəlki</Link>}
           <span>{page} / {Math.max(offers.lastPage, page)}</span>
           {page < offers.lastPage && <Link href={offersHref(page + 1, categoryId)}>Növbəti<ArrowRight size={16}/></Link>}

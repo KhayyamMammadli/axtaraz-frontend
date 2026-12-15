@@ -4,6 +4,6 @@ export const maxBusinessTraceFiles = 102;
 
 export const businessMenuLabels = {
   about: "Haqqımızda",
-  products: "Təkliflər",
+  products: "Elanlar",
   gallery: "Qalereya",
 } as const;
