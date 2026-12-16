@@ -132,6 +132,12 @@ export const discoveryDetails: DiscoveryField[] = [
   },
   {
     categories: [24, 52], id: "medical", label: "Tibbi məhsul", choices: {
+      commode: ["Sanitar kreslo", /\b(?:sanitar kreslo|xesteler ucun unitaz|unitazli kreslo)\w*/],
+      brace: ["Bandaj və korset", /\b(?:bandaj|korset|ortez)\w*/],
+      posture: ["Qamət korrektorları", /\b(?:qamet korrektor|qameti duzeld|dik durus aparati)\w*/],
+      breath: ["Alkotester", /\balkotest\w*/],
+      antiseptic: ["Dezinfeksiya vasitələri", /\b(?:antiseptik|dezinfeksiyaedici|dezinfeksiya mehlulu)\w*/],
+      cover: ["Baxil", /\bbaxil(?:ler|i|leri)?\b/], dressing: ["Bint və sarğı", /\b(?:bint|sargi|tenzif)\w*/],
       wheelchair: ["Əlil arabası", /\b(?:elil arabasi|tekerli oturacaq)\b/], walking: ["Hərəkət vasitələri", /\b(?:asa|qoltuqagaci|rollator|celik)\b/],
       hearing: ["Eşitmə cihazı", /\besitme (?:cihazi|aparati)\b/], nebulizer: ["Nebulizer", /\b(?:nebul[ai]zer|inqalyator)\w*\b/],
       glucose: ["Qlükometr", /\bqlukometr\w*\b/], thermometer: ["Termometr", /\btermometr\w*\b/], pressure: ["Tonometr", /\b(?:tonometr\w*|tezyiq (?:olcen|aparati))\b/],

@@ -11,7 +11,21 @@ export function unlockMessageSound() {
   }
 }
 
-export function playMessageSound(kind: "incoming" | "sent" = "incoming") {
+export type SoundChannel = "system" | "support";
+const muted = new Map<SoundChannel,boolean>();
+export function isMuted(channel: SoundChannel) {
+  try { return localStorage.getItem("axtar.sound."+channel) === "off"; }
+  catch { return muted.get(channel) ?? false; }
+}
+
+export function muteChannel(channel: SoundChannel, disabled: boolean) {
+  muted.set(channel,disabled);
+  try { localStorage.setItem("axtar.sound."+channel,disabled?"off":"on"); }
+  catch { /* The preference remains in memory for this session. */ }
+}
+
+export function playMessageSound(kind: "incoming" | "sent" = "incoming", channel?: SoundChannel) {
+  if (channel && isMuted(channel)) return;
   const now = performance.now();
   if (context?.state !== "running") return;
   if (kind === "incoming") {

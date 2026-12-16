@@ -1,3 +1,4 @@
+import { propertyDocuments } from "./property-record";
 import { AD_TYPES } from "@/features/listings/ad-types";
 import { REAL_ESTATE_CATEGORY } from "@/features/listings/catalog-tree";
 import { PROPERTY_DISTRICT_FIELD, PROPERTY_LANDMARK_FIELD, PROPERTY_SETTLEMENT_FIELD, propertyDistrictLabels, propertyLandmarkLabels, propertySettlementLabels } from "./property-geography";
@@ -22,10 +23,10 @@ export const RENT_PERIOD_FIELD = 70;
 export const RENT_PERIODS = { daily: "Günlük", monthly: "Aylıq" } as const;
 
 export type PropertyFilterField = {
-  id: number | "property_intent" | "property_utilities" | "floor" | "building_floors" | "floor_position" | "deed" | "repair" | "furnished" | "office_building"
+  id: number | "property_intent" | "property_utilities" | "floor" | "building_floors" | "floor_position" | "document_type" | "deed" | "repair" | "finish" | "furnished" | "office_building"
     | typeof GARAGE_TRANSACTION_FIELD | typeof PROPERTY_DISTRICT_FIELD | typeof PROPERTY_SETTLEMENT_FIELD | typeof PROPERTY_LANDMARK_FIELD;
   label: string;
-  kind: "intent" | "utilities" | "transaction" | "rentPeriod" | "building" | "propertyType" | "rooms" | "area" | "landArea" | "floor" | "buildingFloors" | "floorPosition" | "deed" | "repair" | "furnished" | "officeBuilding" | "district" | "settlement" | "landmark";
+  kind: "intent" | "utilities" | "transaction" | "rentPeriod" | "building" | "propertyType" | "rooms" | "area" | "landArea" | "floor" | "buildingFloors" | "floorPosition" | "document" | "deed" | "repair" | "finish" | "furnished" | "officeBuilding" | "district" | "settlement" | "landmark";
   requires?: { id: number; value: string };
   options?: Record<string, string>;
   native?: false;
@@ -40,7 +41,7 @@ const rooms: PropertyFilterField = {
   id: 73,
   label: "Otaq sayı",
   kind: "rooms",
-  options: Object.fromEntries(Array.from({ length: 20 }, (_, index) => [String(index + 1), String(index + 1)])),
+  options: { ...Object.fromEntries(Array.from({ length: 20 }, (_, index) => [String(index + 1), String(index + 1)])), "5plus": "5+" },
 };
 
 const areaWithoutFormField: PropertyFilterField = { id: 72, label: "Sahə, m²", kind: "area", native: false };
@@ -75,7 +76,10 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
       options: { "not-first": "1-ci olmasın", "not-last": "Ən üst olmasın", "only-last": "Yalnız ən üst" },
     },
     deed,
+    { id: "document_type", label: "Sənəd növü", kind: "document", native: false, options: propertyDocuments },
     repair,
+    { id: "finish", label: "Dəqiqləşdir", kind: "finish", native: false,
+      options: { fresh: "Yeni təmirli", plaster: "Suvaqlı (podmayak)" } },
   ],
   [HOUSES_CATEGORY]: [
     intent,
@@ -111,6 +115,7 @@ const propertyFields: Readonly<Record<string, readonly PropertyFilterField[]>> =
       options: { business_center: "Biznes mərkəzi", apartment: "Ev / Mənzil", villa: "Villa" },
     },
     floor,
+    deed,
     repair,
   ],
   [GARAGES_CATEGORY]: [
@@ -152,11 +157,11 @@ const propertyFilterLayouts: Readonly<Record<string, PropertyFilterLayout>> = {
   },
   [HOUSES_CATEGORY]: {
     quick: ["aproperty_intent", "a76", "a70", "price", "a75", "r78", "location"],
-    primary: ["aproperty_intent", "a76", "a70", "a75", "price", "a73", "r77", "r78", "location"],
+    primary: ["aproperty_intent", "a76", "a70", "a75", "price", "location", "a73", "r77", "r78"],
   },
   [LAND_CATEGORY]: {
     quick: ["price", "r78", "aproperty_intent", "location"],
-    primary: ["price", "r78", "aproperty_intent", "adeed", "location"],
+    primary: ["price", "r78", "location", "aproperty_intent", "adeed"],
   },
   [GARAGES_CATEGORY]: {
     quick: [`a${GARAGE_TRANSACTION_FIELD}`, "aproperty_intent", "price", "r72", "location"],
@@ -164,7 +169,7 @@ const propertyFilterLayouts: Readonly<Record<string, PropertyFilterLayout>> = {
   },
   [PREMISES_CATEGORY]: {
     quick: ["a80", "price", "aproperty_intent", "a81", "a73", "r72", "location"],
-    primary: ["a80", "aproperty_intent", "a81", "price", "a73", "aoffice_building", "r72", "location"],
+    primary: ["a80", "aproperty_intent", "a81", "price", "location", "a73", "r72"],
   },
   [FOREIGN_PROPERTY_CATEGORY]: {
     quick: ["aproperty_intent", "a82", "price", "r83"],

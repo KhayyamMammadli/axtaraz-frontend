@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { Pencil, Trash2, Heart, ArrowRight, BookOpen, CircleUserRound } from "lucide-react";
-import { formatPostDate, getPostAuthor, getPostImage, type BlogPost } from "./api";
+import { relatedProducts, formatPostDate, getPostImage, postInfo, type BlogPost } from "./api";
 import { useFavorite } from "@/features/favorites/favorites-store";
+import { GuideCover } from "./guide-cover";
 import styles from "./post-card.module.css";
 
 export function PostCard({ post, favoriteRemoval = false, onEdit, onDelete }: { post: BlogPost; favoriteRemoval?: boolean; onEdit?: () => void; onDelete?: () => void }) {
@@ -14,30 +15,40 @@ export function PostCard({ post, favoriteRemoval = false, onEdit, onDelete }: { 
     <div className="favorite-blog-copy"><h2><Link href={`/post/${post.slug}`}>{post.title}</Link></h2><p>{post.short_description || post.description || ""}</p></div>
   </article>;
 
-  const author = getPostAuthor(post);
+  const { author, category, logo, date, minutes, related } = postInfo(post);
   const image = getPostImage(post);
+  const hasLinks = relatedProducts(post).some(item => item.id_slug?.trim());
   const href = `/post/${post.slug}`;
   if (!onEdit && !onDelete) {
-    const summary = (post.short_description || post.description || "").trim();
-    return <article className={styles.publicCard}>
+    const summary = (post.short_description || post.description || "").replace(/<[^>]*>|&nbsp;/gi, " ").trim();
+    return <article className={styles.publicCard} data-author-id={post.ownership_id || post.created_by?.id}>
       <Link href={href} className={styles.story}>
         <div className={styles.cover}>
           <BookOpen size={32} aria-hidden="true" />
-          {image && <img src={image} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
+          {post.id < 0 && post.localGuide ? <GuideCover topic={post.localGuide}/> : image && <img src={image} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
         </div>
         <div className={styles.storyCopy}>
+          {(category || minutes > 0 || related > 0) && <div className={styles.storyMeta}>
+            {category && <span>{category}</span>}
+            {minutes > 0 && <span>{minutes} dəq oxu</span>}
+            {related > 0 && !hasLinks && <span>{related} əlaqəli elan</span>}
+          </div>}
           <h2>{post.title}</h2>
           {summary && summary !== post.title && <p>{summary}</p>}
-          <footer>
-            {author && <span>{author}</span>}
-            <time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time>
-          </footer>
+          {(author || date) && <footer>
+            {author && <span className={styles.byline}>
+              {logo && <img src={logo} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }}/>}
+              <span>{author}</span>
+            </span>}
+            {date && <time dateTime={post.created_at}>{date}</time>}
+          </footer>}
         </div>
       </Link>
-      <button className={styles.saveStory} type="button" aria-pressed={saved} disabled={busy}
+      {hasLinks && <Link className={styles.relatedLink} href={href + "#related-products"}>{related} əlaqəli elan →</Link>}
+      {post.id > 0 && <button className={styles.saveStory} type="button" aria-pressed={saved} disabled={busy}
         aria-label={saved ? "Bloqu seçilmişlərdən çıxar" : "Bloqu seçilmişlərə əlavə et"} onClick={event => void toggle(event)}>
         <Heart size={22} fill={saved ? "currentColor" : "none"} />
-      </button>
+      </button>}
     </article>;
   }
   return <article className={`${styles.card} ${styles.managedCard}`}>
@@ -54,7 +65,7 @@ export function PostCard({ post, favoriteRemoval = false, onEdit, onDelete }: { 
       </div>
       <h2><Link href={href}>{post.title}</Link></h2>
       <p>{post.short_description || post.description || ""}</p>
-      <footer><time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time><Link href={href} className={styles.read}>{post.view_count ?? 0} baxış <ArrowRight size={17}/></Link>
+      <footer><time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time><Link href={hasLinks ? href + "#related-products" : href} className={styles.read}>{hasLinks ? `${related} əlaqəli elan` : "Oxu"} <ArrowRight size={17}/></Link>
         <button className={styles.favorite} type="button" aria-pressed={saved} disabled={busy} aria-label={saved ? "Bloqu seçilmişlərdən çıxar" : "Bloqu seçilmişlərə əlavə et"} onClick={event => void toggle(event)}>
           <Heart size={17} fill={saved ? "currentColor" : "none"}/>
         </button></footer>

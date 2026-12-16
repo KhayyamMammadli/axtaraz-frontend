@@ -1,5 +1,10 @@
 "use client";
 
+import Link from "next/link";
+import { useSession } from "@/features/auth/session";
+import { favoriteLocation } from "./saved-lists";
+import { Collections } from "./collections";
+import { SavedSearches } from "./saved-searches";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useState } from "react";
 import { ListingCard } from "@/features/listings/listing-card";
@@ -11,6 +16,12 @@ import type { BlogPost } from "@/features/posts/api";
 import { useFavorites } from "./favorites-store";
 import { favoriteKinds, type FavoriteKind } from "./types";
 import styles from "./favorites.module.css";
+
+const emptySections = {
+  products: { text: "Hələ elan saxlamamısınız.", href: "/full-search", label: "Elanlara bax" },
+  ownerships: { text: "Hələ biznes saxlamamısınız.", href: "/ownerships", label: "Bizneslərə bax" },
+  posts: { text: "Hələ bloq yazısı saxlamamısınız.", href: "/posts", label: "Bloqlara bax" },
+} as const;
 
 const tabs = [
   { kind: "products", title: "Elanlar" },
@@ -29,15 +40,35 @@ export function FavoritesPage() {
   const [kind, setKind] = useState<FavoriteKind>("products");
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
-  const { ids, ready, removing } = useFavorites();
+  const { ids, ready, removing, skipped, deferred } = useFavorites();
+  const { customer,loading } = useSession();
+  const [initialized,setInitialized]=useState(false);
+  useEffect(()=>{
+    function restore() {
+      const next=favoriteLocation(window.location.search);
+      setKind(next.kind);setPage(next.page);setInitialized(true);
+    }
+    restore();
+    window.addEventListener("popstate",restore);
+    return ()=>window.removeEventListener("popstate",restore);
+  },[]);
+  function navigate(next:FavoriteKind,number:number,replace=false){
+    const url=new URL(window.location.href);
+    url.searchParams.set("kind",next);
+    if(number>1)url.searchParams.set("page",String(number));else url.searchParams.delete("page");
+    if(replace)window.history.replaceState(null,"",url);else window.history.pushState(null,"",url);
+    setKind(next);setPage(number);
+  }
+  const section = emptySections[kind];
   const totalPages = Math.max(1, Math.ceil(ids[kind].length / favoriteKinds[kind].pageSize));
   const pageNumber = Math.min(page, totalPages);
-  const viewKey = `${kind}:${page}:${retry}`;
+  const viewKey = `${kind}:${pageNumber}`;
   const idsKey = ids[kind].join(",");
   const [result, setResult] = useState<Result>();
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !initialized) return;
+    if(page!==pageNumber)navigate(kind,pageNumber,true);
     const controller = new AbortController();
     fetch(`/api/favorites/${kind}?page=${pageNumber}`, { signal: controller.signal, cache: "no-store" })
       .then(async response => {
@@ -52,7 +83,7 @@ export function FavoritesPage() {
         });
       });
     return () => controller.abort();
-  }, [ready, kind, pageNumber, viewKey, idsKey]);
+  }, [initialized,ready,kind,page,pageNumber,viewKey,idsKey,retry]);
 
   const current = result?.viewKey === viewKey ? result : undefined;
   const removals = new Set(removing);
@@ -61,17 +92,35 @@ export function FavoritesPage() {
   const lastPage = Math.min(current?.lastPage ?? 1, totalPages);
   const showEmpty = visibleIds.size === 0 || (current?.idsKey === idsKey && visibleIds.size === ids[kind].length);
   return <div className={`page-shell-wide ${styles.page}`}>
-    <h1 className={styles.title}>Favoritlər</h1>
-    <div className={styles.tabs} role="tablist" aria-label="Favorit kateqoriyaları">
-      {tabs.map(tab => <button type="button" key={tab.kind} role="tab" aria-selected={kind === tab.kind}
-        className={kind === tab.kind ? styles.activeTab : ""} onClick={() => { setKind(tab.kind); setPage(1); }}>
+    <h1 className={styles.title}>Seçilmişlər</h1>
+    {!loading && <p className={styles.deviceNote}>Seçilmişlər bu brauzerdə saxlanır. Eyni brauzeri işlədən digər şəxslər də siyahını görə bilər.</p>}
+    {kind === "ownerships" && <p className={styles.deviceNote}>Biznesi izləmək onu seçilmişlərə əlavə edir. Yeni elanlar üçün bildiriş abunəsi açılmır.</p>}
+    {deferred>0 && <p role="status">Siyahı doludur. Əvvəlki siyahıdan {deferred} elan yer açılana qədər bu brauzerdə ayrıca saxlanır.</p>}
+    {skipped>0 && <p role="status">Əvvəlki siyahıda {skipped} elan artıq əlçatan deyil.</p>}
+    {!loading && <Collections key={"collection-"+(customer?.id || "guest")} owner={customer?.id}/>}
+    {!loading && <SavedSearches key={customer?.id || "guest"} owner={customer?.id}/>}
+    <div className={styles.tabs} role="tablist" aria-label="Seçilmişlər">
+      {tabs.map((tab, index) => <button type="button" key={tab.kind} role="tab" aria-selected={kind === tab.kind}
+        tabIndex={kind === tab.kind ? 0 : -1}
+        onKeyDown={event => {
+          const target = { ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length,
+            Home: 0, End: tabs.length - 1 }[event.key];
+          if (target === undefined) return;
+          event.preventDefault();
+          event.currentTarget.parentElement?.querySelectorAll("button")[target]?.focus();
+          if (target !== index) navigate(tabs[target].kind, 1);
+        }}
+        className={kind === tab.kind ? styles.activeTab : ""} onClick={() => { if (tab.kind !== kind || page !== 1) navigate(tab.kind, 1); }}>
         {tab.title}<span>{ready ? ids[tab.kind].filter(id => !removals.has(`${tab.kind}:${id}`)).length : "–"}</span>
       </button>)}
     </div>
     {!current && <LoadingSpinner label="Favoritlər yüklənir" size="page"/>}
     {current?.error && <div role="alert"><p>{current.error}</p><button type="button" onClick={() => setRetry(value => value + 1)}>Yenidən cəhd et</button></div>}
     {current && (items.length === 0
-      ? !current.error && showEmpty && <p className={styles.empty}>Bu bölmədə favorit yoxdur.</p>
+      ? !current.error && showEmpty && <div className={styles.empty}>
+          <p role="status">{visibleIds.size === 0 ? section.text : "Saxladığınız məzmun artıq əlçatan deyil."}</p>
+          <Link href={section.href} className={styles.browse}>{section.label}</Link>
+        </div>
       : kind === "products" ? <div className={`${styles.grid} listing-grid`}>
         {(items as Listing[]).map(listing => <ListingCard key={listing.id} listing={listing} favoriteRemoval/>)}
       </div> : kind === "ownerships" ? <div className={`${styles.grid} business-grid`}>
@@ -84,9 +133,9 @@ export function FavoritesPage() {
         {(items as BlogPost[]).map(post => <PostCard key={post.id} post={post} favoriteRemoval/>)}
       </div>)}
     {current && (lastPage > 1 || pageNumber > 1) && <nav className={styles.pagination} aria-label="Favorit səhifələri">
-      <button type="button" disabled={pageNumber <= 1} onClick={() => setPage(pageNumber - 1)}>Əvvəlki</button>
+      <button type="button" disabled={pageNumber <= 1} onClick={() => navigate(kind,pageNumber - 1)}>Əvvəlki</button>
       <span>{pageNumber} / {lastPage}</span>
-      <button type="button" disabled={pageNumber >= lastPage} onClick={() => setPage(pageNumber + 1)}>Növbəti</button>
+      <button type="button" disabled={pageNumber >= lastPage} onClick={() => navigate(kind,pageNumber + 1)}>Növbəti</button>
     </nav>}
   </div>;
 }

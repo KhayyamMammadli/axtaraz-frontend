@@ -12,10 +12,10 @@ type AtlasCell = {
   trim?: number;
 };
 
-const photos: Partial<Record<number, AtlasCell>> = index;
+const photos: Partial<Record<string, AtlasCell>> = index;
 
 export function CatalogPhotoIcon({ categoryId, size, fallback }: {
-  categoryId: number;
+  categoryId: number | string;
   size: number;
   fallback: ReactNode;
 }) {
@@ -24,6 +24,7 @@ export function CatalogPhotoIcon({ categoryId, size, fallback }: {
   if (!photo || photo.file === failedFile) return fallback;
 
   const { file, columns, rows, cell, trim = 0 } = photo;
+  const primary = typeof categoryId === "number" && categoryId >= 1 && categoryId <= 28;
   const cellSize = size + trim * 2;
   const column = cell % columns;
   const row = Math.floor(cell / columns);
@@ -34,7 +35,8 @@ export function CatalogPhotoIcon({ categoryId, size, fallback }: {
         className={styles.atlas}
         src={file}
         alt=""
-        loading="lazy"
+        loading={primary ? "eager" : "lazy"}
+        fetchPriority={primary ? "high" : "auto"}
         decoding="async"
         draggable={false}
         style={{

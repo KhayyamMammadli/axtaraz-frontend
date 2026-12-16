@@ -16,6 +16,12 @@ export function AudioPreview({src,duration:recordedDuration=0,preview=false}:{sr
  return <div className={styles.audioPlayer}>
   <audio ref={audio} src={src} preload="metadata" onLoadedMetadata={updateDuration} onDurationChange={updateDuration} onTimeUpdate={()=>setTime(audio.current?.currentTime||0)} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onError={()=>setError("Səs açıla bilmədi.")}/>
   <button type="button" className={styles.playButton} aria-label={playing?"Səsi dayandır":"Səsi dinlə"} onClick={()=>void toggle()}>{playing?<Pause size={19} fill="currentColor"/>:<Play size={19} fill="currentColor"/>}</button>
-  <div className={styles.audioContent}><strong><Mic size={13}/>Səsli mesaj {preview && <span>Önbaxış</span>}</strong><div className={styles.audioTrack}><input type="range" aria-label="Səsin irəliləyişi" min={0} max={duration||1} step={0.1} value={Math.min(time,duration||1)} disabled={!duration} onChange={event=>{const value=Number(event.target.value);if(audio.current){audio.current.currentTime=value;setTime(value);}}} style={{background:`linear-gradient(to right,#ff3558 ${duration?time/duration*100:0}%,#e8dfe4 ${duration?time/duration*100:0}%)`}}/><span>{clock(time)} / {clock(duration)}</span></div>{error&&<small role="alert">{error}</small>}</div>
+  <div className={styles.audioContent}><strong><Mic size={13}/>Səsli mesaj {preview && <span>Önbaxış</span>}</strong><div className={styles.audioTrack}><input type="range" aria-label="Səsin irəliləyişi" min={0} max={duration||1} step={0.1} value={Math.min(time,duration||1)} disabled={!duration} onKeyDown={event => {
+    if (!["ArrowRight","ArrowLeft"].includes(event.key) || !audio.current) return;
+    event.preventDefault();
+    const value = Math.max(0, Math.min(duration, audio.current.currentTime + (event.key === "ArrowRight" ? 5 : -5)));
+    audio.current.currentTime = value;
+    setTime(value);
+  }} onChange={event=>{const value=Number(event.target.value);if(audio.current){audio.current.currentTime=value;setTime(value);}}} style={{background:`linear-gradient(to right,#ff3558 ${duration?time/duration*100:0}%,#e8dfe4 ${duration?time/duration*100:0}%)`}}/><span>{clock(time)} / {clock(duration)}</span></div>{error&&<small role="alert">{error}</small>}</div>
  </div>;
 }

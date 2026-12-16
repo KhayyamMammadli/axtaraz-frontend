@@ -1,0 +1,46 @@
+.picker { position: relative; margin-top: 8px; }
+.picker .native { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }
+.picker button { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; font: inherit; cursor: pointer; }
+.search { position: relative; display: flex; align-items: center; }
+.search > :first-child { color: var(--brand-logo); position: absolute; left: 14px; pointer-events: none; }
+.picker .search > input[type=search] { margin: 0; width: 100%; padding: 11px 40px; font-size: 15px; min-height: 46px; border: 1px solid #dfe3ea; border-radius: 14px; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { position: absolute; right: 2px; width: 40px; height: 40px; justify-content: center; color: var(--muted); }
+.list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 3px 8px; max-height: min(45dvh, 345px); overflow-y: auto; scrollbar-width: thin; margin-top: 8px; }
+.picker .row { width: 100%; padding: 5px 8px; font-size: 14px; font-weight: 500; text-align: left; border-radius: 12px; color: var(--ink); }
+.picker:has(> .row) { margin-top: 0; }
+.picker > .row { border-bottom: 1px solid var(--line); border-radius: 0; padding: 0 0 16px; font-size: 15px; }
+.picker > .row:hover { background: transparent; }
+.change { margin-left: auto; color: var(--brand-logo); font-size: 14px; font-weight: 550; }
+.picker > .row:hover .change { text-decoration: underline; }
+.row > svg { flex: none; margin-left: auto; color: var(--muted); }
+.art { display: grid; place-items: center; flex: 0 0 46px; height: 46px; border-radius: 12px; background: #f6f7f9; }
+.row small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.picker .back { min-height: 42px; color: var(--brand-logo); font-weight: 550; font-size: 14px; }
+.picker button:focus-visible { outline: 2px solid var(--brand-logo); outline-offset: -2px; }
+.picker .search input:focus { border-color: var(--brand-logo); box-shadow: 0 0 0 3px var(--brand-blush); }
+@media (hover: hover) { .row:hover { background: var(--brand-blush); } }
+@media (max-width: 640px) { .picker .search > input[type=search] { font-size: 16px; } .list { max-height: min(44dvh, 351px); } }
+:global([data-choosing]) .list {
+  margin-top: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  max-height: min(62dvh, 587px);
+  scroll-snap-type: y proximity;
+}
+:global([data-choosing]) .row { min-height: 62px; padding: 6px; scroll-snap-align: start; font-size: 15px; }
+:global([data-choosing]) .art { flex-basis: 50px; height: 50px; border-radius: 14px; }
+:global([data-choosing]) .back { margin: 6px 0 -12px; }
+@media (max-width: 640px) {
+  :global([data-choosing]) .list { grid-template-columns: 1fr; max-height: none; gap: 2px; margin-top: 12px; }
+  :global([data-choosing]) .row { padding: 5px 2px; }
+  :global([data-choosing]) .search { position: sticky; top: 0; z-index: 1; background: white; }
+}
+.picker .search > input[type=search]:focus-visible {
+  outline: 2px solid var(--brand-logo);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 4px var(--brand-blush);
+}
+@media (min-width: 641px) {
+  :global([data-choosing]) .list { max-height: clamp(257px, round(down, 62dvh, 65px) - 3px, 582px); }
+}

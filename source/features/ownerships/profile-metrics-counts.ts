@@ -1,0 +1,36 @@
+export function validCount(value: unknown) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+type ProductViews = {
+  id: number;
+  view_count?: number | null;
+  ownership_id?: number | string | null;
+  ownership?: { id: number } | null;
+};
+
+// Use the complete public inventory, before search, pagination, or showcase selection.
+// An overlapping page can repeat a product. An incomplete inventory is not a total.
+export function sumListingViews(ownerId: number, products: ProductViews[], expected?: number) {
+  if (validCount(expected) === null) return null;
+  const counts = new Map<number, number>();
+  for (const item of products) {
+    if (!Number.isSafeInteger(item.id) || item.id <= 0 ||
+        Number(item.ownership_id ?? item.ownership?.id) !== ownerId ||
+        (item.ownership && item.ownership.id !== ownerId)) return null;
+    const views = validCount(item.view_count);
+    if (views === null) return null;
+    counts.set(item.id, Math.max(views, counts.get(item.id) ?? 0));
+  }
+  if (counts.size !== expected) return null;
+  let total = 0;
+  for (const views of counts.values()) total += views;
+  return validCount(total);
+}
+
+export function businessViews(profile: unknown, aggregate: unknown, inventory: unknown) {
+  const views = validCount(profile);
+  const listingViews = validCount(aggregate) ?? validCount(inventory);
+  const totalViews = views === null || listingViews === null ? null : validCount(views + listingViews);
+  return { views, listingViews, totalViews };
+}

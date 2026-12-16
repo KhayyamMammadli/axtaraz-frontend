@@ -1,3 +1,4 @@
+import { documentsFromText } from "./property-record";
 import { AD_TYPES } from "@/features/listings/ad-types";
 import type { Listing } from "@/features/listings/data";
 import type { SearchFilters } from "./api";
@@ -78,10 +79,15 @@ const officeBuildingPatterns = [
   ["villa", /\b(?:villa tipli|villada|villa daxilinde)\b(?! deyil)/],
 ] as const;
 
-const repairPatterns = [
-  ["renovated", /\b(?:temirli(?:dir)?|temir olunub)\b(?! deyil)/],
-  ["unrenovated", /\b(?:temirsiz(?:dir)?|temire ehtiyac(?:i)? var|temirli deyil)\b(?! deyil)/],
-] as const;
+// Never use the construction year, a renovation budget or an unspecified need for work as the condition.
+function repairStatus(text: string) {
+  const fresh = /\b(?:yeni(?:ce)? temirli(?:dir)?|yeni(?:ce)? temir (?:olunub|edilib)|temirden yeni cixib)\b(?! deyil)/.test(text);
+  const plaster = /\b(?:pod ?mayak|suvaqli(?:dir)?|suvaq merhelesinde)\b(?! (?:deyil|yox))/.test(text);
+  const renovated = fresh || /\b(?:temirli(?:dir)?|temir (?:olunub|edilib)|temiri kohne(?:dir)?)\b(?! deyil)/.test(text);
+  const bare = plaster || /\b(?:temirsiz(?:dir)?|temirli deyil|temir olunmayib)\b(?! deyil)/.test(text);
+  if (bare === renovated || /\b(?:qismen|yarim(?:ciq)?) temirli\b/.test(text)) return;
+  return { repair: renovated ? "renovated" : "unrenovated", finish: fresh ? "fresh" : plaster ? "plaster" : undefined };
+}
 
 const furnishingPatterns = [
   ["yes", /\b(?:esyali(?:dir)?|mebelli(?:dir)?|(?:esyalari|mebel) ile birlikde)\b(?! (?:deyil|verilmir|olmayacaq))/],
@@ -205,6 +211,11 @@ function isLegacyHomeSale(item: Listing, text: string, areaPattern: RegExp, mini
   return area !== undefined && area.min === area.max;
 }
 
+function matchesRooms(values: string[], raw?: string | number) {
+  const count = Number(raw);
+  return Number.isInteger(count) && count > 0 && (values.includes(String(count)) || (values.includes("5plus") && count >= 5));
+}
+
 function roomCount(text: string) {
   const normalized = foldText(text);
   const matches = new Set([...normalized.matchAll(/(?<![\p{L}\p{N}])(\d{1,2})\s*otaq(?:li|dir)?\b/gu)]
@@ -298,9 +309,7 @@ export function isPropertyFloorRange(field: PropertyFilterField) {
 }
 
 export function isPropertyOption(field: PropertyFilterField, value: string) {
-  return field.kind === "rooms"
-    ? /^(?:[1-9]|1\d|20)$/.test(value)
-    : Boolean(field.options && Object.hasOwn(field.options, value));
+  return Boolean(field.options && Object.hasOwn(field.options, value));
 }
 
 export function selectedPropertyFilters(filters: SearchFilters): Selection[] {
@@ -335,9 +344,11 @@ export function propertyMatches(item: Listing, selected: Selection[]) {
   const text = `${title} ${words(details)}`;
   const geography = selected.some(({ field }) => field.kind === "district" || field.kind === "settlement")
     ? propertyGeography(item) : undefined;
-  const floor = selected.some(({ field }) => isPropertyFloorRange(field) || field.kind === "floorPosition")
-    ? floorDetails(`${item.title}
-${details}`) : undefined;
+  const stored = item.property;
+  const levels = selected.some(({ field }) => isPropertyFloorRange(field) || field.kind === "floorPosition");
+  const parsed = levels && (!stored?.floor || !stored?.buildingFloors) ? floorDetails(`${item.title}\n${details}`) : undefined;
+  const floor = { floor: stored?.floor ?? parsed?.floor, total: stored?.buildingFloors ?? parsed?.total };
+  if (levels && floor.floor && floor.total && floor.floor > floor.total) return false;
   return selected.every(({ field, values, bounds }) => {
     const raw = field.native === false || typeof field.id !== "number" ? undefined : item.formFieldValues?.[field.id]?.toString().trim();
     if (bounds) {
@@ -359,6 +370,13 @@ ${details}`) : undefined;
       const stored = raw && storedPropertyChoice(field, raw);
       return stored && isPropertyOption(field, stored) ? values.includes(stored) : wantedTransactionMatches(field, values, text);
     }
+    if (field.kind === "document") {
+      if (item.adType === AD_TYPES.LOST) return false;
+      if (stored?.documentType) return values.includes(stored.documentType);
+      if (values.includes("deed") && (stored?.deed ?? deedValue(text)) === "yes") return true;
+      return documentsFromText(text).some(type => values.includes(type));
+    }
+    if (field.kind === "deed" && stored?.deed) return item.adType !== AD_TYPES.LOST && values.includes(stored.deed);
     if ((field.kind === "deed" || field.kind === "furnished") && item.adType === AD_TYPES.WANTED) {
       const read = field.kind === "deed" ? deedValue : (value: string) => exclusiveMatch(value, furnishingPatterns);
       return values.includes(requestedPropertyFeature(item, read) ?? "");
@@ -367,7 +385,7 @@ ${details}`) : undefined;
         && !isPropertyOffer(item, text, Boolean(raw))) return false;
     if (field.kind === "rentPeriod") return rentPeriods(raw || `${item.title}. ${details}`, Boolean(raw)).some(period => values.includes(period));
     if (raw && typeof field.id === "number") {
-      if (field.kind === "rooms") return values.includes(String(numericValue(raw) ?? roomCount(raw) ?? ""));
+      if (field.kind === "rooms") return matchesRooms(values, numericValue(raw) ?? roomCount(raw));
       return values.includes(storedPropertyChoice(field, raw) ?? "");
     }
     switch (field.kind) {
@@ -375,9 +393,9 @@ ${details}`) : undefined;
       case "utilities": {
         if (!isPropertyOffer(item, text, false)) return false;
         const connected = listingUtilities(item.title, details);
-        return values.every(value => connected.has(value));
+        return values.some(value => connected.has(value));
       }
-      case "rooms": return values.includes(roomCount(item.title) ?? roomCount(details) ?? "");
+      case "rooms": return matchesRooms(values, roomCount(item.title) ?? roomCount(details));
       case "building": return values.includes(exclusiveMatch(text, buildingPatterns) ?? "");
       case "propertyType": return values.includes(exclusiveMatch(title, field.id === 75 ? housePatterns : premisesPatterns) ?? "");
       case "transaction": return values.includes(transactionValue(field.id, item, title, text) ?? "");
@@ -385,7 +403,8 @@ ${details}`) : undefined;
       case "settlement": return values.includes(geography?.settlement ?? "");
       case "landmark": return matchesPropertyLandmark(item, values);
       case "deed": return values.includes(deedValue(text) ?? "");
-      case "repair": return values.includes(exclusiveMatch(text, repairPatterns) ?? "");
+      case "repair":
+      case "finish": return values.includes(repairStatus(text)?.[field.kind] ?? "");
       case "furnished": return values.includes(exclusiveMatch(text, furnishingPatterns) ?? "");
       case "officeBuilding": return values.includes(exclusiveMatch(text, officeBuildingPatterns) ?? "");
       case "floorPosition":

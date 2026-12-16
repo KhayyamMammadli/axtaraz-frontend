@@ -27,6 +27,8 @@ export function PlateNumberFields({ plate, onChange, hintId }: {
                 ref={input => { inputs.current[key] = input; }}
                 required
                 pattern={validation}
+                onInvalid={event => event.currentTarget.setCustomValidity(`${label} üçün ${length} ${key === "series" ? "hərf" : "rəqəm"} daxil edin.`)}
+                onInput={event => event.currentTarget.setCustomValidity("")}
                 inputMode={key === "series" ? "text" : "numeric"}
                 autoCapitalize={key === "series" ? "characters" : "none"}
                 spellCheck={false}
@@ -41,6 +43,7 @@ export function PlateNumberFields({ plate, onChange, hintId }: {
                   const pasted = parsePastedPlate(event.clipboardData.getData("text"));
                   if (!pasted) return;
                   event.preventDefault();
+                  for (const input of Object.values(inputs.current)) input?.setCustomValidity("");
                   onChange(pasted);
                 }}
               />

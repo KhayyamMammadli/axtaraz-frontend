@@ -23,7 +23,7 @@
 .topActions button[aria-pressed=true], .topActions button:hover { color: var(--brand-logo); background: var(--brand-blush); }
 .moreWrap { position: relative; }
 .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 24px; }
-.mobilePrice, .mobileContact, .mobileBackRow { display: none; }
+.mobilePrice, .mobileContact, .mobileBackRow, .mobileFacts { display: none; }
 
 /* Keep the full image visible, including portrait and panoramic uploads. */
 .media, .plateMedia { min-width: 0; margin-bottom: 16px; }
@@ -46,7 +46,7 @@
 .plateStage { display: grid; place-items: center; width: 100%; height: clamp(136px,18vw,230px); }
 
 .specs, .description, .seller, .address, .safety { border: var(--edge); border-radius: 18px; background: white; }
-.specs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(165px,100%),1fr)); margin: 0 0 14px; padding: 6px; }
+.specs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(190px,100%),1fr)); margin: 0 0 14px; padding: 6px; }
 .specs > div { padding: 10px 14px; overflow-wrap: anywhere; }
 .specs dt { font-size: 13px; color: var(--label); margin-bottom: 5px; }
 .specs dd { margin: 0; font-size: 14px; font-weight: 550; }
@@ -66,6 +66,13 @@
 .price, .mobilePrice { font-size: 32px; line-height: 1.2; color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; margin: 0 0 18px; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .discountPrice { color: var(--brand-logo); }
 .oldPrice { color: var(--label); font-size: .6em; font-weight: 500; margin-left: 10px; white-space: nowrap; letter-spacing: normal; }
+.facts, .mobileFacts { margin: 0 0 16px; padding: 12px 0; border-block: var(--edge); }
+.facts > div, .mobileFacts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 1.45; }
+.facts > div + div, .mobileFacts > div + div { margin-top: 9px; }
+.facts dt, .mobileFacts dt { display: inline-flex; align-items: center; gap: 8px; color: var(--label); }
+.facts dt svg, .mobileFacts dt svg { align-self: center; flex: none; }
+.facts dd, .mobileFacts dd { margin: 0; font-weight: 550; text-align: right; overflow-wrap: anywhere; }
+.membership { display: block; margin-top: 3px; }
 .contact { flex-wrap: wrap; }
 .contact :is(a,button), .mobileContact :is(a,button) {
   display: flex; gap: 8px; align-items: center; border: 0;
@@ -131,6 +138,8 @@
   .thumbnails { gap: 5px; margin: 4px 0; }
   .thumbnails button { width: 65px; height: 52px; }
   .titleRow { order: 2; align-items: flex-start; background: #fff; border: var(--edge); border-top: 0; border-radius: 0 0 16px 16px; padding: 16px; margin: 0 0 12px; gap: 6px; }
+  .titleRow:has(+ .mobileFacts) { border-radius: 0; border-bottom: 0; margin-bottom: 0; }
+  .mobileFacts { display: block; order: 2; padding: 12px 16px; background: #fff; border: var(--edge); border-radius: 0 0 16px 16px; margin-bottom: 12px; }
   .mobilePrice { display: block; font-size: 25px; margin: 0 0 6px; }
   .titleRow h1 { font-size: 20px; line-height: 1.3; }
   .topActions { gap: 4px; }
@@ -141,7 +150,7 @@
   .description h2 { font-size: 16px; margin-bottom: 9px; }
   .stats { order: 5; font-size: 12px; gap: 8px 14px; }
   .sidebar { order: 6; gap: 12px; }
-  .seller:not(:has(.sellerProfile)), .seller > .price, .contact { display: none; }
+  .seller:not(:has(.sellerProfile)), .seller > .price, .seller > .facts, .contact { display: none; }
   .sellerProfile { margin: 0; padding: 0; border: 0; }
   .related { order: 8; }
   .related > h2 { font-size: 21px; }
@@ -150,3 +159,13 @@
   .mobileContact :is(a,button) { flex: 1; padding: 0 4px; height: 48px; }
   .toast { bottom: calc(env(safe-area-inset-bottom) + 80px); }
 }
+.description { scroll-margin-top: 110px; }
+.savings { display: block; color: var(--label); font-size: 13px; font-weight: 500; }
+.copyId { font: inherit; color: inherit; border: 0; background: none; padding: 8px 0; text-decoration: underline dotted; text-underline-offset: 4px; cursor: pointer; }
+.innerAd { order: 7; }
+
+.serviceBadges { display:inline-flex; align-items:center; gap:8px; margin-top:6px; color:#ffbc29; }
+.callHours { margin-block: 10px; font-size:13px; color:var(--label); }
+.callHours summary { cursor:pointer; line-height:1.5; }
+.callHours > div { display:flex; justify-content:space-between; gap:12px; margin-top:8px; }
+.callHours > div > span:last-child { text-align:end; }

@@ -6,6 +6,7 @@
 .icon{display:grid;place-items:center;width:64px;height:64px;margin:0 auto;border-radius:50%}
 .warn{background:#fff4e0;color:#e08a00}
 .gateway{background:#eaf1ff;color:#2f6bff}
+.businessNotice { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: var(--brand-blush); color: var(--ink); font-size: 14px; line-height: 1.5; text-align: left; }
 .notice{margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#fff8ea;border:1px solid #ffe2ad;color:#6b4a06;font-size:13.5px;line-height:1.5;text-align:left;white-space:pre-line}
 .redirect{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 14px;color:#5d6472;font-size:13px}
 .details{margin:0;border:1px solid #eceef1;border-radius:14px;overflow:hidden;text-align:left}
@@ -64,3 +65,21 @@
 .statusPending{background:#fff4e0;color:#c47d00}
 .statusFailed{background:#fff0f2;color:#e82e43}
 @media (prefers-reduced-motion:reduce){.failure svg,.failure circle,.failure path{animation-duration:.01s;animation-delay:0s}}
+
+.selectionDialog .details { margin-top: 12px; }
+.details dd { min-width: 0; }
+.error a { color: inherit; font-weight: 600; text-decoration: underline; }
+.retry { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 10px 0 2px; }
+.retry input { accent-color: var(--brand-logo); }
+.actions button { min-height: 46px; height: auto; padding: 9px; overflow-wrap: anywhere; }
+.actions button.primary { flex: 1.65; background: var(--brand-blush); border-color: var(--brand-blush); color: var(--brand-logo); }
+.gateway, .warn { color: var(--brand-logo); background: var(--brand-blush); }
+@media(max-width: 380px) {
+  .details div { gap: 5px; padding: 9px 10px; }
+  .details dt { flex-shrink: 1; }
+  .actions { gap: 6px; }
+}
+.receipt {display:flex;justify-content:center;gap:6px 16px;flex-wrap:wrap;margin:8px 0;font-size:13px}
+.receipt button {color:var(--brand-logo);background:none;border:0;padding:10px 0;cursor:pointer;font-weight:500}
+
+.simulationNote { margin: 14px auto 0; padding: 0 16px; font-weight: 550; line-height: 1.5; font-size: 13px; text-align: center; color: #333b48; }

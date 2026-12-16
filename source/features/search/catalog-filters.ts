@@ -6,7 +6,7 @@ import { lostItemFields, matchesLostItem } from "./lost-item-filters";
 import { matchesCatalogOption, normalizeCatalogText } from "./catalog-option-matching";
 import { AGE_FIELD, ageLimits, isCatalogAttribute, LOST_ITEMS, usesCatalogForm } from "./catalog-scope";
 
-type CatalogListing = Pick<Listing, "title" | "description" | "formFieldValues">;
+type CatalogListing = Pick<Listing, "title" | "description" | "formFieldValues" | "rewardEnabled">;
 
 export type CatalogFilter = {
   id: string;
@@ -18,6 +18,7 @@ export type CatalogFilter = {
 
 const labels: Record<number, string> = {
   8: "Vəziyyət", 46: "Məhsul növü", 94: "Kim üçün", 100: "Cins",
+  123: "Kim kimi axtarır?", 126: "Tədbir və səyahət növü",
   134: "İt cinsi", 136: "Pişik cinsi", 144: "Distant iş",
 };
 

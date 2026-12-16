@@ -2,39 +2,32 @@
   color: var(--brand-logo);
 }
 
-.categorySection {
-  padding-block: 16px 0;
-}
-
-.categoryHeading {
-  display: flex;
-  min-height: 33px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-block-end: 8px;
-}
+.categorySection { padding-block-start: 8px; scroll-margin-top: var(--sticky-filter-offset, 72px); }
 
 .allCategories {
-  display: inline-flex;
-  min-height: 33px;
-  align-items: center;
-  gap: 6px;
-  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+  width: 72px;
+  min-height: 36px;
   padding: 0;
   border: 0;
+  border-radius: 20px;
   background: transparent;
   color: var(--brand-logo);
-  font-size: 16px;
-  font-weight: 500;
+  cursor: pointer;
 }
-
-.allCategories svg { width: 18px; height: 18px; }
-
-@media (min-width: 641px) {
-  .categorySection { padding-block-start: 8px; }
-  .categoryHeading { min-height: 28px; margin-block-end: 5px; }
-  .allCategories { min-height: 28px; }
+.allCategories::before, .allCategories svg { grid-area: 1 / 1; }
+.allCategories::before {
+  content: "";
+  width: 52px;
+  height: 22px;
+  border-radius: 20px;
+  background: var(--brand-blush);
+}
+.allCategories[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .allCategories svg { transition: transform 180ms ease; }
 }
 
 .categories {
@@ -75,8 +68,8 @@
 
 .icon {
   display: grid;
-  width: 53px;
-  height: 53px;
+  width: 59px;
+  height: 59px;
   place-content: center;
   color: var(--muted);
 }
@@ -86,8 +79,13 @@
 }
 
 @media (max-width: 640px) {
-  .categorySection { padding-block-start: 10px; }
-  .categoryHeading { display: none; }
+  .categorySection { display: flex; flex-direction: column; }
+  .allCategories { order: 1; min-height: 44px; }
+  .categorySection[data-expanded="true"] .categories {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    overflow: visible;
+  }
 
   .categories {
     display: flex;
@@ -99,16 +97,17 @@
   }
 
   .category {
-    min-height: 86px;
+    min-height: 78px;
     flex: 0 0 78px;
-    padding: 5px 3px 8px;
+    padding: 3px 3px 4px;
     border-radius: 12px;
     scroll-snap-align: start;
   }
 
+  .category { gap: 2px; }
   .categoryLabel { min-height: 24px; font-size: 11.5px; }
-  .icon { width: 45px; height: 45px; }
-  .icon > * { transform: scale(.85); }
+  .icon { width: 56px; height: 56px; }
+  .icon > * { transform: scale(.95); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -119,5 +118,29 @@
 .extraCategories { display: contents; }
 
 @media (min-width: 641px) {
-  .extraCategories[data-expanded="false"] { display: none; }
+  .categorySection { padding-block: 0 12px; }
+  .allCategories { min-height: 40px; }
+  .allCategories::before { width: 56px; height: 24px; }
+  .allCategories:hover::before { box-shadow: inset 0 0 0 1px var(--brand-logo); }
+  .extraCategories { display: none; }
+  .categorySection[data-expanded="true"] .extraCategories { display:contents; }
+}
+
+/* Only the home carousel is condensed. Directory cards keep the full cover. */
+.homePage :global(.business-section) { padding-top: 20px; }
+.homePage :global(.business-section > .section-heading) { margin: 0 0 14px; }
+.homePage :global(.bcard-featured .bcard-cover) { aspect-ratio: 2.8; }
+.homePage :global(.bcard-featured .bcard-head) { margin-top: -32px; }
+.homePage :global(.bcard-featured .bcard-meta) { padding-top: 5px; row-gap: 2px; }
+.homePage :global(.bcard-featured > .bcard-follow) { color: var(--brand-logo); font-size: 12px; }
+@media (max-width: 640px) {
+  .homePage :global(.business-section) { padding-top: 13px; }
+  .homePage :global(.business-section > .section-heading) { margin-bottom: 9px; }
+  .homePage :global(.bcard-featured .bcard-cover) { aspect-ratio: 3; min-height: 54px; }
+  .homePage :global(.bcard-featured .bcard-head) { margin-top: -30px; }
+  .homePage :global(.bcard-featured .bcard-meta) { padding: 3px 8px 0; }
+  .homePage :global(.bcard-featured .bcard-title h3) { font-size: 15px; }
+  .homePage :global(.bcard-featured .bcard-details) { font-size: 12px; }
+  .homePage :global(.bcard-featured .bcard-features) { margin-inline: 10px; padding-block: 3px; }
+  .homePage :global(.bcard-featured > .bcard-follow) { height: 32px; }
 }

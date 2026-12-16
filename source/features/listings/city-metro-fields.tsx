@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { CustomSelect } from "@/components/custom-select";
 import type { useBusinessOptions } from "@/features/ownerships/use-business-options";
 import { usePlaces } from "./use-places";
@@ -17,6 +18,7 @@ export function CityMetroFields({ idPrefix, cities, city, metro, onCityChange, o
   showCity?: boolean;
   showMetro?: boolean;
 }) {
+  const [metroCleared, setMetroCleared] = useState(false);
   const isBaku = city === "1";
   const subways = usePlaces("subways/1", isBaku && showMetro);
   const metroOptions = subways.data.map(({ id, title }) => ({ value: String(id), label: title }));
@@ -24,8 +26,13 @@ export function CityMetroFields({ idPrefix, cities, city, metro, onCityChange, o
     {showCity && <div className={className}>
       <label htmlFor={`${idPrefix}-city`}>Şəhər {cityRequired && <em>*</em>}</label>
       <CustomSelect id={`${idPrefix}-city`} name="city" label="Şəhər" required={cityRequired} value={city}
-        onChange={onCityChange} options={cities.options} disabled={cities.loading || Boolean(cities.error)}
+        onChange={next => {
+          if (next === city) return;
+          setMetroCleared(Boolean(metro) && next !== "1");
+          onCityChange(next);
+        }} options={cities.options} disabled={cities.loading || Boolean(cities.error)}
         loading={cities.loading}/>
+      {metroCleared && !isBaku && <small role="status">Şəhər dəyişdiyi üçün Bakı metrosu seçimi silindi.</small>}
       {cities.error && <p role="alert">{cities.error} <button type="button" onClick={cities.retry}>Yenidən cəhd et</button></p>}
     </div>}
     {isBaku && showMetro && <div className={className}>

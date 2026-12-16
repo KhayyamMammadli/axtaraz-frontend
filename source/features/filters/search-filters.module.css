@@ -601,7 +601,7 @@
 
 .checkPill input:checked { background: var(--filter-action); border-color: var(--filter-action); }
 .checkPill:has(input:focus-visible),
-:is(.more, .drawerHeader button, .drawerFooter button):focus-visible {
+:is(.more, .drawerHeader button, .drawerFooter button, .status button):focus-visible {
   outline: 2px solid var(--filter-focus);
   outline-offset: -2px;
 }
@@ -902,3 +902,62 @@
     animation: none;
   }
 }
+
+/* Keep long lists in their own disclosure. The quick filter opens the choices directly. */
+.choicePicker {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--filter-border);
+}
+.choicePicker summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+  border-radius: var(--filter-field-radius);
+}
+.choicePicker summary::-webkit-details-marker { display: none; }
+.choicePicker summary:focus-visible { outline: 2px solid var(--filter-focus); outline-offset: 2px; }
+.choicePicker summary svg { flex: none; color: var(--filter-muted); }
+.choicePicker[open] summary svg { transform: rotate(180deg); }
+.choicePicker .drawerSearch { margin-top: 4px; min-height: 44px; }
+.choicePicker .listingChoices { padding-bottom: 4px; }
+.pickerValue {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: end;
+  color: var(--filter-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.pickerValue[data-selected] { color: var(--filter-selected-ink); font-weight: 500; }
+.drawerFieldGrid .more, .quickChoices .more { min-height: 44px; }
+.listingChoices .checkPill span { min-width: 0; overflow-wrap: anywhere; }
+
+.optionNote { display: block; margin-top: 2px; font-size: 11px; line-height: 1.35; font-weight: 400; }
+.optionNote:empty { display: none; }
+.status { flex: none; padding: 8px 20px; font-size: 13px; line-height: 1.45; }
+.status button {
+  display: block;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: var(--filter-field-radius);
+  color: var(--filter-action);
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.status button:is(:hover, :active) { background: var(--filter-selected-bg); }
+.colors label:has(input:checked) { grid-column: span 2; }
+.colorName { display: block; margin-top: 6px; font-size: 11px; overflow-wrap: anywhere; }
+.drawerFooter button { min-width: 0; font-variant-numeric: tabular-nums; }

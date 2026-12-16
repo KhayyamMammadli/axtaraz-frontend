@@ -1,3 +1,7 @@
+import { isJobCategory } from "@/features/search/price-range";
+import { callSchedule } from "./listing-editor-fields";
+import { productInputs, salaryFields, salaryPeriod } from "./listing-facts";
+import { propertyRecord, type PropertyRecord } from "@/features/search/property-record";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { isImageFileName } from "@/features/uploads/image-file-name";
 import { parseAdType, type AdType } from "./ad-types";
@@ -6,6 +10,7 @@ import type { VideoInfo } from "@/features/uploads/upload-video";
 export type ListingField = { field_id: number; value: string };
 /** A dynamic input of the category form (admin: form element → form group → category) */
 export type ListingFieldOption = {
+  code?: string;
   id: number;
   title: string;
   type: string;
@@ -26,6 +31,11 @@ export type EditableListing = {
   description: string;
   address: string;
   phone?: string;
+  property?: PropertyRecord;
+  salaryPeriod?: string;
+  salaryNegotiable?: boolean;
+  productInputs?: ReturnType<typeof productInputs>;
+  callSchedule?: string;
   coordinates: { latitude: number; longitude: number } | null;
   photos: { url: string; filename: string }[];
   coverFilename?: string;
@@ -57,7 +67,10 @@ export async function getEditableListing(id: string, token: string): Promise<Edi
   const payload = await response.json();
   const product = payload.params;
   // A lost ad may be stored without a price: the editor then opens with an empty price field
-  const price = product?.price == null ? null : Number(product.price);
+  const salary = salaryFields(payload);
+  const salaryNegotiable = isJobCategory(String(payload.category_id)) && salary.salary_negotiable === true;
+  const price = salaryNegotiable || product?.price == null || (typeof product.price === "string" && !product.price.trim())
+    ? null : Number(product.price);
   if (payload.success === false || payload.id !== Number(id) || !product || typeof product.title !== "string" ||
       (price !== null && !Number.isFinite(price)) || !Number.isSafeInteger(payload.category_id) || !Number.isSafeInteger(product.city_id)) {
     throw new Error("Elanın redaktə məlumatı düzgün deyil.");
@@ -95,6 +108,11 @@ export async function getEditableListing(id: string, token: string): Promise<Edi
     price,
     description: typeof product.description === "string" ? product.description : "",
     address: typeof product.address === "string" ? product.address : "",
+    property: propertyRecord(product),
+    salaryPeriod: salaryPeriod(salary.salary_period) ?? undefined,
+    salaryNegotiable,
+    productInputs: productInputs({ ...product, ...payload }),
+    callSchedule: JSON.stringify(callSchedule(payload.call_schedule === undefined ? product.call_schedule : payload.call_schedule)),
     phone: typeof product.contact_number === "string" ? product.contact_number : undefined,
     coordinates,
     photos,
@@ -124,11 +142,12 @@ export async function getListingFieldOptions(categoryId: string, { revalidate, s
   const payload = await response.json();
   if (payload.success === false || !Array.isArray(payload.data?.form_elements)) throw new Error("Kateqoriya xüsusiyyətləri yüklənmədi.");
   type RawOption = { index?: unknown; value?: unknown; is_disabled?: unknown };
-  type RawElement = { id?: number; title?: string; type?: string; required?: boolean; placeholder?: string | null; min?: number | null; max?: number | null; options?: RawOption[] };
+  type RawElement = { code?: string; id?: number; title?: string; type?: string; required?: boolean; placeholder?: string | null; min?: number | null; max?: number | null; options?: RawOption[] };
   return (payload.data.form_elements as RawElement[]).flatMap(item =>
     // The map of the ad is the address picker, files are not typed here
     Number.isSafeInteger(item.id) && typeof item.title === "string" && typeof item.type === "string" && !["map", "file", "option"].includes(item.type) ? [{
       id: Number(item.id),
+      ...(typeof item.code === "string" ? { code: item.code } : {}),
       title: item.title,
       type: item.type,
       required: item.required === true,

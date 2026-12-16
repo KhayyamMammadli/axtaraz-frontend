@@ -1,0 +1,107 @@
+/* Shared typography for the three publishing flows. Keep specialized controls intact. */
+.editor {
+  --editor-border: #dfe2e8;
+  --editor-muted: #687286;
+  color: var(--ink);
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.heading a {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.heading a:hover { background: var(--brand-blush); }
+.heading h1 {
+  margin: 0;
+  font-size: clamp(23px, 2.15vw, 29px);
+  line-height: 1.22;
+  letter-spacing: -.035em;
+  font-weight: 620;
+}
+.editor .form h2, .editor aside > h2 {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -.02em;
+  margin: 0 0 20px;
+}
+.editor .form label {
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 550;
+  color: var(--ink);
+}
+.editor .form em { color: var(--brand-logo); }
+.editor .form :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=time]):not([type=hidden]),textarea,select:not([aria-hidden]),button[aria-haspopup=listbox]) {
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 400;
+}
+.editor .form :is(label > input:not([type=file],[type=radio],[type=checkbox]),textarea,select:not([aria-hidden]),button[aria-haspopup=listbox]):not([aria-invalid=true]) {
+  min-height: var(--editor-min-height, 48px);
+  border-radius: 12px;
+  border-color: var(--editor-border);
+  box-shadow: none;
+}
+.editor .form :is(input,textarea)::placeholder { color: var(--editor-muted); opacity: 1; }
+.editor .form :is(input,textarea,select,button[aria-haspopup=listbox]):not([aria-invalid=true]):focus-visible {
+  border-color: var(--brand-logo);
+  outline: 3px solid var(--brand-blush);
+  outline-offset: 0;
+}
+.editor .form :is(input,textarea,select,button) { scroll-margin-block: 85px 110px; }
+.editor .form textarea { line-height: 1.6; }
+.editor .form button[type=submit] {
+  background: var(--brand-logo);
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 13px;
+}
+.actions { display: none; }
+@media (max-width: 760px) {
+  .editor:is([data-listing-editor],[data-post-editor],[data-business-editor]) { padding-block: 14px calc(100px + env(safe-area-inset-bottom)); }
+  .heading h1 { font-size: 21px; }
+  .heading { gap: 12px; margin-bottom: 16px; }
+  .editor .form :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=time]):not([type=hidden]),textarea,select:not([aria-hidden])) { font-size: 16px; }
+  .actions {
+    display: grid;
+    grid-template-columns: minmax(108px, .72fr) minmax(0,1fr);
+    align-items: stretch;
+    gap: 10px;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    border-top: 1px solid var(--line);
+    background: #fff;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  }
+  .actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px;
+    border-radius: 14px;
+    border: 0;
+    background: var(--brand-logo);
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .actions button:first-child { background: var(--brand-blush); color: var(--brand-logo); }
+  .actions button:disabled { opacity: .55; cursor: default; }
+  .actions button:focus-visible, .heading a:focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 2px; }
+}

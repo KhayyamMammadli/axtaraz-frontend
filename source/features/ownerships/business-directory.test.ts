@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Ownership } from "./api";
+import { businessDirectory, businessDirectoryHref, matchesBusinessFilters } from "./filter-config";
+import { businessDays, businessPhoneNumber, businessQuestionChannels } from "./business-contact";
+
+function sample(id: number, title: string, category: string, extra: Partial<Ownership> = {}): Ownership {
+  return { id, title, status: "active", level: "start", category: { id: 1, title: category }, recommended: false, ...extra };
+}
+
+const businesses = [
+  sample(1, "Bakı A", "Nəqliyyat", { description: "Çatdırılma yoxdur.", recommended: true }),
+  sample(2, "Bakı B", "Xidmətlər", { description: "Çatdırılma var.", delivery_available: true, work_days: ["1","2","3","4","5","6","7"] }),
+  sample(3, "Bakı C", "Xidmətlər"),
+  sample(4, "Gəncə", "Xidmətlər", { slogan: "Pulsuz çatdırılma" }),
+  sample(5, "Bakı E", "Gizli", { status: "inactive", description: "Çatdırılma var." }),
+];
+
+test("F208 business preview and applied filters use the same title, category and delivery rules", () => {
+  const { results, selected, facets, config } = businessDirectory(businesses, {
+    title: "baki", category: ["Xidmətlər", "Nəqliyyat", "Gizli"], delivery: "Çatdırılma var",
+  });
+  assert.deepEqual(results.map(row => row.id), [2]);
+  assert.equal(facets.filter(row => matchesBusinessFilters(row, selected)).length, results.length);
+  assert.deepEqual(selected.category, ["Xidmətlər", "Nəqliyyat"]);
+  assert.ok(!config.fields.find(field => field.key === "category")?.options.includes("Gizli"));
+  assert.equal(businessDirectory(businesses, { category: "Nəqliyyat", delivery: "Çatdırılma var" }).results.length, 0);
+  assert.deepEqual(businessDirectory(businesses, { daily: "Hər gün işləyir" }).results.map(row => row.id), [2]);
+});
+
+test("F208 reset preserves the query and sorting does not mutate source order", () => {
+  const { selected, results, title } = businessDirectory(businesses, { title: "Bakı", sort: "newest", category: ["Nəqliyyat", "Xidmətlər"] });
+  assert.deepEqual(results.map(row => row.id), [3, 2, 1]);
+  assert.deepEqual(businesses.map(row => row.id), [1, 2, 3, 4, 5]);
+  assert.equal(new URL(businessDirectoryHref(title, selected), "https://axtar.az").searchParams.getAll("category").length, 2);
+  assert.equal(businessDirectoryHref(title, {}), "/ownerships?title=Bak%C4%B1");
+  assert.equal(businessDirectoryHref("", {}), "/ownerships");
+});
+
+test("F225 general questions show only channels belonging to the intended business", () => {
+  const a = sample(1, "Eyni ad", "A", { mobile_number: "0500000000", socials: { telegram: "@example_one" } });
+  const b = sample(2, "Eyni ad", "A", { mobile_number: "0550000000", socials: { telegram: "https://not-telegram.example/a" } });
+  assert.deepEqual(businessQuestionChannels(a).map(item => [item.businessId, item.href]),
+    [[1, "https://t.me/example_one"]]);
+  assert.deepEqual(businessQuestionChannels(b).map(item => [item.businessId, item.href]), []);
+  assert.deepEqual(businessQuestionChannels({ id: 4 }), []);
+  assert.deepEqual(businessQuestionChannels({ id: 0, socials: { telegram: "@example_one" } }), []);
+});
+
+test("F236 only unique, valid weekday IDs are kept in the same order on create and edit", () => {
+  assert.deepEqual(businessDays(["7", 4, 1, "4", 5.2, 0, 8]), [1, 4, 7]);
+  assert.deepEqual(businessDays([]), []);
+});
+
+test("F237 a complete primary phone round-trips with the country code and rejects extra text", () => {
+  for (const value of ["+994 50 000 00 00", "(050) 000-00-00", "500000000"]) assert.equal(businessPhoneNumber(value), "994500000000");
+  for (const value of ["05000000000", "+550000000", "502abc000000", "055", "", "0500000000 / 0550000000"]) assert.equal(businessPhoneNumber(value), undefined);
+});
+
+test("About text stays searchable and an exact business name outranks an incidental mention", () => {
+  const directory = [
+    sample(10, "Təlim", "Təhsil", { description: "AveoAcademy və intellektual öyrənmə sistemi" }),
+    sample(11, "AveoAcademy", "Təhsil"),
+  ];
+  assert.deepEqual(businessDirectory(directory, { title: "AveoAcademy" }).results.map(item => item.id), [11, 10]);
+  assert.deepEqual(businessDirectory(directory, { title: "öyrənmə sistemi" }).results.map(item => item.id), [10]);
+});

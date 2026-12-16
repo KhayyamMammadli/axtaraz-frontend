@@ -35,6 +35,7 @@ export function CatalogQuickFilters({ kind, categoryId, close, focusParent, move
     : getPropertyFilterFields(APARTMENTS_CATEGORY).find(field => field.id === APARTMENT_TRANSACTION_FIELD);
   const [makes, setMakes] = useState<Choices>();
   const [failed, setFailed] = useState(false);
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [revision, setRevision] = useState(0);
   const [query, setQuery] = useState("");
   const list = useRef<HTMLUListElement>(null);
@@ -51,6 +52,25 @@ export function CatalogQuickFilters({ kind, categoryId, close, focusParent, move
     return () => { active = false; };
   }, [make, revision]);
 
+  useEffect(() => {
+    if (!field || make) return;
+    const controller = new AbortController();
+    // Do not fetch counts while the pointer merely passes the apartment row.
+    const timer = setTimeout(() => {
+      for (const value of Object.keys(field.options ?? {})) {
+        const params = new URLSearchParams({ category: String(categoryId), [`a${field.id}`]: value });
+        void fetch("/api/search/result-count?" + params, { signal: controller.signal })
+          .then(response => response.ok ? response.json() : null)
+          .then(data => {
+            if (!controller.signal.aborted && Number.isSafeInteger(data?.count)) {
+              setCounts(current => ({ ...current, [value]: data.count }));
+            }
+          }).catch(() => { /* Links remain usable without counts. */ });
+      }
+    }, 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [field, make, categoryId]);
+
   if (!field) return null;
   const options = Object.entries(makes ?? field.options ?? {});
   const terms = searchText(query).split(" ").filter(Boolean);
@@ -66,6 +86,7 @@ export function CatalogQuickFilters({ kind, categoryId, close, focusParent, move
           setQuery(event.target.value);
           if (list.current) list.current.scrollTop = 0;
         }} onKeyDown={event => {
+          if (event.key === "ArrowLeft" && !query) { event.preventDefault(); focusParent(); return; }
           if (event.key !== "ArrowDown") return;
           event.preventDefault();
           list.current?.querySelector("a")?.focus();
@@ -90,10 +111,15 @@ export function CatalogQuickFilters({ kind, categoryId, close, focusParent, move
         const params = new URLSearchParams({ category: String(categoryId), [`a${field.id}`]: value });
         return <li key={value}>
           <Link href={`/full-search?${params}`} className={styles.row} data-catalog-row
-            prefetch={false} onNavigate={close}>{label}</Link>
+            prefetch={false} onNavigate={close}>{label}
+              {counts[value] !== undefined && <small>{counts[value] === 0 ? "Elan yoxdur" : counts[value] + " elan"}</small>}
+            </Link>
         </li>;
       })}
-      {!visible.length && !loading && <li className={styles.filterStatus} role="status">Uyğun marka tapılmadı.</li>}
+      {!make && Object.values(counts).includes(0) && <li className={styles.filterStatus}>
+        <Link href={"/full-search?category=" + categoryId} prefetch={false} onNavigate={close}>Bütün mənzillərə bax</Link>
+      </li>}
+      {!visible.length && !loading && !failed && <li className={styles.filterStatus} role="status">Uyğun marka tapılmadı.</li>}
     </ul>
   </div>;
 }

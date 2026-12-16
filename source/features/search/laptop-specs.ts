@@ -25,6 +25,9 @@ function uniqueSpec({ title, description }: LaptopText, read: (text: string) => 
 const intelCore = exactMentions(/\b(?:(?:intel\s+)?core\s+)?(i[3579])(?:(?:\s*[- ]\s*)?\d{4,5}[a-z]{0,2})?\b/g);
 const intelUltra = exactMentions(/\b(?:intel\s+)?core\s+ultra\s+([579])(?:\s+\d{3}[a-z]{1,2})?\b/g);
 const amdRyzen = exactMentions(/\b(?:amd\s+)?ryzen\s+(?:(ai)\s+)?([3579])(?:\s+\d{3,5}[a-z]{0,3})?\b/g);
+// The AMD prefix disambiguates A-series chips from paper sizes and device model numbers.
+const amdA = exactMentions(/\bamd\s+(a(?:3|4|6|8|9|10|12))(?:[- ]\d{3,5}[a-z]{0,2})?\b/g);
+const amdAthlon = exactMentions(/\b(?:amd\s+)?athlon(?:\s+(?:gold|silver))?(?:\s+\d{3,5}[a-z]{0,2})?\b/g);
 const appleSilicon = exactMentions(/\b(?:apple\s+)?(m[1-9](?:\s+(?:pro|max|ultra))?|a18\s+pro)\b/g);
 
 export function laptopProcessor(spec: LaptopText) {
@@ -32,6 +35,8 @@ export function laptopProcessor(spec: LaptopText) {
   return uniqueSpec(spec, text => [
     ...intelCore(text, family => family),
     ...intelUltra(text, tier => `Core Ultra ${tier}`),
+    ...amdA(text, code => "AMD " + code.toUpperCase()),
+    ...amdAthlon(text, () => "AMD Athlon"),
     ...amdRyzen(text, (ai, tier) => ai ? `Ryzen AI ${tier}` : `Ryzen ${tier}`),
     ...(isApple ? appleSilicon(text, chip => chip.replace(/^\w/, letter => letter.toUpperCase())) : []),
   ]);
@@ -40,12 +45,14 @@ export function laptopProcessor(spec: LaptopText) {
 export function laptopProcessorLabel(value: string) {
   if (/^i[3579]$/.test(value)) return `Intel Core ${value}`;
   if (value.startsWith("Core Ultra")) return `Intel ${value}`;
+  if (value.startsWith("AMD ")) return value;
   if (value.startsWith("Ryzen")) return `AMD ${value}`;
   return `Apple ${value.replace(/\b(?:pro|max|ultra)\b/g, word => word[0].toUpperCase() + word.slice(1))}`;
 }
 
 const nvidia = exactMentions(/\b(rtx|gtx|mx)\s*(\d{3,4})(?:\s*(ti(?:\s+super)?|super))?\b/g);
 const amdGraphics = exactMentions(/\b(?:radeon\s+)?(rx)\s*(\d{4}[ms]?)(?:\s+(xtx|xt|gre))?\b/g);
+const radeonMobile = exactMentions(/\b(?:amd\s+)?radeon\s+(680m|hd\s+\d{4}m?|pro\s+(?:wx\s+)?\d{3,4}[mx]?|graphics)\b/g);
 const intelGraphics = exactMentions(/\b(intel\s+arc)\s+([ab]\d{3}m?)\b/g);
 
 function graphicsModel(series: string, model: string, suffix?: string) {
@@ -57,6 +64,7 @@ export function laptopGraphics(spec: LaptopText) {
     ...nvidia(text, graphicsModel),
     ...amdGraphics(text, graphicsModel),
     ...intelGraphics(text, graphicsModel),
+    ...radeonMobile(text, code => "AMD Radeon " + code.toUpperCase().replace(/^PRO /, "Pro ").replace(/^GRAPHICS$/, "Graphics")),
   ]);
 }
 

@@ -1,0 +1,26 @@
+.cover {
+  --deep: #112544;
+  --accent: #427eae;
+  --line-color: #82d6ff;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  container-type: inline-size;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at bottom right, var(--accent), transparent 75%), var(--deep);
+  color: white;
+  text-align: left;
+}
+.cover[data-tone="1"] { --deep: #102342; --accent: #244e81; --line-color: #f2cb88; }
+.cover[data-tone="2"] { --deep: #243452; --accent: #4861ac; --line-color: #cadaff; }
+.cover[data-tone="3"] { --deep: #143743; --accent: #16767a; --line-color: #94efe5; }
+.cover[data-tone="4"] { --deep: #312954; --accent: #6c5698; --line-color: #d6bbff; }
+.cover svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--line-color); z-index: -1; }
+.cover .brand, .cover .format, .cover strong { margin-inline: 8%; }
+.cover .brand { font-size: 5.2cqw; letter-spacing: -.025em; font-weight: 550; }
+.cover strong { overflow-wrap: anywhere; text-wrap: balance; font-weight: 640; letter-spacing: -.045em; line-height: 1.08; margin-block: 3.3cqw; }
+.cover .format { font-size: 5cqw; font-weight: 500; }

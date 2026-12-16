@@ -1,45 +1,164 @@
+import { relatedToProduct } from "./product-intent";
+import { normalizeCyrillic, nearWord } from "./search-spelling";
+import type { AdType } from "@/features/listings/ad-types";
 import { normalizeCatalogText } from "./catalog-option-matching";
 
 const equivalents: Record<string, string> = {
-  "трактор": "traktor", tractor: "traktor", traxtor: "traktor", traktorlar: "traktor",
-  "аифон": "iphone", ayfon: "iphone", "самсунг": "samsung",
-  "телефон": "telefon", smartfon: "telefon", "смартфон": "telefon",
-  notbuk: "noutbuk", laptop: "noutbuk", "ноутбук": "noutbuk",
-  masin: "avtomobil", "машина": "avtomobil", "автомобиль": "avtomobil",
-  "квартира": "menzil", "аренда": "kiraye", "холодильник": "soyuducu",
-  "диван": "divan", "велосипед": "velosiped", "телевизор": "televizor",
-  "шины": "sin", "наушники": "qulaqciq", kabro: "qab",
+  tractor: "traktor", traxtor: "traktor", traktorlar: "traktor", ayfon: "iphone", smartfon: "telefon",
+  notbuk: "noutbuk", laptop: "noutbuk", masin: "avtomobil", kolonka: "dinamik", dinamikler: "dinamik",
+  noutbook: "noutbuk", makbuk: "macbook", black: "qara", white: "ag", blue: "goy", kabro: "qab",
 };
 
 export function searchWords(value: string) {
-  const words = normalizeCatalogText(value).match(/\p{L}+|\p{N}+/gu) ?? [];
+  const words = normalizeCatalogText(normalizeCyrillic(value)).match(/\p{L}+|\p{N}+/gu) ?? [];
   return words.map(word => Object.hasOwn(equivalents, word) ? equivalents[word] : word);
 }
 
-function transposed(a: string, b: string) {
-  if (a.length < 5 || a.length !== b.length || /\d/.test(a + b)) return false;
-  const i = [...a].findIndex((letter, n) => b[n] !== letter);
-  return i >= 0 && i < a.length - 1 && b === a.slice(0, i) + a[i + 1] + a[i] + a.slice(i + 2);
-}
-
-type Searchable = { title: string; description?: string; category?: string; business?: { name: string } };
+type Searchable = { adType?: AdType; title: string; description?: string; category?: string; business?: { name: string } };
 
 /** Every token must match. A current title outranks a description or category match. */
 export function searchScore(item: Searchable, term: string) {
-  const query = searchWords(term);
+  return scoreWords(item, searchWords(term));
+}
+
+// Keep complete title matches above incidental mentions. Within an ad type,
+// a product outranks its parts even if only the part title is an exact phrase.
+const exactTitleScore = 100;
+const titleTokenScore = 12;
+const productBonus = exactTitleScore + 1;
+const typeStride = 2 * productBonus;
+
+function scoreWords(item: Searchable, query: string[], related = relatedToProduct(query.join(" "))) {
   if (!query.length) return 0;
   const title = searchWords(item.title);
-  if (title.join(" ") === query.join(" ")) return 100;
-  const content = searchWords([item.category, item.description, item.business?.name].join(" "));
+  const phrase = query.join(" ");
+  const heading = title.join(" ");
+  const titleScore = (base: number) => {
+    const subject = heading.includes(" ") && item.title.includes(" + ")
+      ? searchWords(item.title.split(" + ", 1)[0]).join(" ") : heading;
+    return related(subject, normalizeCatalogText(item.category ?? "")) ? base : productBonus + base;
+  };
+  if (heading === phrase) return titleScore(exactTitleScore);
+  if (query.length > 1 && (` ${heading} `).includes(` ${phrase} `)) return titleScore(20);
+  const model = query.findIndex((word, index) => index > 0 && /^\d+$/.test(word) && /^\p{L}+$/u.test(query[index - 1]));
+  // A different model in the title must not match a battery life or warranty in the description.
+  if (model > 0 && title.some((word, i) => (word === query[model - 1] || nearWord(word, query[model - 1])) && /^\d+$/.test(title[i + 1])
+    && title[i + 1] !== query[model])) return 0;
+  let content: string[] | undefined;
   let score = 0;
+  let corrected = false;
+  let titleOnly = true;
   for (const token of query) {
     const prefix = (word: string) => token.length >= 2 && !/\d/.test(token) && word.startsWith(token);
-    if (title.includes(token)) score += 12;
+    if (title.includes(token)) score += titleTokenScore;
     else if (title.some(prefix)) score += 9;
-    else if (content.includes(token)) score += 5;
-    else if (content.some(prefix)) score += 3;
-    else if (title.some(word => transposed(token, word))) score += 2;
-    else return 0;
+    else if (!corrected && title.some(word => nearWord(token, word))) {
+      corrected = true;
+      score += 7;
+    } else {
+      titleOnly = false;
+      content ??= searchWords([item.category, item.description, item.business?.name].join(" "));
+      if (content.includes(token)) score += 5;
+      else if (content.some(prefix)) score += 3;
+      else return 0;
+    }
   }
-  return score / query.length;
+  const average = score / query.length;
+  return titleOnly ? titleScore(average) : average;
+}
+
+// Interpret standalone marketplace labels only at the edges of a search.
+// Keep the original spelling of the product for the remote index.
+const intentLabels = new Map<string, AdType>([
+  ["axtarilir", "wanted"], ["aliram", "wanted"],
+  ["itkin", "lost"], ["itib", "lost"], ["itirilmis", "lost"],
+  ["satilir", "offer"], ["teklif edilir", "offer"],
+]);
+
+export function listingQuery(term: string) {
+  const text = term.trim();
+  const words = text.split(/\s+/);
+  for (const length of [1, 2]) {
+    if (words.length < length) break;
+    const first = intentLabels.get(normalizeCatalogText(words.slice(0, length).join(" ")));
+    if (first) return { text: words.slice(length).join(" "), type: first };
+    const last = intentLabels.get(normalizeCatalogText(words.slice(-length).join(" ")));
+    if (last) return { text: words.slice(0, -length).join(" "), type: last };
+  }
+  return { text, type: undefined };
+}
+
+// Prefer offers for a neutral product lookup, but never lift description-only
+// matches above a matching title. Explicit sorting is handled by the caller.
+const typePriority = { offer: 2, wanted: 1, lost: 0 };
+const requestLabel = /\b(?:axtariram|axtarilir|aliram|teleb olunur)\b/;
+const jobIntent = /\b(?:is|isi|isci|vakansiya|teleb|maas)\b/;
+
+export function listingScorer(term: string) {
+  if (!term.trim()) return () => 1;
+  const words = searchWords(term);
+  const query = words.join(" ");
+  const related = relatedToProduct(query);
+  const preferSupply = !requestLabel.test(query) && !jobIntent.test(query);
+  return (item: Searchable) => {
+    const score = scoreWords(item, words, related);
+    if (!score) return 0;
+    const priority = typePriority[item.adType ?? "offer"];
+    const rank = score >= titleTokenScore ? score + typeStride * priority : score + priority / exactTitleScore;
+    // Some requests are posted as offers. Keep them visible, but favour the
+    // service or item itself for neutral searches with comparable matches.
+    if (preferSupply && score !== exactTitleScore && score !== productBonus + exactTitleScore &&
+      (item.adType === "wanted" || requestLabel.test(normalizeCatalogText(item.title)))) {
+      return Math.max(0.1, rank - 2);
+    }
+    return rank;
+  };
+}
+
+function scoredListings<T extends Searchable>(items: T[], term: string) {
+  const score = listingScorer(term);
+  return items.map(item => ({ item, score: score(item) }));
+}
+
+/** Reorder matches already validated by a search provider without losing any rows. */
+export function orderListingMatches<T extends Searchable>(items: T[], term: string) {
+  return scoredListings(items, term).sort((a, b) => b.score - a.score).map(match => match.item);
+}
+
+export function rankListings<T extends Searchable>(items: T[], term: string, keepOrder = false) {
+  const matches = scoredListings(items, term).filter(match => match.score > 0);
+  if (!keepOrder) matches.sort((a, b) => b.score - a.score);
+  return matches.map(match => match.item);
+}
+
+
+/** One card per actual listing. A local hit and its remote copy may arrive together. */
+export function topSuggestions<T extends { id: string | number; rank: number; sample: boolean }>(items: T[]) {
+  const seen = new Set<string>();
+  return [...items].sort((a, b) => b.rank - a.rank || Number(a.sample) - Number(b.sample))
+    .filter(item => {
+      const id = String(item.id);
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    }).slice(0, 4);
+}
+
+/** Return plain text, never HTML supplied by the seller. */
+export function descriptionHit(item: Searchable, term: string) {
+  if (!item.description || !term || searchScore({ title: item.title }, term)) return;
+  const text = item.description.replace(/<[^>]*>|&nbsp;|&#160;/gi, " ").replace(/\s+/g, " ").trim();
+  const title = searchWords(item.title);
+  const missing = searchWords(term).filter(token => !title.includes(token));
+  if (!missing.length) return;
+  for (const match of text.matchAll(/\p{L}+|\p{N}+/gu)) {
+    const [normalized] = searchWords(match[0]);
+    if (!normalized || !missing.some(token => normalized === token || (token.length > 1 && !/\d/.test(token) && normalized.startsWith(token)))) continue;
+    const start = match.index;
+    const end = start + match[0].length;
+    return {
+      before: (start > 12 ? "…" : "") + text.slice(Math.max(0, start - 12), start),
+      match: match[0], after: text.slice(end, end + 48) + (text.length > end + 48 ? "…" : ""),
+    };
+  }
 }

@@ -20,3 +20,7 @@
  :global(.is-search-expanded) .clear{display:none}
 }
 .triggerRow{display:flex;align-items:center;gap:7px}.metroSummary{display:flex;align-items:center;gap:5px;color:var(--brand-logo)}.metroSummary b{background:#f1f3f6;color:#18202f;font-size:12px;font-weight:500;min-width:23px;border-radius:15px;text-align:center;padding:2px 7px}.clear{border:0;background:transparent;color:#69778e;padding:2px;display:grid;place-items:center}.list label.selected{background:var(--brand-blush);color:var(--brand-logo)}.metroLink{display:flex;align-items:center;gap:8px;width:calc(100% - 40px);margin:5px 0 7px 40px;border:0;border-top:1px solid #edf0f5;padding:13px 5px;background:#fff;color:#253348;text-align:left;font-size:12px}.metroLink strong{font-weight:550}.metroLink>span{margin-left:auto;color:#7d8aa1;font-size:11px}.back{display:flex;align-items:center;gap:9px;border:0;background:white;color:#233044;font-size:14px;font-weight:650;padding:0 0 14px}
+
+.line,.notice {display:block;margin:8px 12px;color:inherit;font-size:12px;line-height:1.45}
+.line {font-weight:600}
+.list mark {color:inherit;background:transparent;font-weight:700;text-decoration:underline}

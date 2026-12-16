@@ -119,8 +119,8 @@
 }
 
 .icon:has(> [data-catalog-photo]) {
-  flex-basis: 24px;
-  min-block-size: 24px;
+  flex-basis: 30px;
+  min-block-size: 30px;
 }
 
 .root .icon {
@@ -230,3 +230,5 @@
   font: inherit;
   text-decoration: underline;
 }
+
+.row[data-initial] { background: #f6f7f9; }

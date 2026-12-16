@@ -4,6 +4,21 @@ import type { DiscoveryField } from "./discovery-filters";
 // measurement is its value. Never infer specifications from a brand or model.
 const appliances = [117, 37, 9];
 const childProducts = [141, 146, 147];
+
+function mobileOs(category: 65 | 78): DiscoveryField {
+  const platforms: NonNullable<DiscoveryField["choices"]> = category === 65 ? {
+    hyper: ["HyperOS", /\bhyper ?os\b/], kai: ["KaiOS", /\bkai ?os\b/], symbian: ["Symbian", /\bsymbian\b/],
+  } : { fire: ["Fire OS", /\bfire ?os\b/] };
+  return {
+    categories: category === 65 ? [5, 33, 65] : [category], id: "os", label: "Əməliyyat sistemi", choices: {
+      android: ["Android", /\bandroid\b/],
+      ios: category === 65 ? ["iOS", /\bios\b/] : ["iPadOS / iOS", /\b(?:ios|ipados)\b/],
+      harmony: ["HarmonyOS", /\bharmony ?os\b/],
+      ...platforms,
+    },
+  };
+}
+
 const decimal = String.raw`(\d{1,5}(?:[.,]\d{1,2})?)`;
 const range = String.raw`\s*[-–—]\s*`;
 const notDenied = String.raw`(?![- ]?(?:siz|(?:desteyi |funksiyasi )?yox(?:dur)?|deyil|destekle(?:mir|nmir)|movcud deyil|islemir)\b)`;
@@ -21,6 +36,14 @@ function energyClass(code: string) {
 
 export const technicalFields: DiscoveryField[] = [
   {
+    categories: [165, 166], id: "salary_period", label: "Maaş dövrü", primary: true,
+    choices: {
+      hourly: ["Saatlıq", /\b(?:saat(?:liq|a)|her saat) (?:maas|odenis|emek ?haqqi|\d+)|(?:\b(?:azn|manat)|₼)\s*\/?\s*saat\b/],
+      daily: ["Günlük", /\b(?:gunluk|gundelik|gune) (?:maas|odenis|emek ?haqqi|\d+)|(?:\b(?:azn|manat)|₼)\s*\/?\s*gun\b/],
+      monthly: ["Aylıq", /\b(?:ayliq|aya) (?:maas|odenis|emek ?haqqi|\d+)|(?:\b(?:azn|manat)|₼)\s*\/?\s*ay\b/],
+    },
+  },
+  {
     categories: [65, 76, 78], id: "features", label: "Funksiyalar", choices: {
       nfc: ["NFC", feature(/\bnfc\b/)],
       fingerprint: ["Barmaq izi", feature(/\b(?:barmaq izi|touch id)\b/)],
@@ -30,13 +53,9 @@ export const technicalFields: DiscoveryField[] = [
     },
   },
   { categories: [65, 68, 76, 78], id: "battery", label: "Batareya tutumu", measure: /\b(\d{2,6})\s*(?:mah|ma[·/ ]saat)\b/, unit: "mAh", integer: true },
+  mobileOs(65), mobileOs(78),
   {
-    categories: [65, 78], id: "os", label: "Əməliyyat sistemi", choices: {
-      android: ["Android", /\bandroid\b/], ios: ["iOS / iPadOS", /\b(?:ios|ipados)\b/], harmony: ["HarmonyOS", /\bharmony ?os\b/],
-    },
-  },
-  {
-    categories: [65], id: "mobile_network", label: "Mobil şəbəkə", choices: {
+    categories: [5, 33, 65], id: "mobile_network", label: "Mobil şəbəkə", choices: {
       "5g": ["5G", feature(/\b5g\b/)], "4g": ["4G / LTE", feature(/\b(?:4g|lte)\b/)], "3g": ["3G", feature(/\b3g\b/)],
     },
   },
@@ -45,6 +64,7 @@ export const technicalFields: DiscoveryField[] = [
   {
     categories: [65, 66, 67, 68, 69, 78], id: "connector", label: "Port", choices: {
       "usb-c": ["USB-C", feature(/\b(?:usb[- ]?(?:type[- ]?)?c|type[- ]?c)\b/)],
+      micro: ["Micro-USB", feature(/\bmicro[- ]?usb\b/)],
       "usb-a": ["USB-A", feature(/\busb[- ]?a\b/)], lightning: ["Lightning", feature(/\blightning\b/)],
       hdmi: ["HDMI", feature(/\bhdmi\b/)], dp: ["DisplayPort", feature(/\bdisplay ?port\b/)],
       jack: ["3,5 mm", feature(/\b3[.,]5\s*mm\b/)],
@@ -57,7 +77,7 @@ export const technicalFields: DiscoveryField[] = [
     },
   },
   {
-    categories: [65, 69, 70, 73, 75, 78], id: "definition", label: "Qətnamə", choices: {
+    categories: [65, 69, 70, 75, 78], id: "definition", label: "Qətnamə", choices: {
       hd: ["HD", /\b(?:(?<!full[ -])hd|720p|1280\s*[x×]\s*720)\b/], fhd: ["Full HD", /\b(?:fhd|full[- ]?hd|1080p|1920\s*[x×]\s*1080)\b/],
       qhd: ["QHD / 2K", /\b(?:qhd|2k|1440p|2560\s*[x×]\s*1440)\b/],
       uhd: ["4K", /\b(?:4k|2160p|3840\s*[x×]\s*2160)\b/], "8k": ["8K", /\b(?:8k|4320p|7680\s*[x×]\s*4320)\b/],
@@ -77,27 +97,28 @@ export const technicalFields: DiscoveryField[] = [
     },
   },
   {
-    categories: [69, 77], id: "computer_os", label: "Əməliyyat sistemi", choices: {
+    categories: [7, 35, 69, 77], id: "computer_os", label: "Əməliyyat sistemi", choices: {
       windows: ["Windows", /\b(?:windows|win ?1[01])\b/], macos: ["macOS", /\bmac ?os\b/],
       linux: ["Linux", /\b(?:linux|ubuntu|debian)\b/], dos: ["FreeDOS", /\bfree ?dos\b/],
     },
   },
   {
-    categories: [67, 69, 77], id: "drive_type", label: "Yaddaş qurğusu", choices: {
+    categories: [7, 35, 67, 69, 77], id: "drive_type", label: "Yaddaş qurğusu", choices: {
       ssd: ["SSD", /\b(?:ssd|nvme)\b/], hdd: ["HDD", /\bhdd\b/], emmc: ["eMMC", /\bemmc\b/],
     },
   },
   {
-    categories: [67, 69, 77], id: "ram_type", label: "RAM növü", choices: {
+    categories: [7, 35, 67, 69, 77], id: "ram_type", label: "RAM növü", choices: {
       ddr3: ["DDR3", /\b(?:lp)?ddr[- ]?3l?\b/], ddr4: ["DDR4", /\b(?:lp)?ddr[- ]?4x?\b/], ddr5: ["DDR5", /\b(?:lp)?ddr[- ]?5x?\b/],
     },
   },
-  { categories: [67, 69, 77], id: "core_count", label: "Prosessor nüvələri", measure: /\b(\d{1,2})[- ]*(?:nuveli|nuve|cores?)\b/, integer: true },
+  { categories: [7, 35, 67, 69, 77], id: "core_count", label: "Prosessor nüvələri", measure: /\b(\d{1,2})[- ]*(?:nuveli|nuve|cores?)\b/, integer: true },
   { categories: [67], id: "response", label: "Reaksiya müddəti", measure: /\b(\d{1,2}(?:[.,]\d)?)\s*ms\b/, unit: "ms" },
   { categories: [67], id: "brightness", label: "Parlaqlıq", measure: /\b(\d{2,5})\s*(?:nits?|cd\/m2)\b/, unit: "nit", integer: true },
   {
     categories: [67, 72], id: "display_features", label: "Ekran imkanları", choices: {
       hdr: ["HDR", feature(/\b(?:hdr(?:10)?|dolby vision)\b/)], curved: ["Əyri ekran", /\b(?:curved|eyri ekran)\b/],
+      speakers: ["Daxili dinamiklər", feature(/\b(?:(?:daxili|qurasdirilmis) dinamik\w*|built[- ]in speakers?)\b/)],
       gaming: ["Oyun rejimi", /\b(?:game mode|oyun rejimi|game optimizer)\b/],
     },
   },
@@ -130,6 +151,7 @@ export const technicalFields: DiscoveryField[] = [
   { categories: [72], id: "hdmi_count", label: "HDMI portları", measure: /\b([1-9])\s*[x×]?\s*hdmi\b/, integer: true },
   {
     categories: [72], id: "tv_os", label: "TV sistemi", choices: {
+      home: ["HomeOS", /\bhome ?os\b/], myhome: ["MyHomeScreen", /\bmy ?home ?screen\b/],
       android: ["Android TV", /\bandroid tv\b/], google: ["Google TV", /\bgoogle tv\b/], webos: ["webOS", /\bweb ?os\b/], tizen: ["Tizen", /\btizen\b/],
     },
   },
@@ -150,7 +172,7 @@ export const technicalFields: DiscoveryField[] = [
     },
   },
   {
-    categories: [65, 66, 73, 76], id: "protection", label: "Suya davamlılıq", choices: {
+    categories: [65, 66, 76], id: "protection", label: "Suya davamlılıq", choices: {
       resistant: ["Suya davamlı", feature(/\b(?:suya davamli|ip[x0-6][4-9]|(?:3|5|10|20)\s*atm)\b/)],
     },
   },
@@ -174,7 +196,46 @@ export const technicalFields: DiscoveryField[] = [
   },
   { categories: [74], id: "print_speed", label: "Çap sürəti", measure: /\b(\d{1,3})\s*(?:ppm|sehife\s*\/\s*deq)\b/, unit: "səhifə/dəq", integer: true },
 
-  // Household appliances share the same catalogue path under two roots.
+  // Legacy categories 9 and 37 have no type selector. Match explicit product
+  // names, using the same option identifiers as the form in category 117.
+  {
+    categories: [9, 37], id: "appliance_type", label: "Texnika növü", primary: true, choices: {
+      "3894": ["Soyuducular", /\b(?:soyuducu|dondurucu)\w*\b/],
+      "3889": ["Paltaryuyanlar", /\b(?:paltar|camasir) ?yuyan\w*\b/],
+      "45547": ["Paltarqurudanlar", /\bpaltar ?qurudan\w*\b/],
+      "3893": ["Qabyuyanlar", /\bqab ?yuyan\w*\b/],
+      "3895": ["Kondisionerlər", /\bkondisioner\w*\b/],
+      "3888": ["Tozsoranlar", /\btozsoran\w*\b/],
+      "3891": ["Mikrodalğalı sobalar", /\bmikrodalgali\b/],
+      "34629": ["Mini sobalar", /\bmini ?soba\w*\b/],
+      "34628": ["Quraşdırılan sobalar", /\b(?:qurasdirilan|ankastre) soba\w*\b/],
+      "3892": ["Plitələr", /\bplite\w*\b/],
+      "3896": ["Qızdırıcılar", /\bqizdirici\w*\b/],
+      "7657": ["Aspiratorlar", /\baspirator\w*\b/],
+      "38103": ["Hava nəmləndiriciləri və təmizləyiciləri", /\bhava (?:nemlendirici|temizleyici)\w*\b/],
+      "7628": ["Elektrik çaydanlar və termopotlar", /\b(?:elektrik caydan|termopot)\w*\b/],
+      "34725": ["Sərinkeşlər", /\b(?:serinkes|ventilyator)\w*\b/],
+      "34671": ["Fritürlar", /\b(?:fritur|air ?fryer)\w*\b/],
+      "3890": ["Ütülər", /\butu(?:ler|su|nu|si)?\b/],
+      "7629": ["Blenderlər, mikserlər, mətbəx kombaynları", /\b(?:blender|mikser|metbex kombayn)\w*\b/],
+      "34686": ["Blinçik və vafli aparatı", /\b(?:blincik|vafli) (?:aparat|bisi|hazirla)\w*\b/],
+      "7687": ["Elektrik samovarlar", /\belektrik(?:li)? samovar\w*\b/],
+      "7632": ["Ətçəkən maşınlar", /\bet ?ceken\w*\b/],
+      "7633": ["Qəhvədəmləyənlər və qəhvə maşınları", /\b(?:qehve ?demleyen|qehve masin|kofe ?masin|espresso aparat)\w*\b/],
+      "7686": ["Samovarlar", /(?<!elektrik )(?<!elektrikli )\bsamovar\w*\b/],
+      "7634": ["Şirəçəkənlər", /\bsire ?ceken\w*\b/],
+      "34627": ["Su dispenserləri və kulerləri", /\bsu (?:dispenser|kuler)\w*\b/],
+      "34621": ["Su filtrləri və pompaları", /\bsu (?:filtr|pompa)\w*\b/],
+      "34727": ["Süd separatorları", /\bsud separator\w*\b/],
+      "34669": ["Termometrlər", /\btermometr\w*\b/],
+      "34685": ["Tərəzilər", /\bterezi\w*\b/],
+      "7631": ["Tikiş maşınları", /\btikis masin\w*\b/],
+      "7630": ["Tosterlər və çörəkbişirənlər", /\b(?:toster|corek ?bisiren)\w*\b/],
+      "34684": ["Vakuum paketləyicilər", /\bvakuum (?:paketle|qablasdir)\w*\b/],
+      "3898": ["Digər", /\bdiger (?:meiset )?texnika\w*\b/],
+      "34728": ["Multibişiricilər", /\bmulti ?bisirici\w*\b/],
+    },
+  },
   { categories: appliances, id: "capacity", label: "Həcm", measure: new RegExp(String.raw`\b${decimal}\s*(?:l|litr(?:lik|dir)?)\b`), unit: "litr" },
   {
     categories: appliances, id: "energy", label: "Enerji sinfi", choices: {

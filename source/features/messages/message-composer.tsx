@@ -23,6 +23,7 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
  const [seconds,setSeconds]=useState(0);
  const [voiceActive,setVoiceActive]=useState(false);
  const secondsRef=useRef(0),discarded=useRef(false);
+ const [retry,setRetry]=useState(false);
  const [error,setError]=useState("");
  const file=useRef<HTMLInputElement>(null),input=useRef<HTMLTextAreaElement>(null);
  const recorder=useRef<MediaRecorder|null>(null),stream=useRef<MediaStream|null>(null);
@@ -42,6 +43,10 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
   const limit=files.length>1?messageMultiImageLimit:messageMediaLimits.image;
   if(files.some(item=>!isSupportedImageFile(item,limit))){setError(files.length>1?"Bir neçə şəkil göndərərkən hər şəkil 10 MB-dan böyük ola bilməz.":"15 MB-dək dəstəklənən şəkil faylı seçin.");return;}
   setError(chosen.length>files.length?`Bir mesajda ən çox ${maxMessageImages} şəkil göndərmək olar.`:"");
+  previewImages(files);
+ }
+ function previewImages(files: File[]) {
+  if (!files.length) { setMedia(null); return; }
   const urls=files.map(item=>URL.createObjectURL(item));
   setMedia({kind:"image",file:files[0],files:files.length>1?files:undefined,url:urls[0],urls});
  }
@@ -111,7 +116,7 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
     setError("Səs yazılmadı. Yenidən cəhd edin.");
    };
    current.start();setMedia(null);setRecording(true);setVoiceActive(true);setSeconds(0);secondsRef.current=0;
-  }catch(error){stream.current?.getTracks().forEach(track=>track.stop());if(mounted.current)setError(error instanceof Error&&error.name==="NotAllowedError"?"Səs yazmaq üçün mikrofona icazə verin.":error instanceof Error?error.message:"Mikrofon açıla bilmədi.");}
+  }catch(error){stream.current?.getTracks().forEach(track=>track.stop());if(mounted.current)input.current?.focus();if(mounted.current)setError(error instanceof Error&&error.name==="NotAllowedError"?"Brauzerdə sayt icazələrindən mikrofonu aktivləşdirin və ya mətn yazın.":error instanceof Error?error.message:"Mikrofon açıla bilmədi.");}
   finally{starting.current=false;}
  }
  async function submit() {
@@ -124,7 +129,10 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
    const pending = pendingVoice.current;
    const attachment = pending ? await pending.result : media;
    if (!mounted.current || (voiceActive && !attachment)) return;
-   if (await onSend(attachment ?? undefined)) discard();
+   const sent = await onSend(attachment ?? undefined);
+   if (!mounted.current) return;
+   setRetry(!sent);
+   if (sent) discard();
   } finally {
    submitting.current = false;
   }
@@ -132,9 +140,19 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
  function insert(emoji:string){const control=input.current;const start=control?.selectionStart??value.length,end=control?.selectionEnd??value.length;onChange((value.slice(0,start)+emoji+value.slice(end)).slice(0,10000));requestAnimationFrame(()=>{control?.focus();control?.setSelectionRange(start+emoji.length,start+emoji.length);});}
  return <div className={styles.root}>
   {error&&<p role="alert" className={styles.note}>{error}</p>}
-  {restriction?<p role="alert" className={styles.penalty}>Mesaj göndərmək məhdudlaşdırılıb{restriction.reason?`: ${restriction.reason}`:"."}</p>
+  {retry && canSend && !sending && <p className={styles.note} role="status">Göndərilmədi. <button type="button" disabled={blocked} onClick={() => void submit()}>Yenidən cəhd et</button></p>}
+  {!multipleImages && <p className={styles.note}>Bir şəkil əlavə edə bilərsiniz (15 MB-dək). Şəxsi məlumatları gizlədin.</p>}
+  {restriction?<p role="alert" className={styles.penalty}>Mesaj göndərmək məhdudlaşdırılıb{restriction.reason?`: ${restriction.reason}`:"."} <a href="/messages?view=support&ticket=new">Etiraz üçün dəstəyə yaz</a></p>
    :penaltySeconds>0&&<p role="alert" className={styles.penalty}>Çox sürətli göndərirsiniz. <span role="timer" aria-live="off">{formatCountdown(penaltySeconds)} sonra yenidən cəhd edin</span></p>}
-  {media&&<div className={styles.preview}>{media.kind==="image"?<div className={styles.thumbs} data-many={(media.urls?.length??1)>1}>{(media.urls??[media.url]).map((url,index)=><img key={url} src={url} alt={(media.files??[media.file])[index]?.name??"Şəkil"}/>)}</div>:<AudioPreview src={media.url} duration={media.duration} preview/>}<button type="button" aria-label="Əlavəni sil" disabled={sending} onClick={discard}><X size={18}/></button><p className={styles.mediaStatus}><span/>Hələ göndərilməyib</p></div>}
+  {media&&<div className={styles.preview}>{media.kind==="image"?<div className={styles.thumbs} data-many={(media.urls?.length??1)>1}>{(media.urls??[media.url]).map((url,index)=>{
+    const files=media.files??[media.file];
+    const current=files[index];
+    return <span className={styles.attachment} key={url}>
+      <img src={url} alt={current.name}/>
+      <small>{(current.size / 1048576).toFixed(2)} / {files.length > 1 ? 10 : 15} MB</small>
+      {files.length>1 && <button type="button" disabled={sending} aria-label={current.name+" şəklini sil"} onClick={() => {setError("");previewImages(files.filter((_,i)=>i!==index));}}><X size={15}/></button>}
+    </span>;
+  })}</div>:<AudioPreview src={media.url} duration={media.duration} preview/>}<button type="button" aria-label="Əlavəni sil" disabled={sending} onClick={discard}><X size={18}/></button><p className={styles.mediaStatus}><span/>Hələ göndərilməyib</p></div>}
   {voiceActive&&<div className={styles.voiceControls}>
    <button type="button" className={styles.voiceDelete} aria-label="Səs yazısını sil" disabled={sending} onClick={discard}><Trash2 size={20}/></button>
    <div className={styles.voiceTimeline}><span className={recording?styles.liveDot:styles.pausedDot}/><strong>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong><div className={`${styles.voiceWaves} ${recording?styles.wavesLive:""}`} aria-hidden="true">{Array.from({length:25},(_,i)=><i key={i} style={{height:`${8+(i*13%24)}px`,animationDelay:`${i*45}ms`}}/>)}</div></div>
@@ -142,6 +160,7 @@ export function MessageComposer({value,onChange,onSend,disabled=false,sending=fa
    <button type="button" disabled={blocked} className={styles.voiceSend} aria-label="Səsli mesajı göndər" onClick={()=>void submit()}><Send size={18}/><span>Göndər</span></button>
   </div>}
   {emojiOpen&&<div className={styles.emojis} role="group" aria-label="Emoji seçimi">{emojis.map(emoji=><button type="button" key={emoji} disabled={blocked} aria-label={`${emoji} əlavə et`} onClick={()=>insert(emoji)}>{emoji}</button>)}<button type="button" aria-label="Emoji seçimini bağla" onClick={()=>setEmojiOpen(false)}><X size={18}/></button></div>}
+  {value.length > 0 && <small className={styles.note}>Shift + Enter ilə yeni sətir{value.length >= 9000 ? " · "+value.length+" / 10 000" : ""}</small>}
   <div className={styles.row}>
    <input ref={file} type="file" accept="image/*,.heic,.heif,.avif,.jxl" multiple={multipleImages} hidden onChange={event=>{const list=event.target.files;pickImages(list);event.target.value="";}}/>
    <button type="button" disabled={blocked||voiceActive} aria-label={multipleImages?"Şəkil seç (bir neçə şəkil seçmək olar)":"Şəkil seç"} onClick={()=>file.current?.click()}><ImagePlus size={22}/></button>

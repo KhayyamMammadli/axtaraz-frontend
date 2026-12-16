@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { previousPage } from "./previous-page";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -18,12 +19,19 @@ import {
   Megaphone,
   Pencil,
   ShieldCheck,
+  Package,
+  Truck,
+  Shield,
   X,
 } from "lucide-react";
 import { ImageViewer } from "@/components/image-viewer";
 import { LocationDialog } from "@/features/ownerships/business-location";
 import { ProductContact, SellerProfile } from "./product-contact";
+import { listingChatLink } from "./listing-contact";
 import { ListingReport } from "./product-detail-report";
+import { useListingServices } from "./use-listing-services";
+import { ListingLevelIcon } from "./listing-level-icon";
+import { ListingCallHours } from "./listing-call-hours";
 import { ListingCard } from "./listing-card";
 import { PlateViewer } from "./plate-viewer";
 import { MobileNumberPreview } from "./mobile-number-preview";
@@ -113,9 +121,13 @@ function ProductDescription({ description }: { description?: string }) {
       {hasMore && (
         <button
           type="button"
+          data-preview-toggle
           aria-expanded={expanded}
           aria-controls={id}
-          onClick={() => setExpanded((value) => !value)}
+          onClick={() => {
+            if (expanded) text.current?.parentElement?.scrollIntoView({ block: "start" });
+            setExpanded(!expanded);
+          }}
         >
           {expanded ? "Daha az göstər" : "Daha çox göstər"}
           <ChevronDown size={16} aria-hidden="true" />
@@ -133,13 +145,39 @@ function ListingPrice({ listing, mobile = false }: { listing: Listing; mobile?: 
         <>
           <span className={styles.discountPrice}><span className="sr-only">Yeni qiymət </span>{listing.price}</span>
           <s className={styles.oldPrice}><span className="sr-only">Əvvəlki qiymət </span>{listing.oldPrice}</s>
+          {listing.savings && <small className={styles.savings}>{listing.savings} qənaət</small>}
         </>
       ) : listing.price}
     </p>
   );
 }
 
+const purchaseFacts = new Map([
+  ["Vəziyyət", Package],
+  ["Çatdırılma", Truck],
+  ["Zəmanət", Shield],
+]);
+
+function PurchaseFacts({ listing, mobile = false }: { listing: Listing; mobile?: boolean }) {
+  const facts = listing.specs?.filter(fact => purchaseFacts.has(fact.label));
+  if (!facts?.length || listing.adType !== "offer") return null;
+  return (
+    <dl className={mobile ? styles.mobileFacts : styles.facts} aria-label="Elan sahibinin məlumatları">
+      {facts.map(({ label, value }) => {
+        const Icon = purchaseFacts.get(label)!;
+        return (
+          <div key={label}>
+            <dt><Icon size={16} aria-hidden="true" />{label}</dt>
+            <dd>{value}{listing.descriptionFacts?.includes(label) && <small> · mətnə əsasən</small>}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
 export function ProductDetail({
+  draft = false,
   listing,
   related,
   ownerCustomerId,
@@ -147,12 +185,14 @@ export function ProductDetail({
   resumePromotion = false,
 }: {
   listing: Listing;
+  draft?: boolean;
   related: Listing[];
   ownerCustomerId?: number;
   promotionAvailable?: boolean;
   resumePromotion?: boolean;
 }) {
   const router = useRouter();
+  const levels = useListingServices(listing);
   const session = useSession();
   const {
     saved,
@@ -169,6 +209,9 @@ export function ProductDetail({
     [map, setMap] = useState(false);
   const [modal, setModal] = useState<string | null>(null),
     [notice, setNotice] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
+  const [report, setReport] = useState<{ key: string; ticket: number }>();
+  const reportKey = `${session.customer?.id}:${listing.id}`;
   const openedPromotion = useRef<string | null>(null);
 
   const own = ownerCustomerId !== undefined && (session.loading || session.customer?.id === ownerCustomerId);
@@ -187,16 +230,36 @@ export function ProductDetail({
     setPromote(true);
   }, [resumePromotion, canPromote, listing.id]);
 
-  const [activeImage, setActiveImage] = useState(0);
+  const [selectedImage, setActiveImage] = useState(0);
   /** The full (silent) video of the ad plays in place of the big photo after "Videoya bax" */
   const [showVideo, setShowVideo] = useState(false);
   const images = [...new Set(listing.images?.length ? listing.images : listing.image ? [listing.image] : [])];
+  const activeImage = selectedImage < images.length ? selectedImage : 0;
+  const cover = images[0];
+  useEffect(() => {
+    if (draft) setActiveImage(0);
+  }, [draft, cover, images.length]);
   const plate = listing.registrationPlate;
   const mobileNumber = listing.mobileNumber;
+  const playback = useRef(0);
+  const thumbnails = useRef<HTMLDivElement>(null);
+  const hero = useRef<HTMLButtonElement>(null);
+  const nextImage = images.length > 1 ? images[(activeImage + 1) % images.length] : undefined;
+  useEffect(() => {
+    if (nextImage && !plate && !mobileNumber) {
+      const image = new Image();
+      image.src = nextImage;
+    }
+  }, [nextImage, plate, mobileNumber]);
   const videoStage = showVideo && listing.video?.url && (
     <div className={videoStyles.stage}>
       <video
         src={listing.video.url}
+        onTimeUpdate={event => { playback.current = event.currentTarget.currentTime; }}
+        onLoadedMetadata={event => {
+          if (playback.current < event.currentTarget.duration) event.currentTarget.currentTime = playback.current;
+        }}
+        onEnded={() => { playback.current = 0; }}
         poster={listing.video.posterUrl}
         controls
         autoPlay
@@ -211,6 +274,7 @@ export function ProductDetail({
     <button
       type="button"
       className={`${videoStyles.watch} ${showVideo ? videoStyles.watchActive : ""}`}
+      data-preview-toggle
       onClick={() => setShowVideo((value) => !value)}
       aria-pressed={showVideo}
     >
@@ -232,10 +296,10 @@ export function ProductDetail({
   const phoneHref = digits
     ? `tel:+${digits.startsWith("994") ? digits : digits.startsWith("0") ? `994${digits.slice(1)}` : digits}`
     : "";
-  const messageHref = `/messages?${new URLSearchParams({ product_id: listing.id, product_slug: listing.slug })}`;
+  const messageHref = listingChatLink(listing.id, listing.slug);
   const specs = [
     { label: "Kateqoriya", value: listing.category },
-    ...(listing.specs ?? []),
+    ...(listing.specs ?? []).filter(fact => listing.adType !== "offer" || !purchaseFacts.has(fact.label)),
     { label: "Şəhər", value: listing.location },
     { label: "Metro", value: listing.subway },
   ].filter((item) => item.value);
@@ -270,6 +334,7 @@ export function ProductDetail({
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMenu(false);
+        menuRoot.current?.querySelector("button")?.focus();
       }
     };
     document.addEventListener("pointerdown", outside);
@@ -279,17 +344,26 @@ export function ProductDetail({
       document.removeEventListener("keydown", escape);
     };
   }, [menu]);
+  async function copyText(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice("Kopyalandı.");
+    } catch {
+      window.prompt("Mətni kopyalayın", text);
+    }
+  }
   async function share() {
     setMenu(false);
-    try {
-      if (navigator.share) await navigator.share({ title: listing.title, url: window.location.href });
-      else {
-        await navigator.clipboard.writeText(window.location.href);
-        setNotice("Keçid kopyalandı.");
+    const url = new URL(window.location.pathname, window.location.origin).href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: listing.title, url });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
       }
-    } catch {
-      /* Cancelled by user. */
     }
+    await copyText(url);
   }
   const location = { title: listing.title, latitude: listing.latitude, longitude: listing.longitude };
   const hasCoordinates = listing.latitude !== undefined && listing.longitude !== undefined;
@@ -307,8 +381,8 @@ export function ProductDetail({
               className={styles.mobileBack}
               aria-label="Geri qayıt"
               onClick={() => {
-                if (window.history.length > 1) router.back();
-                else router.push("/full-search");
+                if (previousPage()) router.back();
+                else router.replace("/");
               }}
             >
               <ArrowLeft size={25} />
@@ -320,7 +394,13 @@ export function ProductDetail({
             {listing.breadcrumb?.length ? (
               listing.breadcrumb.map((item, index) => (
                 <span key={item.id}>
-                  <Link href={`/full-search?category=${item.id}`}>{item.title}</Link>
+                  <Link href={`/full-search?category=${item.id}`} onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    const source = previousPage();
+                    if (source?.pathname !== "/full-search" || source.searchParams.get("category") !== String(item.id)) return;
+                    event.preventDefault();
+                    router.back();
+                  }}>{item.title}</Link>
                   {index < listing.breadcrumb!.length - 1 && " › "}
                 </span>
               ))
@@ -347,6 +427,7 @@ export function ProductDetail({
           <div className={styles.titleCopy}>
             <ListingPrice listing={listing} mobile />
             <h1>{listing.title}</h1>
+            {levels.length > 0 && <span className={styles.serviceBadges}>{levels.map(level => <ListingLevelIcon key={level} level={level} />)}</span>}
           </div>
           <div className={styles.topActions}>
             {!own && (
@@ -391,6 +472,7 @@ export function ProductDetail({
             </div>
           </div>
         </div>
+        <PurchaseFacts listing={listing} mobile />
         <div className={styles.layout}>
           <div className={styles.main}>
             {plate ? (
@@ -409,9 +491,11 @@ export function ProductDetail({
                 {videoStage ||
                   (images.length > 0 ? (
                     <button
+                      ref={hero}
                       className={styles.hero}
+                      disabled={draft}
                       onClick={() => setViewer(true)}
-                      aria-label="Şəkli tam ekranda aç"
+                      aria-label={draft ? listing.title : "Şəkli tam ekranda aç"}
                     >
                       <img src={images[activeImage]} alt={listing.title} />
                       {images.length > 1 && (
@@ -419,9 +503,7 @@ export function ProductDetail({
                           <ImageIcon size={14} /> {activeImage + 1} / {images.length}
                         </span>
                       )}
-                      <span className={styles.maximize}>
-                        <Maximize2 size={18} />
-                      </span>
+                      {!draft && <span className={styles.maximize}><Maximize2 size={18} /></span>}
                       <span className={styles.watermark}>axtar.az</span>
                     </button>
                   ) : (
@@ -431,10 +513,11 @@ export function ProductDetail({
                   ))}
                 {videoButton}
                 {images.length > 1 && (
-                  <div className={styles.thumbnails}>
+                  <div ref={thumbnails} className={styles.thumbnails}>
                     {images.map((src, index) => (
                       <button
                         key={src}
+                        data-preview-toggle={draft || undefined}
                         onClick={() => {
                           setActiveImage(index);
                           setShowVideo(false);
@@ -450,20 +533,23 @@ export function ProductDetail({
               </div>
             )}
             {specs.length > 0 && (
-              <dl className={styles.specs}>
+              <dl className={styles.specs} aria-label="Elanın xüsusiyyətləri">
                 {specs.map(({ label, value }, index) => (
                   <div key={`${label}-${index}`}>
                     <dt>{label}</dt>
-                    <dd>{value}</dd>
+                    <dd>{value}{listing.descriptionFacts?.includes(label) && <small> · mətnə əsasən</small>}</dd>
                   </div>
                 ))}
               </dl>
             )}
             <ProductDescription key={listing.id} description={listing.description} />
             {/* Banner of the panel placement "announcement_inner" */}
-            <BannerSlot placement="announcement_inner" variant="inner" />
+            {!draft && <>
+            <div className={styles.innerAd}><BannerSlot placement="announcement_inner" variant="inner" /></div>
             <div className={styles.stats}>
-              <span>Elan №{listing.id}</span>
+              <button type="button" className={styles.copyId} onClick={() => void copyText(listing.id)}
+                aria-label={`Elan nömrəsini kopyala, ${listing.id}`}>Elan №{listing.id}</button>
+              {listing.updatedDate && <span>Yenilənib · {listing.updatedDate}</span>}
               {listing.views !== undefined && (
                 <span>
                   <Eye size={15} />
@@ -473,14 +559,17 @@ export function ProductDetail({
               {listing.age && (
                 <span>
                   <Clock size={15} />
-                  {listing.age}
+                  Dərc edilib · {listing.age}
                 </span>
               )}
             </div>
+            </>}
           </div>
           <aside className={styles.sidebar}>
             <section className={styles.seller}>
               <ListingPrice listing={listing} />
+              <PurchaseFacts listing={listing} />
+              {!own && phoneHref && listing.callSchedule && <ListingCallHours schedule={listing.callSchedule}/>}
               {actions()}
               {listing.seller && <SellerProfile key={listing.seller.href} seller={listing.seller} own={own} />}
             </section>
@@ -491,7 +580,7 @@ export function ProductDetail({
                   <MapPin size={19} aria-hidden="true" />
                   <p>{address}</p>
                 </div>
-                {hasCoordinates && (
+                {(hasCoordinates || listing.address?.trim()) && (
                   <button type="button" className={styles.mapButton} onClick={() => setMap(true)}>
                     Xəritədə bax
                     <ArrowRight size={16} aria-hidden="true" />
@@ -505,7 +594,7 @@ export function ProductDetail({
               </span>
               <div>
                 <h2>Təhlükəsiz alış-veriş üçün məsləhətlər</h2>
-                <p>Ödəniş etməzdən əvvəl məhsulu yerində yoxlayın.</p>
+                <p>Öncədən beh göndərməyin. Ödənişi öz bank tətbiqinizdə yoxlayın.</p>
                 <button onClick={() => setModal("Təhlükəsiz alış-veriş")}>
                   Ətraflı oxu
                   <ArrowRight size={16} />
@@ -530,13 +619,16 @@ export function ProductDetail({
             images={images.map((src) => ({ src, alt: listing.title }))}
             initialIndex={activeImage}
             title={listing.title}
-            onClose={() => setViewer(false)}
+            onClose={() => {
+              setViewer(false);
+              requestAnimationFrame(() => (thumbnails.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]') || hero.current)?.focus({preventScroll: true}));
+            }}
           />
         )}
-        {map && hasCoordinates && (
+        {map && (hasCoordinates || listing.address?.trim()) && (
           <LocationDialog
             business={location}
-            address={listing.address?.trim() || "Elana əlavə edilmiş xəritə nöqtəsi"}
+            address={listing.address?.trim() || `${listing.latitude}, ${listing.longitude}`}
             onClose={() => setMap(false)}
           />
         )}
@@ -548,15 +640,21 @@ export function ProductDetail({
         )}
         {canPromote && promote && <PromoteListingDialog listing={listing} onClose={() => setPromote(false)} />}
         {modal && (
-          <dialog ref={dialog} aria-label={modal} className={styles.dialog} onCancel={() => setModal(null)}>
+          <dialog ref={dialog} aria-label={modal} className={styles.dialog} onCancel={event => reportBusy ? event.preventDefault() : setModal(null)}>
             <div>
               <h2>{modal}</h2>
-              <button onClick={() => setModal(null)} aria-label="Bağla">
+              <button disabled={reportBusy} onClick={() => setModal(null)} aria-label="Bağla">
                 <X size={21} />
               </button>
             </div>
             {modal === "Şikayət et" ? (
-              <ListingReport listing={listing} />
+              <ListingReport
+                key={reportKey}
+                listing={listing}
+                ticket={report?.key === reportKey ? report.ticket : undefined}
+                onCreated={ticket => setReport({ key: reportKey, ticket })}
+                onBusy={setReportBusy}
+              />
             ) : (
               <>
                 <p>

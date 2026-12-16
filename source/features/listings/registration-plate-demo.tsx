@@ -7,68 +7,23 @@ import { priceRangeError } from "@/features/search/price-range";
 import { PlateViewer } from "./plate-viewer";
 import { PlateSearchControls } from "./registration-plate-search";
 import { ListingCard } from "./listing-card";
-import { emptyPlateSearch, plateMatches, plateNumberText, type PlateLayout, type PlateNumber, type PlateSearchFilter } from "./registration-plates";
+import type { Listing } from "./data";
+import { matchesDemoPlate, type DemoPlateFilters as FilterFields } from "./number-demo-filters";
+import { emptyPlateSearch, type PlateNumber } from "./registration-plates";
 import styles from "./registration-plate-demo.module.css";
-
-type PlateListing = {
-  id: string;
-  plate: PlateNumber;
-  layout: PlateLayout;
-  city: string;
-  price: number;
-};
-type FilterFields = PlateSearchFilter & { minimum: string; maximum: string };
 
 const emptyFilters: FilterFields = { ...emptyPlateSearch, minimum: "", maximum: "" };
 
-const demoListings: PlateListing[] = [
-  { id: "example-1", plate: { region: "77", series: "LP", serial: "727" }, layout: "long", city: "Bakı", price: 3200 },
-  { id: "example-2", plate: { region: "10", series: "RM", serial: "888" }, layout: "short", city: "Sumqayıt", price: 5600 },
-  { id: "example-3", plate: { region: "90", series: "YD", serial: "123" }, layout: "long", city: "Bakı", price: 2350 },
-  { id: "example-4", plate: { region: "99", series: "VE", serial: "009" }, layout: "long", city: "Gəncə", price: 1700 },
-  { id: "example-5", plate: { region: "50", series: "KK", serial: "482" }, layout: "short", city: "Sumqayıt", price: 1150 },
-  { id: "example-6", plate: { region: "77", series: "SK", serial: "705" }, layout: "short", city: "Bakı", price: 1500 },
-];
-const previewNumber: PlateNumber = { region: "00", series: "AA", serial: "000" };
+// Show both formats without changing a sample's layout when the filtered order changes.
+const shortPlates = new Set(["sample-60-2", "sample-60-5", "sample-60-6"]);
 
-const priceFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-function priceText(price: number) {
-  return priceFormatter.formatToParts(price).map(part => {
-    if (part.type === "group") return ".";
-    if (part.type === "decimal") return ",";
-    return part.value;
-  }).join("");
-}
-
-function PlateCard({ listing }: { listing: PlateListing }) {
-  return (
-    <ListingCard
-      listing={{
-        id: listing.id,
-        slug: listing.id,
-        title: plateNumberText(listing.plate),
-        price: `${priceText(listing.price)} ₼`,
-        location: listing.city,
-        age: "",
-        image: "",
-        registrationPlate: listing.plate,
-      }}
-      preview={{ plateLayout: listing.layout }}
-    />
-  );
-}
-
-export function RegistrationPlateDemo() {
+export function RegistrationPlateDemo({ listings, previewNumber }: { listings: Listing[]; previewNumber: PlateNumber }) {
   const [draft, setDraft] = useState<FilterFields>(emptyFilters);
   const [filters, setFilters] = useState<FilterFields>(emptyFilters);
   const [filterError, setFilterError] = useState("");
   const { region, firstLetter, secondLetter, serial } = draft;
 
-  const visibleListings = demoListings.filter(listing =>
-    plateMatches(listing.plate, filters)
-    && (!filters.minimum || listing.price >= Number(filters.minimum))
-    && (!filters.maximum || listing.price <= Number(filters.maximum))
-  );
+  const visibleListings = listings.filter(listing => matchesDemoPlate(listing, filters));
 
   function resetFilters() {
     setFilters(emptyFilters);
@@ -95,7 +50,7 @@ export function RegistrationPlateDemo() {
   return (
     <div className={`page-shell-wide ${styles.shell}`}>
       <header className={styles.heading}>
-        <h1>Qeydiyyat nişanları</h1>
+        <h1>Qeydiyyat nişanları · Sınaq</h1>
       </header>
       <section className={styles.filters} aria-labelledby="plate-filter-heading">
         <h2 id="plate-filter-heading">Nömrə axtarışı</h2>
@@ -127,7 +82,8 @@ export function RegistrationPlateDemo() {
           <span aria-live="polite">{visibleListings.length} elan</span>
         </div>
         {visibleListings.length > 0 ? <div className="listing-grid">
-          {visibleListings.map(listing => <PlateCard key={listing.id} listing={listing} />)}
+          {visibleListings.map(listing => <ListingCard key={listing.id} listing={listing}
+            preview={{ plateLayout: shortPlates.has(listing.id) ? "short" : "long" }} />)}
         </div> : <p className={styles.empty}>Bu seçimlərə uyğun sınaq elanı yoxdur.</p>}
       </section>
       <details className={styles.viewer}>

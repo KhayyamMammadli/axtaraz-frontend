@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ListingLevelIcon } from "@/features/listings/listing-level-icon";
+import { PremiumCrown } from "@/features/listings/premium-crown";
 import { X } from "lucide-react";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
-import { businessPlanLook } from "@/features/ownerships/business-plans";
+import { businessPlanLook, currentBalance, loadAccountBusiness } from "@/features/ownerships/business-plans";
 import { formatAzn, loadAnnouncementServices, packageListings, type AnnouncementService, type PaymentRequest } from "./api";
 import { useBusinessPackages } from "./use-business-packages";
 import { PaymentFlow } from "./payment-flow";
@@ -52,7 +54,7 @@ export function PromoteListingDialog({ listing, onClose, onPaid }: { listing: { 
     ? { purpose: "announcement_service", product_id: Number(listing.id), item_type_id: option.id }
     : undefined;
 
-  return <PaymentFlow request={request} onClose={onClose} onPaid={onPaid} selection={{
+  return <PaymentFlow request={request} listedPrice={option?.amount_azn} onClose={onClose} onPaid={onPaid} selection={{
     title: "Elanını reklam et",
     contents: <>
       <p className={styles.subject}>{listing.title}</p>
@@ -68,13 +70,17 @@ export function PromoteListingDialog({ listing, onClose, onPaid }: { listing: { 
             </button>
           ))}
         </div>
-        <p className={styles.serviceDescription}>{serviceDescriptions[service.type]}</p>
+        <div className={styles.sample}>
+          {service.type === "premium" ? <PremiumCrown/> : <ListingLevelIcon level={service.type}/>}
+          <div><strong>{listing.title}</strong><p className={styles.serviceDescription}>{serviceDescriptions[service.type]}</p></div>
+        </div>
         <h3 className={styles.fieldLabel}>Müddət və qiymət</h3>
         <div className={styles.options} role="group" aria-label="Müddət və qiymət">
           {service.options.map(item => (
             <button type="button" key={item.id} aria-pressed={item.id === option?.id}
               className={item.id === option?.id ? styles.active : ""} onClick={() => setOptionId(item.id)}>
               <strong>{item.days} gün</strong><span>{formatAzn(item.amount_azn)} AZN</span>
+              {item.days > 0 && <small>{(Number(item.amount_azn) / item.days).toLocaleString("az-AZ", { maximumFractionDigits: 2 })} ₼ / gün</small>}
             </button>
           ))}
         </div>
@@ -93,12 +99,23 @@ export function BusinessPackageDialog({ business, onClose, onPaid }: {
   const dialog = useModal();
   const { plans, loading, error, retry } = useBusinessPackages();
   const [planId, setPlanId] = useState<number | null>(business.package?.id ?? null);
+  const [balance, setBalance] = useState<ReturnType<typeof currentBalance>>();
+  useEffect(() => {
+    setBalance(undefined);
+    if (business.package?.status !== "active") return;
+    const controller = new AbortController();
+    void loadAccountBusiness(business.id, controller.signal).then(item => {
+      if (!controller.signal.aborted && item.package?.id === business.package?.id) setBalance(currentBalance(item));
+    }).catch(() => { /* A missing balance must never be replaced with an estimated number. */ });
+    return () => controller.abort();
+  }, [business.id, business.package?.id, business.package?.status]);
   const [days, setDays] = useState(0);
   const [request, setRequest] = useState<PaymentRequest | null>(null);
   const plan = plans.find(item => item.id === planId) ?? plans[0];
   const price = plan?.prices.find(item => item.days === days) ?? plan?.prices[0];
 
-  if (request) return <PaymentFlow request={request} onClose={onClose} onPaid={() => onPaid?.()}/>;
+  if (request) return <PaymentFlow request={request} listedPrice={price?.price}
+    packageInfo={{ remaining: balance?.remaining, limit: packageListings(plan) }} onClose={onClose} onPaid={() => onPaid?.()}/>;
 
   return <dialog ref={dialog} className={styles.dialog} aria-labelledby="package-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <button type="button" className={styles.close} onClick={onClose} aria-label="Bağla"><X size={19}/></button>
@@ -116,14 +133,10 @@ export function BusinessPackageDialog({ business, onClose, onPaid }: {
         })}
       </div>
       <div className={styles.options} role="group" aria-label="Müddət">{plan?.prices.map(item => <button type="button" key={item.days} aria-pressed={item.days === price?.days} className={item.days === price?.days ? styles.active : ""} onClick={() => setDays(item.days)}><strong>{item.days} gün</strong><span>{formatAzn(item.price)} AZN</span></button>)}</div>
-      {business.package?.status === "active" && business.package.id === plan?.id && <p className={styles.hint}>Bu paket hazırda aktivdir: yeni müddət mövcud müddətin sonuna əlavə olunacaq.</p>}
-      {business.package?.status === "active" && business.package.id !== plan?.id && <div className={styles.hint}>
-        <strong>Paket dəyişəndə nə baş verəcək:</strong>
-        <ul style={{ margin: "6px 0 0", paddingLeft: 18, listStyle: "disc" }}>
-          <li>Yeni paket ödənişdən dərhal sonra qüvvəyə minir və cari paketi əvəz edir.</li>
-          <li>Əvvəl əlavə edilmiş elanlar qalır və öz vaxtı bitəndə saytdan çıxır.</li>
-          <li>Əvvəlki paketdən qalan elan sayı yeni paketin üzərinə əlavə olunmur{packageListings(plan) != null ? `: yeni paketin limiti ${packageListings(plan)} elandır və mövcud elanlar bu limitdən çıxılır` : ": yeni paketin limiti əsas götürülür və mövcud elanlar ondan çıxılır"}.</li>
-        </ul>
+      {business.package?.status === "active" && <div className={styles.hint} aria-live="polite">
+        {balance && <p>Cari paketdə qalan elan sayı · {balance.remaining}{balance.end && ` · Son tarix ${balance.end}`}</p>}
+        {plan && packageListings(plan) != null && <p>Seçilmiş paketin ümumi limiti · {packageListings(plan)} elan</p>}
+        <p>{business.package.id === plan?.id ? "Mövcud paketi uzadırsınız." : "Cari paketi dəyişirsiniz."} Yekun qalıq və bitmə tarixi hələ təsdiqlənməyib.</p>
       </div>}
     </>}
     <div className={styles.actions}>

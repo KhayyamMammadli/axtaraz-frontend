@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ClipboardEvent } from "react";
+import { useId, useState, type ClipboardEvent } from "react";
 import { mobilePrefixes, parseMobileNumber, type MobileNumber } from "./mobile-numbers";
 import styles from "./mobile-number.module.css";
 
@@ -10,8 +10,10 @@ export function MobileNumberFields({ number, onChange, hintId }: {
   hintId?: string;
 }) {
   const id = useId();
+  const [error, setError] = useState("");
   function paste(event: ClipboardEvent<HTMLInputElement>) {
     const pasted = event.clipboardData.getData("text").trim();
+    setError("");
     const complete = parseMobileNumber(pasted);
     if (complete) {
       event.preventDefault();
@@ -22,6 +24,13 @@ export function MobileNumberFields({ number, onChange, hintId }: {
     if (/^\d{7}$/.test(subscriber)) {
       event.preventDefault();
       onChange({ ...number, digits: subscriber });
+      return;
+    }
+    const input = event.currentTarget;
+    const selected = (input.selectionEnd ?? 0) - (input.selectionStart ?? 0);
+    if (!/^\d+$/.test(pasted) || number.digits.length - selected + pasted.length > 7) {
+      event.preventDefault();
+      setError("Tam mobil nömrəni və ya son 7 rəqəmi daxil edin. Nömrə dəyişdirilmədi.");
     }
   }
 
@@ -40,9 +49,11 @@ export function MobileNumberFields({ number, onChange, hintId }: {
         inputMode="numeric" autoComplete="off" spellCheck={false}
         aria-describedby={hintId} maxLength={7} pattern="[0-9]{7}" onPaste={paste}
         onChange={event => {
+          setError("");
           const digits = event.target.value.replace(/\s/g, "");
           if (/^[0-9]{0,7}$/.test(digits)) onChange({ ...number, digits });
         }} />
+      {error && <small role="alert">{error}</small>}
     </div>
   </div>;
 }

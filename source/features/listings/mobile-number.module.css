@@ -207,3 +207,5 @@
   .clear { border-radius: var(--filter-field-radius); }
   .place { min-height: 40px; }
 }
+
+.positionGroup input:focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 2px; }

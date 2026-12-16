@@ -17,6 +17,17 @@ export function validFavoriteId(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
+export const favoriteLimit = 100;
+
+export function legacyFavoriteIds(value: unknown) {
+  return Array.isArray(value) ? [...new Set(value.filter(validFavoriteId))] : [];
+}
+
 export function normalizeFavoriteIds(value: unknown) {
-  return Array.isArray(value) ? [...new Set(value.filter(validFavoriteId))].slice(-100) : [];
+  return legacyFavoriteIds(value).slice(-favoriteLimit);
+}
+
+export function pendingLegacyIds(current: readonly number[], original: readonly number[], confirmed: readonly number[]) {
+  const migrated = new Set(original.filter(id => confirmed.includes(id)));
+  return current.filter(id => !migrated.has(id));
 }

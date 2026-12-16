@@ -34,8 +34,10 @@ const fields: LostField[] = [
   },
   {
     id: "lost_reward", label: "Mükafat",
-    // The search response omits reward_enabled. Silence does not mean “no reward”.
+    // Use text only for older records without a verified flag.
     choices: {
+      none: ["Mükafat yoxdur", /\bmukafat (?:yox(?:dur)?|verilmir|verilmeyecek|nez[e]rde tutulmayib)\b/],
+      unknown: ["Bildirilməyib", /^(?!.*\bmukafat (?:yox(?:dur)?|verilmir|verilmeyecek|nezerde tutulmayib|verilecek|verilir|verecem|vereceyem|teklif edilir|var)\b)/],
       offered: ["Mükafat təklif edilir", /\bmukafat (?:verilecek|verilir|verecem|vereceyem|teklif edilir|var)\b/],
     },
   },
@@ -46,11 +48,14 @@ export const lostItemFields = fields.map(({ id, label, choices }) => ({
   options: Object.fromEntries(Object.entries(choices).map(([value, [name]]) => [value, name])),
 }));
 
-export function matchesLostItem(item: Pick<Listing, "title" | "description">, attrs: Record<string, string[]>): boolean {
+export function matchesLostItem(item: Pick<Listing, "title" | "description" | "rewardEnabled">, attrs: Record<string, string[]>): boolean {
   const text = `${item.title} ${item.description ?? ""}`.normalize("NFKD").replace(/\p{M}/gu, "")
     .toLowerCase().replace(/ı/g, "i").replace(/ə/g, "e").replace(/\s+/g, " ");
   return fields.every(({ id, choices }) => {
     const selected = attrs[id];
+    if (id === "lost_reward" && selected?.length && item.rewardEnabled !== undefined) {
+      return selected.includes(item.rewardEnabled === true ? "offered" : item.rewardEnabled === false ? "none" : "unknown");
+    }
     return !selected?.length || selected.some(value => choices[value]?.[1]?.test(text));
   });
 }

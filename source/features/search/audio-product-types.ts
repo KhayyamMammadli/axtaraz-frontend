@@ -20,6 +20,12 @@ export const AUDIO_PRODUCT_TYPES = {
 
 export type AudioProductType = keyof typeof AUDIO_PRODUCT_TYPES;
 
+export function matchesAudioType(item: Pick<Listing, "title" | "audioTypeFieldValue">, selected?: AudioProductType | AudioProductType[]) {
+  if (!selected) return true;
+  const type = audioProductType(item.title, item.audioTypeFieldValue);
+  return type !== undefined && (Array.isArray(selected) ? selected.includes(type) : selected === type);
+}
+
 export function isAudioProductType(value: unknown): value is AudioProductType {
   return typeof value === "string" && Object.hasOwn(AUDIO_PRODUCT_TYPES, value);
 }

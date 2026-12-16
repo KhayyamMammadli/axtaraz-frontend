@@ -1,4 +1,5 @@
 import type { PageLayer } from "./api";
+import { pageHtml, pageUrl } from "./page-content";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 const embedUrl = (url: string) => {
@@ -8,9 +9,11 @@ const embedUrl = (url: string) => {
   return vimeo ? `https://player.vimeo.com/video/${vimeo[1]}` : null;
 };
 
-/** Layers of a page builder page; html layers are written by the panel admins, so they are rendered as they are */
+/** Shared by the full page and the mobile information menu. */
 export function PageLayers({ layers }: { layers: PageLayer[] }) {
-  return <>{layers.map(({ type, content }, index) => {
+  return <>{layers.map((layer, index) => {
+    if (!layer?.content || typeof layer.content !== "object") return null;
+    const { type, content } = layer;
     const align = ["left", "center", "right"].includes(text(content.align)) ? text(content.align) : "left";
     switch (type) {
       case "header": {
@@ -18,18 +21,39 @@ export function PageLayers({ layers }: { layers: PageLayer[] }) {
         return <Tag key={index} style={{ textAlign: align as "left" }}>{text(content.text)}</Tag>;
       }
       case "text":
-      case "html":
-        return <div key={index} className="builder-text" dangerouslySetInnerHTML={{ __html: text(content.html) }} />;
-      case "image":
-        return <figure key={index} className="builder-images">{((content.images as string[]) ?? []).map((src) => <img key={src} src={src} alt={text(content.alt)} loading="lazy" />)}{text(content.caption) && <figcaption>{text(content.caption)}</figcaption>}</figure>;
-      case "button":
-        return <p key={index} style={{ textAlign: align as "left" }}><a className="builder-button" href={text(content.url) || "#"} target={text(content.target) === "_blank" ? "_blank" : undefined} rel="noreferrer">{text(content.label)}</a></p>;
+      case "html": {
+        // Earlier editors used content.html for formatted text blocks too.
+        if (type === "text" && typeof content.text === "string") {
+          return <div key={index} className="builder-text">{content.text}</div>;
+        }
+        return <div key={index} className="builder-text" dangerouslySetInnerHTML={{ __html: pageHtml(text(content.html)) }} />;
+      }
+      case "image": {
+        const images = Array.isArray(content.images) ? content.images : [];
+        return (
+          <figure key={index} className="builder-images">
+            {images.map((image, position) => {
+              const src = pageUrl(image, "media");
+              return src && <img key={position} src={src} alt={text(content.alt)} style={{ aspectRatio: "auto 16 / 9", objectFit: "contain" }} loading="lazy" />;
+            })}
+            {text(content.caption) && <figcaption>{text(content.caption)}</figcaption>}
+          </figure>
+        );
+      }
+      case "button": {
+        const href = pageUrl(content.url, "link");
+        if (!href) return null;
+        return <p key={index} style={{ textAlign: align as "left" }}><a className="builder-button" href={href} target={content.target === "_blank" ? "_blank" : undefined} rel="noopener noreferrer">{text(content.label)}</a></p>;
+      }
       case "video": {
-        const url = text(content.url);
+        const url = pageUrl(content.url, "media");
+        if (!url) return null;
         const embed = embedUrl(url);
-        return embed
+        return <div key={index}>{embed
           ? <div key={index} className="builder-video"><iframe src={embed} title="Video" allowFullScreen loading="lazy" /></div>
-          : <video key={index} className="builder-video-file" src={url} controls />;
+          : <video key={index} className="builder-video-file" src={url} controls preload="metadata" style={{ aspectRatio: "16 / 9" }} />}
+          <a href={url} target="_blank" rel="noopener noreferrer">Videonu ayrıca aç</a>
+        </div>;
       }
       case "divider":
         return <hr key={index} />;

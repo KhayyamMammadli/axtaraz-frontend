@@ -9,13 +9,15 @@ export const WHEELS_PRODUCT_OPTION = "4050";
 
 export type TransportFilterId = number
   | "transport_intent"
-  | "tire_size" | "tire_width" | "tire_profile" | "rim_diameter" | "rim_bolt_pattern" | "tire_season"
+  | "wheel_kind" | "tire_size" | "tire_width" | "tire_profile" | "rim_diameter" | "rim_bolt_pattern" | "tire_season"
+  | "vehicle_drive_system" | "vehicle_accident" | "vehicle_paint" | "vehicle_equipment"
   | "vehicle_credit" | "vehicle_barter" | "work_hours" | "vessel_length" | "vessel_power" | "seat_count";
 const wheelsScope = { id: PARTS_PRODUCT_FIELD, value: WHEELS_PRODUCT_OPTION };
 
 type TransportKind = "intent" | "make" | "model" | "category" | "color" | "fuel" | "transmission" | "body" | "drive"
   | "condition" | "delivery" | "truckBody" | "year" | "mileage" | "engine"
-  | "wheelSize" | "tyreWidth" | "tyreProfile" | "wheelDiameter" | "rimBoltPattern" | "tireSeason"
+  | "wheelKind" | "wheelSize" | "tyreWidth" | "tyreProfile" | "wheelDiameter" | "rimBoltPattern" | "tireSeason"
+  | "driveSystem" | "accident" | "paint" | "equipment"
   | "credit" | "barter" | "workHours" | "vesselLength" | "vesselPower" | "seatCount";
 
 export type TransportFilterField = {
@@ -91,6 +93,20 @@ const transportFields: Readonly<Record<string, readonly TransportFilterField[]>>
       [22041, "Qızılı", 350], [22039, "Sarı", 351], [22037, "Tünd qırmızı", 352], [22044, "Yaş Asfalt", 353],
       [22040, "Yaşıl", 354],
     ], "advanced"),
+    { id: "vehicle_drive_system", label: "Tam ötürücü sistemi", kind: "driveSystem", tier: "advanced",
+      options: { awd: "AWD", "4wd": "4WD" } },
+    { id: "vehicle_accident", label: "Qəza tarixçəsi", kind: "accident", tier: "advanced",
+      options: { clean: "Vuruğu yoxdur", damaged: "Qəzalı" } },
+    { id: "vehicle_paint", label: "Boya", kind: "paint", tier: "advanced",
+      options: { original: "Rənglənməyib" } },
+    { id: "vehicle_equipment", label: "Avadanlıq", kind: "equipment", tier: "advanced",
+      options: {
+        parking: "Park radarı", heating: "Oturacaqların isidilməsi", sunroof: "Lyuk", alloy: "Yüngül lehimli disklər",
+        abs: "ABS", rain: "Yağış sensoru", lock: "Mərkəzi qapanma", ac: "Kondisioner", leather: "Dəri salon",
+        xenon: "Ksenon lampalar", rear_camera: "Arxa görüntü kamerası", shades: "Yan pərdələr",
+        ventilation: "Oturacaqların ventilyasiyası", surround: "360° kamera", hud: "Head-up displey",
+        front_camera: "Ön görüntü kamerası", light: "İşıq sensoru", start_stop: "Start-stop",
+      } },
     { id: "vehicle_credit", label: "Kredit", kind: "credit", tier: "advanced", options: { "1": "Mümkündür" } },
     { id: "vehicle_barter", label: "Barter", kind: "barter", tier: "advanced", options: { "1": "Mümkündür" } },
   ],
@@ -101,6 +117,10 @@ const transportFields: Readonly<Record<string, readonly TransportFilterField[]>>
       [4043, "GPS-naviqatorlar", 19], [Number(WHEELS_PRODUCT_OPTION), "Şinlər, disklər və təkərlər", 20], [4048, "Siqnalizasiyalar", 21],
       [7476, "Videoqeydiyyatçılar", 22], [4051, "Digər", 23],
     ]),
+    {
+      id: "wheel_kind", label: "Təkər məhsulu", kind: "wheelKind", requires: wheelsScope,
+      options: { tyre: "Şinlər", rim: "Disklər", wheel: "Təkərlər", cover: "Disk qapaqları", accessory: "Aksesuar və detallar" },
+    },
     { id: "tire_size", label: "Ölçü", kind: "wheelSize", requires: wheelsScope },
     { id: "tire_width", label: "Şinin eni", kind: "tyreWidth", requires: wheelsScope },
     { id: "tire_profile", label: "Profil, %", kind: "tyreProfile", requires: wheelsScope },
@@ -168,8 +188,14 @@ export function isTransportCategory(categoryId?: string): boolean {
 export function getTransportFilterFields(categoryId?: string, officialOptions?: TransportOptionCatalog): readonly TransportFilterField[] {
   if (!categoryId || !isTransportCategory(categoryId)) return [];
   const fields = [intent, ...transportFields[categoryId]];
-  if (!officialOptions) return fields;
-  return fields.map(field => typeof field.id === "number" && officialOptions[field.id]
+  // Named options exist only in the client. Never invent numeric seller-form IDs.
+  const withVariants = categoryId !== TRANSPORT_CARS_CATEGORY ? fields : fields.map(field => {
+    if (field.kind === "fuel") return { ...field, options: { ...field.options, hydrogen: "Hidrogen", diesel_hybrid: "Dizel-hibrid" } };
+    if (field.kind === "transmission") return { ...field, options: { ...field.options, dht: "Avtomat (DHT)" } };
+    return field;
+  });
+  if (!officialOptions) return withVariants;
+  return withVariants.map(field => typeof field.id === "number" && officialOptions[field.id]
     ? { ...field, options: { ...field.options, ...officialOptions[field.id] }, hasOfficialOptions: true }
     : field);
 }

@@ -1,4 +1,5 @@
 "use client";
+import { siteContact } from "./site-contact";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ChevronRight, FileText, Flag, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
@@ -13,8 +14,10 @@ const sections = [
 type PageSlug = (typeof sections)[number]["slug"];
 type InfoSection = PageSlug | "elaqe";
 
+const pages = new Map<PageSlug, PageLayer[]>();
+
 function SitePageContent({ slug, open }: { slug: PageSlug; open: boolean }) {
-  const [layers, setLayers] = useState<PageLayer[] | null>(null);
+  const [layers, setLayers] = useState<PageLayer[] | null>(() => pages.get(slug) ?? null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -27,7 +30,7 @@ function SitePageContent({ slug, open }: { slug: PageSlug; open: boolean }) {
         if (!response.ok) throw new Error("Could not load site information");
         const data = await response.json();
         if (!Array.isArray(data.layers)) throw new Error("Invalid site information");
-        if (!controller.signal.aborted) setLayers(data.layers);
+        if (!controller.signal.aborted) { pages.set(slug, data.layers); setLayers(data.layers); }
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       }
@@ -72,7 +75,11 @@ function InfoDisclosure({ label, icon: Icon, open, toggle, children }: {
           id={`${id}-trigger`}
           aria-controls={`${id}-body`}
           aria-expanded={open}
-          onClick={toggle}
+          onClick={event => {
+            const button = event.currentTarget;
+            toggle();
+            if (!open) requestAnimationFrame(() => button.scrollIntoView({ block: "nearest" }));
+          }}
         >
           <span className="info-menu-icon"><Icon size={18} aria-hidden="true" /></span>
           {label}
@@ -90,17 +97,17 @@ function InfoDisclosure({ label, icon: Icon, open, toggle, children }: {
 function ContactDetails() {
   return (
     <address className="info-contacts">
-      <a href="mailto:support@axtar.az">
+      <a href={`mailto:${siteContact.email}`}>
         <span className="info-menu-icon"><Mail size={18} aria-hidden="true" /></span>
-        <span><small>E-poçt</small><strong>support@axtar.az</strong></span>
+        <span><small>E-poçt</small><strong>{siteContact.email}</strong></span>
       </a>
-      <a href="tel:+994500000000">
+      <a href={siteContact.telephone}>
         <span className="info-menu-icon"><Phone size={18} aria-hidden="true" /></span>
-        <span><small>Telefon</small><strong>+99450 000 00 00</strong></span>
+        <span><small>Telefon</small><strong>{siteContact.phone}</strong></span>
       </a>
       <div>
         <span className="info-menu-icon"><MapPin size={18} aria-hidden="true" /></span>
-        <span><small>Ünvan</small><strong>Bəşir Abbasquluzadə 46/2</strong></span>
+        <span><small>Ünvan</small><strong>{siteContact.address}</strong></span>
       </div>
     </address>
   );

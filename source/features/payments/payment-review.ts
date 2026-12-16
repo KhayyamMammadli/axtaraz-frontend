@@ -1,0 +1,93 @@
+import type { PaymentQuote, PaymentStart, PaymentTransaction } from "./api";
+import { currentBalance, loadAccountBusiness } from "../ownerships/business-plans";
+
+const bakuTime = new Intl.DateTimeFormat("az-AZ", {
+  timeZone: "Asia/Baku", day: "2-digit", month: "2-digit", year: "numeric",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
+/** Existing offset-free display dates are already local. Never reinterpret them in the browser's timezone. */
+export function paymentTime(value: string) {
+  const raw = value.trim();
+  if (!/(?:Z|[+-]\d\d:?\d\d)$/i.test(raw)) {
+    return raw.replace(/^(\d{4})-(\d\d)-(\d\d)[T ](\d\d:\d\d)(?::\d\d(?:\.\d+)?)?$/, "$3.$2.$1, $4");
+  }
+  const time = new Date(raw);
+  if (!Number.isFinite(time.getTime())) return raw;
+  // Browsers with different locale data disagree on az-AZ date order.
+  const parts = Object.fromEntries(bakuTime.formatToParts(time).map(part => [part.type, part.value]));
+  return `${parts.day}.${parts.month}.${parts.year}, ${parts.hour}:${parts.minute}`;
+}
+
+export function paymentPath(value: string | null | undefined, origin: string, fallback: string) {
+  if (!value || !/^\/(?![/\\])/.test(value)) return fallback;
+  const url = new URL(value, origin);
+  if (url.origin !== origin || /^\/[/\\]/.test(url.pathname)) return fallback;
+  url.searchParams.delete("payment");
+  return url.pathname + url.search + url.hash;
+}
+
+export function gatewayDestination(value: string | null, origin: string) {
+  if (!value || !/^(?:https?:\/\/|\/(?![/\\]))/i.test(value)) return null;
+  try {
+    const url = new URL(value, origin);
+    if (url.username || url.password) return null;
+    if (url.origin === origin) return url.pathname === "/payments/pashapay" ? url : null;
+    return url.protocol === "https:" ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+export function checkedQuote(quote: PaymentQuote, purpose: string) {
+  if (!quote || quote.purpose !== purpose || quote.currency !== "AZN" ||
+      typeof quote.amount_azn !== "string" || !/^\d+(?:\.\d{1,2})?$/.test(quote.amount_azn) ||
+      (quote.purchase_blocked !== undefined && typeof quote.purchase_blocked !== "boolean") ||
+      !quote.service_title || !quote.item_title || !Number.isSafeInteger(quote.days) || quote.days < 0) {
+    throw new Error("Ödəniş məlumatları natamamdır. Seçimi yenidən yoxlayın.");
+  }
+  const remainingDays = Number.isSafeInteger(quote.remaining_days) && quote.remaining_days! >= 0 ? quote.remaining_days : undefined;
+  // Package switches can use different carry-over rules. Sum only confirmed listing extensions.
+  const totalDays = quote.purpose === "announcement_service" && quote.extends === true && !quote.purchase_blocked
+    && remainingDays != null && quote.current_ends_at && quote.ends_at
+    && Number.isSafeInteger(remainingDays + quote.days) ? remainingDays + quote.days : undefined;
+  return {
+    itemTitle: quote.item_title, serviceTitle: quote.service_title, days: quote.days,
+    amountAzn: quote.amount_azn, notice: quote.notice, startsAt: quote.starts_at,
+    endsAt: quote.ends_at, extends: quote.extends,
+    currentEndsAt: typeof quote.current_ends_at === "string" ? quote.current_ends_at : undefined,
+    remainingDays, totalDays,
+    overlaps: Array.isArray(quote.overlapping_benefits)
+      ? [...new Set(quote.overlapping_benefits.flatMap(item => typeof item === "string" && item.trim() ? [item.trim()] : []))] : [],
+    blocked: quote.purchase_blocked === true,
+  };
+}
+
+export function checkTransaction(transaction: PaymentTransaction, expected: PaymentStart) {
+  const { quote } = expected;
+  if (!transaction?.transaction_id || transaction.transaction_id !== expected.transaction.transaction_id ||
+      transaction.purpose !== quote.purpose || transaction.keyword !== quote.keyword ||
+      transaction.currency !== quote.currency ||
+      transaction.days !== quote.days || transaction.amount !== quote.amount ||
+      typeof transaction.amount_azn !== "string" || Number(transaction.amount_azn) !== Number(quote.amount_azn)) {
+    throw new Error("Əməliyyatın məlumatları uyğun gəlmir. Ödənişi «Xərclər» bölməsində yoxlayın.");
+  }
+}
+
+// Compare the displayed minute in Baku, preserving offset-free local dates.
+export function extensionNotice(expected: string, actual: string | null) {
+  if (!actual) return "Yeni bitmə vaxtı təsdiqlənməyib. Xidmət müddətini kabinetdə yoxlayın.";
+  const minute = (date: string) => paymentTime(date).replace(",", "").replace(/(\d\d:\d\d):\d\d$/, "$1");
+  if (minute(expected) !== minute(actual)) {
+    return "Bitmə vaxtı təklifdən fərqlənir. Təklifdə " + paymentTime(expected) + ", təsdiqdə " + paymentTime(actual) + ".";
+  }
+}
+
+export async function paidPackageBalance(businessId: number, packageId: number, signal: AbortSignal, expectedEnd?: string | null) {
+  const account = await loadAccountBusiness(businessId, signal);
+  if (account.package?.id !== packageId) return;
+  const balance = currentBalance(account);
+  // A renewal can reuse the package ID while its old balance is still cached.
+  if (expectedEnd && balance?.end && extensionNotice(expectedEnd, balance.end)) return;
+  return balance;
+}

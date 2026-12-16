@@ -98,7 +98,7 @@ const condition: Field = {
   id: "el_condition", label: "Vəziyyət", native: 8, advanced: true,
   read: ({ title, description }) => {
     const text = `${title}. ${description}`;
-    const used = /\b(?:islenmis|islenib|istifade olunub|yeni kimi(?:dir)?|yeni veziyyetde|ikinci el)\b/.test(text);
+    const used = /\b(?:islenmis|islenib|istifade olunub|ikinci el)\b/.test(text);
     const fresh = /\b(?:yenidir|tam yeni|hec islenmeyib|acilmamis qutu)\b/.test(text);
     return used ? (fresh ? [] : ["İşlənmiş"]) : fresh ? ["Yeni"] : [];
   },
@@ -206,6 +206,10 @@ const electronicsFields: Record<string, readonly Field[]> = {
   [LAPTOP_CATEGORY]: [
     brand(50), storage("computer"), { ...ram, advanced: false },
     { ...cpu, read: laptopProcessor, display: laptopProcessorLabel },
+    { id: "el_cpucode", label: "Prosessor kodu", advanced: true, read: ({ title, description }) => {
+      const code = (title + " " + description).match(/\b(?:i[3579][- ]?\d{4,5}[a-z]{0,3}|ryzen [3579] \d{4,5}[a-z]{0,3})\b/i)?.[0];
+      return found(code?.toUpperCase().replace(/^I([3579])[- ]?/, "i$1-").replace(/^RYZEN/, "Ryzen"));
+    } },
     { ...gpu, read: laptopGraphics },
     { id: "el_screen", label: "Ekran ölçüsü", advanced: true, read: laptopScreenSize },
     condition,
@@ -252,7 +256,8 @@ const electronicsFields: Record<string, readonly Field[]> = {
     brand(), { id: "el_wifi", label: "Wi-Fi standartı", read: wifiStandard }, condition,
   ],
   "74": [
-    productType(61, [["Printerlər", /\bprinter\b/], ["Surət çıxardan və skanerlər", /\bskaner\b/]]),
+    // A multifunction printer also advertises its scanner in the title.
+    productType(61, [["Printerlər", /\bprinter\b/], ["Surət çıxardan və skanerlər", /^(?!.*\bprinter\b).*\bskaner\b/]]),
     brand(), { id: "el_printtype", label: "Çap texnologiyası", read: printerType },
     { id: "el_duplex", label: "İkitərəfli çap", read: duplexPrinting }, condition,
   ],
@@ -268,7 +273,13 @@ const electronicsFields: Record<string, readonly Field[]> = {
 };
 
 const deliveryFields = Object.fromEntries(Object.entries(electronicsFields).map(([id, fields]) => [id, [...fields, delivery]]));
-const relatedDeviceFields: Readonly<Record<string, readonly Field[]>> = { "33": [condition], "35": [condition] };
+// Old catalogue branches have no model-specific form contract. Reuse the
+// text readers without assuming that a native field belongs to these ads.
+const legacyPhones = [brand(), storage("mobile"), ram, condition];
+const legacyComputers = [brand(), storage("computer"), ram, { ...cpu, read: laptopProcessor, display: laptopProcessorLabel }, { ...gpu, read: laptopGraphics }, condition];
+const relatedDeviceFields: Readonly<Record<string, readonly Field[]>> = {
+  "5": legacyPhones, "33": legacyPhones, "7": legacyComputers, "35": legacyComputers,
+};
 
 export function getElectronicsFilterFields(categoryId?: string): readonly Field[] {
   if (!categoryId) return [];
@@ -276,7 +287,8 @@ export function getElectronicsFilterFields(categoryId?: string): readonly Field[
   return deliveryFields[categoryId] ?? relatedDeviceFields[categoryId] ?? [];
 }
 
-export type ElectronicsFilterOptions = Record<string, { value: string; label: string; brandValues?: string[] }[]>;
+type DeviceChoice = { value: string; label: string; brandValues?: string[]; modelValues?: string[]; combinations?: Record<string, string[]>[] };
+export type ElectronicsFilterOptions = Record<string, DeviceChoice[]>;
 
 // Prefer the published form values. The explicit text rules support older ads without saved form fields.
 function labelsFor(field: Field, evidence: Evidence, catalog: readonly ListingFieldOption[]) {
@@ -302,9 +314,10 @@ export function electronicsInventory(filters: SearchFilters, catalog: readonly L
     const phoneBrands = isPhone ? labelsFor(phoneBrand, evidence, catalog) : undefined;
     if (phoneBrands?.length === 1) evidence.phoneBrand = phoneBrands[0];
     const otherTvType = filters.categoryId === TV_CATEGORY && !labelsFor(tvType, evidence, catalog).some(label => slug(label) === "televizorlar");
-    const memory = isPhone
-      ? phoneMemory(evidence.title, evidence.description, clean(item.formFieldValues?.[PHONE_STORAGE_FIELD]?.toString() ?? ""))
-      : undefined;
+    const rawStorage = isPhone ? item.formFieldValues?.[PHONE_STORAGE_FIELD]?.toString().trim() : undefined;
+    const options = rawStorage ? catalog.find(field => field.id === PHONE_STORAGE_FIELD)?.options : undefined;
+    const storage = options?.find(option => option.index === rawStorage)?.value ?? rawStorage;
+    const memory = isPhone ? phoneMemory(evidence.title, evidence.description, clean(storage ?? "")) : undefined;
     const values = new Map(fields.map(field => {
       if (phoneBrands && field === phoneBrand) return [field.id, phoneBrands];
       if (memory && field.id === "el_storage") return [field.id, found(memory.storage)];
@@ -326,7 +339,7 @@ export function electronicsInventory(filters: SearchFilters, catalog: readonly L
   function options(items: readonly Device[]): ElectronicsFilterOptions {
     const byField = new Map(fields.map(field => [
       field.id,
-      new Map<string, { value: string; label: string; brandValues?: string[] }>(
+      new Map<string, DeviceChoice>(
         field.choices?.map(label => [slug(label), { value: slug(label), label }]),
       ),
     ]));
@@ -344,8 +357,16 @@ export function electronicsInventory(filters: SearchFilters, catalog: readonly L
           const value = slug(label);
           if (!value) continue;
           const previous = choices.get(value);
-          const brandValues = field.id === "el_model" ? [...new Set([...(previous?.brandValues ?? []), ...(values.get("el_brand") ?? []).map(slug)])] : undefined;
-          choices.set(value, { value, label: field.display?.(label) ?? label, brandValues });
+          const memory = isPhone && (field.id === "el_storage" || field.id === "el_ram");
+          const modelValues = memory ? [...new Set([...(previous?.modelValues ?? []), ...(values.get("el_model") ?? []).map(slug)])] : undefined;
+          const brandValues = field.id === "el_model" || memory ? [...new Set([...(previous?.brandValues ?? []), ...(values.get("el_brand") ?? []).map(slug)])] : undefined;
+          const combinations = memory ? previous?.combinations ?? [] : undefined;
+          if (combinations) {
+            combinations.push(Object.fromEntries(["el_brand", "el_model", "el_storage", "el_ram"]
+              .filter(id => id !== field.id)
+              .map(id => ["a" + id, (values.get(id) ?? []).map(slug)])));
+          }
+          choices.set(value, { value, label: field.display?.(label) ?? label, brandValues, modelValues, combinations });
         }
       }
     }

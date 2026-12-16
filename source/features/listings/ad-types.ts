@@ -16,19 +16,18 @@ export const AD_TYPE_CONFIG: Record<AdType, {
   panelTitle: string;
   descriptionLabel: string;
   priceLabel: string;
-  workHours: boolean;
   lostFields: boolean;
 }> = {
   [AD_TYPES.OFFER]: {
     createTitle: "Yeni elan yerləşdir", editTitle: "Elanı redaktə et", panelTitle: "Elan haqqında məlumatlar",
-    descriptionLabel: "Elan haqqında məlumat", priceLabel: "Qiymət", workHours: true, lostFields: false,
+    descriptionLabel: "Elan haqqında məlumat", priceLabel: "Qiymət", lostFields: false,
   },
   [AD_TYPES.WANTED]: {
     badge: "AXTARILIR", createTitle: "Elan axtar", editTitle: "Axtarılır elanını redaktə et", panelTitle: "Elan haqqında məlumatlar",
-    descriptionLabel: "Elan haqqında məlumat", priceLabel: "Təxmini büdcə", workHours: false, lostFields: false,
+    descriptionLabel: "Elan haqqında məlumat", priceLabel: "Təxmini büdcə", lostFields: false,
   },
   [AD_TYPES.LOST]: {
     badge: "İTKİN", createTitle: "Yeni itkin elan yarat", editTitle: "İtkin elanı redaktə et", panelTitle: "İtkin haqqında məlumat",
-    descriptionLabel: "İtkin haqqında məlumat", priceLabel: "Qiymət", workHours: false, lostFields: true,
+    descriptionLabel: "İtkin haqqında məlumat", priceLabel: "Qiymət", lostFields: true,
   },
 };

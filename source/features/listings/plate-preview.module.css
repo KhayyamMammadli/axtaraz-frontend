@@ -83,3 +83,12 @@
 }
 
 .listingVisual .platePreview > .plateImage { height: auto; object-fit: contain; }
+
+.expand { padding: 8px; color: var(--brand-logo); font-size: 13px; font-weight: 600; }
+.sample { display:block; color:var(--muted); font-size:12px; text-align:center; }
+.expanded { width: min(94vw, 940px); margin: auto; padding: 16px; border: 0; border-radius: 20px; }
+.expanded[open] { display: grid; justify-items: center; gap: 14px; }
+.expanded::backdrop { background: rgb(0 0 0 / .6); }
+.expanded .platePreview { width: 100%; }
+.expanded .platePreview[data-plate-layout="short"] { width: min(80%, 75vh); }
+.expanded .expand { justify-self: end; }

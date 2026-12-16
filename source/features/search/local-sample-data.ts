@@ -2,18 +2,31 @@
 type Sample = [title: string, price: number, description: string, fields?: Record<number, string | number>, city?: string];
 type Group = [categoryId: number, parentId: number, name: string, rows: Sample[]];
 
-export const sampleGroups: Group[] = [
+// Keep fixture strings out of optimized production bundles.
+export const sampleGroups: Group[] = process.env.NODE_ENV === "development" ? [
   [65, 2, "Telefonlar", [
     ["iPhone 15 Pro 256 GB, NFC, 3274 mAh", 1590, "Təbii titan rəngi. 8 GB RAM, iOS, USB-C və 48 MP əsas kamera. İşlənmişdir.", { 41: "3855", 13: "iPhone 15 Pro", 42: "Təbii titan", 43: "256 GB", 8: 0, 9: 1 }],
+    ["Samsung Galaxy A54, 128 GB", 430, "8 GB RAM, Android, 5000 mAh. İşlənmiş telefon.", { 13: "Galaxy A54", 43: "128 GB", 8: 0, 9: 1 }],
   ]],
   [117, 8, "Məişət texnikası", [
     ["Soyuducu 350 litr, enerji sinfi A++", 820, "İki kameralı No Frost soyuducu. Hündürlüyü 185 sm, eni 60 sm.", { 105: "3894", 8: 1, 9: 1 }],
+    ["Paltaryuyan 8 kq, 1200 dövr/dəq", 630, "Öndən yükləmə, inverter mühərrik. Enerji sinfi A, eni 60 sm.", { 105: "3889", 8: 1, 9: 1 }],
+    ["Paltaryuyan 6 kq, 1000 dövr/dəq", 360, "Üstdən yükləmə. Enerji sinfi B, eni 40 sm.", { 105: "3889", 8: 0, 9: 0 }],
+    ["Qabyuyan 14 dəst", 770, "Qurutma funksiyası. Enerji sinfi B, səs səviyyəsi 43 dB, eni 60 sm.", { 105: "3893", 8: 1, 9: 1 }],
+    ["İnverter kondisioner 12000 BTU", 810, "35 m² otaq üçün. İsitmə rejimi və özünütəmizləmə funksiyası var.", { 105: "3895", 8: 1, 9: 1 }],
+    ["Robot tozsoran, 5000 Pa", 420, "LiDAR naviqasiyası, səs səviyyəsi 65 dB.", { 105: "3888", 8: 1, 9: 1 }],
+    ["Robot tozsoran filtri", 14, "Dəyişdirilə bilən HEPA filtr.", { 8: 1, 9: 1 }],
   ]],
   [141, 21, "Uşaq arabaları", [
     ["Uşaq arabası, 0-3 yaş, 15 kq", 185, "Qatlana bilən gəzinti arabası. Maksimal yük 15 kq, arabanın çəkisi 7 kq.", { 8: 0, 9: 1 }],
+    ["Uşaq arabası üçün yağışlıq", 19, "Şəffaf yağış örtüyü.", { 8: 1, 9: 1 }],
   ]],
   [79, 3, "Mənzillər", [
     ["Nəsimidə kirayə otaq, tələbələr üçün", 260, "Bakı, Nəsimi rayonu. Köhnə tikilidə bir nəfər üçün 16 m² mebelli otaq. Aylıq kirayə.", { 69: "3724", 70: "monthly", 71: "3850", 73: 1, 72: 16, 74: "Nəsimi rayonu" }],
+  ]],
+  [57, 1, "Avtomobillər", [
+    ["Toyota Prius, 2014, 1.8 hibrid", 17900, "Hetçbek, 148 000 km. Avtomobilin satışı üçün yerli sınaq elanı.", { 12: "3841", 13: "Prius", 20: 2014, 16: 1798, 15: "7692", 17: "7676", 18: "3727", 21: 148000, 8: 0 }],
+    ["Toyota Corolla, 2018, 1.6", 21800, "Sedan, 92 000 km. Avtomobilin satışı üçün yerli sınaq elanı.", { 12: "3841", 13: "Corolla", 20: 2018, 16: 1598, 15: "7688", 17: "7674", 18: "3725", 21: 92000, 8: 0 }],
   ]],
   [56, 1, "Ehtiyat hissələri və aksesuarlar", [
     ["Toyota Prius əyləc diski", 90, "Toyota Prius üçün ön əyləc diski. Əyləc sistemi üçün yeni ehtiyat hissəsi.", { 10: "4047", 11: "Toyota", 8: 1, 9: 1 }],
@@ -24,11 +37,27 @@ export const sampleGroups: Group[] = [
     ["iPhone 15 üçün telefon qabı", 18, "Şəffaf silikon kabro. Kamera ətrafı qoruyucu haşiyəlidir.", { 8: 1, 9: 1 }],
     ["Samsung Galaxy A54 ekranı", 95, "Telefon üçün çərçivəli displey modulu. Quraşdırma qiymətə daxil deyil.", { 8: 1, 9: 1 }],
   ]],
+  [60, 1, "Qeydiyyat nişanları", [
+    ["77-LP-727", 3200, "Eyni region və seriya üzrə yuxarı qiymət həddinin sınağı.", undefined, "Bakı"],
+    ["10-RM-888", 5600, "Üç eyni rəqəm olan iki sıralı görünüş nümunəsi.", undefined, "Sumqayıt"],
+    ["90-YD-123", 2350, "Ardıcıl rəqəmlərlə axtarış nümunəsi.", undefined, "Bakı"],
+    ["99-VE-009", 1700, "İki sıfırla başlayan nömrə nümunəsi.", undefined, "Gəncə"],
+    ["50-KK-482", 1150, "Eyni hərflərlə axtarış nümunəsi.", undefined, "Sumqayıt"],
+    ["77-SK-705", 1500, "Eyni regionda fərqli seriya nümunəsi.", undefined, "Bakı"],
+    ["77-LP-726", 3199, "Eyni region və seriya üzrə aşağı qiymət həddinin sınağı.", undefined, "Bakı"],
+  ]],
   [71, 2, "Nömrələr və SIM-kartlar", [
     ["050 707 01 01 · Azercell", 120, "Yadda qalan təkrarlı sonluq. Nömrə yalnız filtr sınağı üçündür.", { 53: "4121", 54: "0507070101", 8: 1, 9: 0 }],
     ["050 717 02 02 · Azercell", 175, "İkili sonluq. Nömrə yalnız filtr sınağı üçündür.", { 53: "4121", 54: "0507170202", 8: 0, 9: 0 }],
     ["055 747 07 07 · Bakcell", 190, "Təkrarlanan rəqəmlər. Nömrə yalnız filtr sınağı üçündür.", { 53: "4122", 54: "0557470707", 8: 1, 9: 0 }],
     ["070 757 08 08 · Nar", 210, "Qoşa sonluq. Nömrə yalnız filtr sınağı üçündür.", { 53: "4123", 54: "0707570808", 8: 0, 9: 0 }],
+    ["050 727 03 03", 220, "Bir boş mövqe ilə axtarış nümunəsi.", { 54: "0507270303" }],
+    ["050 770 04 04", 150, "Təkrarlanan rəqəmlərlə axtarış nümunəsi.", { 54: "0507700404" }],
+    ["050 067 05 05", 90, "Abunəçi nömrəsinin ilk sıfırını qoruyan nümunə.", { 54: "0500670505" }],
+    ["051 737 06 06", 130, "Qrup prefiksi üçün nümunə.", { 54: "0517370606" }],
+    ["050 012 34 67", 160, "İlk sıfır və 67 sonluğunun birlikdə yoxlanması.", { 54: "0500123467" }],
+    ["050 413 58 67", 185, "Aralıq rəqəmləri sərbəst buraxılan axtarış nümunəsi.", { 54: "0504135867" }],
+    ["055 012 34 67", 145, "Eyni sonluqla fərqli prefiks nümunəsi.", { 54: "0550123467" }],
   ]],
   [84, 3, "Xaricdə əmlak", [
     ["Batumi şəhərində satılan mənzil, 62 m²", 155000, "Dənizə yaxın, ikiotaqlı və eyvanlı mənzil.", { 82: "3873", 83: 62 }, "Batumi"],
@@ -319,4 +348,4 @@ export const sampleGroups: Group[] = [
   [137, 21, "Oyuncaqlar", [
     ["Taxta relsli oyuncaq qatar", 46, "Lokomotiv, üç vaqon və 16 hissəli rels dəsti.", { 127: "41521", 8: 1, 9: 1 }],
   ]],
-];
+] : [];

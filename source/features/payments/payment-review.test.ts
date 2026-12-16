@@ -1,0 +1,185 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type PaymentQuote, type PaymentStart } from "./api";
+import { beginPayment, paymentAttemptKey, unresolvedAttempt } from "./payment-attempt";
+import { paidPackageBalance, extensionNotice, checkedQuote, checkTransaction, gatewayDestination, paymentPath, paymentTime } from "./payment-review";
+
+const origin = "https://axtar.az";
+const target = { purpose: "announcement_service", product_id: 12, item_type_id: 6 } as const;
+const quote: PaymentQuote = {
+  purpose: target.purpose, keyword: "premium", days: 7, service_title: "Premium", item_title: "JBL",
+  amount: 900, amount_azn: "9.00", currency: "AZN", notice: null, extends: true,
+  starts_at: "2026-12-15T21:00:00Z", ends_at: "2026-12-22T21:00:00Z",
+};
+const start: PaymentStart = {
+  quote, gateway: { mode: "modal", url: null, token: null },
+  transaction: { ...quote, status: "pending", transaction_id: "TX1234567890", payment_direction: "PashaPay",
+    reference: null, paid_at: null, return_url: "/account/listings" },
+};
+
+test("F194 displays explicit timestamps in Baku and preserves preformatted local dates", () => {
+  assert.match(paymentTime(quote.starts_at), /16\.12\.2026.*01:00/);
+  assert.equal(paymentTime("2026-12-23 01:00:00"), "23.12.2026, 01:00");
+  assert.equal(paymentTime("23.12.2026 01:00"), "23.12.2026 01:00");
+  assert.equal(checkedQuote(quote, target.purpose).extends, true);
+});
+
+test("F195 limits return paths to this site and blocks malformed payment links", () => {
+  for (const path of ["//example.org", "/\\example.org", "javascript:void(0)", "https://example.org", "/a/..//example.org"]) {
+    assert.equal(paymentPath(path, origin, "/account"), "/account");
+  }
+  assert.equal(paymentPath("/ad/1?payment=old&x=2#top", origin, "/"), "/ad/1?x=2#top");
+  assert.equal(gatewayDestination("/payments/pashapay?transaction=12", origin)?.origin, origin);
+  assert.equal(gatewayDestination("https://pay.example/checkout", origin)?.host, "pay.example");
+  for (const path of ["javascript:alert(1)", "//other.example", "http://pay.example", "https://user@pay.example", "/other", null]) {
+    assert.equal(gatewayDestination(path, origin), null);
+  }
+});
+
+test("F355 rejects inconsistent amounts, currency, service and transaction identifiers", () => {
+  assert.doesNotThrow(() => checkTransaction(start.transaction, start));
+  for (const change of [{ keyword: "vip" }, { amount: 100 }, { amount_azn: "10.00" }, { currency: "USD" }, { transaction_id: "OTHER" }, { days: 30 }]) {
+    assert.throws(() => checkTransaction({ ...start.transaction, ...change }, start));
+  }
+  for (const change of [{ amount_azn: "-1" }, { amount_azn: "NaN" }, { purpose: "business_package" }]) {
+    assert.throws(() => checkedQuote({ ...quote, ...change }, target.purpose));
+  }
+});
+
+test("F357 uncertain starts are not retried automatically and reuse the original key after review", async t => {
+  const key = paymentAttemptKey(target, 4);
+  assert.notEqual(key, paymentAttemptKey(target, 5));
+  assert.notEqual(key, paymentAttemptKey({ ...target, item_type_id: 77 }, 4));
+  const sent: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    sent.push(new Headers(init.headers).get("Idempotency-Key")!);
+    assert.equal(JSON.parse(init.body as string).amount, undefined);
+    if (sent.length === 1) throw new TypeError("network");
+    return Response.json({ success: true, data: start });
+  });
+  await assert.rejects(beginPayment(target, "/", key, false));
+  await assert.rejects(beginPayment(target, "/", key, false));
+  assert.equal(sent.length, 1);
+  assert.ok(sent[0]);
+  assert.equal(unresolvedAttempt(key), sent[0]);
+  await beginPayment(target, "/", key, true);
+  assert.equal(sent[0], sent[1]);
+  assert.equal(unresolvedAttempt(key), undefined);
+});
+
+test("F192 F356 service overlap and confirmed extension are carried to the review", () => {
+  const state = checkedQuote({ ...quote, remaining_days:3, current_ends_at:quote.starts_at,
+    overlapping_benefits:["VIP","VIP"], purchase_blocked:true },target.purpose);
+  assert.equal(state.currentEndsAt, quote.starts_at);
+  assert.equal(state.days + state.remainingDays!,10);
+  assert.equal(state.blocked,true);
+  assert.deepEqual(state.overlaps,["VIP"]);
+  assert.equal(checkedQuote(quote,target.purpose).remainingDays,undefined);
+});
+
+test("F357: concurrent reviewed attempts make one request and mismatched responses keep the key", async t => {
+  const key = paymentAttemptKey(target, 42);
+  let reply = { ...start, transaction: { ...start.transaction, amount: 123 } };
+  const requests = t.mock.method(globalThis, "fetch", async () => Response.json({ success: true, data: reply }));
+  const first = beginPayment(target, "/", key, true);
+  const id = unresolvedAttempt(key);
+  assert.ok(id);
+  await Promise.all([
+    assert.rejects(first, /uyğun gəlmir/),
+    assert.rejects(beginPayment(target, "/", key, true), /gözləyin/),
+  ]);
+  assert.equal(requests.mock.callCount(), 1);
+  assert.equal(unresolvedAttempt(key), id);
+  reply = { ...start, transaction: { ...start.transaction, status: "unknown" } };
+  await assert.rejects(beginPayment(target, "/", key, true), /statusunu/);
+  assert.equal(unresolvedAttempt(key), id);
+  reply = { ...start, gateway: { mode: "redirect", url: null, token: null } };
+  await assert.rejects(beginPayment(target, "/", key, true), /keçidi/);
+  assert.equal(unresolvedAttempt(key), id);
+  reply = start;
+  await beginPayment(target, "/", key, true);
+  assert.equal(unresolvedAttempt(key), undefined);
+});
+
+test("F192 rejects ambiguous purchase flags and removes repeated overlap names", () => {
+  const overlap = { ...quote, overlapping_benefits:[" VIP ", "VIP", " ", "Premium"], purchase_blocked:true };
+  const review = checkedQuote(overlap, target.purpose);
+  assert.deepEqual(review.overlaps, ["VIP","Premium"]);
+  assert.equal(review.blocked, true);
+  assert.throws(() => checkedQuote({ ...quote, purchase_blocked: "false" as unknown as boolean }, target.purpose));
+});
+
+test("F356 extension totals apply only to active listing extensions and compare confirmed Baku dates", () => {
+  const extension = { ...quote, current_ends_at:quote.starts_at, remaining_days:3 };
+  assert.equal(checkedQuote(extension,target.purpose).totalDays, 10);
+  assert.equal(checkedQuote({ ...extension, extends:false },target.purpose).totalDays, undefined);
+  assert.equal(checkedQuote({ ...extension, purchase_blocked:true },target.purpose).totalDays, undefined);
+  assert.equal(checkedQuote({ ...extension, purpose:"business_package" },"business_package").totalDays, undefined);
+  assert.equal(extensionNotice(quote.ends_at,"23.12.2026 01:00"), undefined);
+  assert.match(extensionNotice(quote.ends_at,"22.12.2026 01:00")!, /fərqlənir/);
+  assert.match(extensionNotice(quote.ends_at,null)!, /təsdiqlənməyib/);
+});
+
+test("F241 reads the confirmed balance for the selected business and active package only", async t => {
+  const signal = new AbortController().signal;
+  let account = { id:5, package:{ id:3, status:"active", ends_at:quote.ends_at }, listings:{ remaining:0 } };
+  t.mock.method(globalThis,"fetch",async (url:string, init:RequestInit) => {
+    assert.equal(url, "/api/my/ownerships/5");
+    assert.equal(init.cache,"no-store");
+    assert.equal(init.signal,signal);
+    return Response.json({ success:true, data:account });
+  });
+  assert.equal((await paidPackageBalance(5,3,signal))?.remaining,0);
+  assert.equal(await paidPackageBalance(5,6,signal),undefined);
+  assert.equal((await paidPackageBalance(5,3,signal,"23.12.2026 01:00"))?.remaining,0);
+  assert.equal(await paidPackageBalance(5,3,signal,"30.12.2026 01:00"),undefined);
+  account = { ...account, package:{ ...account.package,status:"expired" } };
+  assert.equal(await paidPackageBalance(5,3,signal),undefined);
+  account = { ...account, id:7 };
+  await assert.rejects(paidPackageBalance(5,3,signal));
+});
+
+test("F241 F356 same-tab returns require matching account, transaction, purpose and paid status", async () => {
+  const { rememberReview, returnedReview, forgetReview } = await import("./return-review");
+  const values = new Map<string,string>();
+  const store = { getItem:(key:string) => values.get(key) ?? null,
+    setItem:(key:string,value:string) => values.set(key,value), removeItem:(key:string) => values.delete(key) };
+  const purpose = "business_package" as const;
+  const plan = { purpose, ownership_id:17, package_id:3, days:7 };
+  const redirect: PaymentStart = { quote:{...quote,purpose}, transaction:{...start.transaction,purpose},
+    gateway:{mode:"redirect", url:"https://pay.example/", token:"never-store"} };
+  rememberReview(42,plan,redirect,store);
+  const pending = redirect.transaction;
+  const paid = {...pending,status:"paid"};
+  assert.equal(returnedReview(42,pending,store),undefined);
+  assert.equal(returnedReview(43,paid,store),undefined);
+  assert.equal(returnedReview(42,{...paid,transaction_id:"OTHER"},store),undefined);
+  assert.equal(returnedReview(42,{...paid,purpose:target.purpose},store),undefined);
+  assert.deepEqual(returnedReview(42,paid,store),{ end:quote.ends_at, plan:{businessId:17,packageId:3} });
+  const [raw] = values.values();
+  assert.doesNotMatch(raw,/never-store|example|amount|JBL|premium|pending/);
+  forgetReview(42,pending,store);
+  assert.equal(values.size,1);
+  forgetReview(42,paid,store);
+  assert.equal(values.size,0);
+  rememberReview(42,plan,redirect,store);
+  const [key] = values.keys();
+  values.set(key,JSON.stringify({...JSON.parse(raw),expires:Date.now()-1}));
+  assert.equal(returnedReview(42,paid,store),undefined);
+  values.set(key,"{");
+  assert.equal(returnedReview(42,paid,store),undefined);
+  const disabled = {...store,setItem:()=>{throw new Error("disabled");}};
+  assert.doesNotThrow(()=>rememberReview(42,plan,redirect,disabled));
+});
+
+test("F356 listing return carries only the extension comparison, never a package lookup", async () => {
+  const { rememberReview, returnedReview } = await import("./return-review");
+  let raw = "";
+  const storage = { getItem:()=>raw, setItem:(_key:string,value:string)=>{raw=value;}, removeItem:()=>{} };
+  const redirect: PaymentStart = {...start,gateway:{mode:"redirect",url:"https://pay.example",token:null}};
+  rememberReview(1,target,{...redirect,quote:{...quote,purchase_blocked:true}},storage);
+  assert.equal(raw,"");
+  rememberReview(1,target,redirect,storage);
+  const paid = {...start.transaction,status:"paid"};
+  assert.deepEqual(returnedReview(1,paid,storage),{end:quote.ends_at,plan:undefined});
+});

@@ -21,6 +21,7 @@ function isMobileCatalog() {
 export function CatalogPanel({ id, close }: { id: string; close: () => void }) {
   const [categories, setCategories] = useState<CatalogCategory[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const mobile = useSyncExternalStore(subscribeToMobileCatalog, isMobileCatalog, () => false);
 
   useEffect(() => {
@@ -31,7 +32,7 @@ export function CatalogPanel({ id, close }: { id: string; close: () => void }) {
       if (mounted) setFailed(true);
     });
     return () => { mounted = false; };
-  }, []);
+  }, [attempt]);
 
   return (
     <div id={id} className="catalog-panel" role="region" aria-label="Kataloq" aria-busy={!failed && !categories}>
@@ -39,7 +40,9 @@ export function CatalogPanel({ id, close }: { id: string; close: () => void }) {
         mobile ? <MobileCatalog categories={categories} close={close} /> : <DesktopCatalog categories={categories} close={close} />
       ) : (
         <div className="catalog-status" role="status">
-          {failed ? "Kateqoriyalar yüklənmədi." : categories ? "Kateqoriya tapılmadı." : "Yüklənir…"}
+          {failed ? <>Kateqoriyalar yüklənmədi.{" "}
+            <button type="button" onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>Yenidən cəhd et</button>
+          </> : categories ? "Kateqoriya tapılmadı." : "Yüklənir…"}
         </div>
       )}
     </div>

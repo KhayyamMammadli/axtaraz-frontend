@@ -1,0 +1,54 @@
+import type { Ownership } from "./api";
+import { businessPhoneNumber } from "./business-contact";
+
+export function cardDestination(business: Pick<Ownership, "id" | "localProfile" | "status">, origin: string) {
+  const local = process.env.NODE_ENV === "development" && business.id === -1 && business.localProfile?.slug === "aveo-academy";
+  const slug = local ? "aveo-academy" :
+    Number.isSafeInteger(business.id) && business.id > 0 ? String(business.id) : "";
+  if (!slug || business.status !== "active") return;
+  const preview = Boolean(local) || !["https://axtar.az", "https://www.axtar.az"].includes(origin);
+  const url = new URL("/ownerships/" + slug, preview ? origin : "https://axtar.az");
+  return { url: url.href, preview };
+}
+
+export function contactNumber(raw?: string | null) {
+  const normalized = raw && businessPhoneNumber(raw);
+  return normalized ? "+" + normalized : "";
+}
+
+// The human-readable domain never changes the profile URL encoded in the QR.
+export function cardDomain(raw?: string | null) {
+  if (typeof raw !== "string") return "";
+  const value = raw.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/$/, "");
+  if (!value || value.length > 253 || !/^(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z]{2,63}$/.test(value)) return "";
+  if (/(^|\.)axtar\.az$/.test(value)) return "";
+  return value;
+}
+
+export function profileWebsite(raw?: string | null) {
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    if (url.username || url.password || !/^https?:$/.test(url.protocol)) return "";
+    return cardDomain(url.hostname);
+  } catch { return cardDomain(raw); }
+}
+
+export function assignedDomain(value?: string | null) {
+  if (typeof value !== "string") return "";
+  const name = value.trim().toLowerCase().replace(/\.axtar\.az$/, "");
+  return name && /^[a-z0-9]{5,30}$/.test(name) ? name + ".axtar.az" : "";
+}
+
+export function ownedCardBusiness(id: number, response: unknown) {
+  if (id < 1 || !Number.isSafeInteger(id) || !response || typeof response !== "object") return;
+  const { success, data } = response as { success?: boolean; data?: Pick<Ownership, "id" | "status" | "subdomain" | "package"> };
+  if (success === true && data?.id === id && data.status === "active") return data;
+}
+
+// Use the freshly authenticated package assignment, never a stale public profile's tier.
+export function cardSubdomain(record: Pick<Ownership, "package" | "subdomain"> | undefined) {
+  const plan = record?.package;
+  if (plan?.status !== "active" || typeof plan.title !== "string" || plan.title.trim().toLowerCase() !== "premium") return "";
+  return assignedDomain(record?.subdomain);
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CatalogChildren } from "./catalog-children";
 import { ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { getCatalogCategoryIcon } from "./catalog-category-icons";
@@ -25,12 +26,14 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
     const firstBranch = categories.find(category => category.children.length > 0);
     return firstBranch ? [firstBranch] : [];
   });
+  const [interacted, setInteracted] = useState(false);
   const prefix = useId();
   const levels = useRef<HTMLDivElement>(null);
   const columnId = (id: number) => `${prefix}-catalog-column-${id}`;
   const rowId = (id: number) => `${prefix}-catalog-row-${id}`;
 
   function preview(category: CatalogCategory, depth: number) {
+    setInteracted(true);
     setPath(current => {
       if (current[depth]?.id === category.id) return current;
       if (category.children.length || getCatalogQuickFilter(category.id)) return [...current.slice(0, depth), category];
@@ -75,7 +78,7 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
     };
     const label = <>
       <span className={styles.icon} aria-hidden="true">
-        <CatalogPhotoIcon categoryId={category.iconId ?? category.id} size={depth === 0 ? 28 : 24} fallback={
+        <CatalogPhotoIcon categoryId={category.photoKey ?? category.iconId ?? category.id} size={depth === 0 ? 34 : 30} fallback={
           rootIllustrated ? <CatalogRootIllustration categoryId={category.id} size={28} /> : <Icon size={depth === 0 ? 20 : 18} strokeWidth={1.7} />
         } />
       </span>
@@ -101,7 +104,7 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
     return <li key={category.id}>
       {branch ? (
         <button type="button" id={rowId(category.id)} className={styles.row} data-catalog-row
-          data-active={active || undefined} aria-expanded={active} aria-controls={active ? columnId(category.id) : undefined}
+          data-active={active && interacted || undefined} data-initial={active && !interacted || undefined} aria-expanded={active} aria-controls={active ? columnId(category.id) : undefined}
           onClick={event => openColumn(category, depth, event.detail === 0)} {...pointerProps}>
           {label}
         </button>
@@ -134,9 +137,9 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
           {quick
             ? <CatalogQuickFilters kind={quick} categoryId={category.id} close={close} moveWithinColumn={moveWithinColumn}
                 focusParent={() => document.getElementById(rowId(category.id))?.focus()} />
-            : <ul className={`${styles.rows} ${styles.levelRows} ${styles.scrollbar}`} onKeyDown={moveWithinColumn}>
-                {category.children.map(child => renderRow(child, depth + 1, parentIcon))}
-              </ul>}
+            : <CatalogChildren parent={category} items={category.children} className={`${styles.rows} ${styles.levelRows} ${styles.scrollbar}`}
+                onKeyDown={moveWithinColumn} focusParent={() => document.getElementById(rowId(category.id))?.focus()}
+                renderRow={child => renderRow(child, depth + 1, parentIcon)} />}
         </section>;
       })}
     </div>

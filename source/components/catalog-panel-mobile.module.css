@@ -235,3 +235,5 @@
   font-weight: 400;
   white-space: nowrap;
 }
+
+.heading .all { min-height: 44px; }

@@ -7,3 +7,8 @@
 
 /* Several images in one message, flood penalty / moderator block notice. */
 .thumbs{display:flex;flex-wrap:wrap;gap:8px}.thumbs[data-many="true"] img{width:84px;height:84px;object-fit:cover}.penalty{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fff4e5;color:#8a4b00;font-size:13px;line-height:1.45}.penalty [role="timer"]{font-weight:700;font-variant-numeric:tabular-nums}.row button:focus-visible{outline:2px solid #ff3558;outline-offset:2px}.text:focus-within{border-color:#ff9fb2}@media(max-width:480px){.thumbs[data-many="true"] img{width:64px;height:64px}}
+
+.thumbs{max-height:min(28vh,270px);overflow:auto}
+.attachment{position:relative;display:grid;gap:3px;font-size:12px}
+.attachment button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;background:white;display:grid;place-items:center;width:31px;height:31px}
+.note button,.penalty a{color:inherit;font-weight:600;text-decoration:underline;background:none;border:0}

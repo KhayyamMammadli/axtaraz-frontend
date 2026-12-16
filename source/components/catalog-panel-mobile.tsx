@@ -1,5 +1,6 @@
 "use client";
 
+import { CatalogChildren } from "./catalog-children";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -84,16 +85,16 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
                 </Link>
               </div>
             )}
-            <ul className={styles.list}>
-              {items.map(category => {
+            <CatalogChildren parent={parent} items={items} className={styles.list} renderRow={category => {
                 const Icon = getCatalogCategoryIcon(category.iconId ?? category.id, parentIcon);
                 const rootIllustrated = root && hasCatalogRootIllustration(category.id);
                 const hasChildren = category.children.length > 0;
-                const preview = category.children.slice(0, 3).map(child => child.title).join(" · ");
+                const preview = [...new Set(category.children.map(child => child.title.trim())
+                  .filter(title => title && title !== "Ümumi" && title !== category.title))].slice(0, 3).join(" · ");
                 const label = (
                   <>
                     <span className={styles.icon} aria-hidden="true">
-                      <CatalogPhotoIcon categoryId={category.iconId ?? category.id} size={root ? 58 : 47} fallback={
+                      <CatalogPhotoIcon categoryId={category.photoKey ?? category.iconId ?? category.id} size={root ? 60 : 50} fallback={
                         rootIllustrated ? <CatalogRootIllustration categoryId={category.id} size={50} /> : <Icon size={root ? 28 : 23} strokeWidth={1.7} />
                       } />
                     </span>
@@ -108,20 +109,19 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
                 return (
                   <li key={category.id}>
                     {hasChildren ? (
-                      <button type="button" id={rowId(category.id)} className={styles.row} aria-label={category.title}
+                      <button type="button" id={rowId(category.id)} data-catalog-row className={styles.row} aria-label={category.title}
                         aria-describedby={preview ? previewId(category.id) : undefined}
                         onClick={() => openCategory(category)}>
                         {label}
                       </button>
                     ) : (
-                      <Link href={category.href ?? categoryHref(category.id)} prefetch={false} onNavigate={() => selectResult(category.id, category.href)} className={styles.row}>
+                      <Link data-catalog-row href={category.href ?? categoryHref(category.id)} prefetch={false} onNavigate={() => selectResult(category.id, category.href)} className={styles.row}>
                         {label} <CatalogLinkStatus />
                       </Link>
                     )}
                   </li>
                 );
-              })}
-            </ul>
+              }} />
           </section>
         );
       })}

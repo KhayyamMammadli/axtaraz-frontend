@@ -1,5 +1,6 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { cache } from "react";
+import { normalizeCatalogTitle } from "./catalog-title";
 import { findCategoryPath, type CatalogCategory } from "./catalog-tree";
 import { readListingCache } from "@/features/listing-cache";
 
@@ -15,7 +16,7 @@ function clean(items: ApiCategory[]): CatalogCategory[] {
     // own ads + descendants'; summed here when a node has no total (older cached API response)
     const count = item.product_total_count !== undefined ? toCount(item.product_total_count) : toCount(item.products_count) + children.reduce((sum, child) => sum + child.count, 0);
 
-    const title = item.id === 2 && item.title === "Elektroika" ? "Elektronika" : item.title;
+    const title = normalizeCatalogTitle(item.title);
     return { id: item.id, title, count, children };
   });
 }
@@ -35,8 +36,8 @@ async function categories(): Promise<ApiCategory[]> {
 export const getListingCatalog = cache(async () => {
   const tree = clean(await categories());
   if (process.env.NODE_ENV !== "development") return tree;
-  const { getLocalSamples } = await import("@/features/search/local-samples");
-  const addSamples = (item: CatalogCategory) => ({ ...item, count: item.count + getLocalSamples(String(item.id)).length });
+  const { frontendInventory } = await import("@/features/search/frontend-inventory");
+  const addSamples = (item: CatalogCategory) => ({ ...item, count: item.count + frontendInventory(String(item.id)).length });
   return tree.map(root => ({ ...addSamples(root), children: root.children.map(addSamples) }));
 });
 

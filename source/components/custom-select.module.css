@@ -5,7 +5,7 @@
 .trigger:hover{border-color:#b9c3d5}
 .trigger.open,.trigger:focus-visible{border-color:#ff6b85;box-shadow:0 0 0 3px #ff365510;outline:0}
 .open>svg{transform:rotate(180deg);color:#ff3655}
-.placeholder{color:#97a2b5}
+.placeholder{color:var(--editor-muted,#97a2b5)}
 .value{color:#29354a}
 .invalid{border-color:#ff3655}
 .popup{position:fixed;z-index:160;display:flex;flex-direction:column;padding:8px;border:1px solid #e7ebf2;border-radius:15px;background:#fff;color:#29354a;box-shadow:0 15px 45px #18233824;overflow:hidden;animation:appear .15s ease-out;font-family:inherit;font-weight:400}

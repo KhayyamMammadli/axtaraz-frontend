@@ -24,3 +24,7 @@
 .actions button{flex:1;height:46px;border-radius:12px;border:1px solid #e3e6ea;background:#fff;color:#3c4350;font-size:14px;font-weight:700;cursor:pointer}
 .actions .primary{border-color:#fa3a4d;background:#fa3a4d;color:#fff}
 .actions button:disabled{opacity:.55;cursor:default}
+
+.sample{display:flex;align-items:center;gap:12px;padding:12px;margin:12px 0;border:1px solid var(--line);border-radius:14px;font-size:14px;overflow-wrap:anywhere}
+.sample>div{min-width:0}.sample p{margin:4px 0 0}.options small{color:var(--muted);font-size:11px}
+.options .active{border-color:var(--brand-logo);background:var(--brand-blush)}.options .active span{color:var(--brand-logo)}

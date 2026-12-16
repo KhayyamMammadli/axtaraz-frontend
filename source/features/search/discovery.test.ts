@@ -65,3 +65,14 @@ test("technical selections combine alternatives, ranges and exclusions", () => {
   assert(!matchesDiscovery({ title: "Pulsuz çatdırılma", priceAmount: 5, adType: "offer" }, free));
   assert(matchesDiscovery({ title: "Pulsuz verirəm", priceAmount: 0, adType: "offer" }, free));
 });
+
+test("a consecutive model name outranks loose words and ignores unrelated numbers", () => {
+  const speaker = { title: "JBL Flip 6 portativ dinamik" };
+  for (const term of ["JBL Flip 6", "jbl flip6", "JBL FLIP-6"]) {
+    assert(searchScore(speaker, term) > searchScore({ title: "JBL dinamik, 6-cı nəsil Flip" }, term));
+    assert.equal(searchScore({ title: "JBL Flip 5", description: "6 saat batareya" }, term), 0);
+    assert.equal(searchScore({ title: "JBL Flip 60" }, term), 0);
+    assert(searchScore({ title: "Dinamik", description: "JBL Flip 6" }, term) > 0);
+  }
+  assert(searchScore({ title: "JBL Flip 6" }, "JBL Flip 6") > searchScore(speaker, "JBL Flip 6"));
+});

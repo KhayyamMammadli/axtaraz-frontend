@@ -1,0 +1,50 @@
+.links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 270px));
+  align-items: center;
+  justify-content: start;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  color: var(--ink);
+  transition: background-color .18s ease;
+}
+.links a:is(:hover, :focus-visible) { background: var(--brand-blush); }
+.links strong, .links small { display: block; line-height: 1.35; }
+.links strong { font-size: 15px; font-weight: 600; letter-spacing: -.02em; }
+.links small { margin-top: 2px; color: #616976; font-size: 13px; }
+.links a > svg { flex: none; margin-left: auto; color: var(--brand-logo); }
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--brand-logo);
+  background: var(--brand-blush);
+  border-radius: 11px;
+}
+.links[data-placement="mobile-menu"] { display: none; }
+@media (max-width: 760px) {
+  .links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .links[data-placement="mobile-menu"] { display: grid; gap: 8px; padding-top: 12px; }
+  .links a { padding: 10px; gap: 3px; position: relative; }
+  .links a > svg { position: absolute; top: 10px; right: 8px; width: 14px; }
+  .links strong { font-size: 14px; }
+  .links small { font-size: 12px; }
+  .icon { display: none; }
+}
+@media (max-width: 355px) {
+  .links { grid-template-columns: 1fr; }
+}

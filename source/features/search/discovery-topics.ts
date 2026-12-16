@@ -5,7 +5,7 @@ import { normalizeCatalogText } from "./catalog-option-matching";
 // A shortcut narrows an existing public category. It is never sent as an invented category ID.
 type Topic = [root: number, category: number, key: string, label: string, evidence: RegExp];
 // A specific match such as "sürətlər qutusu" must also satisfy its broader topic.
-const detailsByTopic: Record<string, string> = {
+export const detailsByTopic: Record<string, string> = {
   parts: "system", engine: "engine_part", commercial: "commercial_type",
   "phone-cases": "phone_accessory", "phone-parts": "phone_part", instruments: "instrument",
   aquarium: "aquarium", medical: "medical", stationery: "stationery", farm: "farm",
@@ -71,7 +71,7 @@ export function topicHref(topic: Topic) {
 
 export function topicLinks(root: number): CatalogCategory[] {
   return topics.flatMap((topic, i) => topic[0] === root ? [{
-    id: -(i + 1), title: topic[3], count: 0, children: [], href: topicHref(topic), iconId: topic[1],
+    id: -(i + 1), title: topic[3], count: 0, children: [], href: topicHref(topic), topicKey: topic[2], iconId: topic[1], photoKey: `topic-${topic[2]}`,
   }] : []);
 }
 
@@ -81,7 +81,7 @@ export function withTopicLinks(roots: CatalogCategory[]) {
     if (!shortcuts.length) return root;
     const common = root.children.filter(item => item.title === "Ümumi");
     const named = root.children.filter(item => item.title !== "Ümumi");
-    const primary = shortcuts.filter(item => [1, 2, 3].includes(root.id));
+    const primary = [1, 2, 3].includes(root.id) ? shortcuts : [];
     return { ...root, children: [...named.slice(0, 2), ...primary, ...named.slice(2),
       ...shortcuts.filter(item => !primary.includes(item)), ...common] };
   }), ...topicLinks(0)];

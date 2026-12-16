@@ -123,7 +123,7 @@ function titleModel(title: string, makeField: TransportFilterField | undefined):
 
 const categoryPatterns: Readonly<Record<number, readonly (readonly [string, RegExp])[]>> = {
   10: [
-    ["4050", /\b(?:teker(?:ler\w*)?|sin(?:ler\w*)?|disk(?:ler\w*)?|reifen|tyres?|tires?)\b/],
+    ["4050", /\b(?:teker(?:ler\w*|i)?|sin(?:ler\w*|i)?|disk(?:ler\w*|i)?|reifen|tyres?|tires?)\b/],
     ["4047", /\b(?:ehtiyat hiss\w*|akkumulyator\w*|bamper\w*|amortizator\w*|on fara\w*)\b/],
     ["4046", /\b(?:avtomobil maqnitol\w*|avto audio|avtomobil dinamik\w*)\b/],
     ["4044", /\b(?:avto kosmetika|avtokimya|muherrik yagi|antifriz)\b/],
@@ -171,7 +171,7 @@ function exclusiveMatch(text: string, patterns: readonly (readonly [string, RegE
 function classifyCategory(field: TransportFilterField, title: string, description: string, originalTitle: string) {
   if (typeof field.id !== "number") return undefined;
   const categoryTitle = field.id === PARTS_PRODUCT_FIELD
-    ? title.replace(/\beylec disk\w*\b/g, "ehtiyat hissesi") : title;
+    ? title.replace(/\b(?:eylec|tormoz) disk\w*\b/g, "ehtiyat hissesi") : title;
   const matching = exclusiveMatch(categoryTitle, categoryPatterns[field.id] ?? []);
   if (matching) return matching;
   if (field.id === PARTS_PRODUCT_FIELD && wheelMeasurements(originalTitle).sizes.length > 0) return WHEELS_PRODUCT_OPTION;
@@ -180,6 +180,8 @@ function classifyCategory(field: TransportFilterField, title: string, descriptio
 
 function fuelValue(field: TransportFilterField, text: string) {
   if (field.id === 15 && /\b(?:plug in hibrid|phev)\b/.test(text)) return "44274";
+  if (field.id === 15 && /\bdizel hibrid\b/.test(text)) return "diesel_hybrid";
+  if (field.id === 15 && /\bhidrogen\b/.test(text)) return "hydrogen";
   const estimate = exclusiveMatch(text, [
     ["Benzin", /\bbenzin\b/], ["Dizel", /\bdizel\b/], ["Elektro", /\b(?:elektro|elektrik muherrik\w*|elektromobil\w*)\b/],
     ["Hibrid", /\bhibrid\b/], ["Qaz", /\b(?:qazla isley\w*|qaz muherrik\w*|lpg|cng)\b/],
@@ -188,6 +190,7 @@ function fuelValue(field: TransportFilterField, text: string) {
 }
 
 function transmissionValue(text: string) {
+  if (/\bdht\b/.test(text)) return "dht";
   if (/\b(?:variator|cvt)\b/.test(text)) return "7676";
   if (/\b(?:robotlasdirilmis|dct|dsg)\b/.test(text)) return "7675";
   if (/\breduktor\b/.test(text)) return "54554";
@@ -339,6 +342,7 @@ function storedChoice(raw: string, field: TransportFilterField): FieldValue | un
   const options = field.options ?? {};
   const normalized = words(raw);
   let value = Object.hasOwn(aliases, raw) ? aliases[raw] : raw;
+  if (field.kind === "drive" && ["awd", "4wd", "4x4"].includes(normalized)) value = "54987";
   if (field.kind === "condition") {
     if (/^(?:true|yes|beli|yeni)$/.test(normalized)) value = "1";
     if (/^(?:false|no|xeyr|islenmis|surulmus|ikinci el)$/.test(normalized)) value = "0";
@@ -359,6 +363,37 @@ function storedChoice(raw: string, field: TransportFilterField): FieldValue | un
     const key = optionSlug(raw);
     if (isTransportOption(field, key)) return { value: key, label: raw };
   }
+}
+
+const equipmentPatterns: Readonly<Record<string, RegExp>> = {
+  abs: /\babs (?:sistemi|var|isleyir)\b|^abs$/,
+  rain: /\byagis (?:sensoru|datchiki)\b/,
+  lock: /\bmerkezi (?:qapanma|kilid|qapanish)\w*\b/,
+  ac: /\bkondisioner\w*\b/,
+  leather: /\bderi (?:salon|oturacaq)\w*\b/,
+  xenon: /\b(?:ksenon|xenon)\b/,
+  rear_camera: /\barxa (?:goruntu |gorus |goruntulu )?kamera\w*\b/,
+  front_camera: /\bon (?:goruntu |gorus |goruntulu )?kamera\w*\b/,
+  shades: /\byan perde\w*\b/,
+  ventilation: /\boturacaqlar(?:in)? (?:ventilyasiya|havalandirma|soyutma)\w*\b/,
+  surround: /\b360 (?:derece )?kamera\w*\b/,
+  hud: /\b(?:head up (?:displey|display)|hud)\b/,
+  light: /\bisiq sensor\w*\b/,
+  start_stop: /\bstart stop\b/,
+  parking: /\b(?:park radar\w*|parktronik\w*)\b/,
+  heating: /\b(?:oturacaqlarin isidilmesi|oturacaq isidicisi|oturacaq isitm\w*|qizdirilan oturacaqlar)\b/,
+  sunroof: /\b(?:lyuk|lyuklu|sunroof)\b/,
+  alloy: /\byungul lehimli disk\w*\b/,
+};
+
+function equipmentValues(item: TransportListing, field: TransportFilterField): FieldValue[] {
+  if (item.adType && item.adType !== AD_TYPES.OFFER) return [];
+  const clauses = cleanText([item.title, item.description].join(". ")).split(/[.!?,;\n]/).map(words);
+  const denied = /\b(?:yoxdur|yox|deyil|islemir|qurasdirilmayib|olmadan|desteklemir|nasazdir)\b/;
+  return Object.entries(field.options ?? {}).flatMap(([value, label]) => {
+    const matches = clauses.filter(clause => equipmentPatterns[value]?.test(clause));
+    return matches.length && !matches.some(clause => denied.test(clause)) ? [{ value, label }] : [];
+  });
 }
 
 function choiceValue(item: TransportListing, field: TransportFilterField, categoryId: string, fields: readonly TransportFilterField[]): FieldValue | undefined {
@@ -402,6 +437,26 @@ function choiceValue(item: TransportListing, field: TransportFilterField, catego
     case "transmission": value = transmissionValue(details) ?? transmissionValue(title); break;
     case "body": value = /\bsuv kupe\b/.test(text) ? "48626" : exclusiveMatch(text, bodyPatterns); break;
     case "drive": value = exclusiveMatch(text, drivePatterns); break;
+    case "driveSystem": {
+      // 4x4 or the generic “Tam” is not enough to distinguish the two systems.
+      const drive = fields.find(candidate => candidate.kind === "drive");
+      if (!drive || choiceValue(item, drive, categoryId, fields)?.value !== "54987") return;
+      const evidence = words([text, item.formFieldValues?.[19]].join(" "));
+      if (/\b(?:awd|4wd) (?:deyil|yoxdur|yox)\b/.test(evidence)) return;
+      value = exclusiveMatch(evidence, [["awd", /\bawd\b/], ["4wd", /\b4wd\b/]]);
+      break;
+    }
+    case "accident":
+      if (item.adType && item.adType !== AD_TYPES.OFFER) return;
+      if (/\b(?:qezali|vurulub|qezaya dusub|vurugu var)\b(?! deyil)/.test(text) && !/\b(?:qezasiz|vurugu yoxdur|qezaya dusmeyib)\b/.test(text)) value = "damaged";
+      if (/\b(?:vurugu yoxdur|vurugu yoxdu|qezasiz|qezaya dusmeyib)\b/.test(text)
+        && !/\b(?:vurugu var|qezaya dusub|qezali|qezasiz deyil|vurulub)\b/.test(text)) value = "clean";
+      break;
+    case "paint":
+      if (item.adType && item.adType !== AD_TYPES.OFFER) return;
+      if (/\b(?:renglenmeyib|boyanmayib|zavod boyasindadir)\b/.test(text)
+        && !/\b(?:renglenib|boyanib|boyali|reng deyib|boyasi var|renglenmeyib demek olmaz)\b/.test(text)) value = "original";
+      break;
     case "color": value = colorValue(field, text); break;
     case "condition": {
       const newItem = /\b(?:tam yeni|surulmeyib|istifade olunmayib)\b/.test(title) || /^(?:yenidir|istifade olunmayib)\b/.test(details);
@@ -423,7 +478,7 @@ function isWheelMeasurement(field: TransportFilterField) {
 }
 
 function isWheelField(field: TransportFilterField) {
-  return isWheelMeasurement(field) || field.kind === "rimBoltPattern" || field.kind === "tireSeason";
+  return isWheelMeasurement(field) || field.kind === "wheelKind" || field.kind === "rimBoltPattern" || field.kind === "tireSeason";
 }
 
 function tyreSeason(title: string, details: string) {
@@ -442,12 +497,25 @@ function tyreSeason(title: string, details: string) {
   ]);
 }
 
+function wheelKind(title: string, sizes: readonly WheelSize[]) {
+  const text = words(title);
+  if (/\b(?:disk|teker) (?:qapag|qapaq|kalpak)\w*\b/.test(text)) return "cover";
+  if (/\b(?:disk|teker|sin) (?:bolt|ventil|sensor|qayka|zencir|domkrat|baski sensor)\w*\b/.test(text)) return "accessory";
+  if (/\b(?:eylec|tormoz) disk\w*\b/.test(text)) return;
+  const rim = /\bdisk(?:ler\w*|i|li)?\b/.test(text);
+  const tyre = /\b(?:sin(?:ler\w*|i|li)?|reifen|tyres?|tires?)\b/.test(text);
+  if ((rim && tyre) || /\bteker(?:ler\w*|i)?\b/.test(text)) return "wheel";
+  if (rim) return "rim";
+  if (tyre || sizes.some(size => size.tyre)) return "tyre";
+}
+
 function wheelProfile(item: TransportListing, categoryId: string, fields: readonly TransportFilterField[]) {
   const product = fields.find(field => field.id === PARTS_PRODUCT_FIELD);
   if (!product || choiceValue(item, product, categoryId, fields)?.value !== WHEELS_PRODUCT_OPTION) return undefined;
   const title = cleanText(item.title);
   const description = cleanText(item.description ?? "");
-  return { ...wheelMeasurements(`${title} ${description}`), boltPatterns: rimBoltPatterns(title, description), season: tyreSeason(title, description) };
+  const measurements = wheelMeasurements(`${title} ${description}`);
+  return { ...measurements, kind: wheelKind(title, measurements.sizes), boltPatterns: rimBoltPatterns(title, description), season: tyreSeason(title, description) };
 }
 
 function measurementValue(size: WheelSize, field: TransportFilterField) {
@@ -469,7 +537,7 @@ function wheelOptions(field: TransportFilterField, profile: ReturnType<typeof wh
     const unit = field.kind === "tyreWidth" ? " mm" : "%";
     return [...values].flatMap(value => value === undefined ? [] : [{ value, label: `${value}${unit}` }]);
   }
-  const value = profile.season;
+  const value = field.kind === "wheelKind" ? profile.kind : profile.season;
   const label = value && field.options?.[value];
   return value && label ? [{ value, label }] : [];
 }
@@ -509,7 +577,9 @@ export function transportMatches(item: TransportListing, selected: readonly Tran
       const value = rangeValue(item, field);
       return value !== undefined && value >= Number(bounds.min ?? 0) && value <= Number(bounds.max ?? Infinity);
     }
+    if (field.kind === "wheelKind") return profile?.kind !== undefined && Boolean(values?.includes(profile.kind));
     if (field.kind === "tireSeason") return profile?.season !== undefined && Boolean(values?.includes(profile.season));
+    if (field.kind === "equipment") return equipmentValues(item, field).some(choice => values?.includes(choice.value));
     const choice = choiceValue(item, field, categoryId, fields);
     return choice !== undefined && Boolean(values?.includes(choice.value));
   });
@@ -532,6 +602,12 @@ export function transportFilterOptions(categoryId: string | undefined, items: re
       }
     } else {
       for (const item of items) {
+        if (field.kind === "equipment") {
+          for (const choice of equipmentValues(item, field)) {
+            counts.set(choice.value, { ...choice, count: (counts.get(choice.value)?.count ?? 0) + 1 });
+          }
+          continue;
+        }
         const choice = choiceValue(item, field, categoryId, fields);
         if (!choice) continue;
         const current = counts.get(choice.value);
@@ -547,7 +623,7 @@ export function transportFilterOptions(categoryId: string | undefined, items: re
       }
     }
     // The published subtype choices should remain available even when the current inventory is sparse.
-    const hasFixedChoices = field.kind === "intent" || field.kind === "category" || field.kind === "tireSeason"
+    const hasFixedChoices = field.kind === "condition" || field.kind === "delivery" || field.kind === "fuel" || field.kind === "intent" || field.kind === "category" || field.kind === "wheelKind" || field.kind === "tireSeason"
       || (categoryId === TRANSPORT_CARS_CATEGORY && field.kind !== "model");
     if (hasFixedChoices) {
       for (const [value, label] of Object.entries(field.options ?? {})) {

@@ -20,6 +20,12 @@ type TrayState = { items: TrayItem[]; open: boolean; flight: TrayFlight | null }
 
 const initial: TrayState = { items: [], open: false, flight: null };
 let state = initial;
+let focusTarget: HTMLElement | null = null;
+export function dismissTray() {
+  closeTray();
+  if (focusTarget?.isConnected) focusTarget.focus({preventScroll:true});
+  focusTarget=null;
+}
 let loaded = false;
 const listeners = new Set<() => void>();
 
@@ -65,6 +71,7 @@ function originRect(target: EventTarget | null | undefined) {
 /** A new favorite: the item goes first, the earlier ones move one step to the right */
 export function pushToTray(kind: FavoriteKind, id: number, preview: FavoritePreview, origin?: EventTarget | null) {
   load();
+  focusTarget=origin instanceof HTMLElement ? origin : null;
   const key = `${kind}:${id}`;
   const item: TrayItem = { kind, id, key, title: preview.title, image: preview.image || null, href: preview.href };
   emit({

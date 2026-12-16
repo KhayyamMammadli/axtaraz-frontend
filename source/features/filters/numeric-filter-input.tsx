@@ -16,7 +16,18 @@ export function NumericFilterInput({ format, currentValue, initialValue, onValue
     : existingDecimal ? `[0-9]*|${existingDecimal[1]}\\.${existingDecimal[2]}` : "[0-9]*";
 
   return <input {...props} type="text" inputMode={format === "decimal" ? "decimal" : "numeric"} pattern={pattern}
-    value={initialValue === undefined ? currentValue : undefined} defaultValue={initialValue}
+    value={initialValue === undefined ? format === "decimal" ? currentValue.replace(".", ",") : currentValue : undefined}
+    onPaste={event => {
+      const input = event.currentTarget;
+      const paste = event.clipboardData.getData("text");
+      const candidate = input.value.slice(0, input.selectionStart ?? 0) + paste + input.value.slice(input.selectionEnd ?? 0);
+      if (isNumericFilterDraft(candidate, format === "price" ? "integer" : format)
+        || (format === "price" && wholePriceFromInput(candidate) !== undefined)) return;
+      event.preventDefault();
+      input.setCustomValidity(format === "decimal" ? "Rəqəm daxil edin, məsələn 12,5." : "Yalnız tam ədəd daxil edin.");
+      input.reportValidity();
+      input.setCustomValidity("");
+    }} defaultValue={initialValue}
     onChange={event => {
       const entered = event.currentTarget.value;
       const next = isNumericFilterDraft(entered, format === "price" ? "integer" : format) ? entered

@@ -20,6 +20,7 @@ function FollowBusiness({ seller }: { seller: Seller }) {
     <button
       type="button"
       className={styles.follow}
+      title="Biznes Seçilmişlərə əlavə olunur. Bu düymə bildirişləri aktivləşdirmir."
       onClick={(event) => void toggle(event)}
       disabled={busy}
       aria-pressed={saved}
@@ -37,7 +38,7 @@ export function SellerProfile({ seller, own = false }: { seller: Seller; own?: b
   const business = seller.href.startsWith("/ownerships/");
   return (
     <div className={styles.sellerProfile}>
-      <Link className={styles.sellerIdentity} href={seller.href}>
+      <Link className={styles.sellerIdentity} href={seller.href} prefetch={business ? null : false}>
         <span className={styles.avatar}>
           {!loaded && <UserRound size={24} />}
           {src && (
@@ -54,11 +55,12 @@ export function SellerProfile({ seller, own = false }: { seller: Seller; own?: b
         <span>
           <strong>{seller.name}</strong>
           <small>{business ? "Biznes" : "Fərdi satıcı"}</small>
+          {seller.responseTime && <small className={styles.membership}>Tipik cavab müddəti · {seller.responseTime}</small>}
         </span>
       </Link>
       {business && !own && <FollowBusiness seller={seller} />}
-      <Link className={styles.sellerLink} href={seller.href}>
-        Bütün elanlarına bax
+      <Link className={styles.sellerLink} href={seller.href} prefetch={business ? null : false}>
+        {seller.listingCount ? `Bütün elanlar (${seller.listingCount})` : business ? "Bütün elanlarına bax" : "Satıcının elanları"}
         <ArrowRight size={16} />
       </Link>
     </div>

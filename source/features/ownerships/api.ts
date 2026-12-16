@@ -1,9 +1,16 @@
+import { sumListingViews } from "./profile-metrics-counts";
+import type { Portfolio, PortfolioFields } from "./portfolio";
+import type { Schedule } from "./business-schedule";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
+import { normalizeCatalogTitle } from "@/features/listings/catalog-title";
 import { toListings, type ListingProduct } from "@/features/listings/api";
+import { businessShowcase, hasEnded } from "./business-showcase";
 import { filterBusinessInventory, type BusinessFilters } from "./business-inventory";
+import type { ProfileTrustFields } from "./profile-trust";
 export { getOwnershipById } from "./public-ownership";
-export type Ownership = {
+export type Ownership = ProfileTrustFields & PortfolioFields & {
   id: number;
+  localProfile?: { portfolio?: Portfolio; slug: string; coverHeading?: string; intro: string; hours: string; email: string; whatsapp: string; programs: string };
   status: string;
   level: string;
   recommended: number | boolean;
@@ -23,6 +30,15 @@ export type Ownership = {
   category?: { id: number; title: string } | null;
   active_menu_links?: string[];
   work_days?: string[];
+  work_schedule?: Schedule | null;
+  city?: { verified?: boolean; id?: number; title?: string | null } | null;
+  delivery_available?: boolean | null;
+  credit_available?: boolean | null;
+  has_active_discount?: boolean | null;
+  showcase_product_ids?: number[];
+  subway?: { id: number; title: string; latitude: number; longitude: number; verified: boolean } | null;
+  additional_phones?: { number: string; purpose: "sales" | "support"; verified: boolean; public: boolean }[] | null;
+  response_stats?: { sufficient: boolean; median_minutes: number } | null;
   work_day_names?: string[];
   socials?: Record<string, string | null>;
   main_image?: string | null;
@@ -31,6 +47,8 @@ export type Ownership = {
   cover_image_full?: string | null;
   images?: string[];
   images_full?: string[];
+  profile_views?: number | null;
+  products_views_sum?: number | null;
   products_count?: number;
   package?: { id: number | null; title: string | null; status: string | null; ends_at: string | null } | null;
   created_at?: string;
@@ -78,33 +96,48 @@ function descendantIds(category: OfferCategory): number[] {
   return [category.id, ...(category.children ?? []).flatMap(descendantIds)];
 }
 
-export async function getOwnershipOffers(id: number, filters: BusinessFilters) {
+export async function getOwnershipOffers(id: number, filters: BusinessFilters, order?: number[]) {
   // This endpoint does not reliably filter by title, type or category. Reuse the same
   // cached inventory for every combination, and only enrich the visible page.
   const loadPage = (page: number) =>
-    getOwnershipCollection<ListingProduct & { view_count?: number }>(`${OWNERSHIPS_API_URL}/${id}/products?page=${page}&per_page=60`);
+    getOwnershipCollection<ListingProduct & { view_count?: number | null }>(`${OWNERSHIPS_API_URL}/${id}/products?page=${page}&per_page=60`);
   const first = await loadPage(1);
   const products = [...first.data];
   const last = first.meta?.last_page ?? 1;
+  let expected = first.meta?.total;
   for (let start = 2; start <= last; start += 4) {
     const count = Math.min(4, last - start + 1);
     const pages = await Promise.all(Array.from({ length: count }, (_, offset) => loadPage(start + offset)));
-    for (const result of pages) products.push(...result.data);
+    for (const result of pages) {
+      if (result.meta?.total !== expected || result.meta?.last_page !== last) expected = undefined;
+      products.push(...result.data);
+    }
   }
   // The listing is the only supported address for a new chat. Never infer a recipient
   // from an ownership ID or expose another seller's product in the contact picker.
-  const active = products.filter(item =>
-    (!item.status || item.status === "active") && Number(item.ownership_id ?? item.ownership?.id) === id);
+  const now = Date.now();
+  const active = [...new Map(products.filter(item =>
+    Number.isSafeInteger(item.id) && item.id > 0 && (!item.status || item.status === "active") &&
+    Number(item.ownership_id ?? item.ownership?.id) === id &&
+    (item.ownership?.id == null || Number(item.ownership.id) === id)
+  ).map(item => [item.id, item])).values()]
+    .map(item => hasEnded(item, now) ? { ...item, price_before: null } : item);
   const contacts = active.flatMap(item => Number.isSafeInteger(item.id) && item.id > 0 && item.id_slug
-    ? [{ id: item.id, slug: item.id_slug, title: item.title, image: item.image, price: item.price }]
+    ? [{ id: item.id, ownerId: id, slug: item.id_slug, title: item.title, image: item.image, price: item.price }]
     : []);
-  const viewCounts = active.flatMap(item => typeof item.view_count === "number" && Number.isSafeInteger(item.view_count) && item.view_count >= 0
-    ? [item.view_count] : []);
-  const views = viewCounts.length === active.length ? viewCounts.reduce((sum, value) => sum + value, 0) : undefined;
-  const reduced = active.filter(item => item.price != null && item.price !== "" && Number(item.price_before) > Number(item.price));
-  const { items, ...summary } = filterBusinessInventory(active, filters);
-  const [listings, discounts] = await Promise.all([toListings(items), toListings(reduced)]);
-  return { ...summary, items: listings, contacts, discounts, views };
+  const { inventory, discounts } = businessShowcase(active, order, now);
+  const { items, ...summary } = filterBusinessInventory(inventory, filters);
+  // Enrich each card once even when a promoted listing is also on sale.
+  const unique = new Map([...items, ...discounts].map(item => [item.id, item]));
+  const listings = await toListings([...unique.values()]);
+  const byId = new Map(listings.map(item => [item.id, item]));
+  const cards = (rows: ListingProduct[]) => rows.flatMap(item => {
+    const card = byId.get(String(item.id));
+    if (!card) return [];
+    return [item.discount_ends_at ? { ...card, campaignEnd: Date.parse(item.discount_ends_at) } : card];
+  });
+  const listingViews = sumListingViews(id, products, expected);
+  return { ...summary, listingViews, items: cards(items), contacts, discounts: cards(discounts) };
 }
 
 export async function getOfferCategories() {
@@ -113,7 +146,7 @@ export async function getOfferCategories() {
     .filter(category => Number.isSafeInteger(category.id) && typeof category.title === "string")
     .map(category => ({
       id: category.id,
-      title: category.id === 2 && category.title === "Elektroika" ? "Elektronika" : category.title,
+      title: normalizeCatalogTitle(category.title),
       productCategoryIds: descendantIds(category),
     }))
     .sort((a, b) => a.id - b.id);

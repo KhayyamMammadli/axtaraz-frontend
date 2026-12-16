@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { ListingCard } from "@/features/listings/listing-card";
 import type { Listing } from "@/features/listings/data";
 import { PlacementBanner } from "./banner-slot";
@@ -25,8 +25,21 @@ type Props = {
  */
 export function ListingsWithBanners({ items, previewIds, placement, gridClassName = "listing-grid", label, fallback, fallbackAfter = 25 }: Props) {
   const loaded = useBannerPlacements([placement])?.[placement];
-  const every = loaded ? loaded.everyN || fallbackAfter : fallbackAfter;
-  const grid = (list: Listing[], index: number) => <section className={gridClassName} aria-label={index ? `${label || "Elanlar"} (davamı)` : label || "Elanlar"}>
+  const firstGrid = useRef<HTMLElement>(null);
+  const [columns, setColumns] = useState(1);
+  useEffect(() => {
+    const element = firstGrid.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      const tracks = getComputedStyle(element).gridTemplateColumns;
+      setColumns(tracks.split(" ").filter(track => track.endsWith("px")).length || 1);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [!!loaded]);
+  const requested = Math.max(1, loaded?.everyN || fallbackAfter);
+  const every = Math.ceil(requested / columns) * columns;
+  const grid = (list: Listing[], index: number) => <section ref={index === 0 ? firstGrid : undefined} className={gridClassName} aria-label={index ? `${label || "Elanlar"} (davamı)` : label || "Elanlar"}>
     {/* The home page puts the premium ads first, every other list boxes them and writes "Premium" under them */}
     {list.map((item) => <ListingCard key={item.id} listing={item} premiumBox={placement !== "home_feed"}
       preview={previewIds?.includes(item.id) ? {} : undefined} />)}
@@ -34,7 +47,7 @@ export function ListingsWithBanners({ items, previewIds, placement, gridClassNam
 
   if (!loaded) {
     if (!fallback) return grid(items, 0);
-    return <>{grid(items.slice(0, fallbackAfter), 0)}{fallback}{items.length > fallbackAfter && grid(items.slice(fallbackAfter), 1)}</>;
+    return <>{grid(items.slice(0, every), 0)}{fallback}{items.length > every && grid(items.slice(every), 1)}</>;
   }
 
   const chunks: Listing[][] = [];

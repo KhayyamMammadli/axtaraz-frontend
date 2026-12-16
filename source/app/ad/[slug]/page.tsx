@@ -9,8 +9,14 @@ import { ProductDetail } from "@/features/listings/product-detail";
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ promote?: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const item = (await getProductBySlug(slug))?.listing;
-  return { title: item?.title || "Elan tapılmadı" };
+  // Leave transient failures to the page boundary and its retry action.
+  try {
+    const detail = await getProductBySlug(slug);
+    if (detail?.access !== "public") return { title: "Elan tapılmadı", robots: { index: false } };
+    return { title: detail.listing.title };
+  } catch {
+    return { title: "Elan", robots: { index: false } };
+  }
 }
 // The seller can be a business. Its public ID is not the signed-in customer's ID.
 // Confirm access through the same private endpoint as the listing editor.
@@ -27,15 +33,17 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const [{ slug }, query, jar] = await Promise.all([params, searchParams, cookies()]);
   const token = jar.get(sessionCookie)?.value;
   let detail = await getProductBySlug(slug);
-  if (!detail && token) detail = await getProductBySlug(slug, token);
-  if (!detail) notFound();
+  if (detail?.access === "removed") notFound();
+  if ((!detail || detail.access === "owner") && token) detail = await getProductBySlug(slug, token);
+  if (!detail || detail.access === "removed" || (detail.access === "owner" && !token)) notFound();
 
   const { listing, related, active } = detail;
   const ownerCustomerId = token ? await ownerForListing(listing.id, token) : undefined;
+  if (detail.access === "owner" && !ownerCustomerId) notFound();
   const canPromote = ownerCustomerId !== undefined && active && !listing.inactive;
   return (
     <>
-      {!listing.inactive && <FeedViewTracker productId={Number(listing.id)} />}
+      {detail.access === "public" && !listing.inactive && <FeedViewTracker productId={Number(listing.id)} />}
       <ProductDetail
         key={listing.id}
         listing={listing}

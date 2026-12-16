@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { getProductBySlug } from "@/features/listings/api";
+import Link from "next/link";
+import { verifiedRecipient } from "@/features/messages/discussion";
 import { MessagesPage } from "@/features/messages/messages-page";
 
 export const metadata: Metadata = {
@@ -8,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 /** view=support[&ticket={id}|new] opens the support area, view=notifications the system notifications list */
-type Query = { product_id?: string; product_slug?: string; meta_id?: string; view?: string; ticket?: string };
+type Query = { ownership_id?: string; product_id?: string; product_slug?: string; meta_id?: string; view?: string; ticket?: string };
 
 function positiveId(value?: string) {
   const id = Number(value);
@@ -24,11 +26,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const detail = productId && typeof query.product_slug === "string"
     ? await getProductBySlug(query.product_slug).catch(() => null)
     : null;
-  const listing = Number(detail?.listing.id) === productId ? detail?.listing : undefined;
+  if (!view && (query.ownership_id !== undefined || (productId && query.product_slug !== undefined)) &&
+      !verifiedRecipient(productId, query.ownership_id, detail)) {
+    return <section className="container" role="alert">
+      <h1>Elanın sahibini təsdiqləmək mümkün olmadı</h1>
+      <p>Elan artıq aktiv olmaya və ya başqa biznesə aid ola bilər. Mesaj göndərilməyib.</p>
+      <Link href="/messages">Söhbətlərə qayıt</Link>
+    </section>;
+  }
+  const listing = detail?.listing;
+  const seller = listing?.seller;
+  const ownerId = seller?.href === "/ownerships/" + seller?.id ? seller?.id : undefined;
 
   return (
     <MessagesPage
-      key={view ? `${view}-${ticket}` : productId ? `product-${productId}` : `chat-${metaId}`}
+      key={view ? `${view}-${ticket}` : productId ? `product-${productId}-${ownerId ?? "private"}` : `chat-${metaId}`}
       initialProductId={productId}
       initialMetaId={metaId}
       initialView={view}
@@ -41,6 +53,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
         name: listing.seller?.name,
         avatar: listing.seller?.image,
         business: Boolean(listing.seller?.href.startsWith("/ownerships/")),
+        ownerId,
       } : undefined}
     />
   );

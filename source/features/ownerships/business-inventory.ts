@@ -1,6 +1,10 @@
 import { AD_TYPE_VALUES, parseAdType, type AdType } from "@/features/listings/ad-types";
-import { searchScore } from "@/features/search/search-relevance";
+import { listingScorer } from "@/features/search/search-relevance";
 import type { ListingProduct } from "@/features/listings/api";
+
+// A route change appends a batch to the existing grid. The client controls
+// how many of these available cards are visible at each scroll position.
+const businessBatchSize = 50;
 
 export type BusinessFilters = {
   page: number;
@@ -17,31 +21,42 @@ function searchable(value: string) {
 export function filterBusinessInventory(products: ListingProduct[], { categoryIds, query, adType, page }: BusinessFilters) {
   const allowed = categoryIds && new Set(categoryIds);
   const terms = searchable(query).split(/\s+/).filter(Boolean);
+  const score = listingScorer(query);
+  const ranks = new Map<ListingProduct, number>();
   const availableCategoryIds = new Set<number>();
   const types = new Set<AdType>();
-  const active = products.filter(item => !item.status || item.status === "active");
+  const categoryCounts = new Map<number, number>();
+  const typeCounts = new Map<AdType, number>();
+  const active = products.filter(item => !item.status || item.status.toLowerCase() === "active");
   const matches = active.filter(item => {
     const id = Number(item.category_id ?? item.category?.id);
     if (Number.isSafeInteger(id) && id > 0) availableCategoryIds.add(id);
     const type = parseAdType(item.ad_type);
     types.add(type);
-    if ((allowed && !allowed.has(id)) || (adType && type !== adType)) return false;
-    if (!terms.length) return true;
-    if (searchScore({ title: item.title, description: [item.description, item.id].join(" ") }, query)) return true;
-    // Keep partial text matches while requiring exact model and listing numbers.
-    const content = searchable([item.title, item.description].join(" "));
-    return terms.every(term => !/\d/.test(term) && content.includes(term));
+    const rank = terms.length ? score({
+      title: item.title, category: item.category?.title, adType: type, description: [item.description, item.id].join(" "),
+    }) : 0;
+    if (terms.length && !rank) {
+      const content = searchable([item.title, item.description].join(" "));
+      if (!terms.every(term => !/\d/.test(term) && content.includes(term))) return false;
+    }
+    if (terms.length) ranks.set(item, rank);
+    const fitsCategory = !allowed || allowed.has(id);
+    const fitsType = !adType || type === adType;
+    if (fitsCategory) typeCounts.set(type, (typeCounts.get(type) ?? 0) + 1);
+    if (fitsType && availableCategoryIds.has(id)) categoryCounts.set(id, (categoryCounts.get(id) ?? 0) + 1);
+    return fitsCategory && fitsType;
   });
-  const pageSize = 12;
-  const lastPage = Math.max(1, Math.ceil(matches.length / pageSize));
-  const currentPage = Math.min(page, lastPage);
+  if (terms.length) matches.sort((a, b) => (ranks.get(b) ?? 0) - (ranks.get(a) ?? 0));
+  const lastPage = Math.max(1, Math.ceil(matches.length / businessBatchSize));
+  const currentPage = Number.isSafeInteger(page) && page > 0 ? Math.min(page, lastPage) : 1;
   return {
-    availableCategoryIds,
+    availableCategoryIds, categoryCounts, typeCounts,
     types: AD_TYPE_VALUES.filter(type => types.has(type)),
     count: active.length,
     total: matches.length,
     page: currentPage,
     lastPage,
-    items: matches.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    items: matches.slice(0, currentPage * businessBatchSize),
   };
 }

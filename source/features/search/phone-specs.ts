@@ -82,9 +82,12 @@ export function phoneMemory(title: string, description: string, savedStorage?: s
   const stored = savedStorage.match(/^\s*(\d{1,4}(?:[.,]\d+)?)\s*(gb|tb)?\s*$/);
   const storedReading = stored && capacity(stored[1], stored[2]);
   const saved = textMemory(savedStorage);
+  const storage = storedReading && storedReading.gb >= 8 && storedReading.gb <= 4096 ? storedReading.label : saved.storage;
+  // Never combine the RAM of a different configuration in the title with the saved capacity.
+  const differentPair = storage && text.storage && storage !== text.storage;
   return {
-    ram: saved.ram ?? text.ram,
-    storage: storedReading && storedReading.gb >= 8 && storedReading.gb <= 4096 ? storedReading.label : saved.storage ?? text.storage,
+    ram: saved.ram ?? (differentPair ? undefined : text.ram),
+    storage: storage ?? text.storage,
     hasRamEvidence: saved.hasRamEvidence || text.hasRamEvidence,
   };
 }
@@ -98,7 +101,7 @@ export function publishedPhoneRam(brand?: string, model?: string, storage?: stri
 export function phoneCondition(text: string) {
   if (/\b(?:ehtiyat hisseleri(?: kimi| ucun)|donor telefon|for parts)\b/.test(text)) return "Ehtiyat hissələri kimi";
   if (/\b(?:temire ehtiyaci var|temir lazimdir|ekrani catlidir|ekrani siniqdir|needs repair)\b/.test(text)) return "Təmirə ehtiyacı var";
-  const used = /\b(?:islenmis|islenib|istifade olunub|yeni kimi(?:dir)?|yeni veziyyetde|ikinci el|used)\b/.test(text);
+  const used = /\b(?:islenmis|islenib|istifade olunub|ikinci el|used)\b/.test(text);
   const fresh = /^yeni\b(?!\s+(?:kimi|veziyyetde))/.test(text)
     || /\b(?:yenidir|tam yeni|hec (?:vaxt )?islenmeyib|acilmamis qutu|brand new)\b/.test(text);
   return used === fresh ? undefined : used ? "İşlənmiş" : "Yeni";

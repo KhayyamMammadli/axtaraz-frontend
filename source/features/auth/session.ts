@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
+import { accountSignal, endAccountScope } from "./account-scope";
+import { clearOtpChallenge } from "./otp-challenge";
+import { rememberRecoveryPhone } from "./phone";
+import { clearDrafts } from "@/features/messages/thread-drafts";
+import { clearPenalty, clearRestriction } from "@/features/realtime/penalty";
 import { AuthError, postAuth } from "./client-api";
 import { parseCustomer, profileLogoUrl, type Customer } from "./types";
 import { prepareImage } from "@/features/uploads/upload-image";
@@ -15,7 +20,43 @@ let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 
 function notify() { listeners.forEach(listener => listener()); }
-function broadcast() { try { localStorage.setItem("axtar-auth-event", String(Date.now())); } catch { /* Cookies remain the session source. */ } }
+const authEvent = "axtar-auth-event";
+export const logoutFailure = "Çıxış tamamlanmadı. Serverdə sessiya açıq qala bilər. Yenidən cəhd edin.";
+
+function broadcast(kind: "login" | "profile" | "logout" | "logout-failed") {
+  const value = kind + ":" + Date.now();
+  try {
+    localStorage.setItem(authEvent, value);
+    sessionStorage.removeItem(authEvent);
+  } catch {
+    try { sessionStorage.setItem(authEvent, value); } catch { /* In-memory state still blocks refresh. */ }
+  }
+}
+
+function hasFailedLogout() {
+  try {
+    if (sessionStorage.getItem(authEvent)?.startsWith("logout-failed:")) return true;
+  } catch { /* Tab storage unavailable. */ }
+  try { return localStorage.getItem(authEvent)?.startsWith("logout-failed:"); } catch { return false; }
+}
+
+function clearAccountData() {
+  endAccountScope();
+  clearDrafts();
+  clearPenalty();
+  clearRestriction();
+  clearOtpChallenge();
+  rememberRecoveryPhone("");
+}
+
+function resetSession(loading: boolean, error = "") {
+  revision++;
+  clearTimeout(refreshTimer);
+  clearAccountData();
+  state = { customer: null, loading, error };
+  notify();
+}
+
 function withSessionLock<T>(task: () => Promise<T>) {
   return navigator.locks ? navigator.locks.request("axtar-auth-session", task) : task();
 }
@@ -35,6 +76,11 @@ function scheduleRefresh(at?: number) {
 }
 
 export async function refreshSession() {
+  if (state.error === logoutFailure) return;
+  if (hasFailedLogout()) {
+    resetSession(false, logoutFailure);
+    return;
+  }
   if (pending) return pending;
   const current = revision;
   pending = (async () => {
@@ -46,7 +92,7 @@ export async function refreshSession() {
           data = await withSessionLock(async () => {
             if (current !== revision) return data;
             const latest = navigator.locks ? await profile() : data;
-            if (!latest?.refreshDue) return latest;
+            if (!latest?.refreshDue || current !== revision) return latest;
             await postAuth("refresh");
             return profile();
           });
@@ -57,7 +103,9 @@ export async function refreshSession() {
         }
       }
       if (current !== revision || !data) return;
-      state = { customer: data.customer ? parseCustomer(data.customer) : null, loading: false, error: "" };
+      const customer = data.customer ? parseCustomer(data.customer) : null;
+      if (state.customer && customer?.id !== state.customer.id) clearAccountData();
+      state = { customer, loading: false, error: "" };
       scheduleRefresh(data.refreshAt);
     } catch {
       if (current === revision) {
@@ -78,31 +126,40 @@ function initialize() {
   void refreshSession();
   window.addEventListener("focus", () => void refreshSession());
   window.addEventListener("storage", event => {
-    if (event.key !== "axtar-auth-event") return;
+    if (event.key !== authEvent) return;
+    const kind = event.newValue?.split(":")[0];
+    try { sessionStorage.removeItem(authEvent); } catch { /* Tab storage unavailable. */ }
+    if (kind === "logout" || kind === "logout-failed") {
+      resetSession(false, kind === "logout-failed" ? logoutFailure : "");
+      return;
+    }
     const running = pending;
-    revision++;
+    if (kind !== "profile") resetSession(true);
     if (running) void running.then(() => refreshSession());
     else void refreshSession();
   });
 }
 
-function subscribe(listener: () => void) {
+export function subscribeSession(listener: () => void) {
+  initialize();
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
 
 export function useSession() {
-  useEffect(initialize, []);
-  return useSyncExternalStore(subscribe, () => state, () => initial);
+  return useSyncExternalStore(subscribeSession, () => state, () => initial);
 }
 
 async function authenticate(path: "login" | "otp/verify" | "restore", input: object) {
   await withSessionLock(async () => {
     const result = await postAuth(path, input);
+    const customer = result.customer ? parseCustomer(result.customer) : null;
     revision++;
-    state = { customer: result.customer ? parseCustomer(result.customer) : null, loading: !result.customer, error: "" };
+    if (state.customer && state.customer.id !== customer?.id) clearAccountData();
+    else clearOtpChallenge();
+    state = { customer, loading: !customer, error: "" };
+    broadcast("login");
     notify();
-    broadcast();
   });
   const running = pending;
   const sync = async () => { if (running) await running; await refreshSession(); };
@@ -135,11 +192,8 @@ export async function deleteAccount(password: string) {
         : "";
       throw new Error(details || payload?.message || "Hesab silinmədi. Yenidən cəhd edin.");
     }
-    revision++;
-    clearTimeout(refreshTimer);
-    state = { customer: null, loading: false, error: "" };
-    notify();
-    broadcast();
+    resetSession(false);
+    broadcast("logout");
   });
 }
 
@@ -149,12 +203,17 @@ export function verifyRegistration(mobile_number: string, otp_code: string) {
 
 export async function logout() {
   await withSessionLock(async () => {
-    await postAuth("logout");
-    revision++;
-    clearTimeout(refreshTimer);
-    state = { customer: null, loading: false, error: "" };
-    notify();
-    broadcast();
+    try {
+      await postAuth("logout");
+    } catch {
+      // The server may still hold a valid HttpOnly cookie. Suppress profile hydration
+      // until an explicit retry succeeds or the user signs in again.
+      resetSession(false, logoutFailure);
+      broadcast("logout-failed");
+      throw new Error(logoutFailure);
+    }
+    resetSession(false);
+    broadcast("logout");
   });
 }
 
@@ -162,11 +221,13 @@ export async function uploadProfileImage(file: File) {
   if (!["image/jpeg", "image/png"].includes(file.type) || !file.size || file.size > maxTempImageBytes) {
     throw new Error("10 MB-dək JPG və ya PNG şəkil seçin.");
   }
+  const scope = accountSignal();
   const image = await prepareImage(file);
   const body = new FormData();
   body.set("image", image, image.name);
   const logo = await withSessionLock(async () => {
-    const response = await fetch("/api/auth/profile/image", { method: "POST", body, cache: "no-store" });
+    scope.throwIfAborted();
+    const response = await fetch("/api/auth/profile/image", { method: "POST", body, cache: "no-store", signal: scope });
     const result = await response.json().catch(() => null);
     if (!response.ok || result?.success !== true) throw new Error(result?.message || "Profil şəkli yüklənmədi.");
     const source = profileLogoUrl(result.logo);
@@ -182,12 +243,13 @@ export async function uploadProfileImage(file: File) {
       image.onerror = () => { clearTimeout(timer); unavailable(); };
       image.src = logo;
     });
+    scope.throwIfAborted();
     if (state.customer) {
       revision++;
       state = { ...state, customer: { ...state.customer, logo } };
       notify();
     }
-    broadcast();
+    broadcast("profile");
     return logo;
   });
   if (!state.customer) void refreshSession();

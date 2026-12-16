@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import type { FavoriteChange } from "./saved-lists";
 import { dropFromTray, pushToTray, type FavoritePreview } from "./favorite-tray-store";
-import { emptyFavorites,favoriteKinds, normalizeFavoriteIds, validFavoriteId, type FavoriteIds, type FavoriteKind } from "./types";
+import { legacyFavoriteIds, favoriteLimit, pendingLegacyIds, emptyFavorites,favoriteKinds, normalizeFavoriteIds, validFavoriteId, type FavoriteIds, type FavoriteKind } from "./types";
 
 const legacyKey = "axtar.product-favorites.v1";
 const changeKey = "axtar.favorites.changed";
 const listeners = new Set<() => void>();
-const initial = { ids: emptyFavorites, pending: [] as string[], removing: [] as string[], ready: false, error: null as { message: string } | null };
+const initial = { recent: null as FavoriteChange | null, skipped: 0, deferred: 0, ids: emptyFavorites, pending: [] as string[], removing: [] as string[], ready: false, error: null as { message: string } | null };
 let state = initial;
 let initialized = false;
 let queue: Promise<unknown> = Promise.resolve();
@@ -57,18 +58,30 @@ async function synchronize() {
   try {
     let ids = await requestIds();
     let legacyIds: number[] = [];
-    try { legacyIds = normalizeFavoriteIds(JSON.parse(localStorage.getItem(legacyKey) || "[]")); } catch { /* Ignore invalid stored entries. */ }
+    let skipped = 0;
+    let deferred = 0;
+    try { legacyIds = legacyFavoriteIds(JSON.parse(localStorage.getItem(legacyKey) || "[]")); } catch { /* Ignore invalid stored entries. */ }
     if (legacyIds.length) {
+      const original = [...legacyIds];
       let changed = false;
       for (const id of legacyIds) {
         if (ids.products.includes(id)) continue;
+        // The cookie keeps the most recent 100. Do not evict a selection during migration.
+        if (ids.products.length >= favoriteLimit) { deferred++; continue; }
         try { ids = await toggleRequest("products", id); changed = true; }
-        catch (error) { if ((error as { status?: number }).status !== 404) throw error; }
+        catch (error) { if ((error as { status?: number }).status !== 404) throw error; skipped++; }
       }
-      try { localStorage.removeItem(legacyKey); } catch { /* The cookie remains available. */ }
+      // Verify the persisted cookie, not just the mutation reply, before removing legacy IDs.
+      if (changed) ids = await requestIds();
+      try {
+        const current = legacyFavoriteIds(JSON.parse(localStorage.getItem(legacyKey) || "[]"));
+        const remaining = pendingLegacyIds(current, original, ids.products);
+        if (remaining.length) localStorage.setItem(legacyKey, JSON.stringify(remaining));
+        else localStorage.removeItem(legacyKey);
+      } catch { /* Keep the original list when storage is unavailable. */ }
       if (changed) broadcastChange();
     }
-    update({ ids, ready: true });
+    update({ ids, ready: true, skipped, deferred });
   } catch (error) {
     update({ ready: true, error: { message: error instanceof Error ? error.message : "Favoritlər yüklənmədi." } });
   }
@@ -92,7 +105,15 @@ export function clearFavoriteError() {
   update({ error: null });
 }
 
-export function changeFavorite(kind: FavoriteKind, id: number, remove = false) {
+export function dismissFavoriteChange() { update({recent:null}); }
+
+export function undoFavorite(change: FavoriteChange) {
+  if (state.recent !== change) return Promise.resolve(false);
+  dismissFavoriteChange();
+  return changeFavorite(change.kind,change.id,change.added,true);
+}
+
+export function changeFavorite(kind: FavoriteKind, id: number, remove = false, undo = false) {
   initialize();
   const key = `${kind}:${id}`;
   if (!validFavoriteId(id) || state.pending.includes(key)) return Promise.resolve(false);
@@ -103,10 +124,16 @@ export function changeFavorite(kind: FavoriteKind, id: number, remove = false) {
   });
   return serialize(async () => {
     try {
+      if (undo || !remove) {
+        // A second tab can add the item first. Never toggle a confirmed selection off.
+        const current=await requestIds();
+        if (current[kind].includes(id)!==remove) { update({ids:current});return true; }
+      }
       const ids = remove
         ? await requestIds(`/${favoriteKinds[kind].type}/${id}`, { method: "DELETE" })
         : await toggleRequest(kind, id);
-      update({ ids });
+      const added=ids[kind].includes(id);
+      update({ ids, recent: undo ? null : {kind,id,added} });
       if (remove) dropFromTray(kind, id);
       broadcastChange();
       return true;
@@ -137,7 +164,7 @@ export function useFavorite(kind: FavoriteKind, id: number, preview?: FavoritePr
       if (busy) return Promise.resolve(false);
       if (saved) dropFromTray(kind, id);
       else if (preview) pushToTray(kind, id, preview, event?.currentTarget);
-      return changeFavorite(kind, id).then(ok => {
+      return changeFavorite(kind, id, saved).then(ok => {
         if (!ok && !saved) dropFromTray(kind, id);
         return ok;
       });

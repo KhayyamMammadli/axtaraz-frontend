@@ -1,11 +1,13 @@
+import { withLocalBusiness } from "@/features/ownerships/local-business";
+import styles from "@/features/ownerships/business-directory.module.css";
 import { SearchMark } from "@/components/search-mark";
 import type { Metadata } from "next";
 import { LoginLink } from "@/features/auth/login-link";
-import { SearchFilterBar } from "@/features/filters/search-filters";
-import { BusinessCard } from "@/features/home/premium-businesses-carousel";
-import { getOwnerships, type Ownership } from "@/features/ownerships/api";
-import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
-import { businessFilterConfig } from "@/features/ownerships/filter-config";
+import Link from "next/link";
+import { BusinessDirectoryFilters } from "@/features/ownerships/business-directory-filters";
+import { BusinessResults } from "@/components/hybrid-directory";
+import { getOwnerships } from "@/features/ownerships/api";
+import { businessDirectory, businessDirectoryHref, type BusinessQuery } from "@/features/ownerships/filter-config";
 
 export const metadata: Metadata = {
   title: "Bizneslər",
@@ -13,25 +15,22 @@ export const metadata: Metadata = {
   alternates: { canonical: "/ownerships" },
 };
 
-export default async function OwnershipsPage({ searchParams }: { searchParams: Promise<{ title?: string | string[] }> }) {
-  const raw = (await searchParams).title;
-  const term = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLocaleLowerCase("az") ?? "";
-  const businesses = (await getOwnerships()).filter(business =>
-    business.status === "active" && (!term || business.title.toLocaleLowerCase("az").includes(term))
-  );
-  const featured: Ownership[] = [];
-  const regular: Ownership[] = [];
-  for (const business of businesses) {
-    (isFeaturedBusiness(business) ? featured : regular).push(business);
-  }
+export default async function OwnershipsPage({ searchParams }: { searchParams: Promise<BusinessQuery> }) {
+  const [all, query] = await Promise.all([getOwnerships(), searchParams]);
+  const { results, pageItems, page, lastPage, ...filters } = businessDirectory(withLocalBusiness(all), query);
 
   return (
     <div className="page-shell directory-page">
       <h1 className="sr-only">Bütün bizneslər</h1>
-      <SearchFilterBar config={businessFilterConfig} resultCount={businesses.length} />
-      <div className="business-grid directory-business-grid bcard-grid">
-        {[...featured, ...regular].map(business => <BusinessCard key={business.id} business={business} showcase />)}
-      </div>
+      <BusinessDirectoryFilters {...filters} count={results.length} />
+      <p className={styles.summary} role="status">
+        {filters.title && <span>Bizneslər · “{filters.title}”</span>}
+        <strong>{results.length ? `${results.length} biznes` : "Uyğun biznes tapılmadı."}</strong>
+        {!!filters.selected.delivery?.length && <span>Yalnız çatdırılmanı açıq qeyd edən bizneslər göstərilir.</span>}
+        {!results.length && <Link href="/ownerships">Bütün bizneslərə bax</Link>}
+      </p>
+      {results.length > 0 && !filters.selected.sort && <p><small>✓ Seçilmiş bizneslər əvvəl göstərilir. Premium paket də bu üstünlüyü verir.</small></p>}
+      <BusinessResults items={results} scope={businessDirectoryHref(filters.title, filters.selected, 1)} />
       <section className="business-promo">
         <span className="business-promo-icon" aria-hidden="true"><i className="business-promo-glyph">&#xf00c;</i></span>
         <div>

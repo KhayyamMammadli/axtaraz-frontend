@@ -47,7 +47,13 @@ export function PlateSearchControls({ plate, onChange, onClear, pending }: {
   }
 
   return (
-    <div className={styles.controls}>
+    <div className={styles.controls} onPasteCapture={event => {
+            const pasted = parsePastedPlate(event.clipboardData.getData("text"));
+            if (!pasted) return;
+            event.preventDefault();
+            const { region, series: [firstLetter, secondLetter], serial } = pasted;
+            onChange({ region, firstLetter, secondLetter, serial });
+          }}>
       <CustomSelect compactFilter label="Region kodu" placeholder="" clearLabel="Bütün regionlar" value={plate.region}
         options={regions} onChange={value => update("region", value)} />
       <PlateSelect label="Birinci hərf" emptyLabel="İstənilən hərf" value={plate.firstLetter}
@@ -56,14 +62,7 @@ export function PlateSearchControls({ plate, onChange, onClear, pending }: {
         options={seriesOptions} onChange={value => update("secondLetter", value)} />
       <div className={styles.serialField}>
         <input ref={serialInput} aria-label="Son 3 rəqəm" type="text" inputMode="numeric" maxLength={3} value={plate.serial}
-          onChange={event => onChange({ ...plate, serial: event.target.value.replace(/\D/g, "") })}
-          onPaste={event => {
-            const pasted = parsePastedPlate(event.clipboardData.getData("text"));
-            if (!pasted) return;
-            event.preventDefault();
-            const { region, series: [firstLetter, secondLetter], serial } = pasted;
-            onChange({ region, firstLetter, secondLetter, serial });
-          }} />
+          onChange={event => onChange({ ...plate, serial: event.target.value.replace(/\D/g, "") })} />
         {plate.serial && <button type="button" aria-label="Son 3 rəqəm sahəsini təmizlə" onClick={() => {
           serialInput.current?.focus();
           update("serial", "");
@@ -79,12 +78,14 @@ export function RegistrationPlateSearch({ applied = emptyPlateSearch }: { applie
   const params = useSearchParams();
   const [draft, setDraft] = useState<PlateSearchFilter | null>(null);
   const [pending, startTransition] = useTransition();
+  const lastRequested = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const current = draft ?? applied;
 
   useEffect(() => {
     const reset = () => {
       clearTimeout(timer.current);
+      lastRequested.current = null;
       setDraft(null);
     };
     window.addEventListener("popstate", reset);
@@ -99,8 +100,10 @@ export function RegistrationPlateSearch({ applied = emptyPlateSearch }: { applie
     const query = new URLSearchParams(window.location.search);
     writePlateSearch(query, plate);
     query.delete("page");
+    if (pending && lastRequested.current === query.toString()) return;
     startTransition(() => {
       if (pending || query.toString() !== params.toString()) {
+        lastRequested.current = query.toString();
         router.replace(`/full-search?${query}`, { scroll: false });
       }
       setDraft(null);

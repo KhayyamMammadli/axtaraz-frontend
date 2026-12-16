@@ -1,3 +1,5 @@
+import { profilePosts } from "@/features/ownerships/business-showcase";
+import { localSamplesEnabled } from "@/features/search/sample-access";
 import { AD_TYPE_VALUES } from "@/features/listings/ad-types";
 import { notFound } from "next/navigation";
 import { getOfferCategories, getOwnershipById, getOwnershipOffers } from "@/features/ownerships/api";
@@ -24,17 +26,19 @@ export default async function BusinessPage({ params, searchParams }: {
       ? (categoryId
         ? categoriesRequest.then(categories => getOwnershipOffers(business.id, {
           page, query, adType, categoryIds: categories.find(category => category.id === categoryId)?.productCategoryIds ?? [categoryId],
-        }))
-        : getOwnershipOffers(business.id, { page, query, adType })).catch(() => null)
+        }, business.showcase_product_ids))
+        : getOwnershipOffers(business.id, { page, query, adType }, business.showcase_product_ids)).catch(() => null)
       : null,
     categoriesRequest,
     business.active_menu_links?.includes("blog") !== false
-      ? getPosts().then(items => items.filter(post => Number(post.ownership_id) === business.id)) : [],
+      ? getPosts().catch(() => []) : [],
   ]);
   const available = offers?.availableCategoryIds;
   const menuCategories = categories
     .filter(category => !available || category.id === categoryId || category.productCategoryIds.some(id => available.has(id)))
-    .map(({ id, title }) => ({ id, title }));
-  const preview = process.env.NODE_ENV === "development" && search.preview === "biznes";
-  return <BusinessProfile key={business.id} business={business} preview={preview} posts={posts} offers={offers} query={query} page={offers?.page ?? page} categories={menuCategories} categoryId={categoryId} adType={adType}/>;
+    .map(({ id, title, productCategoryIds }) => ({
+      id, title, count: offers ? productCategoryIds.reduce((sum, key) => sum + (offers.categoryCounts.get(key) ?? 0), 0) : undefined,
+    }));
+  const preview = localSamplesEnabled() && search.preview === "biznes";
+  return <BusinessProfile key={business.id} business={business} preview={preview} posts={profilePosts(posts, business.id, offers?.contacts ?? [])} offers={offers} query={query} page={offers?.page ?? page} categories={menuCategories} categoryId={categoryId} adType={adType}/>;
 }

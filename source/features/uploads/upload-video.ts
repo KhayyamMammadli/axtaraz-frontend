@@ -39,11 +39,18 @@ export function readVideoDuration(file: File): Promise<number | null> {
   return new Promise(resolve => {
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
-    const finish = (value: number | null) => { URL.revokeObjectURL(url); video.removeAttribute("src"); video.load(); resolve(value); };
+    const finish = (value: number | null) => {
+      clearTimeout(timeout);
+      video.onerror = video.onloadedmetadata = null;
+      URL.revokeObjectURL(url);
+      video.removeAttribute("src");
+      video.load();
+      resolve(value);
+    };
     video.preload = "metadata";
     video.onloadedmetadata = () => finish(Number.isFinite(video.duration) ? video.duration : null);
     video.onerror = () => finish(null);
-    setTimeout(() => finish(null), 8000);
+    const timeout = setTimeout(() => finish(null), 8000);
     video.src = url;
   });
 }
@@ -81,8 +88,13 @@ function sendChunk(url: string, bytes: Blob, onProgress: (loaded: number) => voi
 }
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
-  const timer = setTimeout(resolve, ms);
-  signal.addEventListener("abort", () => { clearTimeout(timer); reject(new DOMException("aborted", "AbortError")); }, { once: true });
+  signal.throwIfAborted();
+  const onAbort = () => { clearTimeout(timer); reject(new DOMException("aborted", "AbortError")); };
+  const timer = setTimeout(() => {
+    signal.removeEventListener("abort", onAbort);
+    resolve();
+  }, ms);
+  signal.addEventListener("abort", onAbort, { once: true });
 });
 
 /**
@@ -93,7 +105,9 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
 export async function uploadVideo(file: File, options: {
   signal: AbortSignal;
   onProgress: (percent: number, phase: VideoPhase) => void;
+  browserDuration?: number | null;
   onStarted?: (id: string) => void;
+  onRetry?: (part: number, remaining: number) => void;
 }): Promise<VideoInfo> {
   const { signal, onProgress } = options;
   const started = await call<{ id: string; chunk_size: number }>("/api/uploads/videos", {
@@ -102,6 +116,9 @@ export async function uploadVideo(file: File, options: {
     body: JSON.stringify({ name: file.name, size: file.size }),
     signal,
   });
+  if (!started?.id || !Number.isSafeInteger(started.chunk_size) || started.chunk_size <= 0) {
+    throw new VideoUploadError("Video yükləmə sessiyası təsdiqlənmədi.");
+  }
   options.onStarted?.(started.id);
 
   const chunkSize = started.chunk_size;
@@ -110,6 +127,7 @@ export async function uploadVideo(file: File, options: {
     const part = file.slice(index * chunkSize, Math.min(file.size, (index + 1) * chunkSize));
     for (let attempt = 1; ; attempt++) {
       try {
+        signal.throwIfAborted();
         await sendChunk(`/api/uploads/videos/${started.id}/chunks?index=${index}`, part, loaded => {
           onProgress(Math.min(99, Math.floor(((index * chunkSize + loaded) / file.size) * 100)), "uploading");
         }, signal);
@@ -119,6 +137,7 @@ export async function uploadVideo(file: File, options: {
         if (error instanceof VideoUploadError || (error instanceof DOMException && error.name === "AbortError") || attempt >= 4) {
           throw error instanceof Error && error.message === "network" ? new VideoUploadError("Bağlantı kəsildi. Videonu yenidən yükləyin.") : error;
         }
+        options.onRetry?.(index + 1, 4 - attempt);
         await sleep(800 * attempt, signal);
       }
     }
@@ -135,6 +154,17 @@ export async function uploadVideo(file: File, options: {
     video = await call<VideoInfo>(`/api/uploads/videos/${started.id}`, { signal });
   }
   if (video.status === "failed") throw new VideoUploadError(video.error || "Video emal edilə bilmədi. Başqa video seçin.");
+  return verifiedVideo(video, started.id, options.browserDuration);
+}
+
+export function verifiedVideo(video: VideoInfo, expectedId: string, browserDuration?: number | null) {
+  if (video?.status !== "ready" || video.id !== expectedId) throw new VideoUploadError("Videonun emalı təsdiqlənmədi.");
+  const duration = video.duration ?? browserDuration;
+  if (duration == null) throw new VideoUploadError("Video müddətini yoxlamaq mümkün olmadı. Başqa fayl seçin.");
+  if ((browserDuration != null && browserDuration > maxVideoSeconds) ||
+      typeof duration !== "number" || !Number.isFinite(duration) || duration <= 0 || duration > maxVideoSeconds) {
+    throw new VideoUploadError("Videonun müddəti düzgün deyil və ya 1 dəqiqədən çoxdur.");
+  }
   return video;
 }
 

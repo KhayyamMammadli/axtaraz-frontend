@@ -30,14 +30,16 @@ test("examples are isolated from production data and have no contact or remote a
     assert.deepEqual(examples, []);
     return;
   }
-  assert.equal(examples.length, sampleGroups.flatMap(group => group[3]).length);
+  assert.equal(examples.filter(item => !item.program).length, sampleGroups.flatMap(group => group[3]).length);
   assert.equal(new Set(examples.map(item => item.id)).size, examples.length);
   assert.equal(getLocalSamples("2", "iPhone").length, 2);
   assert.equal(getLocalSamples("119", "iPhone").length, 0);
   for (const item of examples) {
     assert.equal(item.href, `/sample-ad/${item.slug}`);
     assert.match(item.id, /^sample-\d+-\d+$/);
-    assert(!item.seller && !item.business && !item.phone && !item.offers);
+    assert(!item.seller && !item.phone && !item.offers);
+    if (item.program) assert.equal(item.business?.href, "/ownerships/aveo-academy");
+    else assert(!item.business);
   }
 });
 
@@ -45,7 +47,7 @@ test("sample number masks and service choices narrow real card data", () => {
   const numbers = sampleGroups.find(([id]) => id === 71)![3];
   const matching = numbers.filter(([, , , fields]) =>
     mobileNumberMatches(parseMobileNumber(String(fields?.[54]))!, { prefix: "50", digits: "7?7????" }));
-  assert.equal(matching.length, 2);
+  assert.deepEqual(matching.map(([, , , fields]) => fields?.[54]), ["0507070101", "0507170202", "0507270303"]);
   const services = sampleGroups.find(([id]) => id === 98)![3];
   const climate = serviceInventory({ categoryId: "98", attrs: { srv_type: ["climate"], srv_warranty: ["yes"] } });
   assert.equal(services.filter(([title, , description]) => climate.matches({ title, description })).length, 1);

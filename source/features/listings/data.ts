@@ -9,16 +9,27 @@ export type Listing = {
   title: string;
   price: string;
   priceAmount?: number;
+  salaryPeriod?: "hourly" | "daily" | "monthly" | null;
+  rewardEnabled?: boolean | null;
+  serviceSlots?: import("@/features/search/service-slots").ServiceSlot[];
   sellerType?: SellerType;
   audioTypeFieldValue?: string | number;
+  property?: import("@/features/search/property-record").PropertyRecord;
+  searchExcerpt?: { before: string; match: string; after: string };
   formFieldValues?: Record<number, string | number>;
   registrationPlate?: PlateNumber;
   mobileNumber?: MobileNumber;
   oldPrice?: string;
+  campaignEnd?: number;
+  savings?: string;
+  updatedDate?: string;
+  descriptionFacts?: string[];
   location: string;
   age: string;
   image: string;
   level?: string;
+  services?: import("./listing-services").ServiceWindow[];
+  callSchedule?: import("../ownerships/business-schedule").Schedule;
   adType?: AdType;
   /** Video of the ad: lists use the silent 10 second preview (it plays by itself only when `autoplay`: premium + allowed by the owner), the ad page the full video */
   video?: ListingVideo;
@@ -33,9 +44,10 @@ export type Listing = {
   subway?: string;
   subwayId?: number;
   views?: number;
-  seller?: { id: number; name: string; image?: string; href: string };
+  seller?: { id: number; name: string; image?: string; href: string; memberSince?: string; listingCount?: number; responseTime?: string };
   /** The business (ownership) the ad belongs to: its name is shown under the title of the list card */
-  business?: { id: number; name: string; featured?: boolean };
+  business?: { id: number; name: string; featured?: boolean; href?: string };
+  program?: import("@/features/ownerships/training-programs").TrainingProgram;
   breadcrumb?: { id: number; title: string }[];
   /** Paid ad services from the panel "Service prices" (item_types): days and price in AZN of each offer */
   offers?: Partial<Record<OfferType, Offer[]>>;

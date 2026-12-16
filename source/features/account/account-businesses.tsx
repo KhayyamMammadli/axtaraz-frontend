@@ -1,39 +1,61 @@
 "use client";
 
+import { useLocalAcademy } from "@/features/ownerships/use-local-academy";
+import { localTrainingCenter } from "@/features/ownerships/local-business";
+import { useSession } from "@/features/auth/session";
 import { LoadingSpinner } from "@/components/loading-spinner";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Clock, Pencil, Plus, Store, Trash2, X } from "lucide-react";
+import { Check, Clock, EyeOff, Pencil, Plus, Store } from "lucide-react";
 import { BusinessPackageDialog } from "@/features/payments/service-dialogs";
+import { BusinessRemovalRequest } from "@/features/ownerships/business-removal-request";
+import { LetterPreviewButton } from "@/features/ownerships/letter-preview-button";
+import { ProfileCardButton } from "@/features/ownerships/profile-card-button";
 import { BusinessCard } from "@/features/home/premium-businesses-carousel";
 import type { Ownership } from "@/features/ownerships/api";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
 import { findBusinessPackageLook } from "@/features/ownerships/business-plans";
 
+import { visibleBusinesses } from "./author-content";
+import management from "./author-content.module.css";
+import styles from "./account-cabinet.module.css";
+
 /** Package line of a business. The status is the indexed package_status of the server (a cron ends it), not a date check here. */
 function PackageState({ business, onPay }: { business: Ownership; onPay: () => void }) {
+  if (business.id === -1) return <div className={styles.packageState}>
+    <span className={styles.businessStatus}><BusinessPackageIcon tier="premium" size={14}/>Premium · Yerli önbaxış</span>
+  </div>;
   const state = business.package;
   const active = state?.status === "active";
   const look = findBusinessPackageLook(state?.title);
   return <div className={styles.packageState}>
     <span className={`${styles.businessStatus} ${active ? styles.statusActive : styles.statusPending}`}><BusinessPackageIcon tier={look?.tier} size={14}/>{state?.id ? `${state.title ?? "Paket"}: ${active ? `aktiv${state.ends_at ? `, ${state.ends_at} tarixinədək` : ""}` : "ödənilməyib / bitib"}` : "Paket seçilməyib"}</span>
-    <button type="button" onClick={onPay}>{active ? "Paketi dəyiş" : "Paketi ödə"}</button>
+    {active && <small>Cari qalıq və yeni limit üçün paket seçiminə baxın.</small>}
+    <button type="button" onClick={onPay}>{active ? "Paketi dəyiş" : state?.id ? "Ödənişə davam et" : "Paket seç"}</button>
   </div>;
 }
-import styles from "./account-cabinet.module.css";
 
 export function AccountBusinesses({ listView }: { listView: boolean }) {
+  const { customer, loading, error } = useSession();
+  if (loading) return <LoadingSpinner label="Hesab yoxlanılır"/>;
+  if (!customer || error) return <p role="alert">{error || "Bizneslərə baxmaq üçün daxil olun."}</p>;
+  return <BusinessDashboard key={customer.id} listView={listView}/>;
+}
+
+function BusinessDashboard({ listView }: { listView: boolean }) {
   const router = useRouter();
-  const [businesses, setBusinesses] = useState<Ownership[]>([]);
+  const academy = useLocalAcademy();
+  const [remote, setBusinesses] = useState<Ownership[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
+    setLoadError("");
     fetch("/api/my/ownerships?view=businesses", { signal: controller.signal, cache: "no-store" }).then(async response => {
       const payload = await response.json();
-      if (!response.ok || !Array.isArray(payload.data)) throw new Error(payload.message || "Bizneslər yüklənmədi.");
+      if (!response.ok || payload?.success !== true || !Array.isArray(payload.data)) throw new Error(payload.message || "Bizneslər yüklənmədi.");
       if (!controller.signal.aborted) setBusinesses(payload.data);
     }).catch(error => {
       if (!controller.signal.aborted) setLoadError(error.message || "Bizneslər yüklənmədi.");
@@ -42,16 +64,68 @@ export function AccountBusinesses({ listView }: { listView: boolean }) {
     });
     return () => controller.abort();
   }, [attempt]);
-  const [action, setAction] = useState<{ type: "edit" | "delete"; business: Ownership } | null>(null);
+  const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set());
   const [paying, setPaying] = useState<Ownership | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (action) dialog.current?.showModal(); }, [action]);
+  const center = academy.matched ? localTrainingCenter() : undefined;
+  const businesses = center && !remote.some(item => item.subdomain === center.subdomain || item.title.toLowerCase().replace(/\s/g, "") === "aveoacademy")
+    ? [center, ...remote] : remote;
+  const visible = visibleBusinesses(businesses, hidden);
+  function editBusiness(business: Ownership) {
+    router.push(business.id === -1 ? "/ownerships/create/details?edit=aveo-academy" : `/ownerships/${business.id}/edit`);
+  }
+  function businessActions(business: Ownership) {
+    if (business.id === -1) return <>
+      <Link href="/ownerships/aveo-academy">Profilə bax</Link>
+      <ProfileCardButton business={business} editor demoOwner/>
+    </>;
+    return <><ProfileCardButton business={business} editor/>
+      {business.status === "active" && business.id > 0 && <LetterPreviewButton businessTitle={business.title}/>}
+      <button type="button" className={management.hide} aria-label={business.title + " — siyahıda müvəqqəti gizlət"}
+      onClick={() => setHidden(current => new Set(current).add(business.id))}>
+      <EyeOff size={16} aria-hidden="true"/> Gizlət
+    </button><BusinessRemovalRequest business={business}/></>;
+  }
   return <div className={styles.businessPanel}>
-    <div className={styles.businessHeading}><h2>Biznes siyahısı</h2><Link href="/ownerships/create"><Plus size={17}/> Yeni biznes</Link></div>
-    {loading ? <LoadingSpinner label="Bizneslər yüklənir" size="page"/> : loadError ? <p role="alert">{loadError} <button type="button" onClick={() => {
+    <div className={styles.businessHeading}>
+      <h2>Biznes siyahısı</h2><Link href="/ownerships/create"><Plus size={17}/> Yeni biznes</Link>
+    </div>
+    {loading || academy.checking ? <LoadingSpinner label="Bizneslər yüklənir" size="page"/> : loadError ? <p role="alert">{loadError} <button type="button" onClick={() => {
       setLoadError(""); setLoading(true); setAttempt(value => value + 1);
-    }}>Yenidən cəhd et</button></p> : !businesses.length ? <div className={styles.empty}><Store size={35}/><h2>Hələ biznes yoxdur</h2><p>İlk biznesinizi əlavə edərək başlayın.</p></div> : listView ? <div className={styles.tableWrap}><table className={styles.listingTable}><caption className="sr-only">Bizneslərim</caption><thead><tr><th scope="col">Biznes</th><th scope="col">Əlaqə nömrəsi</th><th scope="col">Sloqan</th><th scope="col">Status</th><th scope="col">Paket</th><th scope="col">İş günləri</th><th scope="col">Əməliyyat</th></tr></thead><tbody>{businesses.map(business => <tr key={business.id}><td><div className={styles.businessTableIdentity}><img src={business.main_image_full || ""} alt=""/><strong>{business.title}</strong></div></td><td><a href={`tel:${business.mobile_number?.replace(/\s/g, "")}`}>{business.mobile_number}</a></td><td>{business.slogan}</td><td><span className={`${styles.businessStatus} ${business.status === "active" ? styles.statusActive : styles.statusPending}`}>{business.status === "active" ? <Check size={14}/> : <Clock size={14}/>} {business.status === "active" ? "Aktivdir" : "Gözləmədə"}</span></td><td><PackageState business={business} onPay={() => setPaying(business)}/></td><td className={styles.workHours}>{business.work_day_names?.join(", ") || "Qeyd edilməyib"}</td><td><div className={styles.tableActions}><button onClick={() => router.push(`/ownerships/${business.id}/edit`)} aria-label={`${business.title} — redaktə et`}><Pencil size={15}/></button><button onClick={() => setAction({ type: "delete", business })} aria-label={`${business.title} — sil`}><Trash2 size={15}/></button></div></td></tr>)}</tbody></table></div> : <div className={styles.businessCards}>{businesses.map(business => <div key={business.id} className={styles.businessCardWrap}><BusinessCard business={business} onEdit={() => router.push(`/ownerships/${business.id}/edit`)} onDelete={() => setAction({ type: "delete", business })}/><PackageState business={business} onPay={() => setPaying(business)}/></div>)}</div>}
+    }}>Yenidən cəhd et</button></p> : !businesses.length ? <div className={styles.empty}>
+      <Store size={35}/><h2>Hələ biznes yoxdur</h2><p>İlk biznesinizi əlavə edərək başlayın.</p>
+    </div> : <>
+      <p className={management.note}>Gizlətmə yalnız bu siyahıya aiddir və səhifəni yeniləyənədək qüvvədədir.
+        {" "}Biznesi silmək üçün <Link href="/messages?view=support&ticket=new">dəstəyə yazın</Link>.</p>
+      {visible.length < businesses.length && <p className={management.note} role="status">
+        {businesses.length-visible.length} biznes gizlədilib. <button type="button" onClick={()=>setHidden(new Set())}>Hamısını yenidən göstər</button>
+      </p>}
+      {visible.length > 0 && (listView ? <div className={styles.tableWrap}>
+        <table className={styles.listingTable}>
+          <caption className="sr-only">Bizneslərim</caption>
+          <thead><tr>{["Biznes","Əlaqə nömrəsi","Sloqan","Status","Paket","İş günləri","Əməliyyat"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+          <tbody>{visible.map(business => <tr key={business.id}>
+            <td><div className={styles.businessTableIdentity}>
+              {business.main_image_full && <img src={business.main_image_full} alt=""/>}<strong>{business.title}</strong>
+            </div></td>
+            <td>{business.mobile_number ? <a href={`tel:${business.mobile_number.replace(/\s/g,"")}`}>{business.mobile_number}</a> : "—"}</td>
+            <td>{business.slogan}</td>
+            <td><span className={`${styles.businessStatus} ${business.status === "active" ? styles.statusActive : styles.statusPending}`}>
+              {business.status === "active" ? <Check size={14}/> : <Clock size={14}/>} {business.status === "active" ? "Aktivdir" : "Gözləmədə"}
+            </span></td>
+            <td><PackageState business={business} onPay={() => setPaying(business)}/></td>
+            <td className={styles.workHours}>{business.work_day_names?.join(", ") || "Qeyd edilməyib"}</td>
+            <td><div className={styles.tableActions}><button type="button" onClick={() => editBusiness(business)}
+              aria-label={`${business.title} — redaktə et`}><Pencil size={15}/></button></div>{businessActions(business)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div> : <div className={styles.businessCards}>
+        {visible.map(business => <div key={business.id} className={styles.businessCardWrap}>
+          <BusinessCard business={business} onEdit={() => editBusiness(business)}/>
+          <PackageState business={business} onPay={() => setPaying(business)}/>
+          {businessActions(business)}
+        </div>)}
+      </div>)}
+    </>}
     {paying && <BusinessPackageDialog business={{ id: paying.id, title: paying.title, package: paying.package }} onClose={() => setPaying(null)} onPaid={() => setAttempt(value => value + 1)}/>}
-    {action && <dialog ref={dialog} className={styles.profileDialog} onCancel={() => setAction(null)} aria-labelledby="business-action-title"><div className={styles.modalHeading}><h2 id="business-action-title">{action.type === "edit" ? "Biznesi redaktə et" : "Biznesi sil"}</h2><button type="button" onClick={() => setAction(null)} aria-label="Bağla"><X size={20}/></button></div>{action.type === "delete" ? <><p>“{action.business.title}” demo siyahınızdan silinsin?</p><div className={styles.modalFooter}><button onClick={() => setAction(null)}>İmtina et</button><button type="submit" onClick={() => { setBusinesses(previous => previous.filter(item => item.id !== action.business.id)); setAction(null); }}>Sil</button></div></> : <form onSubmit={event => { event.preventDefault(); const data = new FormData(event.currentTarget); setBusinesses(previous => previous.map(item => item.id === action.business.id ? { ...item, title: String(data.get("title")), mobile_number: String(data.get("phone")), slogan: String(data.get("slogan")) } : item)); setAction(null); }}><label>Biznes adı<input name="title" defaultValue={action.business.title} required/></label><label>Əlaqə nömrəsi<input name="phone" type="tel" defaultValue={action.business.mobile_number || ""} required/></label><label>Sloqan<input name="slogan" defaultValue={action.business.slogan || ""}/></label><div className={styles.modalFooter}><button type="button" onClick={() => setAction(null)}>İmtina et</button><button type="submit">Yadda saxla</button></div></form>}</dialog>}
   </div>;
 }

@@ -25,11 +25,13 @@ export function RouteProgress() {
   const startKey = useRef<string | null>(null);
   const trickleTimer = useRef<number | undefined>(undefined);
   const hideTimer = useRef<number | undefined>(undefined);
+  const showTimer = useRef<number | undefined>(undefined);
   const safetyTimer = useRef<number | undefined>(undefined);
 
   const clearTimers = () => {
     window.clearInterval(trickleTimer.current);
     window.clearTimeout(hideTimer.current);
+    window.clearTimeout(showTimer.current);
     window.clearTimeout(safetyTimer.current);
   };
 
@@ -60,7 +62,7 @@ export function RouteProgress() {
     startKey.current = routeKey(new URL(window.location.href));
     clearTimers();
     setProgress(8);
-    setVisible(true);
+    showTimer.current = window.setTimeout(() => setVisible(true), 160);
     trickle();
   }, [trickle]);
 

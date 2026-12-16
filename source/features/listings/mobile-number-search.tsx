@@ -27,6 +27,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
   const pathname = usePathname();
   const caption = useId();
   const positions = useRef<Array<HTMLInputElement | null>>([]);
+  const lastRequested = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [local, setLocal] = useState<MobileNumberQuery | null>(null);
   const [pending, startTransition] = useTransition();
@@ -37,6 +38,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
   useEffect(() => {
     function reset() {
       clearTimeout(timer.current);
+      lastRequested.current = null;
       setLocal(null);
     }
     window.addEventListener("popstate", reset);
@@ -55,8 +57,10 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
     writeMobileNumberQuery(query, filter);
     query.delete("page");
     const search = query.toString();
+    if (pending && lastRequested.current === search) return;
     startTransition(() => {
       if (pending || search !== previous) {
+        lastRequested.current = search;
         router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
       }
       setLocal(null);
@@ -91,7 +95,7 @@ export function MobileNumberSearch({ applied = emptyMobileNumber, showCreateLink
     </p>
     <div className={styles.searchFields}>
       <div className={styles.numberControls}>
-        <div className={styles.prefixControl}>
+        <div>
           <label htmlFor={`${caption}-prefix`}>Prefiks</label>
           <div className={styles.prefixPicker}>
             <span className={styles.prefixFace} aria-hidden="true">

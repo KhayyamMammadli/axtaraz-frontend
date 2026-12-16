@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ListingFieldOption } from "@/features/listings/edit-api";
+import { datingPrimaryFields, supportsIndexedFacet } from "./catalog-scope";
 import { catalogFilters, catalogMatcher, withoutCatalogFilters } from "./catalog-filters";
 import { filtersToQuery, parseFilters, searchParamsRecord } from "./filter-url";
 import { getServiceFilterFields, serviceInventory } from "./service-filters";
@@ -66,10 +67,47 @@ test("lost item attributes combine without inferring a reward from price", () =>
 
 test("nine specialties retain all controls even with no listings", () => {
   const fields = ["98", "99", "100", "101", "103", "104", "105", "108", "110"].flatMap(getServiceFilterFields);
-  assert.equal(fields.length, 18);
-  assert.equal(fields.flatMap(field => field.choices).length, 64);
+  assert.equal(fields.filter(field => field.id !== "srv_slot").length, 18);
+  assert.equal(fields.filter(field => field.id === "srv_slot").length, 9);
+  assert.equal(serviceInventory({ categoryId: "104" }).options([]).srv_slot, undefined);
+  assert.equal(fields.flatMap(field => field.choices).length, 67);
   const query = parseFilters({ category: "104", asrv_type: "child", asrv_schedule: "night" });
   const care = serviceInventory(query);
   assert.ok(care.matches({ title: "Gecə dayə xidməti" }));
   assert.ok(!care.matches({ title: "Gündüz dayə xidməti" }));
+});
+
+test("parent and general goods categories suppress unrelated operating systems but preserve applied choices", () => {
+  for (const category of ["6", "34", "8", "36", "9", "37"]) {
+    assert.equal(supportsIndexedFacet(category, 2, false), false);
+    assert.equal(supportsIndexedFacet(category, 2, true), true);
+    assert.equal(supportsIndexedFacet(category, 1, false), true);
+  }
+  for (const category of [undefined, "2", "65", "69", "77", "78"]) {
+    assert.equal(supportsIndexedFacet(category, 2, false), true);
+  }
+  assert.equal(supportsIndexedFacet("120", 109, false), true);
+  assert.equal(supportsIndexedFacet("120", 105, false), false);
+  assert.equal(supportsIndexedFacet("116", 2, false), false);
+});
+
+test("dating prioritizes age, city and purpose and drops stale price limits and price sorting", () => {
+  const keys = ["aform_123", "rform_125", "location", "aform_124"];
+  assert.deepEqual(datingPrimaryFields(keys), keys);
+  assert.deepEqual(datingPrimaryFields(["a123", "a124", "r125"]), ["a123", "r125", "location", "a124"]);
+  const query = new URLSearchParams("category=135&price_from=50&price_to=500&sort=cheap&location=Bakı&rform_125=22~38");
+  const filters = parseFilters(searchParamsRecord(query));
+  assert.equal(filters.priceFrom, undefined);
+  assert.equal(filters.priceTo, undefined);
+  assert.equal(filters.sortBy, undefined);
+  const next = new URLSearchParams(filtersToQuery(query, { ...filters, priceFrom: "60", sortBy: "expensive" }));
+  assert.equal(next.get("location"), "Bakı");
+  assert.equal(next.get("rform_125"), "22~38");
+  assert.equal(next.has("price_from"), false);
+  assert.equal(next.has("price_to"), false);
+  assert.equal(next.has("sort"), false);
+  assert.equal(parseFilters({category: "135", sort: "newest"}).sortBy, "newest");
+  const tickets = parseFilters({category: "136", price_to: "50", sort: "cheap"});
+  assert.equal(tickets.priceTo, "50");
+  assert.equal(tickets.sortBy, "cheap");
 });

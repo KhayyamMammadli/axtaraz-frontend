@@ -3,7 +3,7 @@
 .statusTabs:global(.feed-tabs) {
   height: 42px;
   gap: 17px;
-  margin-block: 18px 11px;
+  margin-block: 11px 10px;
   scrollbar-width: none;
 }
 
@@ -37,7 +37,7 @@
 @media (max-width: 640px) {
   .statusTabs:global(.feed-tabs) {
     gap: 13px;
-    margin-block-start: 15px;
+    margin-block: 7px 8px;
   }
 }
 

@@ -47,3 +47,29 @@ export function priceComparison(plan: BusinessPackage, days: number) {
   const savings = Math.round(base * 100) * periods - Math.round(total * 100);
   if (savings > 0) return { savings: savings / 100, perPeriod: total / periods };
 }
+
+type AccountBusiness = {
+  id: number;
+  package?: { status?: string | null; id?: number | null; ends_at?: string | null } | null;
+  listings?: { remaining?: number | null; limit?: number | null } | null;
+};
+
+export async function loadAccountBusiness(id: number, signal?: AbortSignal): Promise<AccountBusiness> {
+  const response = await fetch("/api/my/ownerships/" + id, { signal, cache: "no-store" });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || payload?.success !== true || payload.data?.id !== id) throw new Error("Paket məlumatı təsdiqlənmədi.");
+  return payload.data;
+}
+
+export function allowsSocialLinks(business: AccountBusiness, plans: BusinessPackage[]) {
+  const expiry = business.package?.ends_at;
+  if (expiry && /(?:Z|[+-]\d{2}:\d{2})$/.test(expiry) && !(Date.parse(expiry) > Date.now())) return false;
+  const plan = plans.find(item => item.id === business.package?.id);
+  return business.package?.status === "active" && plan?.features.some(feature => feature.key === "social_links" && feature.value === "1") === true;
+}
+
+export function currentBalance(business: AccountBusiness) {
+  const remaining = business.listings?.remaining;
+  if (business.package?.status !== "active" || typeof remaining !== "number" || !Number.isSafeInteger(remaining) || remaining < 0) return;
+  return { remaining, end: business.package.ends_at };
+}

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { localSamplesEnabled } from "@/features/search/sample-access";
+import { getLocalSamples } from "@/features/search/local-samples";
+import { REGISTRATION_PLATES_CATEGORY } from "@/features/listings/registration-plates";
 import { RegistrationPlateDemo } from "@/features/listings/registration-plate-demo";
 
 export const metadata: Metadata = {
@@ -8,7 +11,8 @@ export const metadata: Metadata = {
 };
 
 export default function RegistrationPlateDemoPage() {
-  if (process.env.NODE_ENV !== "development") notFound();
+  if (!localSamplesEnabled()) notFound();
 
-  return <RegistrationPlateDemo />;
+  return <RegistrationPlateDemo listings={getLocalSamples(REGISTRATION_PLATES_CATEGORY)}
+    previewNumber={{ region: "00", series: "AA", serial: "000" }} />;
 }

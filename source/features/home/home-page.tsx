@@ -1,70 +1,49 @@
+import { withLocalGuides } from "@/features/posts/local-guides";
+import { publicInventory } from "@/features/search/public-search";
+import { resolvePostLinks } from "@/features/posts/related-listings";
+import type { BlogPost } from "@/features/posts/api";
+import { DiscoveryTracker } from "@/features/home/discovery-tracker";
+import { withLocalBusiness } from "@/features/ownerships/local-business";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PremiumBusinesses } from "./premium-businesses";
 import { getHomeData } from "./home-api";
+import { getHomeFeed } from "./feed-api";
 import { HomeListings } from "./home-listings";
 import { getOwnerships } from "@/features/ownerships/api";
 import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
 import { PostCard } from "@/features/posts/post-card";
-import { getListingCatalog } from "@/features/listings/catalog-api";
-import { orderRootCategories } from "@/features/listings/catalog-order";
-import { categoryHref } from "@/features/listings/catalog-tree";
-import { CatalogPhotoIcon } from "@/components/catalog-photo-icon";
-import { getCatalogCategoryIcon } from "@/components/catalog-category-icons";
 import { HomeCategoryShortcuts } from "./home-category-shortcuts";
-import type { CatalogCategory } from "@/features/listings/catalog-tree";
-import type { Listing } from "@/features/listings/data";
+import { trainingListings } from "@/features/ownerships/training-inventory";
+import { getNumberCardPreview } from "@/features/search/local-samples";
 import styles from "./home-page.module.css";
 
-const desktopShortcutCount = 8;
-const shortcutLabels: Partial<Record<number, string>> = {
-  3: "Daşınmaz əmlak", 6: "Şəxsi əşyalar", 8: "Ev və bağ", 14: "Ehtiyat hissələri",
-  15: "Geyimlər", 16: "Gözəllik və sağlamlıq", 17: "Hobbi və asudə", 23: "Hazır bizneslər",
-  24: "Tibbi məhsullar", 25: "Zinət əşyaları", 26: "Restoran və kafe", 27: "Qida məhsulları",
-};
-const numberCardPreview: [Listing, Listing] = [
-  {
-    id: "preview-registration-plate", slug: "preview-registration-plate", title: "Qeydiyyat nişanı",
-    price: "3.200 ₼", location: "Bakı", age: "Bu gün", image: "",
-    registrationPlate: { region: "77", series: "LP", serial: "727" },
-  },
-  {
-    id: "preview-mobile-number", slug: "preview-mobile-number", title: "Azercell mobil nömrəsi",
-    price: "120 ₼", location: "Bakı", age: "Bu gün", image: "",
-    mobileNumber: { prefix: "50", digits: "7070101" },
-  },
-];
+type HomeProps = { showNumberPreview: boolean; latest: boolean };
 
-function categoryShortcut({ id, title }: CatalogCategory) {
-  const Icon = getCatalogCategoryIcon(id);
-  return (
-    <Link key={id} href={categoryHref(id)} prefetch={false} className={styles.category} title={title}>
-      <span className={styles.icon} aria-hidden="true">
-        <CatalogPhotoIcon categoryId={id} size={53} fallback={<Icon size={28} strokeWidth={1.7} />} />
-      </span>
-      <span className={styles.categoryLabel}>{shortcutLabels[id] ?? title}</span>
-    </Link>
-  );
+export function HomePage(props: HomeProps) {
+  return <div className={`page-shell ${styles.homePage}`}>
+    <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
+    <DiscoveryTracker />
+      <HomeCategoryShortcuts />
+    <Suspense fallback={<p role="status">Elanlar yüklənir…</p>}><HomeContent {...props}/></Suspense>
+  </div>;
 }
 
-export async function HomePage({ showNumberPreview }: { showNumberPreview: boolean }) {
-  const [{ feed: listings, posts, ownerships }, directory, catalog] = await Promise.all([
-    getHomeData(), getOwnerships(), getListingCatalog().catch(() => []),
+async function HomeContent({ showNumberPreview, latest }: HomeProps) {
+  const [{ feed: listings, posts: homePosts, ownerships }, directory, newest] = await Promise.all([
+    getHomeData(), getOwnerships(), getHomeFeed("latest").catch(() => null),
   ]);
-  const ordered = orderRootCategories(catalog);
-  const shortcuts = ordered.slice(0, desktopShortcutCount);
-  const remaining = ordered.slice(desktopShortcutCount);
+  const posts = withLocalGuides(homePosts);
   // The home API curates its own list, so also include any eligible businesses from the public directory.
   const homeBusinesses = new Map(ownerships.map(business => [business.id, business]));
   for (const business of directory.filter(isFeaturedBusiness)) homeBusinesses.set(business.id, business);
 
   return (
-    <div className={`page-shell ${styles.homePage}`}>
-      <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
-      {shortcuts.length > 0 && <HomeCategoryShortcuts featured={shortcuts.map(categoryShortcut)}
-        remaining={remaining.length ? remaining.map(categoryShortcut) : null} />}
-      <PremiumBusinesses businesses={[...homeBusinesses.values()]} />
-      <HomeListings initial={listings} numberPreview={showNumberPreview ? numberCardPreview : undefined} banner={
+    <>
+      <PremiumBusinesses businesses={withLocalBusiness([...homeBusinesses.values()])} />
+      <HomeListings key={latest ? "latest" : "premium"} initialTab={latest ? "latest" : "premium"}
+        initial={listings} newest={newest} courses={trainingListings().filter(item => item.priceAmount)} numberPreview={showNumberPreview ? getNumberCardPreview() : undefined} banner={
       <section key="home-feed-promo" className="infinity-promo-banner">
         <div className="infinity-promo-banner__content">
           <h2>Axtar.az&apos;da elan yerləşdir, satışların artsın.</h2>
@@ -85,11 +64,19 @@ export async function HomePage({ showNumberPreview }: { showNumberPreview: boole
         </div>
         {posts.length ? (
           <div className="blog-directory">
-            {posts.slice(0, 4).map(post => <PostCard key={post.id} post={post} />)}
+            <Suspense fallback={<p role="status">Bloqlar yüklənir…</p>}>
+              <HomePostCards posts={posts.slice(0, 4)}/>
+            </Suspense>
           </div>
         ) : <p>Hazırda göstəriləcək bloq yoxdur.</p>}
 
       </section>
-    </div>
+    </>
   );
+}
+
+async function HomePostCards({ posts }: { posts: BlogPost[] }) {
+  const cards = posts.some(post => post.related_products?.length)
+    ? resolvePostLinks(posts, await publicInventory()) : posts;
+  return cards.map(post => <PostCard key={post.id} post={post} />);
 }

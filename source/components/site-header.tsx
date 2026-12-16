@@ -1,21 +1,24 @@
 "use client";
+import { socialLinks } from "./site-contact";
+import { postFilterKeys } from "@/features/posts/post-filter-url";
 import { SearchSuggestions } from "./search-suggestions";
+import { EcosystemLinks } from "./ecosystem-links";
 import { SearchMark } from "@/components/search-mark";
 import { loginLinkClick } from "@/features/auth/login-modal-store";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import Form from "next/form";
 import Link from "next/link";
 import { ImageSearch } from "@/features/image-search/image-search";
 import { useUnreadCount } from "@/features/messages/use-unread-count";
 import { Heart, LayoutGrid, Menu, MessageCircle, X, List, Store, BookOpen, ArrowLeft, Home, UserRound } from "lucide-react";
-import { AccountMenu } from "./account-menu";
+import { AccountLogout, AccountMenu } from "./account-menu";
 import { CatalogPanel } from "./catalog-panel";
 import { CreateMenu } from "./create-menu";
 import { RegionPicker } from "./region-picker";
 import { SiteInfoAccordion } from "./site-info-accordion";
 import { useFavorites } from "@/features/favorites/favorites-store";
-import { useSession } from "@/features/auth/session";
+import { logoutFailure, useSession } from "@/features/auth/session";
 import { useListingCategoryScope, type CategoryBack } from "@/features/listings/category-scope";
 import { filtersToQuery, parseFilters, searchParamsRecord } from "@/features/search/filter-url";
 import { FOREIGN_PROPERTY_CATEGORY, isDomesticPropertyCategory } from "@/features/search/property-filter-fields";
@@ -33,7 +36,15 @@ const headerScrollStart = 12;
 const headerScrollTravel = 64;
 const filterDirectoryPath = /^\/(?:full-search|posts|ownerships)\/?$/;
 const listingSearchPath = /^\/full-search\/?$/;
-function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, category, resultNavigation, listingFilters, compact = false, onHome, onMobileSearchOpen }: {
+
+function PostFilterInputs() {
+  const params = useSearchParams();
+  return postFilterKeys.flatMap(key => params.getAll(key).map((value, index) =>
+    <input type="hidden" key={`${key}-${index}`} name={key} value={value} />
+  ));
+}
+
+function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, category, resultNavigation, listingFilters, compact = false, onHome, onSearchOpen }: {
   category?: SearchCategory;
   resultNavigation?: SearchResultsNavigation;
   listingFilters: string;
@@ -45,7 +56,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   setMetros: (value: string[]) => void;
   compact?: boolean;
   onHome: () => void;
-  onMobileSearchOpen?: () => void;
+  onSearchOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -86,10 +97,11 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   }
 
   function openSearch() {
+    onSearchOpen?.();
     setOpen(true);
     if (!expanded && compact && window.matchMedia("(max-width: 640px)").matches) {
       setExpanded(true);
-      onMobileSearchOpen?.();
+
     }
   }
 
@@ -142,12 +154,13 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
       <ArrowLeft size={20} aria-hidden="true"/>
     </Link>}
     <input ref={input} name="title" value={query} onFocus={openSearch} onClick={openSearch} onChange={e=>{setQuery(e.target.value);openSearch();}}
-      placeholder={searchPrompt} aria-label={scope === "all" && !searchCategory?.title ? "Elan axtar" : searchPrompt}
+      placeholder={searchPrompt} aria-label={scope === "all" && !searchCategory?.title ? "Elan, biznes və ya bloq axtar" : searchPrompt}
       autoComplete="off" enterKeyHint="search" aria-expanded={scoped ? undefined : open} aria-controls={open && !scoped ? discoveryId : undefined}/>
-    {!hasQuery && !scoped && <ImageSearch triggerClassName={styles.imageTrigger} searchFilters={photoFilters.toString()} onOpen={() => setOpen(false)}/>}
+    {!hasQuery && !scoped && <ImageSearch categoryTitle={searchCategory?.title} triggerClassName={styles.imageTrigger} searchFilters={photoFilters.toString()} onOpen={() => setOpen(false)}/>}
     {domesticLocations && !isDomesticPropertyCategory(searchCategory?.id) && <div className={styles.region} onFocusCapture={()=>setOpen(false)} onPointerDown={()=>setOpen(false)}><RegionPicker value={region} onChange={setRegion} metros={metros} onMetrosChange={setMetros}/></div>}
     {hasQuery && <button type="button" className={styles.clear} aria-label="Mətni təmizlə"
       onPointerDown={event => event.preventDefault()} onClick={clearQuery}><X size={19} aria-hidden="true"/></button>}
+    {scope === "posts" && <Suspense fallback={null}><PostFilterInputs /></Suspense>}
     {retainedFilters.map(([key, value], index) => <input type="hidden" key={`${key}-${index}`} name={key} value={value}/>)}
     {searchMetros.map(value => <input type="hidden" name="metro" value={value} key={value}/>)}
     {searchRegions.map(value => <input type="hidden" name="location" value={value} key={value}/>)}
@@ -162,13 +175,6 @@ const sectionLinks = [
   { label: "Elanlar", href: "/full-search", match: /^\/(?:$|(?:full-search|photo-search|ad)(?:\/|$))/, icon: List },
   { label: "Bizneslər", href: "/ownerships", match: /^\/ownerships(?:\/|$)/, icon: Store },
   { label: "Bloqlar", href: "/posts", match: /^\/posts?(?:\/|$)/, icon: BookOpen },
-];
-
-const socialLinks = [
-  { name: "Facebook", href: "https://www.facebook.com/axtar.az/" },
-  { name: "Instagram", href: "https://www.instagram.com/axtar.az/" },
-  { name: "LinkedIn", href: "https://www.linkedin.com/company/axtar-az/", image: "Linkedin" },
-  { name: "WhatsApp", href: "https://wa.me/994500000000" },
 ];
 
 function SectionNavigation({ inMenu = false, onNavigate }: { inMenu?: boolean; onNavigate?: () => void }) {
@@ -187,6 +193,8 @@ function SectionNavigation({ inMenu = false, onNavigate }: { inMenu?: boolean; o
 }
 
 function InfoMenu({ close }: { close: () => void }) {
+  const { customer, error } = useSession();
+  const retryLogout = error === logoutFailure;
   const panel = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -198,6 +206,13 @@ function InfoMenu({ close }: { close: () => void }) {
       <div className="info-menu-inner">
         <SectionNavigation inMenu onNavigate={close} />
         <SiteInfoAccordion />
+        <EcosystemLinks placement="mobile-menu" />
+        {(customer || retryLogout) && (
+          <div className="mobile-menu-signout">
+            {retryLogout && <p role="alert">{logoutFailure}</p>}
+            <AccountLogout onDone={close} retry={retryLogout} />
+          </div>
+        )}
         <div className="info-menu-footer">
           <nav className="info-socials" aria-label="Sosial şəbəkələr">
             {socialLinks.map(({ name, href, image }) => (
@@ -206,7 +221,7 @@ function InfoMenu({ close }: { close: () => void }) {
               </a>
             ))}
           </nav>
-          <span className="info-country"><span aria-hidden="true">🇦🇿</span> Azərbaycan</span>
+          <span className="info-language" lang="az"><span aria-hidden="true">🇦🇿</span> Azərbaycan dili</span>
         </div>
       </div>
     </section>
@@ -218,6 +233,7 @@ function searchResultsBack(params: URLSearchParams, title: string, category?: Se
 
   if (title.trim()) {
     params.delete("title");
+    params.delete("section");
     query = params.toString();
     label = category ? "Kateqoriya nəticələrinə qayıt" : "Bütün elanlara qayıt";
   } else if (params.has("photo")) {
@@ -248,6 +264,10 @@ function SearchUrlSync({ setQuery, setRegion, setMetros, setCategory, setListing
   const categoryScope = useListingCategoryScope();
   const title = (params.get("title") ?? "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 255);
   const listingSearch = listingSearchPath.test(pathname);
+  useEffect(() => {
+    if (!listingSearch && !["/ownerships", "/posts"].includes(pathname)) return;
+    try { sessionStorage.setItem("axtar:last-search", pathname + window.location.search); } catch { /* optional */ }
+  }, [pathname, params, listingSearch]);
   const activeCategory = listingSearch ? params.get("category") : null;
   useEffect(() => {
     if (pathname === "/") setQuery("");
@@ -280,13 +300,16 @@ function SearchUrlSync({ setQuery, setRegion, setMetros, setCategory, setListing
 }
 export function SiteHeader(){
   const pathname=usePathname();
-  const router=useRouter();
   const { customer, loading: sessionLoading, error: sessionError } = useSession();
   const loggedIn = !!customer;
   const unreadCount = useUnreadCount();
   const { ids: favorites } = useFavorites();
   const favoriteCount = favorites.products.length + favorites.ownerships.length + favorites.posts.length;
-  const[query,setQuery]=useState(""),[region,setRegion]=useState<string[]>([]),[catalogOpen,setCatalogOpen]=useState(false),[mobileMenu,setMobileMenu]=useState(false),[compact,setCompact]=useState(false);
+  const[query,setQuery]=useState(""),[region,setRegion]=useState<string[]>([]),[compact,setCompact]=useState(false);
+  const [panel, setPanel] = useState<"menu" | "catalog" | null>(null);
+  const mobileMenu = panel === "menu";
+  const catalogOpen = panel === "catalog";
+  const opener = useRef<HTMLButtonElement | null>(null);
   const [metros,setMetros]=useState<string[]>([]);
   const [category,setCategory]=useState<SearchCategory>();
   const [resultNavigation,setResultNavigation]=useState<SearchResultsNavigation>();
@@ -305,35 +328,60 @@ export function SiteHeader(){
     setQuery("");
     setRegion([]);
     setMetros([]);
-    setCatalogOpen(false);
-    setMobileMenu(false);
+    setPanel(null);
     if (pathname === "/") window.scrollTo({ top: 0, behavior: "instant" });
   }
-  function toggleCatalog() {
-    setMobileMenu(false);
-    setCatalogOpen(open => !open);
+  function togglePanel(button: HTMLButtonElement, next: "menu" | "catalog") {
+    opener.current = button;
+    setPanel(current => current === next ? null : next);
+  }
+  function catalogKeyboard(event: React.KeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const button = event.currentTarget;
+    opener.current = button;
+    setPanel("catalog");
+    const root = headerRef.current;
+    if (!root) return;
+    const focusRow = () => {
+      const id = button.getAttribute("aria-controls");
+      const row = id && document.getElementById(id)?.querySelector<HTMLElement>("[data-catalog-row], button, a");
+      if (!row || document.activeElement !== button) return false;
+      row.focus();
+      return true;
+    };
+    if (focusRow()) return;
+    const observer = new MutationObserver(() => { if (focusRow() || document.activeElement !== button) observer.disconnect(); });
+    observer.observe(root, { childList: true, subtree: true });
+    window.setTimeout(() => observer.disconnect(), 12000);
   }
   function navigateFromCatalog() {
-    setCatalogOpen(false);
+    setPanel(null);
   }
-  function openMobileSearch() {
-    setCatalogOpen(false);
-    setMobileMenu(false);
+  function onSearchFocus() {
+    setPanel(null);
     setNavigationHidden(false);
   }
   useEffect(() => {
     if (!catalogOpen && !mobileMenu) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!headerRef.current?.contains(event.target as Node)) { setCatalogOpen(false); setMobileMenu(false); }
+      if (!headerRef.current?.contains(event.target as Node)) { setPanel(null); }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if (mobileMenu && headerRef.current?.querySelector("#site-info-menu")?.contains(document.activeElement)) {
-        const menuToggle = window.matchMedia("(max-width: 640px)").matches ? ".compact-menu-toggle" : ".menu-toggle";
-        headerRef.current.querySelector<HTMLButtonElement>(menuToggle)?.focus({ preventScroll: true });
+      if (event.key === "Tab" && mobileMenu) {
+        const controls = Array.from(headerRef.current?.querySelectorAll<HTMLElement>(
+          "#site-info-menu :is(a[href],button:not(:disabled))"
+        ) ?? []).filter(control => !control.closest("[inert]") && control.getClientRects().length);
+        if (!controls.length) return;
+        const first = controls[0], last = controls[controls.length - 1];
+        if (document.activeElement === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
       }
-      setCatalogOpen(false);
-      setMobileMenu(false);
+      if (event.key !== "Escape") return;
+      setPanel(null);
+      opener.current?.focus({ preventScroll: true });
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -342,7 +390,7 @@ export function SiteHeader(){
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [catalogOpen, mobileMenu]);
-  useEffect(() => { setCatalogOpen(false); setMobileMenu(false); }, [pathname]);
+  useEffect(() => { setPanel(null); }, [pathname]);
   useEffect(() => {
     setNavigationHidden(false);
     let previousY = window.scrollY;
@@ -419,38 +467,38 @@ export function SiteHeader(){
   }, [pathname, hasScrollLinkedHeader, catalogOpen, mobileMenu]);
   return <><header ref={headerRef} className={`${(compact || isAuthRoute) && !isMessagesRoute ? "site-header is-compact" : "site-header"}${hasScrollLinkedHeader ? " scroll-linked-header" : ""}${hasStickyFilters ? " has-sticky-filters" : ""}${isMessagesRoute ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
     <div className="topbar" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="topbar-inner page-shell-wide">
-      <Link href="/" className="brand"><img src="/img/logo.svg" alt="axtar.az"/></Link>
-      <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>
+      <Link href="/" className="brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="axtar.az"/></Link>
+      <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={event => togglePanel(event.currentTarget, "menu")}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>
       <SectionNavigation />
-      <div className="account-actions"><><Link className="icon-button" href="/favorites" aria-label="Seçilmişlər"><Heart size={21}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link><Link className="icon-button" href="/messages" aria-label="Mesajlar"><MessageCircle size={20}/>{unreadCount>0&&<span className="favorites-badge">{unreadCount}</span>}</Link><AccountMenu/></></div>
+      <div className="account-actions"><><Link className="icon-button" href="/favorites" aria-label={favoriteCount ? "Seçilmişlər, " + favoriteCount : "Seçilmişlər"}><Heart size={21}/>{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</Link><Link className="icon-button" href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"}><MessageCircle size={20}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link><AccountMenu/></></div>
     </div></div>
     <Suspense fallback={null}><SearchUrlSync setQuery={setQuery} setRegion={setRegion} setMetros={setMetros} setCategory={setCategory} setListingFilters={setListingFilters} setResultNavigation={setResultNavigation}/></Suspense>
-    {mobileMenu && <InfoMenu close={()=>setMobileMenu(false)}/> }
+    {mobileMenu && <InfoMenu close={() => setPanel(null)}/> }
     {!isMessagesRoute&&<div className="searchbar-wrap page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="searchbar">
-      <button type="button" className={catalogOpen ? "catalog-button is-open" : "catalog-button"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "desktop-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={20} strokeWidth={1.8} aria-hidden="true"/>Kataloq</button>
-      <SearchForm onHome={resetHomeSearch} category={category} listingFilters={listingFilters} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros}/>
+      <button type="button" className={catalogOpen ? "catalog-button is-open" : "catalog-button"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "desktop-catalog" : undefined} onClick={event => togglePanel(event.currentTarget, "catalog")} onKeyDown={catalogKeyboard}><CatalogIcon size={20} strokeWidth={1.8} aria-hidden="true"/>Kataloq</button>
+      <SearchForm onHome={resetHomeSearch} onSearchOpen={onSearchFocus} category={category} listingFilters={listingFilters} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros}/>
       <CreateMenu/>
     </div>{catalogOpen&&<CatalogPanel id="desktop-catalog" close={navigateFromCatalog}/>}</div>}
     <div className="compact-header page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && !compact}>
-      <Link href="/" className="compact-brand" aria-label="axtar.az"><img src="/img/logo.svg" alt=""/></Link>
+      <Link href="/" className="compact-brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt=""/></Link>
       {!pathname.startsWith("/messages")&&<><div className="compact-catalog-wrap">
-      <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={toggleCatalog}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
+      <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={event => togglePanel(event.currentTarget, "catalog")} onKeyDown={catalogKeyboard}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
         {catalogOpen&&<CatalogPanel id="compact-catalog" close={navigateFromCatalog}/>}
       </div>
-      <SearchForm onHome={resetHomeSearch} category={category} resultNavigation={resultNavigation} listingFilters={listingFilters} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} compact onMobileSearchOpen={openMobileSearch}/></>}
-      <button className="compact-menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={()=>{setMobileMenu(!mobileMenu);setCatalogOpen(false);}}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
+      <SearchForm onHome={resetHomeSearch} category={category} resultNavigation={resultNavigation} listingFilters={listingFilters} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} compact onSearchOpen={onSearchFocus}/></>}
+      <button className="compact-menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={event => togglePanel(event.currentTarget, "menu")}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
       {!pathname.startsWith("/messages")&&<CreateMenu compact/>}
-      <Link className="compact-favorite" href="/favorites" aria-label="Seçilmişlər"><Heart size={22}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</Link>
-      <Link className="compact-message" href="/messages" aria-label="Mesajlar"><MessageCircle size={21}/>{unreadCount>0&&<span className="favorites-badge">{unreadCount}</span>}</Link>
+      <Link className="compact-favorite" href="/favorites" aria-label={favoriteCount ? "Seçilmişlər, " + favoriteCount : "Seçilmişlər"}><Heart size={22}/>{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</Link>
+      <Link className="compact-message" href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"}><MessageCircle size={21}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>
       <AccountMenu compact/>
     </div>
   </header><nav className="mobile-bottom-nav" aria-label="Mobil əsas keçidlər">
     <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className={pathname === "/" ? "is-active" : ""}><Home size={25} strokeWidth={1.8}/><small>Ana səhifə</small></Link>
-    <Link href="/favorites" aria-current={pathname.startsWith("/favorites") ? "page" : undefined} className={pathname.startsWith("/favorites") ? "is-active" : ""}><span className="mobile-favorite-symbol"><Heart size={25} strokeWidth={1.8}/>{favoriteCount > 0 && <span className="favorites-badge">{favoriteCount}</span>}</span><small>Seçilmişlər</small></Link>
+    <Link href="/favorites" aria-label={favoriteCount ? "Seçilmişlər, " + favoriteCount : "Seçilmişlər"} aria-current={pathname.startsWith("/favorites") ? "page" : undefined} className={pathname.startsWith("/favorites") ? "is-active" : ""}><span className="mobile-favorite-symbol"><Heart size={25} strokeWidth={1.8}/>{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</span><small>Seçilmişlər</small></Link>
     <CreateMenu compact mobile/>
-    <Link href="/messages" aria-current={pathname.startsWith("/messages") ? "page" : undefined} className={pathname.startsWith("/messages") ? "is-active" : ""}><span className="mobile-favorite-symbol"><MessageCircle size={25} strokeWidth={1.8}/>{unreadCount>0&&<span className="favorites-badge">{unreadCount}</span>}</span><small>Mesajlarım</small></Link>
+    <Link href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"} aria-current={pathname.startsWith("/messages") ? "page" : undefined} className={pathname.startsWith("/messages") ? "is-active" : ""}><span className="mobile-favorite-symbol"><MessageCircle size={25} strokeWidth={1.8}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</span><small>Mesajlarım</small></Link>
     {!loggedIn && (sessionLoading || sessionError)
       ? <span className="mobile-account-placeholder" aria-busy={sessionLoading}><UserRound size={25} strokeWidth={1.8}/><small>Hesab</small></span>
-      : <Link href={loggedIn ? "/account/listings" : "/login"} onClick={loggedIn ? undefined : loginLinkClick} aria-current={pathname.startsWith("/account") || pathname === "/login" ? "page" : undefined} className={`${loggedIn ? "" : "mobile-login "}${pathname.startsWith("/account") || pathname === "/login" ? "is-active" : ""}`}><UserRound size={25} strokeWidth={1.8}/><small>{loggedIn ? "Kabinetim" : "Daxil ol"}</small></Link>}
+      : <Link href={loggedIn ? "/account/listings" : "/login"} onClick={loggedIn ? undefined : event => loginLinkClick(event, { next: "/account/listings" })} aria-current={pathname.startsWith("/account") || pathname === "/login" ? "page" : undefined} className={`${loggedIn ? "" : "mobile-login "}${pathname.startsWith("/account") || pathname === "/login" ? "is-active" : ""}`}><UserRound size={25} strokeWidth={1.8}/><small>{loggedIn ? "Kabinetim" : "Daxil ol"}</small></Link>}
   </nav></>;
 }

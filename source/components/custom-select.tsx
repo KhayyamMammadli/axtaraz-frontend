@@ -1,4 +1,5 @@
 "use client";
+import { normalizeCatalogText } from "@/features/search/catalog-option-matching";
 
 import { SearchMark } from "@/components/search-mark";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
@@ -24,7 +25,11 @@ export function CustomSelect({ id, name, label, value, onChange, options, requir
   const [invalid, setInvalid] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0, width: 0, height: 320 });
   const choices = clearLabel ? [{ value: "", label: clearLabel }, ...options] : options;
-  const visible = choices.filter(option => option.label.toLocaleLowerCase("az").includes(query.trim().toLocaleLowerCase("az")));
+  const words = normalizeCatalogText(query).split(" ");
+  const visible = choices.filter(option => {
+    const label = normalizeCatalogText(option.label);
+    return words.every(word => label.includes(word));
+  });
   const selected = options.find(option => option.value === value);
   function close(restoreFocus = false) { setOpen(false); if (restoreFocus) trigger.current?.focus({ preventScroll: true }); }
   function choose(option: Option) { onChange(option.value); setInvalid(false); close(true); }

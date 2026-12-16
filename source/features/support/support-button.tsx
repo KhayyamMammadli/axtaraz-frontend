@@ -18,9 +18,10 @@ export function SupportButton() {
   const unread = useSupportUnread();
   if (loading || !customer || pathname.startsWith("/messages")) return null;
 
+  const productId = pathname.match(/^\/ad\/[^/]+-([1-9]\d*)$/)?.[1];
   return (
     <Link
-      href="/messages?view=support"
+      href={productId ? `/messages?view=support&ticket=new&product_id=${productId}` : "/messages?view=support"}
       className={styles.fab}
       aria-label={unread > 0 ? `Dəstək: ${unread} oxunmamış cavab` : "Dəstək"}
       title="Dəstək"

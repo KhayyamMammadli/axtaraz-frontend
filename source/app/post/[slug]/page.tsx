@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPostAuthor, getPostBySlug, getPostImage, getPosts } from "@/features/posts/api";
+import { getPostAuthor, getPostBySlug, getPostImage, getReaderPosts } from "@/features/posts/api";
 
+import { publicInventory } from "@/features/search/public-search";
+import { resolvePostLinks } from "@/features/posts/related-listings";
+import { relatedPosts } from "@/features/posts/post-utils";
 import { PostDetail } from "@/features/posts/post-detail";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -29,8 +32,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PostPage({ params }: Props) {
   const { slug } = await params;
-  const [post, posts] = await Promise.all([getPostBySlug(slug), getPosts()]);
-  if (!post) notFound();
+  const [article, posts] = await Promise.all([getPostBySlug(slug), getReaderPosts().catch(() => [])]);
+  if (!article) notFound();
+  const visible = [article, ...relatedPosts(article, posts)];
+  const [post, ...similar] = visible.some(item => item.related_products?.length)
+    ? resolvePostLinks(visible, await publicInventory()) : visible;
 
   const image = getPostImage(post);
   const author = getPostAuthor(post);
@@ -42,13 +48,13 @@ export default async function PostPage({ params }: Props) {
     description: summary,
     ...(image ? { image } : {}),
     ...(post.created_at ? { datePublished: post.created_at } : {}),
-    ...(author ? { author: { "@type": "Person", name: author } } : {}),
+    ...(author ? { author: { "@type": post.ownership?.title ? "Organization" : "Person", name: author } } : {}),
     mainEntityOfPage: `https://axtar.az/post/${post.slug}`,
   };
 
 
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}/>
-    <PostDetail post={post} similar={posts.filter(item => item.id !== post.id).slice(0, 2)}/>
+    <PostDetail post={post} similar={similar}/>
   </>;
 }

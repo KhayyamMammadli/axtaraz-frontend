@@ -289,3 +289,17 @@
 .supportText small{overflow:hidden;color:#737b89;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
 .deletedMessage{color:#8a909b;font-style:italic}
 @media(max-width:680px){.modeSwitch{margin:10px 12px 0}.supportRow{margin:8px 12px 0;padding:8px 10px}}
+
+.listTitle,.searchScope,.threadRow{display:flex;align-items:center}
+.listTitle{justify-content:space-between;padding-right:16px}
+.listTitle button,.searchScope button,.rowStar,button.receipt,button.messageImage{border:0;background:transparent;color:inherit;cursor:pointer;padding:0}
+.listTitle button,.searchScope button,.status{font-size:13px;line-height:1.5}
+.searchScope,.status{padding:5px 14px;gap:5px}
+.searchScope button{padding:5px 8px;border-radius:10px}
+.searchScope button[aria-pressed="true"]{font-weight:600;background:#f2f3f5}
+.threadRow .conversation{min-width:0;flex:1}
+.threadRow mark{color:inherit;background:#ffe9ef}
+.rowStar{height:40px;width:35px;flex:none;color:#697386}
+.rowStar[aria-pressed=true]{color:var(--brand,#ff3558)}
+button.receipt{min-width:25px;min-height:24px}
+.status a{text-decoration:underline}

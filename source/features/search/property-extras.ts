@@ -1,16 +1,12 @@
+import { documentEvidence } from "./property-record";
 import type { DiscoveryField } from "./discovery-filters";
 
 type Choices = NonNullable<DiscoveryField["choices"]>;
 
 // These options supplement the structured fields. In particular, the seller's
 // account type does not establish ownership, and an unspecified deed is not a title.
-const documents: Choices = {
-  contract: ["Müqavilə", /\b(?:mtk )?muqavile(?:si|li| ile)?\b(?! (?:yox|olma|baglanacaq))/],
-  technical: ["Texniki pasport", /\b(?:texniki pasport|texpasport)(?:u|lu)?\b(?! (?:yox|olma))/],
-  municipal: ["Bələdiyyə sənədi", /\bbelediyye(?:nin)? (?:sened|qerar|serencam)\w*\b(?! (?:yox|olma))/],
-};
-
 const extraUtilities: Choices = {
+  other: ["Digər kommunal xətlər", /\bdiger kommunal xetler\b(?! (?:yox|olma))/],
   sewer: ["Kanalizasiya", /\bkanalizasiya(?:si|li)?\b(?!(?: xetti)? (?:yox|olma|yaxin|kecir|qosulmayib|cekilmeyib))/],
   none: ["Xətlər qoşulmayıb", /\b(?:kommunal xetler|kommunikasiyalar|hec bir xett) (?:hele )?(?:yoxdur|yoxdu|yox|qosulmayib|cekilmeyib)\b/],
 };
@@ -51,10 +47,10 @@ export const propertyExtras: DiscoveryField[] = [
     categories: [79, 80, 81, 82, 83], id: "property_publisher", label: "Elanı yerləşdirən",
     choices: {
       owner: ["Mülkiyyətçi", /\b(?:mulkiyyetci(?:yem|den)?|sahibinden|ev sahibi(?:yem|nden)|oz evim\w*|oz menzilim\w*|oz torpagim\w*|sahibi menem|sahibiyem)\b(?! (?:deyil|axtar|ile))/],
+      developer: ["Tikinti şirkəti", /\b(?:tikinti sirketinden|birbasa mtk[- ]?dan|insaat sirketinden|tikinti sirketi terefinden)\b(?! (?:deyil|yox))/],
       agent: ["Vasitəçi", /\b(?:maklerem|vasiteciyem|emlak agentliyi|dasinmaz emlak sirketi|(?:makler|vasiteci)(?=[.,;]|$)|(?:makler|vasiteci) (?:xidmeti|komissiyasi|haqqi|terefinden))\b(?! (?:yox|olma))/],
     },
   },
-  { categories: [79], id: "apartment_document", label: "Sənədin növü", choices: documents },
   {
     categories: [79], id: "apartment_layout", label: "Planlaşdırma",
     choices: {
@@ -62,15 +58,11 @@ export const propertyExtras: DiscoveryField[] = [
     },
   },
   {
-    categories: [79], id: "apartment_finish", label: "Təmir mərhələsi",
-    choices: {
-      plaster: ["Suvaqlı (podmayak)", /\b(?:pod[ -]?mayak|suvaqli|suvaq merhelesinde)\b(?! (?:deyil|yox))/],
-      fresh: ["Yeni təmirli", /\b(?:yeni temirli|yenice temir olunub|temirden yeni cixib)\b/],
-    },
-  },
-  {
     categories: [79], id: "apartment_amenities", label: "Mənzilin şəraiti",
     choices: {
+      gas: ["Qazla", /\b(?:qazla temin olunub|qaz (?:var|cekilib|verilib)|qazli menzil)\b(?! (?:deyil|yox))/],
+      breeze: ["Yelçəkən", /\b(?:yelceken|skvoznoy)\b(?! (?:deyil|yox))/],
+      converted: ["Planı dəyişdirilib", /\b(?:peredelka|plani deyisdirilib|\d otaqdan \d otaga duzelme)\b(?! (?:deyil|yox))/],
       heating: ["Kombi", /\bkombi(?:si|li)?\b(?!(?: sistemi)? (?:yox|olma|qurasdirilmayib))/],
       cooling: ["Kondisioner", /\bkondisioner(?:i|li)?\b(?! (?:yox|olma|qurasdirilmayib))/],
       floor: ["İsti döşəmə", /\b(?:isti (?:doseme|pol)|doseme alti istilik)\b(?! (?:yox|olma))/],
@@ -93,6 +85,7 @@ export const propertyExtras: DiscoveryField[] = [
   {
     categories: [81], id: "land_use", label: "Təyinat", primary: true,
     choices: {
+      other: ["Digər təyinatlı", /\b(?:diger|basqa) teyinatli\b/],
       building: ["Tikinti", /\b(?:ferdi yasayis|yasayis menteqeleri|(?:ev )?tikinti(?:si)? (?:ucun|teyinatli|meqsedli))\b/],
       agriculture: ["Kənd təsərrüfatı", /\b(?:kend teserrufati|ekin (?:sahesi|ucun|teyinatli)|otlaq teyinatli)\b/],
       business: ["Biznes", /\b(?:(?:biznes|obyekt|kommersiya|sahibkarliq) (?:ucun|teyinatli|meqsedli)|qeyri-yasayis teyinatli)\b/],
@@ -119,10 +112,10 @@ export const propertyExtras: DiscoveryField[] = [
     },
   },
   {
-    categories: [83], id: "garage_document", label: "Sənədin növü",
+    categories: [83], id: "garage_document", label: "Sənəd növü",
     choices: {
       deed: ["Çıxarış", /\b(?:kupca|cixaris)(?:si|i|li)?\b(?! (?:yox|olma|alinmayib))/],
-      ...documents,
+      ...documentEvidence,
     },
   },
 ];

@@ -1,46 +1,89 @@
 "use client";
 
-import Link from "next/link";
-import { useId, useRef, useState } from "react";
-import { ChevronRight, MessageCircle, X } from "lucide-react";
-import type { getOwnershipOffers } from "./api";
+import { useLayoutEffect, useId, useRef, useState } from "react";
+import { MessageCircle, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useSession } from "@/features/auth/session";
+import { loginLinkClick } from "@/features/auth/login-modal-store";
+import { messagesApi } from "@/features/messages/api";
+import { findDirectConversation } from "./direct-conversation";
+import type { Ownership } from "./api";
 import styles from "./business-profile.module.css";
 
-type Contact = Awaited<ReturnType<typeof getOwnershipOffers>>["contacts"][number];
+type Props = {
+  business: Pick<Ownership, "id" | "title">;
+  onContact: (event: "message") => void;
+  showContacts: () => void;
+  onPreview?: () => void;
+};
 
-function chatHref(item: Contact) {
-  return `/messages?${new URLSearchParams({ product_id: String(item.id), product_slug: item.slug })}`;
-}
-
-export function BusinessMessage({ contacts, name }: { contacts: Contact[]; name: string }) {
+export function BusinessMessage({ business, onContact, showContacts, onPreview }: Props) {
+  const { customer, loading } = useSession();
+  const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  const pending = useRef<AbortController | null>(null);
   const heading = useId();
-  const [term, setTerm] = useState("");
-  if (!contacts.length) return null;
+  const [checking, setChecking] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useLayoutEffect(() => {
+    setChecking(false);
+    setFailed(false);
+    dialog.current?.close();
+    return () => {
+      pending.current?.abort();
+      pending.current = null;
+    };
+  }, [business.id, customer?.id]);
 
-  const label = <><MessageCircle size={18} aria-hidden="true"/>Mesaj yaz</>;
-  if (contacts.length === 1) return <Link prefetch={false} className={styles.message} href={chatHref(contacts[0])}>{label}</Link>;
+  async function open() {
+    if (onPreview) return onPreview();
+    if (pending.current) return;
+    setFailed(false);
+    if (!customer || business.id <= 0) return dialog.current?.showModal();
+    const request = new AbortController();
+    pending.current = request;
+    setChecking(true);
+    try {
+      const id = await findDirectConversation(business.id, customer.id, request.signal,
+        (page, signal) => messagesApi("/discussions?page=" + page, { signal }));
+      if (request.signal.aborted) return;
+      if (id) {
+        onContact("message");
+        router.push("/messages?meta_id=" + id);
+        return;
+      }
+    } catch {
+      if (request.signal.aborted) return;
+      setFailed(true);
+    } finally {
+      if (pending.current === request) {
+        pending.current = null;
+        setChecking(false);
+      }
+    }
+    dialog.current?.showModal();
+  }
 
-  const needle = term.trim().toLocaleLowerCase("az");
-  const choices = contacts.filter(item => !needle || item.title.toLocaleLowerCase("az").includes(needle) || String(item.id) === needle);
+  const signIn = !customer && business.id > 0;
   return <>
-    <button type="button" className={styles.message} aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>{label}</button>
-    <dialog ref={dialog} className={styles.chatDialog} aria-labelledby={heading} onClose={() => setTerm("")}
+    <button type="button" className={styles.message} disabled={loading || checking} aria-busy={checking}
+      onClick={open}><MessageCircle size={18} aria-hidden="true"/>{checking ? "Yoxlanır…" : "Mesaj yaz"}</button>
+    <dialog ref={dialog} className={styles.chatDialog} aria-labelledby={heading}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <div className={styles.chatPanel}>
         <div className={styles.chatHeading}>
-          <div><small>{name}</small><h2 id={heading}>Hansı elanla bağlı yazırsınız?</h2></div>
+          <h2 id={heading}>{business.title}</h2>
           <button type="button" onClick={() => dialog.current?.close()} aria-label="Bağla"><X size={20}/></button>
         </div>
-        {contacts.length > 6 && <input aria-label="Biznesin elanını tap" placeholder="Elanın adı və ya nömrəsi" value={term} onChange={event => setTerm(event.target.value)}/>}
-        <div className={styles.chatChoices}>
-          {choices.map(item => <Link key={item.id} href={chatHref(item)} prefetch={false}>
-            {item.image && <img loading="lazy" src={item.image} alt=""/>}
-            <span>{item.title}<small>{item.price != null && item.price !== "" ? `${item.price} ₼ · ` : ""}№ {item.id}</small></span>
-            <ChevronRight size={18} aria-hidden="true"/>
-          </Link>)}
-          {!choices.length && <p role="status">Uyğun elan tapılmadı.</p>}
-        </div>
+        <p>{signIn ? "Bizneslə yazışmaq üçün hesabınıza daxil olun." : failed
+          ? "Söhbəti yoxlamaq mümkün olmadı."
+          : "Bu bizneslə yeni yazışma hələ aktiv deyil. Əlaqə məlumatlarından istifadə edə bilərsiniz."}</p>
+        {signIn && <a href="/messages" onClick={event => {
+          dialog.current?.close();
+          loginLinkClick(event, { next: window.location.pathname });
+        }}>Daxil ol</a>}
+        {failed && <button type="button" onClick={() => { dialog.current?.close(); void open(); }}>Yenidən yoxla</button>}
+        <button type="button" className={styles.contactLink} onClick={() => { dialog.current?.close(); showContacts(); }}>Əlaqə məlumatları</button>
       </div>
     </dialog>
   </>;

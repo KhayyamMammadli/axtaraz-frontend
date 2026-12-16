@@ -1,3 +1,5 @@
+import { orderListingMatches } from "./search-relevance";
+import type { AdType } from "@/features/listings/ad-types";
 import { searchPublicInventory } from "./public-search";
 import { cookies, headers } from "next/headers";
 import { sessionCookie } from "@/features/auth/server-session";
@@ -33,8 +35,9 @@ export async function searchHeaders(source: "site-web" | "site-suggest" | "site-
  * attrs = field id → values (any of them), ranges = field id → min / max
  */
 export type SearchFilters = {
+  adTypes?: AdType[];
   categoryId?: string;
-  audioType?: AudioProductType;
+  audioType?: AudioProductType | AudioProductType[];
   sellerType?: SellerType;
   registrationPlate?: PlateSearchFilter;
   mobileNumber?: MobileNumberQuery;
@@ -103,5 +106,7 @@ export async function searchProducts(query: string, perPage = 60, filters: Searc
   const payload = await response.json();
   if (payload.success === false || !Array.isArray(payload.data)) throw new Error("Axtarış cavabı düzgün deyil.");
   const items = await toListings(payload.data.filter((product: { status?: string }) => !product.status || product.status === "active"), { categoryId: filters.categoryId, countOnly: request.countOnly });
-  return { items, total: Number.isInteger(payload.meta?.total) ? payload.meta.total : items.length };
+  // Keep remote-only matches (e.g. indexed synonyms) and the server's total.
+  const ordered = query && !ids && !filters.sortBy && !request.countOnly ? orderListingMatches(items, query) : items;
+  return { items: ordered, total: Number.isInteger(payload.meta?.total) ? payload.meta.total : items.length };
 }

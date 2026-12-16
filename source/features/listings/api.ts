@@ -1,9 +1,25 @@
+import { responseTime } from "@/features/ownerships/business-contact";
+import { callSchedule } from "./listing-editor-fields";
+import { listingAccess } from "./listing-recovery";
+import { publicContact } from "./listing-contact";
+import { readServiceSlots } from "@/features/search/service-slots";
+import { serviceWindows } from "./listing-services";
+import { activeSellerCount, inactiveNotice, listingPriceAmount, publishedFacts, salaryAmount, salaryFields, salaryPeriod, rewardFields, type ExtraFacts } from "./listing-facts";
+import { lostRewardLabel } from "./listing-submission";
+import { relatedListings } from "./related-listings";
+import { cache } from "react";
+import { normalizeCatalogTitle } from "./catalog-title";
+import { propertyRecord, type PropertyFields } from "@/features/search/property-record";
+import { isJobCategory } from "@/features/search/price-range";
 import { usesCatalogForm } from "@/features/search/catalog-scope";
+import { publicInventory } from "@/features/search/public-search";
+import { memberSince, previousPrice, productFacts } from "./product-detail-facts";
+import { belongsToIndividual } from "./seller-inventory";
 import { productSpecs } from "./product-detail-specs";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { AUDIO_PRODUCT_TYPE_FIELD } from "@/features/search/audio-product-types";
-import { getPropertyFilterFields } from "@/features/search/property-filter-fields";
-import { propertyLocationFields } from "@/features/search/property-geography";
+import { getPropertyFilterFields, isDomesticPropertyCategory } from "@/features/search/property-filter-fields";
+import { propertyLocationFields, propertyRegion } from "@/features/search/property-geography";
 import { getTransportFilterFields } from "@/features/search/transport-filter-fields";
 import { getElectronicsFilterFields } from "@/features/search/electronics-filters";
 import { getServiceFilterFields } from "@/features/search/service-filters";
@@ -15,7 +31,11 @@ import { getPublicPlaces } from "./places-api";
 import { plateFromListing, REGISTRATION_PLATES_CATEGORY } from "./registration-plates";
 import { mobileNumberFromListing, MOBILE_NUMBER_FIELD, MOBILE_NUMBERS_CATEGORY } from "./mobile-numbers";
 
-export type ListingProduct = {
+export type ListingProduct = PropertyFields & ExtraFacts & {
+  active_services?: unknown;
+  service_slots?: unknown;
+  reward_enabled?: boolean | null;
+  reward_amount?: number | string | null;
   id: number;
   id_slug: string;
   title: string;
@@ -27,15 +47,16 @@ export type ListingProduct = {
   city_id?: number | string | null;
   category_id?: number | string | null;
   subway_id?: number | string | null;
-  category?: { id?: number | string } | null;
+  category?: { id?: number | string; title?: string } | null;
   level?: string;
   ad_type?: string;
   status?: string;
   started_at?: string;
   price_before?: number | string | null;
+  discount_ends_at?: string | null;
   ownership_id?: number | string | null;
   fields?: { field_id: number; value: string | number }[];
-  params?: { fields?: ListingProduct["fields"]; address?: string | null };
+  params?: PropertyFields & ExtraFacts & { reward_enabled?: boolean | null; reward_amount?: number | string | null; service_slots?: unknown; fields?: ListingProduct["fields"]; address?: string | null };
   ownership?: { id: number; title?: string | null } | null;
   video?: { poster_url?: string | null; preview_url?: string | null; url?: string | null; autoplay?: boolean } | null;
 };
@@ -61,6 +82,7 @@ type ProductsResponse = {
 const PRODUCTS_API_URL = `${AXTAR_API_BASE_URL}products`;
 
 function formatPrice(value: number | string) {
+  if (typeof value === "string" && !value.trim()) return "";
   const amount = Number(value);
   if (!Number.isFinite(amount)) return String(value);
   return `${new Intl.NumberFormat("az-AZ", { maximumFractionDigits: 2 }).format(amount)} ₼`;
@@ -83,6 +105,11 @@ function formatAge(value?: string) {
 function toListing(product: ListingProduct, location: string, searchCategoryId?: string): Listing {
   const category = product.category_id ?? product.category?.id ?? searchCategoryId;
   const categoryId = category == null ? undefined : String(category);
+  const adType = parseAdType(product.ad_type);
+  const before = previousPrice({
+    id: product.id, slug: product.id_slug, current: product.price,
+    before: product.price_before, categoryId: categoryId ?? "", adType,
+  });
   const subwayId = Number(product.subway_id);
   const propertyFields = getPropertyFilterFields(categoryId);
   const catalogForm = usesCatalogForm(categoryId);
@@ -105,29 +132,40 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
       if (filterIds.has(id) || (catalogForm && Number.isSafeInteger(id) && id > 0)) fieldValues[id] = value;
     }
   }
-  return {
+  const salary = salaryFields(product);
+  const reward = rewardFields(product);
+  const listing: Listing = {
     id: String(product.id),
     slug: product.id_slug,
     title: product.title,
-    price: formatPrice(product.price),
-    priceAmount: product.price != null && product.price !== "" && Number.isFinite(Number(product.price)) ? Number(product.price) : undefined,
+    price: adType === "lost" ? lostRewardLabel(reward.enabled, reward.amount) : salaryAmount(categoryId ?? "", salary, product.price == null ? "" : formatPrice(product.price)),
+    priceAmount: listingPriceAmount(product, categoryId),
+    rewardEnabled: reward.enabled,
+    serviceSlots: readServiceSlots(product.service_slots === undefined ? product.params?.service_slots : product.service_slots),
+    salaryPeriod: salaryPeriod(salary.salary_period),
     audioTypeFieldValue,
     ...(Object.keys(fieldValues).length ? { formFieldValues: fieldValues } : {}),
-    oldPrice: product.price_before != null && Number(product.price_before) > Number(product.price) ? formatPrice(product.price_before) : undefined,
+    oldPrice: before !== undefined ? formatPrice(before) : undefined,
     location,
     subwayId: Number.isSafeInteger(subwayId) && subwayId > 0 ? subwayId : undefined,
     age: formatAge(product.started_at),
     image: product.image || product.images?.[0] || "",
     images: Array.isArray(product.images) ? product.images.filter((image) => typeof image === "string" && image) : undefined,
     level: product.level || "simple",
-    adType: parseAdType(product.ad_type),
+    services: serviceWindows(product.active_services),
+    adType,
     video: toVideo(product.video),
     description: product.description,
+    category: product.category?.title && normalizeCatalogTitle(product.category.title),
+    ...(propertyFields.length ? { property: propertyRecord(product) } : {}),
     ...(propertyFields.length && typeof (product.address ?? product.params?.address) === "string"
       ? { address: product.address ?? product.params?.address ?? undefined } : {}),
     ...(categoryId === REGISTRATION_PLATES_CATEGORY ? { registrationPlate: plateFromListing(product) } : {}),
     ...(categoryId === MOBILE_NUMBERS_CATEGORY ? { mobileNumber: mobileNumberFromListing(product.title, fieldValues[MOBILE_NUMBER_FIELD]) } : {}),
   };
+  // Use the same region as the property filter on every listing card.
+  if (isDomesticPropertyCategory(categoryId)) listing.location = propertyRegion(listing);
+  return listing;
 }
 
 function listingBusinessId(product: ListingProduct) {
@@ -191,22 +229,23 @@ function toOffers(value: unknown): Partial<Record<OfferType, Offer[]>> {
 }
 
 /** `token` (the signed customer) is sent only to let the owner open an ad that is not active; those answers are never cached */
-export async function getProductBySlug(slug: string, token?: string): Promise<{ listing: Listing; related: Listing[]; active: boolean } | null> {
-  if (!slug || slug.length > 300 || /[\s/\\?#]/.test(slug)) return null;
+async function loadProductBySlug(slug: string, token?: string, sellerId?: number): Promise<{ listing: Listing; related: Listing[]; active: boolean; access: ReturnType<typeof listingAccess> } | null> {
+  if (!slug || slug === "." || slug === ".." || slug.length > 300 || /[\s/\\?#]/.test(slug)) return null;
   const response = await fetch(`${PRODUCTS_API_URL}/${encodeURIComponent(slug)}`, token
     ? { headers: { Accept: "application/json", Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(12000) }
-    : { headers: { Accept: "application/json" }, next: { revalidate: 60 }, signal: AbortSignal.timeout(12000) });
+    : { headers: { Accept: "application/json" }, next: { revalidate: 60 }, signal: AbortSignal.timeout(sellerId ? 3000 : 12000) });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("Elan məlumatları yüklənmədi.");
   const payload = await response.json();
   if (payload.success === false) return null;
+  if (sellerId !== undefined && !belongsToIndividual(payload, sellerId)) return null;
   const params = payload.params;
   if (!Number.isInteger(payload.id) || payload.id_slug !== slug || !params || typeof params.title !== "string" || (params.price != null && !["string", "number"].includes(typeof params.price))) throw new Error("Elan API cavabı düzgün deyil.");
   const images: string[] = (Array.isArray(params.images_full) && params.images_full.length ? params.images_full : Array.isArray(params.images) && params.images.length ? params.images : params.image ? [params.image] : []).filter((image: unknown) => typeof image === "string" && image);
   const owner = payload.ownership || payload.customer;
   const sellerName = owner ? owner.title || [owner.name, owner.last_name].filter(Boolean).join(" ") : "";
   const sellerImage = payload.ownership ? payload.ownership.main_image : payload.customer?.logo;
-  const phone = payload.ownership?.mobile_number?.trim() || params.contact_number?.trim() || "";
+  const phone = publicContact(params, payload.ownership?.mobile_number);
   const latitude = Number(params.latitude), longitude = Number(params.longitude);
   const breadcrumb = Array.isArray(payload.breadcrumb) ? payload.breadcrumb.filter((item: { id: number; title: string }) => Number.isInteger(item.id) && typeof item.title === "string") : [];
   const categoryId = payload.category_id ?? payload.category?.id ?? breadcrumb.at(-1)?.id;
@@ -215,32 +254,76 @@ export async function getProductBySlug(slug: string, token?: string): Promise<{ 
       ? params.fields.find((field: { field_id?: unknown }) => Number(field?.field_id) === MOBILE_NUMBER_FIELD)?.value
       : undefined)
     : undefined;
-  const before = params.price_before ?? payload.price_before;
-  const discounted = (typeof before === "string" || typeof before === "number")
-    && params.price != null && String(params.price).trim() !== "" && Number(params.price) >= 0
-    && Number.isFinite(Number(before)) && Number(before) > Number(params.price);
+  const category = String(categoryId ?? "");
+  const adType = parseAdType(payload.ad_type);
+  const description = typeof params.description === "string" ? params.description : "";
+  const pricing = { id: payload.id, slug, current: params.price, before: params.price_before ?? payload.price_before, categoryId: category, adType };
+  const active = typeof payload.status === "string" && payload.status.toLowerCase() === "active";
+  const businessId = payload.ownership?.id;
+  const [specs, inventory, business, related] = await Promise.all([
+    sellerId ? [] : productSpecs(category, params.title, payload.fields?.length ? payload.fields : params.fields),
+    active && pricing.before == null && adType === "offer" && !isJobCategory(category) && Number(params.price) > 0
+      ? publicInventory() : null,
+    businessId ? getOwnershipById(String(businessId), AbortSignal.timeout(1500)).catch(() => null) : null,
+    !sellerId && Array.isArray(payload.same_category)
+      ? toListings(payload.same_category.filter((product: ListingProduct) => String(product.id) !== String(payload.id) && product.id_slug !== slug && (!product.status || product.status.toLowerCase() === "active"))) : [],
+  ]);
+  const before = previousPrice(pricing, inventory);
+  const reward = rewardFields(payload);
+  const declared = publishedFacts(category, { ...params, ...payload }, specs);
+  const facts = productFacts(category, params.title, description, declared, adType);
+  const descriptionFacts = facts.filter(fact => !declared.includes(fact)).map(fact => fact.label);
+  const updated = Date.parse(payload.updated_at);
+  const published = Date.parse(payload.started_at || payload.created_at);
+  const seller = sellerName && Number.isSafeInteger(owner.id) && owner.id > 0 ? {
+    id: owner.id, name: sellerName,
+    image: sellerImage ? new URL(sellerImage, AXTAR_API_BASE_URL).href : undefined,
+    href: businessId ? `/ownerships/${owner.id}` : `/seller/${owner.id}?ad=${encodeURIComponent(slug)}`,
+    memberSince: memberSince(businessId ? business?.created_at : owner.created_at),
+    responseTime: responseTime(business?.response_stats ?? owner.response_stats),
+    listingCount: businessId
+      ? activeSellerCount(business?.status === "active" ? business.products_count : undefined)
+      : activeSellerCount(owner.active_products_count),
+  } : undefined;
   return {
-    active: typeof payload.status === "string" && payload.status.toLowerCase() === "active",
+    active, access: listingAccess(payload.status),
     listing: {
-      ...(discounted ? { oldPrice: formatPrice(before) } : {}),
-      id: String(payload.id), slug: payload.id_slug, title: params.title, price: params.price == null ? "" : formatPrice(params.price),
-      description: params.description || "", location: typeof params.city?.title === "string" ? params.city.title : "",
-      image: images[0] || "", images, age: formatAge(payload.started_at || payload.created_at), level: payload.level || "simple", adType: parseAdType(payload.ad_type),
+      ...(before !== undefined ? { oldPrice: formatPrice(before), savings: formatPrice(Number((before - Number(params.price)).toFixed(2))) } : {}),
+      ...(updated > published && updated <= Date.now() ? { updatedDate: new Intl.DateTimeFormat("az-AZ", {
+        timeZone: "Asia/Baku", dateStyle: "short", timeStyle: "short",
+      }).format(updated) } : {}),
+      id: String(payload.id), slug: payload.id_slug, title: params.title,
+      rewardEnabled: reward.enabled,
+      price: adType === "lost" ? lostRewardLabel(reward.enabled, reward.amount) : salaryAmount(category, salaryFields(payload), params.price == null ? "" : formatPrice(params.price)),
+      services: serviceWindows(payload.active_services),
+      callSchedule: callSchedule(payload.call_schedule !== undefined ? payload.call_schedule :
+        params.call_schedule !== undefined ? params.call_schedule : owner?.call_schedule),
+      description, location: typeof params.city?.title === "string" ? params.city.title : "",
+      image: images[0] || "", images, age: formatAge(payload.started_at || payload.created_at), level: payload.level || "simple", adType,
       ...(String(categoryId) === REGISTRATION_PLATES_CATEGORY ? { registrationPlate: plateFromListing(params) } : {}),
       ...(mobileNumber ? { mobileNumber } : {}),
-      video: toVideo(payload.video), category: payload.category?.title || "", phone, address: params.address || "",
-      subway: params.subway?.title || "", views: typeof payload.view_count === "number" ? payload.view_count : 0,
+      video: toVideo(payload.video), category: normalizeCatalogTitle(payload.category?.title || ""), phone, address: params.address || "",
+      subway: params.subway?.title || "", views: Number.isSafeInteger(payload.view_count) && payload.view_count >= 0 ? payload.view_count : undefined,
       ...(params.latitude != null && params.longitude != null && String(params.latitude).trim() !== "" && String(params.longitude).trim() !== ""
         && (latitude !== 0 || longitude !== 0) && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : {}),
-      ...(sellerName ? { seller: { id: owner.id, name: sellerName, image: sellerImage ? new URL(sellerImage, AXTAR_API_BASE_URL).href : undefined, href: payload.ownership ? `/ownerships/${owner.id}` : `/seller/${owner.id}` } } : {}),
+      seller,
       breadcrumb: breadcrumb.map((item: { id: number; title: string }) =>
-        item.id === 2 && item.title === "Elektroika" ? { ...item, title: "Elektronika" } : item),
-      specs: await productSpecs(String(categoryId ?? ""), params.title, payload.fields?.length ? payload.fields : params.fields),
+        ({ ...item, title: normalizeCatalogTitle(item.title) })),
+      specs: facts, descriptionFacts,
       offers: toOffers(payload.offers),
-      ...(token && payload.inactive_notice && typeof payload.inactive_notice.status === "string" ? { inactive: { status: payload.inactive_notice.status, label: String(payload.inactive_notice.label || ""), reason: typeof payload.inactive_notice.reason === "string" ? payload.inactive_notice.reason : "" } } : {}),
+      ...(token ? { inactive: inactiveNotice(payload.inactive_notice) } : {}),
     },
-    related: Array.isArray(payload.same_category) ? await toListings(payload.same_category.filter((product: ListingProduct) => product.id !== payload.id && (!product.status || product.status === "active"))) : [],
+    related: relatedListings(params.title, related, adType),
   };
+}
+
+// Metadata and the page render can request the same detail in a single render.
+// React memoization is request-scoped, including the optional owner token.
+export const getProductBySlug = cache((slug: string, token?: string) => loadProductBySlug(slug, token));
+
+export async function getIndividualSellerListing(slug: string, sellerId: number) {
+  const result = await loadProductBySlug(slug, undefined, sellerId);
+  return result?.listing.seller ? result.listing : null;
 }
 
 export async function getProducts(): Promise<Listing[]> {

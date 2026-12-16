@@ -4,6 +4,8 @@ import {
   AUDIO_PRODUCT_TYPE_FIELD,
   audioProductType,
 } from "@/features/search/audio-product-types";
+import { declaredDelivery } from "@/features/search/listing-delivery";
+import { publishedFacts, salaryLabel, type ExtraFacts } from "./listing-facts";
 import { getListingFieldOptions } from "./edit-api";
 
 export type ProductSpec = { label: string; value: string };
@@ -26,25 +28,48 @@ export async function productSpecs(category: string, title: string, fields: unkn
       values.delete(AUDIO_PRODUCT_TYPE_FIELD);
     }
   }
+  // These two flags have a common meaning across the listing forms.
+  // They can be displayed even if the optional form catalogue is unavailable.
+  const condition = values.get(8);
+  if (condition && /^(1|true|0|false)$/i.test(condition)) {
+    specs.push({ label: "Vəziyyət", value: /^(1|true)$/i.test(condition) ? "Yeni" : "İşlənmiş" });
+    values.delete(8);
+  }
+  const delivery = declaredDelivery(values.get(9) ?? "");
+  if (delivery !== undefined) {
+    specs.push({ label: "Çatdırılma", value: delivery ? "Var" : "Yoxdur" });
+    values.delete(9);
+  }
   if (!values.size || !category) return specs;
   const inputs = await getListingFieldOptions(category, {
     revalidate: 3600,
     signal: AbortSignal.timeout(1800),
   }).catch(() => []);
+  const structured: ExtraFacts = {};
   for (const input of inputs) {
+    if (input.code === "call_schedule" || input.code === "contact_number") continue;
     const raw = values.get(input.id);
     if (!raw) continue;
     const label = input.title.trim();
     let value = input.options.length
-      ? input.options.find((option) => option.index === raw || option.value === raw)?.value
+      ? (input.options.find(option => option.index === raw) ?? input.options.find(option => option.value === raw))?.value
       : raw;
-    if (input.id === 8 && /^(1|true|0|false)$/i.test(raw)) {
-      specs.push({ label: "Vəziyyət", value: /^(1|true)$/i.test(raw) ? "Yeni" : "İşlənmiş" });
-      continue;
-    }
     if (input.type === "checkbox" && /^(1|true|0|false)$/i.test(raw))
       value = /^(1|true)$/i.test(raw) ? "Bəli" : "Xeyr";
-    if (label && value) specs.push({ label, value });
+    if (input.type === "select" && !input.options.length && /^\d+$/.test(raw)) continue;
+    if (!value) continue;
+    if (input.code === "delivery_fee" || input.code === "warranty_months" || input.code === "model") {
+      structured[input.code] = value;
+      continue;
+    }
+    if (input.code === "condition") {
+      if (["new", "Yeni", "Bəli"].includes(value)) structured.condition = "new";
+      else if (["used", "İşlənmiş", "Xeyr"].includes(value)) structured.condition = "used";
+      else specs.push({ label: "Vəziyyət", value });
+      continue;
+    }
+    if (input.code === "salary_period") value = salaryLabel(value) ?? value;
+    if (label) specs.push({ label, value });
   }
-  return specs;
+  return publishedFacts(category, structured, specs);
 }

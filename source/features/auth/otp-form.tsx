@@ -1,17 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useOtpLimit } from "./use-otp-limit";
+import { AuthForm } from "./auth-form";
+
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, KeyRound, LockKeyhole, Phone } from "lucide-react";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { AuthFeedback } from "./auth-feedback";
 import { postAuth, type AuthResult } from "./client-api";
-import { formatMobileNumber, mobileNumberPattern } from "./phone";
+import { formattedPhoneInput, maskMobileNumber, mobileNumberPattern } from "./phone";
 import { verifyRegistration } from "./session";
 import { clearOtpChallenge, rememberOtpChallenge } from "./otp-challenge";
-import { loginDestination } from "./login-destination";
+import { authHref, destinationName, loginDestination } from "./login-destination";
 import { resetPasswordError } from "./reset-password-validation";
 import styles from "./login.module.css";
+
+function codeDigits(value: string) {
+  return value.replace(/[\s‐‑–-]/g, "");
+}
 
 export function OtpForm({ mode = "verify", initialPhone = "", initialResult, initialSentAt, onResend, onChangePhone }: {
   mode?: "verify" | "reset";
@@ -22,10 +29,11 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
   onChangePhone?: () => void;
 }) {
   const router = useRouter();
+  const limit = useOtpLimit();
   const [phone, setPhone] = useState(initialPhone);
   const [code, setCode] = useState("");
   const [visible, setVisible] = useState({ password: false, password_confirmation: false });
-  const [message, setMessage] = useState(initialResult?.otpMessage || initialResult?.message || "");
+  const [message, setMessage] = useState(initialResult ? "Təsdiq kodu göndərildi." : "");
   const [deadline, setDeadline] = useState(() => initialResult?.expiresIn ? (initialSentAt ?? Date.now()) + initialResult.expiresIn * 1000 : 0);
   const [retryAt, setRetryAt] = useState(() => initialResult?.retryAfter ? (initialSentAt ?? Date.now()) + initialResult.retryAfter * 1000 : 0);
   const [now, setNow] = useState(() => Date.now());
@@ -33,8 +41,36 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
   const [pending, setPending] = useState<"verify" | "send" | null>(null);
   const [completed, setCompleted] = useState(false);
   const locked = useRef(false);
-  const readOnlyPhone = Boolean(initialPhone && (initialResult || mode === "reset"));
-  const resendWait = Math.max(0, Math.ceil((retryAt - now) / 1000));
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [readOnlyPhone, setReadOnlyPhone] = useState(Boolean(initialPhone && (initialResult || mode === "reset")));
+  const codeInput = useRef<HTMLInputElement>(null);
+  const expiryId = useId();
+  const focusCode = useRef(readOnlyPhone);
+  useEffect(() => {
+    if (focusCode.current && !pending && readOnlyPhone) {
+      codeInput.current?.focus();
+      focusCode.current = false;
+    }
+  }, [pending, readOnlyPhone]);
+
+  function changeCode(value: string) {
+    const digits = codeDigits(value);
+    if (!/^[0-9]{0,6}$/.test(digits)) return;
+    setError("");
+    setCode(digits);
+  }
+
+  const [target, setTarget] = useState("");
+  useEffect(() => {
+    if (mode !== "verify") return;
+    setTarget(destinationName(loginDestination(new URLSearchParams(window.location.search).get("next"))) ?? "");
+  }, [mode]);
+  const resendWait = Math.max(limit.seconds, Math.ceil((retryAt - now) / 1000));
   const remaining = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : null;
 
   useEffect(() => {
@@ -44,6 +80,20 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
     return () => clearInterval(timer);
   }, [deadline, retryAt]);
 
+  useEffect(() => {
+    if (mode === "verify" && readOnlyPhone && code.length === 6 && !locked.current) formRef.current?.requestSubmit();
+  }, [code, mode, readOnlyPhone]);
+
+  function editPhone() {
+    if (onChangePhone) { onChangePhone(); return; }
+    clearOtpChallenge();
+    setReadOnlyPhone(false);
+    setCode("");
+    setError("");
+    setMessage("");
+    setDeadline(0);
+  }
+
   async function resend() {
     if (locked.current || resendWait || !mobileNumberPattern.test(phone)) return;
     if (onResend) { onResend(); return; }
@@ -51,16 +101,19 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
     setPending("send");
     setError("");
     try {
-      const result = await postAuth("otp/send", { mobile_number: phone });
+      const result = await postAuth(mode === "reset" ? "forgot-password" : "otp/send", { mobile_number: phone });
+      if (!active.current) return;
       const time = Date.now();
       if (mode === "verify") rememberOtpChallenge(phone, result);
+      focusCode.current = true;
       setNow(time);
+      setReadOnlyPhone(true);
       setDeadline(result.expiresIn ? time + result.expiresIn * 1000 : 0);
       setRetryAt(result.retryAfter ? time + result.retryAfter * 1000 : 0);
       setCode("");
-      setMessage(result.otpMessage || result.message || "Təsdiq kodu göndərildi.");
+      setMessage("Təsdiq kodu göndərildi.");
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Təsdiq kodu göndərilmədi.");
+      setError(limit.handleError(error));
     } finally {
       setPending(null);
       locked.current = false;
@@ -69,7 +122,7 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (locked.current || completed || !/^\d{6}$/.test(code)) return;
+    if (locked.current || limit.seconds || completed || (deadline && deadline <= Date.now()) || !mobileNumberPattern.test(phone) || !/^\d{6}$/.test(code)) return;
     const form = new FormData(event.currentTarget);
     const password = form.get("password");
     const confirmation = form.get("password_confirmation");
@@ -86,6 +139,7 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
     try {
       if (mode === "verify") {
         await verifyRegistration(phone, code);
+        if (!active.current) return;
         clearOtpChallenge();
         setCompleted(true);
         router.replace(loginDestination(new URLSearchParams(window.location.search).get("next")));
@@ -94,11 +148,12 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
         await postAuth("reset-password", {
           mobile_number: phone, otp_code: code, password, password_confirmation: confirmation,
         });
+        if (!active.current) return;
         setCompleted(true);
-        router.replace("/login?passwordReset=1");
+        router.replace(authHref("/login?passwordReset=1", new URLSearchParams(window.location.search).get("next")));
       }
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Təsdiqləmə alınmadı.");
+      setError(limit.handleError(error));
     } finally {
       setPending(null);
       locked.current = false;
@@ -107,21 +162,32 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
 
   if (completed) return <LoadingSpinner label={mode === "reset" ? "Giriş səhifəsi açılır" : "Kabinet açılır"}/>;
 
-  return <form className={styles.form} onSubmit={submit} aria-busy={Boolean(pending)}>
+  return <AuthForm ref={formRef} className={styles.form} onSubmit={submit} aria-busy={Boolean(pending)}>
+    {target && <p className={styles.hint}>Təsdiqdən sonra «{target}» bölməsi açılacaq.</p>}
+    {readOnlyPhone ? <p className={styles.message} role="status">Təsdiq üçün mobil nömrə · {maskMobileNumber(phone)}</p> : <>
     {message && <p className={styles.message} role="status">{message}</p>}
     <label className={styles.field}><span>Mobil nömrə</span><span className={styles.inputWrap}>
       <Phone size={19} aria-hidden="true"/>
       <input type="tel" autoComplete="tel-national" inputMode="tel" placeholder="(055) 000-00-00" required
         readOnly={readOnlyPhone} disabled={Boolean(pending)} value={phone} pattern={mobileNumberPattern.source}
-        onChange={event => { setPhone(formatMobileNumber(event.target.value)); setDeadline(0); setRetryAt(0); setCode(""); setMessage(""); }}/>
+        onChange={event => { setPhone(formattedPhoneInput(event.currentTarget)); setDeadline(0); setError(""); setRetryAt(0); setCode(""); setMessage(""); }}/>
     </span></label>
+    </>}
     <label className={styles.field}><span>SMS təsdiq kodu</span><span className={styles.inputWrap}>
       <KeyRound size={19} aria-hidden="true"/>
-      <input className={styles.otpCode} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+      <input ref={codeInput} className={styles.otpCode} type="text" inputMode="numeric" autoComplete="one-time-code"
+        aria-describedby={remaining !== null ? expiryId : undefined}
         pattern="[0-9]{6}" placeholder="000000" required value={code} disabled={Boolean(pending)}
-        onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}/>
+        onPaste={event => {
+          // Pasting a complete code replaces a partial or rejected attempt.
+          const digits = codeDigits(event.clipboardData.getData("text"));
+          if (!/^[0-9]{6}$/.test(digits)) return;
+          event.preventDefault();
+          changeCode(digits);
+        }}
+        onChange={event => changeCode(event.target.value)}/>
     </span></label>
-    {remaining !== null && <p className={styles.otpExpiry}>{remaining ? `Kodun vaxtı: ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}` : "Kodun vaxtı bitib. Yeni kod istəyə bilərsiniz."}</p>}
+    {remaining !== null && <p id={expiryId} className={styles.otpExpiry} role={remaining === 0 ? "status" : undefined}>{remaining ? `Kodun etibarlılıq müddəti: ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}` : "Kodun vaxtı bitib. Yeni kod istəyin."}</p>}
     {mode === "reset" && ([
       ["password", "Yeni şifrə"],
       ["password_confirmation", "Yeni şifrənin təkrarı"],
@@ -136,15 +202,15 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
         </button>
       </span></label>
     ))}
-    <button className={styles.submit} type="submit" disabled={Boolean(pending) || code.length !== 6}>
+    <button className={styles.submit} type="submit" disabled={Boolean(pending) || limit.seconds > 0 || remaining === 0 || code.length !== 6 || !mobileNumberPattern.test(phone)}>
       {pending === "verify" ? <LoadingSpinner label="Təsdiq yoxlanır" size="inline"/> : mode === "reset" ? "Şifrəni yenilə" : "Nömrəni təsdiqlə"}
     </button>
     <div className={styles.otpActions}>
       <button type="button" disabled={Boolean(pending) || Boolean(resendWait) || !mobileNumberPattern.test(phone)} onClick={() => void resend()}>
-        {pending === "send" ? <LoadingSpinner label="Kod göndərilir" size="inline"/> : `Kodu yenidən göndər${resendWait ? ` (${resendWait} san.)` : ""}`}
+        {pending === "send" ? <LoadingSpinner label="Kod göndərilir" size="inline"/> : `${readOnlyPhone ? "Kodu yenidən göndər" : "Kod göndər"}${resendWait ? ` (${resendWait} san.)` : ""}`}
       </button>
-      {onChangePhone && <button type="button" disabled={Boolean(pending)} onClick={onChangePhone}>Nömrəni dəyiş</button>}
+      {readOnlyPhone && <button type="button" disabled={Boolean(pending)} onClick={editPhone}>Nömrəni dəyiş</button>}
     </div>
     <AuthFeedback error={error} onDismiss={() => setError("")}/>
-  </form>;
+  </AuthForm>;
 }

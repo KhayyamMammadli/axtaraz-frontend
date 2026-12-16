@@ -9,14 +9,17 @@ export type AuthResult = {
 };
 
 export class AuthError extends Error {
-  constructor(message: string, readonly status: number, readonly verificationRequired = false, readonly accountDeleted = false, readonly restoreUntil?: string) {
+  constructor(message: string, readonly status: number, readonly verificationRequired = false, readonly accountDeleted = false, readonly restoreUntil?: string, readonly retryAfter?: number) {
     super(message);
   }
 }
 
 export async function postAuth(path: string, data?: object): Promise<AuthResult> {
+  const sendingCode = path === "forgot-password" || path === "otp/send";
   const response = await fetch(`/api/auth/${path}`, {
     method: "POST",
+    ...((sendingCode || path === "logout") && typeof AbortSignal.timeout === "function"
+      ? { signal: AbortSignal.timeout(path === "logout" ? 18000 : 15000) } : {}),
     ...(data ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : {}),
     cache: "no-store",
   });
@@ -26,8 +29,11 @@ export async function postAuth(path: string, data?: object): Promise<AuthResult>
       ? [...new Set(Object.values(payload.errors).flat().filter(value => typeof value === "string"))].join("\n")
       : "";
     const deleted = payload?.accountDeleted === true;
+    const seconds = Number(response.headers.get("Retry-After") ?? payload?.retryAfter ?? payload?.retry_after);
     throw new AuthError(deleted ? payload.message : details || payload?.message || "Sorğu tamamlanmadı. Yenidən cəhd edin.", response.status, payload?.verificationRequired === true,
-      payload?.accountDeleted === true, typeof payload?.restoreUntil === "string" ? payload.restoreUntil : undefined);
+      payload?.accountDeleted === true, typeof payload?.restoreUntil === "string" ? payload.restoreUntil : undefined,
+      Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined);
   }
+  if (sendingCode) return { success: true, expiresIn: payload.expiresIn, retryAfter: payload.retryAfter };
   return payload;
 }

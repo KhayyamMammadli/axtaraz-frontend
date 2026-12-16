@@ -11,7 +11,7 @@
   color: #667287;
   cursor: pointer;
 }
-.trigger:hover, .trigger:focus-visible { background: #fff1f4; color: #f52b4a; }
+.trigger:hover, .trigger:focus-visible { background: var(--brand-blush); color: var(--brand-logo); }
 .dialog {
   width: min(560px, calc(100vw - 28px));
   max-height: calc(100dvh - 36px);
@@ -54,11 +54,11 @@
   border: 1px dashed #cbd1df;
   border-radius: 14px;
   background: #f8f9fc;
-  color: #f52b4a;
+  color: var(--brand-logo);
   font: inherit;
   cursor: pointer;
 }
-.upload:hover { border-color: #f52b4a; background: #fff4f6; }
+.upload:hover { border-color: var(--brand-logo); background: var(--brand-blush); }
 .upload span { display: grid; gap: 4px; text-align: left; }
 .upload small { color: #667287; }
 .status, .error {
@@ -88,7 +88,7 @@
   border-radius: 11px;
   font-size: 13px;
 }
-.results a:hover { border-color: #ff8da0; }
+.results a:hover { border-color: var(--brand-logo); }
 .results img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
 .results strong { overflow-wrap: anywhere; }
 .results span { color: #d62240; }
@@ -126,10 +126,10 @@
 .cropSelection {
   position: absolute;
   border: 1px solid #fff;
-  outline: 1px solid #f52b4a;
+  outline: 1px solid var(--brand-logo);
   cursor: move;
 }
-.cropSelection:focus-visible { outline: 2px solid #f52b4a; }
+.cropSelection:focus-visible { outline: 2px solid var(--brand-logo); }
 .cropHandle {
   position: absolute;
   z-index: 1;
@@ -146,7 +146,7 @@
   content: "";
   width: 11px;
   height: 11px;
-  border: 2px solid #f52b4a;
+  border: 2px solid var(--brand-logo);
   border-radius: 50%;
   background: #fff;
 }
@@ -170,7 +170,7 @@
 }
 .cropActions button:disabled { opacity: .55; cursor: default; }
 .secondary { border: 1px solid #e5e8ee; background: #fff; color: #44516a; }
-.primary { margin-left: auto; border: 1px solid #f52b4a; background: #f52b4a; color: #fff; }
+.primary { margin-left: auto; border: 1px solid var(--brand-logo); background: var(--brand-logo); color: #fff; }
 @media (max-width: 480px) {
   .cropStage { --crop-height: 49dvh; }
   .primary { width: 100%; }
@@ -205,8 +205,8 @@
   right: 0;
   top: 0;
   height: 3px;
-  background: #f52b4a;
-  box-shadow: 0 0 14px 4px #f52b4acc, 0 0 44px 14px #f52b4a55;
+  background: var(--brand-logo);
+  box-shadow: 0 0 14px 4px color-mix(in srgb, var(--brand-logo) 80%, transparent), 0 0 44px 14px color-mix(in srgb, var(--brand-logo) 33%, transparent);
   animation: scanMove 1.5s ease-in-out infinite alternate;
 }
 @keyframes scanMove { from { top: 0; } to { top: calc(100% - 3px); } }
@@ -214,3 +214,31 @@
   .scanLine { animation: scanPulse 1.2s ease-in-out infinite alternate; top: 50%; }
   @keyframes scanPulse { from { opacity: .35; } to { opacity: 1; } }
 }
+
+.tip, .scope { font-size: 13px; margin: 8px 0 0; line-height: 1.45; color: #555e6c; }
+.tip { display: none; }
+.scanArea:has(:focus-visible) + .tip, .tip[role="status"] { display: block; }
+.scope { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.scope input { accent-color: var(--brand-logo); }
+@media (pointer: coarse), (max-width: 640px) {
+  .cropHandle::after { content: ""; position: absolute; inset: -8px; }
+}
+
+.retryImage {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--brand-blush);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.retryImage svg { color: var(--brand-logo); }
+.retryImage:focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 2px; }
