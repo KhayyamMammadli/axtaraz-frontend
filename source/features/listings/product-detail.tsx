@@ -108,8 +108,7 @@ function ProductDescription({ description }: { description?: string }) {
   }, [description, expanded]);
 
   return (
-    <section className={styles.description}>
-      <h2>Elanın təsviri</h2>
+    <section className={styles.description} aria-label="Elanın təsviri">
       <p id={id} ref={text} className={expanded ? undefined : styles.clamped}>
         {description?.trim() || "Təsvir əlavə edilməyib."}
       </p>
