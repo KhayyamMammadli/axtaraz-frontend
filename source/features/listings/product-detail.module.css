@@ -71,12 +71,6 @@
   }
 }
 .seller { padding: 22px; }
-.priceRow { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.priceRow .price { min-width: 0; margin: 0; }
-.priceRow .saveButton { flex: none; margin-left: auto; }
-@media (min-width: 641px) {
-  .topActions > .saveButton { display: none; }
-}
 .price, .mobilePrice { font-size: 32px; line-height: 1.2; color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; margin: 0 0 18px; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .discountPrice { color: var(--brand-logo); }
 .oldPrice { color: var(--label); font-size: .6em; font-weight: 500; margin-left: 10px; white-space: nowrap; letter-spacing: normal; }
@@ -93,7 +87,7 @@
   flex: 1 0 auto; justify-content: center; min-height: 46px; padding: 0 12px; background: var(--brand-logo);
   color: white; border-radius: 13px; font-size: 14px; font-weight: 600;
 }
-.contact a + :is(a,button), .mobileContact a + :is(a,button) { color: var(--brand-logo); background: var(--brand-blush); }
+.contact :is(a,button) + a, .mobileContact :is(a,button) + a { color: var(--brand-logo); background: var(--brand-blush); }
 .sellerProfile { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; padding-top: 18px; border-top: var(--edge); }
 .sellerIdentity { flex: 1; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
 .sellerIdentity strong { display: block; font-size: 16px; font-weight: 600; }
@@ -116,7 +110,7 @@
 
 .menu { position: absolute; right: 0; top: calc(100% + 10px); padding: 7px; background: #fff; border: var(--edge); border-radius: 16px; box-shadow: 0 12px 36px #171a2217; z-index: 45; min-width: 200px; }
 .menu button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 12px; border: 0; background: none; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--ink); }
-.siteIcon { font-family: CreateIcons; font-weight: 900; line-height: 1; width: 20px; font-size: 17px; }
+.lostLabel { display: inline-flex; vertical-align: middle; font-size: 14px; font-weight: 600; letter-spacing: 0; padding: 6px 12px; border-radius: 12px; color: var(--brand-logo); background: var(--brand-blush); }
 .dialog { position: fixed; inset: 0; margin: auto; width: 420px; max-width: calc(100vw - 32px); border: var(--edge); padding: 24px; border-radius: 22px; color: var(--ink); }
 .dialog::backdrop { background: #171a2280; backdrop-filter: blur(3px); }
 .dialog > div { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; }
@@ -149,12 +143,14 @@
   .maximize { padding: 7px; top: 10px; right: 10px; }
   .thumbnails { gap: 5px; margin: 4px 0; }
   .thumbnails button { width: 65px; height: 52px; }
-  .titleRow { order: 2; align-items: flex-start; background: #fff; border: var(--edge); border-top: 0; border-radius: 0 0 16px 16px; padding: 16px; margin: 0 0 12px; gap: 6px; }
+  .titleRow { display: grid; grid-template-columns: minmax(0,1fr) auto; order: 2; align-items: center; background: #fff; border: var(--edge); border-top: 0; border-radius: 0 0 16px 16px; padding: 16px; margin: 0 0 12px; gap: 10px 14px; }
   .titleRow:has(+ .mobileFacts) { border-radius: 0; border-bottom: 0; margin-bottom: 0; }
   .mobileFacts { display: block; order: 2; padding: 12px 16px; background: #fff; border: var(--edge); border-radius: 0 0 16px 16px; margin-bottom: 12px; }
-  .mobilePrice { display: block; font-size: 25px; margin: 0 0 6px; }
-  .titleRow h1 { font-size: 20px; line-height: 1.3; }
-  .topActions { gap: 4px; }
+  .titleCopy { display: contents; }
+  .mobilePrice { display: block; grid-area: 1 / 1; font-size: clamp(20px,6vw,25px); margin: 0; }
+  .titleRow h1 { grid-column: 1 / -1; font-size: 20px; line-height: 1.3; }
+  .topActions { grid-area: 1 / 2; gap: 6px; }
+  .topActions:empty { display: none; }
   .specs { order: 3; grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 12px; }
   .specs > div { padding: 9px 10px; }
   .specs > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -162,12 +158,14 @@
   .description h2 { font-size: 16px; margin-bottom: 9px; }
   .stats { order: 5; font-size: 12px; gap: 8px 14px; }
   .sidebar { order: 6; gap: 12px; }
-  .seller:not(:has(.sellerProfile)), .seller > .priceRow, .seller > .facts, .contact { display: none; }
+  .seller:not(:has(.sellerProfile)), .seller > .price, .seller > .facts, .contact { display: none; }
   .sellerProfile { margin: 0; padding: 0; border: 0; }
   .related { order: 8; }
   .related > h2 { font-size: 21px; }
   .mobileContact { display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fffffff5; border-top: var(--edge); backdrop-filter: blur(14px); }
   .mobileContact :is(a,button) { flex: 1; padding: 0 4px; height: 48px; }
+  .mobileContact :first-child:not(:only-child) { flex: 1.32; gap: 5px; }
+  .mobileContact :first-child:not(:only-child) svg { flex: none; }
   .toast { bottom: calc(env(safe-area-inset-bottom) + 80px); }
 }
 .description { scroll-margin-top: 110px; }

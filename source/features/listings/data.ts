@@ -45,6 +45,7 @@ export type Listing = {
   subway?: string;
   subwayId?: number;
   views?: number;
+  sellerName?: string;
   seller?: { id: number; name: string; image?: string; href: string; memberSince?: string; listingCount?: number; responseTime?: string };
   /** The business (ownership) the ad belongs to: its name is shown under the title of the list card */
   business?: { id: number; name: string; featured?: boolean; href?: string };

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSession } from "@/features/auth/session";
 import { favoriteLocation } from "./saved-lists";
+import { FollowedSellers } from "./seller-controls";
 import { Collections } from "./collections";
 import { SavedSearches } from "./saved-searches";
 import { LoadingSpinner } from "@/components/loading-spinner";
@@ -108,6 +109,7 @@ export function FavoritesPage({ localCatalog = [] }: { localCatalog?: Listing[] 
     {kind === "ownerships" && <p className={styles.deviceNote}>Biznesi izləmək onu seçilmişlərə əlavə edir. Yeni elanlar üçün bildiriş abunəsi açılmır.</p>}
     {deferred>0 && <p role="status">Siyahı doludur. Əvvəlki siyahıdan {deferred} elan yer açılana qədər bu brauzerdə ayrıca saxlanır.</p>}
     {skipped>0 && <p role="status">Əvvəlki siyahıda {skipped} elan artıq əlçatan deyil.</p>}
+    <FollowedSellers />
     {!loading && <Collections key={"collection-"+(customer?.id || "guest")} owner={customer?.id}/>}
     {!loading && <SavedSearches key={customer?.id || "guest"} owner={customer?.id}/>}
     <div className={styles.tabs} role="tablist" aria-label="Seçilmişlər">

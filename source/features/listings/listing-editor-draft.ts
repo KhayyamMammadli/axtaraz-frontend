@@ -7,7 +7,7 @@ import { emptyMobileNumber, mobileNumberFromListing, mobileNumberText, MOBILE_NU
 import type { EditableListing, ListingFieldOption } from "./edit-api";
 import { AD_TYPES, AD_TYPE_CONFIG, type AdType } from "./ad-types";
 import type { VideoValue } from "@/features/uploads/video-field";
-import type { ListingDraft } from "./listing-submission";
+import { lostRewardLabel, type ListingDraft } from "./listing-submission";
 import type { Listing } from "./data";
 import type { Place } from "./use-places";
 
@@ -168,7 +168,7 @@ export function listingPreview(editor: ListingEditorValues, {
   const image = photos[0]?.url;
   return {
     id: "0", slug: "draft", title: listingTitle || "Elanın adı", adType: variant,
-    price: isLost ? rewardEnabled && data.reward ? data.reward + " ₼ mükafat" : ""
+    price: isLost ? lostRewardLabel(rewardEnabled, data.reward)
       : isJobCategory(data.category) ? salaryPreview(data.price, periodLabel, salaryNegotiable === true)
       : data.price ? data.price + " ₼" : "—",
     rewardEnabled: isLost && rewardEnabled, category: categoryLabel, age: "",

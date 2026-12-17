@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check, MessageCircle, Phone, Plus, UserRound } from "lucide-react";
 import { profileLogoSources } from "@/features/auth/types";
+import { FollowSeller } from "@/features/favorites/seller-controls";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import type { Listing } from "./data";
 import styles from "./product-detail.module.css";
@@ -31,9 +32,17 @@ function FollowBusiness({ seller }: { seller: Seller }) {
   );
 }
 
-export function SellerProfile({ seller, own = false }: { seller: Seller; own?: boolean }) {
+export function SellerProfile({ seller, own = false, fallbackName }: { seller?: Seller; own?: boolean; fallbackName: string }) {
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  if (!seller) {
+    return <div className={styles.sellerProfile}>
+      <div className={styles.sellerIdentity}>
+        <span className={styles.avatar}><UserRound size={24} /></span>
+        <strong>{fallbackName}</strong>
+      </div>
+    </div>;
+  }
   const src = seller.image && profileLogoSources(seller.image)[index];
   const business = seller.href.startsWith("/ownerships/");
   return (
@@ -58,7 +67,8 @@ export function SellerProfile({ seller, own = false }: { seller: Seller; own?: b
           {seller.responseTime && <small className={styles.membership}>Tipik cavab müddəti · {seller.responseTime}</small>}
         </span>
       </Link>
-      {business && !own && <FollowBusiness seller={seller} />}
+      {!own && (business ? <FollowBusiness seller={seller} />
+        : <FollowSeller seller={seller} className={styles.follow} />)}
       <Link className={styles.sellerLink} href={seller.href} prefetch={business ? null : false}>
         {seller.listingCount ? `Bütün elanlar (${seller.listingCount})` : business ? "Bütün elanlarına bax" : "Satıcının elanları"}
         <ArrowRight size={16} />
@@ -72,20 +82,29 @@ export function ProductContact({
   phoneHref,
   messageHref,
   mobile = false,
+  revealed,
+  onReveal,
 }: {
   phone: string;
   phoneHref: string;
   messageHref: string;
   mobile?: boolean;
+  revealed: boolean;
+  onReveal: () => void;
 }) {
   return (
     <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Satıcı ilə əlaqə">
-      {phoneHref && (
-        <a href={phoneHref}>
+      {phoneHref && (revealed ? (
+        <a href={phoneHref} aria-label={`Zəng et, ${phone}`}>
           <Phone size={18} />
-          {mobile ? "Zəng et" : phone}
+          {phone}
         </a>
-      )}
+      ) : (
+        <button type="button" onClick={onReveal}>
+          <Phone size={18} />
+          Nömrəni göstər
+        </button>
+      ))}
       <Link href={messageHref}>
         <MessageCircle size={18} />
         Mesaj yaz

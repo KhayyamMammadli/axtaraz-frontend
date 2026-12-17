@@ -244,7 +244,6 @@ async function loadProductBySlug(slug: string, token?: string, sellerId?: number
   if (!Number.isInteger(payload.id) || payload.id_slug !== slug || !params || typeof params.title !== "string" || (params.price != null && !["string", "number"].includes(typeof params.price))) throw new Error("Elan API cavabı düzgün deyil.");
   const images: string[] = (Array.isArray(params.images_full) && params.images_full.length ? params.images_full : Array.isArray(params.images) && params.images.length ? params.images : params.image ? [params.image] : []).filter((image: unknown) => typeof image === "string" && image);
   const owner = payload.ownership || payload.customer;
-  const sellerName = owner ? owner.title || [owner.name, owner.last_name].filter(Boolean).join(" ") : "";
   const sellerImage = payload.ownership ? payload.ownership.main_image : payload.customer?.logo;
   const phone = publicContact(params, payload.ownership?.mobile_number);
   const latitude = Number(params.latitude), longitude = Number(params.longitude);
@@ -276,8 +275,11 @@ async function loadProductBySlug(slug: string, token?: string, sellerId?: number
   const descriptionFacts = facts.filter(fact => !declared.includes(fact)).map(fact => fact.label);
   const updated = Date.parse(payload.updated_at);
   const published = Date.parse(payload.started_at || payload.created_at);
-  const seller = sellerName && Number.isSafeInteger(owner.id) && owner.id > 0 ? {
-    id: owner.id, name: sellerName,
+  const sellerName = payload.ownership
+    ? payload.ownership.title?.trim() || business?.title?.trim() || "Biznes"
+    : [owner?.name, owner?.last_name].filter(value => typeof value === "string").join(" ").trim();
+  const seller = Number.isSafeInteger(owner?.id) && owner.id > 0 ? {
+    id: owner.id, name: sellerName || "Elan sahibi",
     image: sellerImage ? new URL(sellerImage, AXTAR_API_BASE_URL).href : undefined,
     href: businessId ? `/ownerships/${owner.id}` : `/seller/${owner.id}?ad=${encodeURIComponent(slug)}`,
     memberSince: memberSince(businessId ? business?.created_at : owner.created_at),
@@ -307,7 +309,7 @@ async function loadProductBySlug(slug: string, token?: string, sellerId?: number
       subway: params.subway?.title || "", views: Number.isSafeInteger(payload.view_count) && payload.view_count >= 0 ? payload.view_count : undefined,
       ...(params.latitude != null && params.longitude != null && String(params.latitude).trim() !== "" && String(params.longitude).trim() !== ""
         && (latitude !== 0 || longitude !== 0) && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : {}),
-      seller,
+      seller, sellerName,
       breadcrumb: breadcrumb.map((item: { id: number; title: string }) =>
         ({ ...item, title: normalizeCatalogTitle(item.title) })),
       specs: facts, descriptionFacts,

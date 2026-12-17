@@ -11,6 +11,8 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Link2,
+  Share2,
   Eye,
   Heart,
   MapPin,
@@ -44,13 +46,6 @@ import { openLoginModal } from "@/features/auth/login-modal-store";
 import { useSession } from "@/features/auth/session";
 import { BannerSlot } from "@/features/banners/banner-slot";
 
-function SiteIcon({ code }: { code: string }) {
-  return (
-    <span className={styles.siteIcon} aria-hidden="true">
-      {String.fromCodePoint(parseInt(code, 16))}
-    </span>
-  );
-}
 /** Default reason per status when the moderator wrote none */
 const INACTIVE_TEXT: Record<string, string> = {
   PENDING: "Elanınız moderator tərəfindən yoxlanılır və təsdiqləndikdən sonra yayımlanacaq.",
@@ -136,7 +131,11 @@ function ProductDescription({ description }: { description?: string }) {
 }
 
 function ListingPrice({ listing, mobile = false }: { listing: Listing; mobile?: boolean }) {
-  if (!listing.price) return null;
+  if (!listing.price) {
+    return listing.adType === "lost"
+      ? <p className={mobile ? styles.mobilePrice : styles.price}><span className={styles.lostLabel}>İtkin</span></p>
+      : null;
+  }
   return (
     <p className={mobile ? styles.mobilePrice : styles.price}>
       {listing.oldPrice ? (
@@ -302,6 +301,7 @@ export function ProductDetail({
     { label: "Şəhər", value: listing.location },
     { label: "Metro", value: listing.subway },
   ].filter((item) => item.value);
+  const [phoneVisible, setPhoneVisible] = useState(false);
   const actions = (mobile = false) => sample ? null : own ? (
     <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Elanı idarə et">
       <Link href={`/ad/create?type=${listing.adType || "offer"}&edit=${encodeURIComponent(listing.id)}`}>
@@ -316,7 +316,8 @@ export function ProductDetail({
       )}
     </div>
   ) : (
-    <ProductContact phone={phone} phoneHref={phoneHref} messageHref={messageHref} mobile={mobile} />
+    <ProductContact phone={phone} phoneHref={phoneHref} messageHref={messageHref} mobile={mobile}
+      revealed={phoneVisible} onReveal={() => setPhoneVisible(true)} />
   );
   const menuRoot = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -351,9 +352,10 @@ export function ProductDetail({
       window.prompt("Mətni kopyalayın", text);
     }
   }
+  const listingUrl = () => new URL(window.location.pathname, window.location.origin).href;
   async function share() {
     setMenu(false);
-    const url = new URL(window.location.pathname, window.location.origin).href;
+    const url = listingUrl();
     if (navigator.share) {
       try {
         await navigator.share({ title: listing.title, url });
@@ -441,7 +443,7 @@ export function ProductDetail({
           </div>
           <div className={styles.topActions}>
             {saveButton}
-            {!sample && <div ref={menuRoot} className={styles.moreWrap}>
+            <div ref={menuRoot} className={styles.moreWrap}>
               <button
                 onClick={() => setMenu((value) => !value)}
                 aria-label="Elan əməliyyatları"
@@ -452,10 +454,20 @@ export function ProductDetail({
               {menu && (
                 <div className={styles.menu}>
                   <button onClick={share}>
-                    <SiteIcon code="f14d" />
+                    <Share2 size={17} />
                     Paylaş
                   </button>
-                  {!own && (
+                  <button type="button" onClick={() => { setMenu(false); void copyText(listingUrl()); }}>
+                    <Link2 size={17} />
+                    Linki kopyala
+                  </button>
+                  {canPromote && (
+                    <button type="button" onClick={() => { setMenu(false); setPromote(true); }}>
+                      <Megaphone size={17} />
+                      Reklam alətləri
+                    </button>
+                  )}
+                  {!own && !sample && (
                     <button
                       onClick={() => {
                         setMenu(false);
@@ -463,13 +475,13 @@ export function ProductDetail({
                         else setModal("Şikayət et");
                       }}
                     >
-                      <SiteIcon code="f071" />
+                      <AlertTriangle size={17} />
                       Şikayət et
                     </button>
                   )}
                 </div>
               )}
-            </div>}
+            </div>
           </div>
         </div>
         <PurchaseFacts listing={listing} mobile />
@@ -570,16 +582,12 @@ export function ProductDetail({
           </div>
           <aside className={styles.sidebar}>
             <section className={styles.seller}>
-              {(listing.price || !own) && (
-                <div className={styles.priceRow}>
-                  <ListingPrice listing={listing} />
-                  {saveButton}
-                </div>
-              )}
+              <ListingPrice listing={listing} />
               <PurchaseFacts listing={listing} />
               {!own && phoneHref && listing.callSchedule && <ListingCallHours schedule={listing.callSchedule}/>}
               {actions()}
-              {listing.seller && <SellerProfile key={listing.seller.href} seller={listing.seller} own={own} />}
+              {!sample && <SellerProfile key={listing.seller?.href} seller={listing.seller} own={own || draft}
+                fallbackName={listing.sellerName || "Elan sahibi"} />}
             </section>
             {(hasCoordinates || listing.address || listing.location || listing.subway) && (
               <section className={styles.address}>
