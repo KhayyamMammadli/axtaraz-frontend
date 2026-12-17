@@ -1,3 +1,4 @@
+import { plainArticle } from "@/features/posts/article-images";
 import { nearWord } from "./search-spelling";
 import type { Ownership } from "@/features/ownerships/api";
 import { getPostAuthor, getPostCategory, postTags, type BlogPost } from "@/features/posts/api";
@@ -34,7 +35,7 @@ export function postEntry(item: BlogPost): SearchEntry {
   return {
     title: item.title,
     fields: [author, category, ...postTags(item), item.short_description].join(" "),
-    body: item.description ?? "",
+    body: plainArticle(item.description),
     href: "/post/" + encodeURIComponent(item.slug),
     detail: author || category,
     image: item.attachment_full || item.attachment || "",

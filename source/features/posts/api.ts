@@ -1,3 +1,4 @@
+import { plainArticle } from "@/features/posts/article-images";
 import { localSamplesEnabled } from "../search/sample-access";
 import { publicDirectory } from "@/features/public-directory";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
@@ -67,7 +68,7 @@ export function postTags(post: Pick<BlogPost, "tags">) {
 }
 
 export function postInfo(post: BlogPost) {
-  const text = (post.description ?? "").replace(/<[^>]*>|&nbsp;/gi, " ").trim();
+  const text = plainArticle(post.description).replace(/<[^>]*>|&nbsp;/gi, " ").trim();
   const wordCount = text.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
   const count = post.related_products_count;
   const related = Array.isArray(post.related_products) ? relatedProducts(post).length

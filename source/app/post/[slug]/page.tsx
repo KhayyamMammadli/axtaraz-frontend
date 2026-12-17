@@ -1,3 +1,4 @@
+import { plainArticle } from "@/features/posts/article-images";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPostAuthor, getPostBySlug, getPostImage, getReaderPosts } from "@/features/posts/api";
@@ -18,12 +19,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const image = getPostImage(post);
   return {
     title: post.title,
-    description: post.short_description || post.description || undefined,
+    description: post.short_description || plainArticle(post.description) || undefined,
     alternates: { canonical: `/post/${post.slug}` },
     openGraph: {
       type: "article",
       title: post.title,
-      description: post.short_description || post.description || undefined,
+      description: post.short_description || plainArticle(post.description) || undefined,
       ...(image ? { images: [image] } : {}),
       publishedTime: post.created_at,
     },
@@ -40,7 +41,7 @@ export default async function PostPage({ params }: Props) {
 
   const image = getPostImage(post);
   const author = getPostAuthor(post);
-  const summary = post.short_description || post.description || "";
+  const summary = post.short_description || plainArticle(post.description);
   const schema = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",

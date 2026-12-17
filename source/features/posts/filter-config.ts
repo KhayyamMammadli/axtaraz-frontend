@@ -1,3 +1,4 @@
+import { plainArticle } from "@/features/posts/article-images";
 import type { FilterConfig, FilterField } from "@/features/filters/search-filters";
 import type { FilterValues } from "@/features/filters/filter-selection";
 import { normalizeCatalogText } from "@/features/search/catalog-option-matching";
@@ -71,7 +72,7 @@ export function postDirectory(posts: BlogPost[], params: PostQuery) {
   const title = (Array.isArray(params.title) ? params.title[0] : params.title)?.trim().slice(0, 255) ?? "";
   const terms = normalizeCatalogText(title).split(" ").filter(Boolean);
   const searched = terms.length ? rows.filter(({ post, facets }) => {
-    const text = normalizeCatalogText([post.title, post.short_description, post.description, facets.author, facets.postCategory, ...postTags(post)].join(" "));
+    const text = normalizeCatalogText([post.title, post.short_description, plainArticle(post.description), facets.author, facets.postCategory, ...postTags(post)].join(" "));
     return terms.every(term => text.includes(term));
   }) : rows;
   const results = searched.filter(row => matchesPostFilters(row.facets, selected))

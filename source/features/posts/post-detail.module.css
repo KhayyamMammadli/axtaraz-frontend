@@ -74,3 +74,22 @@
 .unavailableLinks:target { display: grid; gap: 12px; max-width: 720px; margin: 24px auto; scroll-margin-top: 120px; }
 .unavailableLinks :is(h2, p) { margin: 0; }
 .unavailableLinks a { padding-block: 12px; color: var(--brand-logo); font-weight: 550; }
+.inlineImage {
+  display: block;
+  width: 100%;
+  margin: 20px auto 24px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  cursor: zoom-in;
+}
+.inlineImage img {
+  display: block;
+  max-width: 100%;
+  max-height: min(580px, 72svh);
+  width: auto;
+  height: auto;
+  border-radius: inherit;
+  margin: 0 auto;
+}

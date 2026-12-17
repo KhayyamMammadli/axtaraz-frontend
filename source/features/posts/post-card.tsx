@@ -1,5 +1,6 @@
 "use client";
 
+import { plainArticle } from "@/features/posts/article-images";
 import Link from "next/link";
 import { Pencil, Trash2, Heart, ArrowRight, BookOpen, CircleUserRound } from "lucide-react";
 import { relatedProducts, formatPostDate, getPostImage, postInfo, type BlogPost } from "./api";
@@ -12,7 +13,7 @@ export function PostCard({ post, favoriteRemoval = false, onEdit, onDelete }: { 
   if (favoriteRemoval) return <article className="favorite-blog-card">
     <Link href={`/post/${post.slug}`} className="favorite-blog-image">{getPostImage(post) && <img src={getPostImage(post)} alt={post.title} />}</Link>
     <button className="favorite-remove-button favorite-blog-remove" type="button" aria-label="Bloqu favoritlərdən sil" disabled={busy} onClick={() => void remove()}><Trash2 size={17}/></button>
-    <div className="favorite-blog-copy"><h2><Link href={`/post/${post.slug}`}>{post.title}</Link></h2><p>{post.short_description || post.description || ""}</p></div>
+    <div className="favorite-blog-copy"><h2><Link href={`/post/${post.slug}`}>{post.title}</Link></h2><p>{post.short_description || plainArticle(post.description)}</p></div>
   </article>;
 
   const { author, category, logo, date, minutes, related } = postInfo(post);
@@ -20,7 +21,7 @@ export function PostCard({ post, favoriteRemoval = false, onEdit, onDelete }: { 
   const hasLinks = relatedProducts(post).some(item => item.id_slug?.trim());
   const href = `/post/${post.slug}`;
   if (!onEdit && !onDelete) {
-    const summary = (post.short_description || post.description || "").replace(/<[^>]*>|&nbsp;/gi, " ").trim();
+    const summary = (post.short_description || plainArticle(post.description)).replace(/<[^>]*>|&nbsp;/gi, " ").trim();
     return <article className={styles.publicCard} data-author-id={post.ownership_id || post.created_by?.id}>
       <Link href={href} className={styles.story}>
         <div className={styles.cover}>
@@ -64,7 +65,7 @@ export function PostCard({ post, favoriteRemoval = false, onEdit, onDelete }: { 
         {author && <span className={styles.author} title={author}><CircleUserRound size={19}/><span>{author}</span></span>}
       </div>
       <h2><Link href={href}>{post.title}</Link></h2>
-      <p>{post.short_description || post.description || ""}</p>
+      <p>{post.short_description || plainArticle(post.description)}</p>
       <footer><time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time><Link href={hasLinks ? href + "#related-products" : href} className={styles.read}>{hasLinks ? `${related} əlaqəli elan` : "Oxu"} <ArrowRight size={17}/></Link>
         <button className={styles.favorite} type="button" aria-pressed={saved} disabled={busy} aria-label={saved ? "Bloqu seçilmişlərdən çıxar" : "Bloqu seçilmişlərə əlavə et"} onClick={event => void toggle(event)}>
           <Heart size={17} fill={saved ? "currentColor" : "none"}/>

@@ -1,0 +1,17 @@
+.editor { min-width: 0; margin-bottom: 20px; }
+.top, .slot, .slot > div, .editor button { display: flex; align-items: center; gap: 8px; }
+.top { justify-content: space-between; flex-wrap: wrap; }
+.editor .top label { margin: 0; font-size: 14px; font-weight: 550; }
+.top small, .hint, .slot p { color: #606976; font-size: 13px; line-height: 1.5; }
+.hint { margin: 5px 0 0; }
+.editor textarea { display: block; line-height: 1.55; }
+.editor.editor textarea[rows="3"] { min-height: 98px; }
+.editor button { background: transparent; border: 0; min-height: 40px; padding: 0 9px; border-radius: 12px; font-size: 13px; font-weight: 550; color: var(--ink); cursor: pointer; }
+.editor button:hover { background: var(--brand-blush); }
+.editor button:focus-visible { outline: 2px solid var(--brand); }
+.editor .insert { background: var(--brand-blush); padding-inline: 13px; margin: 8px 0 2px; }
+.insert svg { color: var(--brand); }
+.slot { border: 1px solid var(--line); border-radius: 14px; padding: 8px; justify-content: space-between; flex-wrap: wrap; margin: 10px 0; }
+.slot img { width: min(42%, 158px); height: 92px; object-fit: contain; background: var(--soft); border-radius: 9px; }
+.slot > div { flex-wrap: wrap; gap: 0; }
+@media (max-width: 380px) { .slot img { width: 100%; height: 126px; } }

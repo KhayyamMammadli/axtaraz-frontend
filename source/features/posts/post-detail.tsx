@@ -10,6 +10,7 @@ import { ImageViewer } from "@/components/image-viewer";
 import { listingClicks } from "./listing-click";
 import { relatedProducts, postTags, postInfo, postGallery, getPostImage, type BlogPost } from "./api";
 import { useFavorite } from "@/features/favorites/favorites-store";
+import { articleLayout, plainArticle } from "./article-images";
 import { PostHelpfulness } from "./post-helpfulness";
 import { PostCard } from "./post-card";
 import { GuideCover, guideDesign } from "./guide-cover";
@@ -30,7 +31,9 @@ export function PostDetail({ post, similar, draft = false }: { draft?: boolean; 
   const opener = useRef<HTMLButtonElement | null>(null);
   const tags = postTags(post);
   const links = relatedProducts(post).filter(item => item.id_slug?.trim());
-  const gallery = postGallery(post);
+  const { blocks, gallery } = articleLayout(post.description ?? "", draft ? post.images_full ?? [] : postGallery(post));
+  const inline = blocks.flatMap(block => "src" in block ? [block.src] : []);
+  const photos = [...inline, ...gallery];
   useEffect(() => {
     if (gallery.length < 2) return;
     const interval = window.setInterval(() => {
@@ -67,7 +70,7 @@ export function PostDetail({ post, similar, draft = false }: { draft?: boolean; 
           <div className={styles.actions}>{(draft || post.id > 0) && <button type="button" aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} aria-pressed={saved} disabled={favoritePending} onClick={event => void toggleFavorite(event)}><Heart size={20} fill={saved ? "currentColor" : "none"}/></button>}<button aria-label="Paylaş" onClick={share}><Share2 size={19}/></button></div>
         </div>
         <h1>{post.title}</h1>
-        {post.short_description && post.short_description.trim() !== post.description?.trim() && post.short_description.trim() !== post.title.trim() && <p className={styles.summary}>{post.short_description}</p>}
+        {post.short_description && post.short_description.trim() !== plainArticle(post.description) && post.short_description.trim() !== post.title.trim() && <p className={styles.summary}>{post.short_description}</p>}
         <div className={styles.meta}>
           {author && <div className={styles.author}>
             {logo && <img src={logo} alt="" onError={event => { event.currentTarget.hidden = true; }}/>}
@@ -82,15 +85,20 @@ export function PostDetail({ post, similar, draft = false }: { draft?: boolean; 
       </header>
       {(guide || cover) && <div className={styles.hero}>{guide && post.localGuide ? <GuideCover hero topic={post.localGuide}/> : cover && <img src={cover} alt={post.title}/>}</div>}
       <section className={styles.content} aria-label="Bloq mətni">
-        {post.description && <div className={styles.text}>{post.description.split(/\r?\n\s*\r?\n/).map((block, index) => {
-          const heading = block.match(/^#{2,3}\s+([^\n]+)$/);
-          return heading ? <h2 key={index}>{heading[1]}</h2> : <p key={index}>{block}</p>;
+        {blocks.length > 0 && <div className={styles.text}>{blocks.map((block, index) => {
+          if ("src" in block) return <button key={block.src} type="button" className={styles.inlineImage}
+            onClick={event => { opener.current = event.currentTarget; setPreview(inline.indexOf(block.src)); }}
+            aria-label="Mətn şəklini böyüt">
+            <img src={block.src} alt={post.title} loading="lazy"/>
+          </button>;
+          const heading = block.text.match(/^#{2,3}\s+([^\n]+)$/);
+          return heading ? <h2 key={index}>{heading[1]}</h2> : <p key={index}>{block.text}</p>;
         })}</div>}
         {gallery.length > 0 && <div ref={galleryRef} className={styles.gallery} aria-label="Bloq şəkilləri"
           onTouchStart={() => { touchingGallery.current = true; }}
           onTouchEnd={() => { touchingGallery.current = false; lastGalleryInteraction.current = Date.now(); }}
           onTouchCancel={() => { touchingGallery.current = false; lastGalleryInteraction.current = Date.now(); }}>
-          {gallery.map((src, index) => <button key={src} type="button" onClick={event => { opener.current = event.currentTarget; setPreview(index); }} aria-label={`${index + 1}-ci bloq şəklini böyüt`}>
+          {gallery.map((src, index) => <button key={src} type="button" onClick={event => { opener.current = event.currentTarget; setPreview(inline.length + index); }} aria-label={`${index + 1}-ci bloq şəklini böyüt`}>
             <img src={src} alt="" loading="lazy"/>
           </button>)}
         </div>}
@@ -111,7 +119,7 @@ export function PostDetail({ post, similar, draft = false }: { draft?: boolean; 
       {!draft && <PostHelpfulness postId={post.id}/>}
     </article>
     {stories.length>0 && <section className={styles.related}><div className={styles.heading}><h2>{matched.length ? "Oxşar mövzular" : "Digər bloqlar"}</h2><Link href="/posts">Hamısı<img src="/img/arrow-right.svg" alt=""/></Link></div><div className={styles.posts}>{stories.map(item=><PostCard key={item.id} post={item}/>)}</div></section>}
-    {preview !== null && <ImageViewer title={post.title} images={gallery.map(src=>({src,alt:post.title}))} initialIndex={preview} onClose={() => { setPreview(null); requestAnimationFrame(() => opener.current?.focus({ preventScroll: true })); }}/>}
+    {preview !== null && <ImageViewer title={post.title} images={photos.map(src=>({src,alt:post.title}))} initialIndex={preview} onClose={() => { setPreview(null); requestAnimationFrame(() => opener.current?.focus({ preventScroll: true })); }}/>}
     {notice && <button className={styles.notice} onClick={()=>setNotice("")}>{notice}</button>}
   </div>;
 }
