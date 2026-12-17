@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { SubscriptionEditor } from "@/features/plus/subscription-editor";
 import { Subscribe, type ListingSubscription } from "@/features/plus/subscription";
 import { subscriptionTarget } from "@/features/plus/tracking";
 import { useSession } from "@/features/auth/session";
@@ -111,15 +112,17 @@ export function ListingFilterBar({ resultCount = 0, facets: source = [], filters
   }
 
   const target = subscription && subscriptionTarget(subscription.href, categoryTitle, filterDetails(initialValues, initialRanges));
+  const editId = searchParams.get("editSearch");
   const heading = <div className="listing-category-title">
     {navigation ? navigation.heading : <h2>Elanlar</h2>}
-    {subscription && target && <Subscribe key={target.href} target={target} hits={subscription.hits} partial={subscription.partial} />}
+    {!editId && subscription && target && <Subscribe key={target.href} target={target} hits={subscription.hits} partial={subscription.partial} />}
   </div>;
   return <>
     {(navigation || target) && <div className="listing-category-heading">
       {navigation ? <SubcategoryStrip key={navigation.parentId} {...navigation} heading={heading} types={types} pending={pending} onSelect={chooseType} /> : heading}
     </div>}
     {children}
+    {editId && <SubscriptionEditor key={editId + target?.href} id={editId} target={target} search={subscription} pending={pending}/>}
     <SearchFilterBar key={currentQuery}
       resultCount={resultCount} config={config} showDesktopCount={Boolean(filters.categoryId) && previewAvailable}
       initialValues={initialValues} initialRanges={initialRanges} onApply={apply}

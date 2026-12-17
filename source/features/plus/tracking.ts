@@ -8,6 +8,7 @@ export const frequencies = {
 } as const;
 export type Frequency = keyof typeof frequencies;
 export type Subscription = {
+  id?: string;
   href: string;
   label: string;
   frequency: Frequency;
@@ -89,6 +90,7 @@ function ids(value: unknown): value is string[] {
 export function validSubscriptions(value: unknown, now = Date.now()): Subscription[] {
   if (!Array.isArray(value)) return [];
   return value.filter(row => typeof row?.href === "string" && subscriptionTarget(row.href)?.href === row.href
+    && (row.id === undefined || (typeof row.id === "string" && /^[a-f0-9-]{36}$/.test(row.id)))
     && typeof row.label === "string" && Object.hasOwn(frequencies, row.frequency)
     && typeof row.paused === "boolean" && Number.isSafeInteger(row.since) && row.since > 0
     && (row.expiresAt === undefined || (Number.isSafeInteger(row.expiresAt) && row.expiresAt > now))
@@ -97,6 +99,7 @@ export function validSubscriptions(value: unknown, now = Date.now()): Subscripti
 export function validPrices(value: unknown): PriceWatch[] {
   if (!Array.isArray(value)) return [];
   return value.filter(row => typeof row?.href === "string" && /^\/(?:sample-ad|ad)\/[^/\\?#\s]+$/.test(row.href)
+    && (row.id === undefined || (typeof row.id === "string" && /^[a-f0-9-]{36}$/.test(row.id)))
     && typeof row.label === "string" && typeof row.watching === "boolean"
     && (row.drop === undefined || Number.isFinite(row.drop))
     && Array.isArray(row.points) && row.points.length > 0

@@ -82,3 +82,37 @@
 .duration { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between; font-size: 14px; font-weight: 550; margin: 0 0 16px; }
 .duration select { max-width: 100%; background: white; color: var(--ink); font: inherit; font-weight: 400; border: 1px solid var(--line); padding: 8px; border-radius: 10px; min-height: 44px; }
 @media (max-width: 480px) { .duration select { width: 100%; font-size: 16px; } }
+
+.saved > div > a { flex: 1; min-width: 0; }
+.saved { scroll-margin-top: 120px; }
+.saved .editFilters, .panel .editFilters { color: var(--ink); border-radius: 12px; background: #f5f6f8; }
+.panel .editFilters { padding: 0 14px; min-height: 44px; margin-bottom: 16px; }
+.editFilters:hover, .panel .editFilters:hover { color: var(--brand-logo); background: var(--brand-blush); }
+.editor, .editNotice {
+  border-radius: 18px; border: 1px solid var(--line); background: white;
+  margin: 12px 0; padding: 18px 20px; color: var(--ink); font-size: 14px;
+}
+.editor header, .editNotice, .editActions, .editActions button { display: flex; align-items: center; gap: 10px; }
+.editor header { justify-content: space-between; }
+.editor strong { font-size: 17px; font-weight: 600; letter-spacing: -.025em; }
+.editor a, .editNotice a { font-size: 14px; font-weight: 500; color: var(--ink); padding: 8px 0; }
+.editNotice { flex-wrap: wrap; }
+.editNotice a { margin-left: auto; }
+.editNotice svg { color: var(--brand); }
+.editor p, .compare small { font-size: 13px; line-height: 1.5; color: #606979; }
+.editor p { margin: 10px 0 0; }
+.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px,100%),1fr)); gap: 12px; margin-top: 10px; }
+.compare div { overflow-wrap: anywhere; font-weight: 500; line-height: 1.5; }
+.compare small { display: block; font-weight: 400; margin-bottom: 2px; }
+.editActions { flex-wrap: wrap; margin-top: 14px; }
+.editActions button {
+  border: 0; cursor: pointer; border-radius: 13px; padding: 0 18px; min-height: 44px;
+  font: inherit; font-weight: 550; justify-content: center; background: var(--brand-blush); color: #aa2335;
+}
+.editActions button:first-child { background: var(--brand); color: white; }
+.editActions button:disabled { opacity: .6; cursor: wait; }
+@media(max-width:640px) {
+  .editor, .editNotice { padding: 12px 14px; }
+  .editActions button { width: 100%; }
+  .compare { grid-template-columns: 1fr; gap: 6px; }
+}

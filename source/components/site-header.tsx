@@ -283,7 +283,10 @@ function SearchUrlSync({ setQuery, setRegion, setMetros, setCategory, setListing
       const domesticLocations = activeCategory !== FOREIGN_PROPERTY_CATEGORY;
       setRegion(domesticLocations ? params.getAll("location").filter(Boolean) : []);
       setMetros(domesticLocations ? params.getAll("metro").filter(Boolean) : []);
-      setListingFilters(filtersToQuery(new URLSearchParams(), parseFilters(searchParamsRecord(new URLSearchParams(params.toString())))));
+      const retained = new URLSearchParams();
+      const editId = params.get("editSearch");
+      if (editId) retained.set("editSearch", editId);
+      setListingFilters(filtersToQuery(retained, parseFilters(searchParamsRecord(new URLSearchParams(params.toString())))));
     } else {
       setListingFilters("");
       if (pathname === "/") {

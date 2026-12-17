@@ -104,7 +104,7 @@ export function subcategoryHref(href: string, current: URLSearchParams) {
   if (!href.startsWith("/full-search?")) return href;
   const next = new URLSearchParams(href.slice("/full-search?".length));
   const foreign = next.get("category") === FOREIGN_PROPERTY_CATEGORY;
-  for (const key of ["title", "price_from", "price_to", "seller", "type", "sort", "location", "metro"]) {
+  for (const key of ["title", "price_from", "price_to", "seller", "type", "sort", "location", "metro", "editSearch"]) {
     if (next.has(key) || (foreign && (key === "location" || key === "metro"))) continue;
     for (const value of current.getAll(key)) next.append(key, value);
   }

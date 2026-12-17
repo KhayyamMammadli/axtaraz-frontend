@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { fitsTerm, subscriptionDays, subscriptionEnd, frequencies, nextCheck, reconcile, type Frequency, type Subscription } from "./tracking";
 import { useSubscriptions } from "./use-tracking";
+import { EditFiltersButton } from "./subscription-editor";
 import { Panel } from "./panel";
 import styles from "./plus.module.css";
 
@@ -81,7 +82,7 @@ export function Subscribe({ target, hits, partial }: Omit<ListingSubscription, "
       return;
     }
     const entry: Subscription = {
-      ...target, frequency: choice, paused: false, since: now, expiresAt,
+      ...target, id: row?.id, frequency: choice, paused: false, since: now, expiresAt,
       known: row && !row.paused ? row.known : ids, unread: row?.unread ?? [],
     };
     if (update(list => [entry, ...list.filter(item => item.href !== target.href)])) {
@@ -107,6 +108,7 @@ export function Subscribe({ target, hits, partial }: Omit<ListingSubscription, "
     </button>
     {open && <Panel title={row ? "Axtarış abunəliyi" : "Axtarışa abunə ol"} close={() => setOpen(false)}>
       <p className={styles.subject}>{target.label}</p>
+      {row && <EditFiltersButton row={row} update={update}/>}
       {row && row.unread.length > 0 && <>
       <div className={styles.note} role="status">
         {row.unread.length} yeni uyğun nəticə göründü.
