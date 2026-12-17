@@ -1,3 +1,4 @@
+import { publicNumber } from "@/features/search/public-number";
 import { rankListings } from "@/features/search/search-relevance";
 import { parseAdType } from "./ad-types";
 import type { ListingProduct } from "./api";
@@ -30,7 +31,7 @@ export async function sellerInventory(
     && (!row.status || row.status === "active") && row.id_slug !== origin);
   const ranked = rankListings(candidates.map(row => ({
     id: String(row.id), slug: row.id_slug, title: row.title, description: row.description,
-    category: row.category?.title, adType: parseAdType(row.ad_type),
+    mobileNumber: publicNumber(row), categoryId: row.category_id ?? row.category?.id, category: row.category?.title, adType: parseAdType(row.ad_type),
   })), term);
   const start = (page - 1) * pageSize;
   const batch = ranked.slice(start, start + pageSize);

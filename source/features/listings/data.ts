@@ -35,6 +35,7 @@ export type Listing = {
   video?: ListingVideo;
   description?: string;
   category?: string;
+  categoryId?: string;
   specs?: import("./product-detail-specs").ProductSpec[];
   address?: string;
   phone?: string;

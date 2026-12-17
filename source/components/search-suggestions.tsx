@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { firstGroup, isGlobalQuery, rankEntries, type SearchEntry } from "@/features/search/universal-search";
-import { ChevronRight } from "lucide-react";
+import { readRecent, rememberSearch, writeRecent } from "@/features/search/recent-searches";
+import { ChevronRight, History, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useListingCategoryScope } from "@/features/listings/category-scope";
 import { previewScope } from "@/features/search/category-preview";
@@ -10,6 +11,7 @@ import { matchingTopics, topicHref } from "@/features/search/discovery-topics";
 import { categoryScopeIds, flattenCategories } from "@/features/listings/catalog-tree";
 import { loadCatalog, type CatalogCategory } from "./catalog-panel-data";
 import { useSearchDirectory } from "./search-directory";
+import { queryIntent } from "@/features/search/category-intent";
 import { listingQuery, listingScorer, searchWords, topSuggestions } from "@/features/search/search-relevance";
 import { SearchMark } from "./search-mark";
 import styles from "./search-discovery.module.css";
@@ -49,9 +51,10 @@ function matchingCategories(catalog: CatalogCategory[], query: string, categoryI
   if (!query) return (categoryId ? candidates : catalog).filter(item => item.title !== "Ümumi").slice(0, 6);
   const term = normalize(query);
   if (!term) return [];
+  const intent = queryIntent(query, searchWords(query));
   const first = term.split(/\s+/)[0];
   return (categoryId ? flattenCategories(candidates) : candidates).filter(item => item.title !== "Ümumi" &&
-    (normalize(item.title).includes(term) || categoryTerms[item.id]?.some(alias => matchesTerm(first, alias)))).slice(0, 5);
+    (String(item.id) === intent?.id || normalize(item.title).includes(term) || categoryTerms[item.id]?.some(alias => matchesTerm(first, alias)))).slice(0, 5);
 }
 
 // Consult the existing count endpoint only when the loaded rows cannot offer a match.
@@ -78,6 +81,7 @@ function useScopedCount(url?: string) {
 }
 
 type Props = {
+  historyKey?: string;
   id: string;
   query: string;
   categoryId?: string;
@@ -99,11 +103,26 @@ function EntryLinks({ heading, rows, onClose }: { heading: string; rows: SearchE
   </>;
 }
 
-export function SearchSuggestions({ id, query, categoryId, searchHref, onClose }: Props) {
-  const [catalog, setCatalog] = useState<CatalogCategory[]>([]);
+export function SearchSuggestions({ id, query, categoryId, searchHref, onClose, historyKey }: Props) {
+  const [recent, setRecent] = useState(() => readRecent(historyKey));
+  function removeRecent(term?: string) {
+    const next = term ? recent.filter(item => item !== term) : [];
+    writeRecent(historyKey, next);
+    setRecent(next);
+  }
+  const [loadedCatalog, setCatalog] = useState<CatalogCategory[]>([]);
   const [result, setResult] = useState<{ word: string; data: Suggestions | null }>();
   const word = query.trim();
   const { products: globalDirectory, businesses: companies, posts: articles } = useSearchDirectory();
+  // The directory knows individual category names before the full tree arrives.
+  // A scoped search still needs the actual hierarchy to determine descendants.
+  const hasQuery = word.length > 0;
+  const catalog = useMemo<CatalogCategory[]>(() => {
+    if (loadedCatalog.length || categoryId || !hasQuery) return loadedCatalog;
+    return Object.entries(globalDirectory?.categoryTitles ?? {}).map(([id, title]) => ({
+      id: Number(id), title, count: 0, children: [],
+    }));
+  }, [loadedCatalog, categoryId, globalDirectory, hasQuery]);
   const preview = useListingCategoryScope()?.preview;
   const { text, type } = listingQuery(word);
   const current = new URLSearchParams(searchHref("").split("?")[1]);
@@ -117,10 +136,10 @@ export function SearchSuggestions({ id, query, categoryId, searchHref, onClose }
     if (word.length < 2 || !directory) return [];
     const allowed = categoryScopeIds(catalog, Number(categoryId));
     const categoryNames = new Map(flattenCategories(catalog).map(item => [item.id, item.title]));
-    return directory.listings.flatMap(([id, title, slug, categoryIdValue, price, description, image, adType]) => {
+    return directory.listings.flatMap(([id, title, slug, categoryIdValue, price, description, image, adType, mobileNumber]) => {
       if ((categoryId && !allowed.has(categoryIdValue)) || (type && type !== adType)) return [];
       const category = categoryNames.get(categoryIdValue) ?? "";
-      const rank = score({ title, category, description, adType });
+      const rank = score({ title, categoryId: categoryIdValue, mobileNumber, category, description, adType });
       if (!rank) return [];
       const badge = adType === "wanted" ? "Axtarılır" : adType === "lost" ? "İtkin" : "";
       return [{ id, title, slug, price, sample: id.startsWith("sample-"), rank, image,
@@ -186,7 +205,7 @@ export function SearchSuggestions({ id, query, categoryId, searchHref, onClose }
   const businessLinks = <EntryLinks heading="Bizneslər" rows={businesses.map(hit => hit.item)} onClose={onClose}/>;
   const postLinks = <EntryLinks heading="Bloqlar" rows={posts.map(hit => hit.item)} onClose={onClose}/>;
   const hasLinks = links.length > 0 || businesses.length > 0 || posts.length > 0;
-  if (!word && !links.length && !categoryId) return null;
+  if (!word && !recent.length && !links.length && !categoryId) return null;
   const related = hasLinks && <section className={styles.card}>
       {first === "posts" && postLinks}
       {businessLinks}
@@ -214,12 +233,29 @@ export function SearchSuggestions({ id, query, categoryId, searchHref, onClose }
     className={`${styles.panel} ${!hasLinks || !products.length ? styles.single : ""}`}>
     {pending && <span className={styles.loading} role="status"><span className="sr-only">Təkliflər yenilənir…</span></span>}
     {area && !word && <small className={styles.area}>{area}</small>}
-    {!word && !links.length && categoryId && <p className={styles.empty}>Bu kateqoriyada axtarış üçün açar söz yazın.</p>}
+    {!word && recent.length > 0 && (
+      <section className={styles.recent} aria-label="Son axtarışlar">
+        <div>
+          <h2>Son axtarışlar</h2>
+          <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => removeRecent()}>Hamısını sil</button>
+        </div>
+        {recent.map(term => (
+          <div key={term}>
+            <Link href={searchHref(term)} prefetch={false} onClick={() => { rememberSearch(historyKey, term); onClose(); }}>
+              <History size={16} aria-hidden="true" /><span>{term}</span>
+            </Link>
+            <button type="button" aria-label={`«${term}» sorğusunu sil`} onMouseDown={event => event.preventDefault()}
+              onClick={() => removeRecent(term)}><X size={16} aria-hidden="true" /></button>
+          </div>
+        ))}
+      </section>
+    )}
+    {!word && !recent.length && !links.length && categoryId && <p className={styles.empty}>Bu kateqoriyada axtarış üçün açar söz yazın.</p>}
     {first === "listings" ? <>{listings}{related}</> : <>{related}{listings}</>}
     {checkedCount !== undefined && <p className={styles.empty} role="status">
       {checkedCount === 0 ? "Bu seçimlərə uyğun elan tapılmadı." : `${checkedCount} uyğun elan tapıldı.`}
     </p>}
-    {word && <Link className={styles.allResults} href={searchUrl} prefetch={false} onClick={onClose}>
+    {word && <Link className={styles.allResults} href={searchUrl} prefetch={false} onClick={() => { rememberSearch(historyKey, word); onClose(); }}>
       <span>“{word}” üzrə axtar{!businesses.length && !posts.length && knownCount !== undefined && knownCount > 0 && " · " + knownCount + " elan"}</span><ChevronRight size={17}/>
     </Link>}
   </section>;

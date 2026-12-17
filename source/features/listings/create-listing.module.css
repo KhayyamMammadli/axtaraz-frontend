@@ -122,6 +122,9 @@
   background: #f7f8fa;
 }
 
+.plateCover:has([data-plate-layout]) { background: url("/img/plate-silver.svg") center / 100% 100%; }
+.plateCover:has([role="img"]):not(:has([data-plate-layout])) { background: url("/img/mobile-silk.svg") center / 100% 100%; }
+
 .plateCover p {
   margin: 0;
   color: #566175;

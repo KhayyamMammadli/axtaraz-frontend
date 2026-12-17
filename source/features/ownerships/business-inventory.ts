@@ -1,3 +1,4 @@
+import { publicNumber } from "@/features/search/public-number";
 import { AD_TYPE_VALUES, parseAdType, type AdType } from "@/features/listings/ad-types";
 import { listingScorer } from "@/features/search/search-relevance";
 import type { ListingProduct } from "@/features/listings/api";
@@ -34,7 +35,7 @@ export function filterBusinessInventory(products: ListingProduct[], { categoryId
     const type = parseAdType(item.ad_type);
     types.add(type);
     const rank = terms.length ? score({
-      title: item.title, category: item.category?.title, adType: type, description: [item.description, item.id].join(" "),
+      title: item.title, mobileNumber: publicNumber(item), categoryId: id, category: item.category?.title, adType: type, description: [item.description, item.id].join(" "),
     }) : 0;
     if (terms.length && !rank) {
       const content = searchable([item.title, item.description].join(" "));

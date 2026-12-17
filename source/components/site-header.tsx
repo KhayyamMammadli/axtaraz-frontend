@@ -1,6 +1,7 @@
 "use client";
 import { socialLinks } from "./site-contact";
 import { postFilterKeys } from "@/features/posts/post-filter-url";
+import { rememberSearch } from "@/features/search/recent-searches";
 import { SearchSuggestions } from "./search-suggestions";
 import { EcosystemLinks } from "./ecosystem-links";
 import { SearchMark } from "@/components/search-mark";
@@ -67,6 +68,9 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   const scoped = scope !== "all";
   const hasQuery = query.length > 0;
   const searchCategory = !scoped && listingSearchPath.test(pathname) ? category : undefined;
+  const { customer, loading, error } = useSession();
+  const historyKey = scoped || loading || error ? undefined
+    : `axtar.recent.v1.${customer?.id ?? "guest"}.${searchCategory?.id ?? "all"}`;
   const domesticLocations = !scoped && searchCategory?.id !== FOREIGN_PROPERTY_CATEGORY;
   const searchRegions = domesticLocations ? region : [];
   const searchMetros = domesticLocations ? metros : [];
@@ -129,7 +133,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     return `/full-search?${params}`;
   };
   return <Form ref={root} action={scopeInfo[scope].action} prefetch={false} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${wideSearch ? " is-search-expanded" : ""}${resultBack ? ` ${styles.mobileResult}` : ""}${compactCategoryScope ? ` ${styles.mobileCategory}` : ""}${hasQuery ? ` ${styles.typing}` : ""}${scopedWithoutText ? ` ${styles.scopeOnly}` : ""}${categoryHintOnly ? ` ${styles.categoryHint}` : ""}`}
-    onSubmit={closeSearch}
+    onSubmit={() => { rememberSearch(historyKey, query); closeSearch(); }}
     onKeyDown={event => {
       if (event.key === "Escape" && (open || expanded)) {
         event.stopPropagation();
@@ -167,7 +171,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     <button type="submit" className={`search-submit ${styles.submit}`} aria-label="Axtar">
       <SearchMark size={24} />
     </button>
-    {open && !scoped && <SearchSuggestions id={discoveryId} query={query} categoryId={searchCategory?.id}
+    {open && !scoped && <SearchSuggestions key={historyKey} historyKey={historyKey} id={discoveryId} query={query} categoryId={searchCategory?.id}
       searchHref={searchHref} onClose={closeSearch} />}
   </Form>;
 }
@@ -303,8 +307,8 @@ export function SiteHeader(){
   const { customer, loading: sessionLoading, error: sessionError } = useSession();
   const loggedIn = !!customer;
   const unreadCount = useUnreadCount();
-  const { ids: favorites } = useFavorites();
-  const favoriteCount = favorites.products.length + favorites.ownerships.length + favorites.posts.length;
+  const { ids: favorites, localProducts } = useFavorites();
+  const favoriteCount = localProducts.length + favorites.products.length + favorites.ownerships.length + favorites.posts.length;
   const[query,setQuery]=useState(""),[region,setRegion]=useState<string[]>([]),[compact,setCompact]=useState(false);
   const [panel, setPanel] = useState<"menu" | "catalog" | null>(null);
   const mobileMenu = panel === "menu";

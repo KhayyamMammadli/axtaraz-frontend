@@ -3,7 +3,7 @@ import { parseAdType } from "@/features/listings/ad-types";
 import type { Listing } from "@/features/listings/data";
 import { searchWords } from "./search-relevance";
 
-export type CategoryPreview = ListingDirectory & { scope: string };
+export type CategoryPreview = Pick<ListingDirectory, "listings" | "complete"> & { scope: string };
 
 // A suggestion must never leak from a previous region or filter selection.
 export function previewScope(params: URLSearchParams) {
@@ -19,9 +19,9 @@ export function categoryPreview(category: number, items: Listing[], params: URLS
     scope: previewScope(params),
     complete: !params.get("title")?.trim() && items.length === count,
     listings: items.map(item => [
-      item.id, item.title, item.slug, category, String(item.priceAmount ?? ""),
+      item.id, item.title, item.slug, Number(item.categoryId) || category, String(item.priceAmount ?? ""),
       [...new Set(searchWords([item.business?.name, item.category, item.description].join(" ")))].slice(0, 64).join(" "),
-      item.image, parseAdType(item.adType),
+      item.image, parseAdType(item.adType), item.mobileNumber,
     ]),
   };
 }

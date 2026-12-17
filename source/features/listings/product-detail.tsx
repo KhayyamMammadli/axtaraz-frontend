@@ -29,8 +29,6 @@ import { LocationDialog } from "@/features/ownerships/business-location";
 import { ProductContact, SellerProfile } from "./product-contact";
 import { listingChatLink } from "./listing-contact";
 import { ListingReport } from "./product-detail-report";
-import { useListingServices } from "./use-listing-services";
-import { ListingLevelIcon } from "./listing-level-icon";
 import { ListingCallHours } from "./listing-call-hours";
 import { ListingCard } from "./listing-card";
 import { PlateViewer } from "./plate-viewer";
@@ -178,6 +176,7 @@ function PurchaseFacts({ listing, mobile = false }: { listing: Listing; mobile?:
 
 export function ProductDetail({
   draft = false,
+  sample,
   listing,
   related,
   ownerCustomerId,
@@ -186,22 +185,22 @@ export function ProductDetail({
 }: {
   listing: Listing;
   draft?: boolean;
+  sample?: { artwork: ReactNode };
   related: Listing[];
   ownerCustomerId?: number;
   promotionAvailable?: boolean;
   resumePromotion?: boolean;
 }) {
   const router = useRouter();
-  const levels = useListingServices(listing);
   const session = useSession();
   const {
     saved,
     busy: favoriteBusy,
     toggle: toggleSaved,
-  } = useFavorite("products", Number(listing.id), {
+  } = useFavorite("products", listing.id, {
     title: listing.title,
     image: listing.image || listing.images?.[0],
-    href: `/ad/${listing.slug}`,
+    href: sample ? `/sample-ad/${listing.slug}` : `/ad/${listing.slug}`,
   });
   const [menu, setMenu] = useState(false),
     [promote, setPromote] = useState(false),
@@ -303,7 +302,7 @@ export function ProductDetail({
     { label: "Şəhər", value: listing.location },
     { label: "Metro", value: listing.subway },
   ].filter((item) => item.value);
-  const actions = (mobile = false) => own ? (
+  const actions = (mobile = false) => sample ? null : own ? (
     <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Elanı idarə et">
       <Link href={`/ad/create?type=${listing.adType || "offer"}&edit=${encodeURIComponent(listing.id)}`}>
         <Pencil size={17} />
@@ -365,6 +364,18 @@ export function ProductDetail({
     }
     await copyText(url);
   }
+  const saveButton = !own && (
+    <button
+      className={styles.saveButton}
+      onClick={toggleSaved}
+      disabled={favoriteBusy}
+      aria-busy={favoriteBusy}
+      aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"}
+      aria-pressed={saved}
+    >
+      <Heart size={21} fill={saved ? "currentColor" : "none"} />
+    </button>
+  );
   const location = { title: listing.title, latitude: listing.latitude, longitude: listing.longitude };
   const hasCoordinates = listing.latitude !== undefined && listing.longitude !== undefined;
   const address =
@@ -427,21 +438,10 @@ export function ProductDetail({
           <div className={styles.titleCopy}>
             <ListingPrice listing={listing} mobile />
             <h1>{listing.title}</h1>
-            {levels.length > 0 && <span className={styles.serviceBadges}>{levels.map(level => <ListingLevelIcon key={level} level={level} />)}</span>}
           </div>
           <div className={styles.topActions}>
-            {!own && (
-              <button
-                onClick={toggleSaved}
-                disabled={favoriteBusy}
-                aria-busy={favoriteBusy}
-                aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"}
-                aria-pressed={saved}
-              >
-                <Heart size={21} fill={saved ? "currentColor" : "none"} />
-              </button>
-            )}
-            <div ref={menuRoot} className={styles.moreWrap}>
+            {saveButton}
+            {!sample && <div ref={menuRoot} className={styles.moreWrap}>
               <button
                 onClick={() => setMenu((value) => !value)}
                 aria-label="Elan əməliyyatları"
@@ -469,14 +469,14 @@ export function ProductDetail({
                   )}
                 </div>
               )}
-            </div>
+            </div>}
           </div>
         </div>
         <PurchaseFacts listing={listing} mobile />
         <div className={styles.layout}>
           <div className={styles.main}>
             {plate ? (
-              <PlateDetailMedia key={listing.id} plate={plate} videoStage={videoStage} videoButton={videoButton} />
+              <PlateDetailMedia key={`plate-${listing.id}`} plate={plate} videoStage={videoStage} videoButton={videoButton} />
             ) : mobileNumber ? (
               <div className={styles.plateMedia}>
                 {videoStage || (
@@ -507,6 +507,7 @@ export function ProductDetail({
                       <span className={styles.watermark}>axtar.az</span>
                     </button>
                   ) : (
+                    sample ? <div className={styles.noImage}>{sample.artwork}</div> :
                     <div className={styles.noImage} role="img" aria-label="Şəkil yoxdur">
                       <ImageIcon size={38} />
                     </div>
@@ -544,7 +545,9 @@ export function ProductDetail({
             )}
             <ProductDescription key={listing.id} description={listing.description} />
             {/* Banner of the panel placement "announcement_inner" */}
-            {!draft && <>
+            {sample ? (
+              <div className={styles.stats}>Sınaq elanı · Əlaqə və ödəniş bağlıdır.</div>
+            ) : !draft && <>
             <div className={styles.innerAd}><BannerSlot placement="announcement_inner" variant="inner" /></div>
             <div className={styles.stats}>
               <button type="button" className={styles.copyId} onClick={() => void copyText(listing.id)}
@@ -567,7 +570,12 @@ export function ProductDetail({
           </div>
           <aside className={styles.sidebar}>
             <section className={styles.seller}>
-              <ListingPrice listing={listing} />
+              {(listing.price || !own) && (
+                <div className={styles.priceRow}>
+                  <ListingPrice listing={listing} />
+                  {saveButton}
+                </div>
+              )}
               <PurchaseFacts listing={listing} />
               {!own && phoneHref && listing.callSchedule && <ListingCallHours schedule={listing.callSchedule}/>}
               {actions()}
@@ -606,7 +614,7 @@ export function ProductDetail({
         {related.length > 0 && (
           <section className={styles.related}>
             <h2>Oxşar elanlar</h2>
-            <div className={`listing-grid ${styles.relatedGrid}`}>
+            <div className="listing-grid feed-grid">
               {related.map((item) => (
                 <ListingCard key={item.id} listing={item} />
               ))}

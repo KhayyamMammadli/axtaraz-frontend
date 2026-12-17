@@ -23,15 +23,16 @@ function reducedMotion() {
 
 export function FavoriteTray() {
   const { items, open, flight } = useFavoriteTray();
-  const { ids, pending, removing, ready } = useFavorites();
+  const { ids, localProducts, pending, removing, ready } = useFavorites();
   const pathname = usePathname();
   const quiet = QUIET.some(path => pathname === path || pathname.startsWith(`${path}/`));
 
   /* an item taken back somewhere else (another tab, the favorites page) leaves the tray too */
-  const shown = items.filter(item => !removing.includes(item.key) && (!ready || ids[item.kind].includes(item.id) || pending.includes(item.key)));
+  const isSaved = (item: TrayItem) => typeof item.id === "string" ? localProducts.includes(item.id) : ids[item.kind].includes(item.id);
+  const shown = items.filter(item => !removing.includes(item.key) && (!ready || isSaved(item) || pending.includes(item.key)));
   const visible = open && !quiet && shown.length > 0;
   /* the number is every favorite (the same as the heart in the header), not only the last ones kept in the tray; an item still on its way to the server counts already */
-  const total = ids.products.length + ids.ownerships.length + ids.posts.length + shown.filter(item => ready && !ids[item.kind].includes(item.id)).length;
+  const total = localProducts.length + ids.products.length + ids.ownerships.length + ids.posts.length + shown.filter(item => ready && !isSaved(item)).length;
 
   /* auto hide, paused while the visitor points at / tabs into the tray */
   const [focused,setFocused]=useState(false);

@@ -48,7 +48,8 @@ const ink = "#121414";
 
 function glyphGroup(text: string, center: number, top: number, maxWidth: number, height: number, weight = 14) {
   const characters = [...text].filter(character => Object.hasOwn(glyphStrokes, character) || Object.hasOwn(numeralOutlines, character));
-  const gap = 5;
+  // The photo has about one tenth of a character height between neighbours.
+  const gap = 10;
   const width = characters.reduce((sum, character) => sum + (glyphWidths[character] ?? 64), 0) + Math.max(0, characters.length - 1) * gap;
   if (!width) return "";
   const scaleY = height / 100;
@@ -89,20 +90,22 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout, withChip =
   const wide = layout === "long";
   const width = wide ? 520 : 280;
   const height = wide ? 110 : 140;
+  // Optical margins from the supplied photos, scaled to the two viewBoxes.
+  // Keep the hyphens outside the text groups, including for wide letters.
   const markings = wide
     ? [
         glyphGroup("AZ", 48, 56, 45, 26, 10),
-        glyphGroup(plate.region, 138, 19, 106, 75),
-        separator(197),
-        glyphGroup(plate.series, 270, 19, 107, 75),
-        separator(326),
-        glyphGroup(plate.serial, 422, 19, 146, 75),
+        glyphGroup(plate.region, 141, 20, 100, 73),
+        separator(199),
+        glyphGroup(plate.series, 269, 20, 97, 73),
+        separator(324),
+        glyphGroup(plate.serial, 419, 20, 145, 73),
       ]
     : [
-        glyphGroup("AZ", 38, 45, 43, 26, 10),
-        glyphGroup(plate.region, 148, 13, 75, 49),
-        glyphGroup(plate.series, 100, 77, 78, 49),
-        glyphGroup(plate.serial, 207, 77, 113, 49),
+        glyphGroup("AZ", 42, 48, 42, 23, 10),
+        glyphGroup(plate.region, 146, 20, 61, 43),
+        glyphGroup(plate.series, 103, 76, 75, 45),
+        glyphGroup(plate.serial, 202, 76, 94, 45),
       ];
   return {
     width,
@@ -124,8 +127,8 @@ export function plateArtwork(plate: PlateNumber, layout: PlateLayout, withChip =
       <rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="10" fill="url(#rim)" stroke="#11161c"/>
       <rect x="4.5" y="4.5" width="${width - 9}" height="${height - 9}" rx="7" fill="none" stroke="#9aa0a6" stroke-opacity=".58"/>
       <rect x="6" y="6" width="${width - 12}" height="${height - 12}" rx="6" fill="url(#face)" stroke="#cfcac1"/>
-      ${wide ? flag(25, 17) : flag(16, 13)}
-      ${withChip ? (wide ? chipCover(18, 49, 60) : chipCover(214, 16, 49)) : ""}
+      ${wide ? flag(25, 17) : flag(20, 19)}
+      ${withChip ? (wide ? chipCover(18, 49, 60) : chipCover(208, 21, 49)) : ""}
       <g filter="url(#raised-glyphs)">${markings.join("")}</g>
     </svg>`,
   };

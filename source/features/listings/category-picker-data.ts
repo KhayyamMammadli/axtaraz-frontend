@@ -1,3 +1,4 @@
+import { categoryPhrases } from "@/features/search/category-intent";
 import { normalizeCatalogText } from "@/features/search/catalog-option-matching";
 import { normalizeCyrillic, nearWord } from "@/features/search/search-spelling";
 import type { CatalogCategory } from "./catalog-tree";
@@ -10,12 +11,10 @@ const keywords: Record<string, string> = vocabulary;
 const synonyms: Record<string, string> = {
   30: "telefon qabı kabro telefon aksesuarı adapter powerbank qoruyucu şüşə",
   57: "maşın minik avtomobil toyota prius bmw mercedes kia hyundai lada",
-  60: "maşın nömrəsi avtomobil nömrəsi dövlət nömrə nişanı",
   65: "telefon mobil smartfon iphone ayfon samsung galaxy xiaomi redmi huawei nokia",
   66: "jbl flip airpods qulaqlıq kolonka",
   69: "laptop notebook notbuk macbook ultrabuk asus lenovo",
   70: "playstation ps5 xbox",
-  71: "mobil nömrə telefon nömrəsi sim kart",
   77: "sistem bloku monoblok pc",
   79: "ev kirayə yeni tikili köhnə tikili mənzil",
   80: "villa bağ evi həyət evi",
@@ -45,7 +44,7 @@ export function postingGroups(options: PostingCategory[], roots: CatalogCategory
 export function postingIndex(options: PostingCategory[]) {
   return options.map(option => ({
     option, name: normalize(option.label),
-    words: normalize([option.label, keywords[option.value], synonyms[option.value]].join(" ")).split(" "),
+    words: normalize([option.label, keywords[option.value], synonyms[option.value], categoryPhrases[option.value]?.join(" ")].join(" ")).split(" "),
   }));
 }
 

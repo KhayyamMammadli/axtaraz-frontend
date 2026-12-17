@@ -14,7 +14,7 @@ export function CollectionPicker({owner,done}:{owner?:number;done:()=>void}) {
   const [error,setError]=useState("");
   if (!item) return null;
   function choose(name:string){
-    if(!item || !name)return;
+    if(!item || typeof item.id !== "number" || !name)return;
     try {
       const saved=collectionItems(localStorage.getItem(collectionKey(owner))||"[]");
       const next=[{kind:item.kind,id:item.id,title:item.title,href:item.href,name},...saved.filter(row=>row.kind!==item.kind || row.id!==item.id)];

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { localProductId, localProductsKey, readLocalProducts } from "./local-products";
 import type { FavoriteChange } from "./saved-lists";
 import { dropFromTray, pushToTray, type FavoritePreview } from "./favorite-tray-store";
 import { legacyFavoriteIds, favoriteLimit, pendingLegacyIds, emptyFavorites,favoriteKinds, normalizeFavoriteIds, validFavoriteId, type FavoriteIds, type FavoriteKind } from "./types";
@@ -8,7 +9,7 @@ import { legacyFavoriteIds, favoriteLimit, pendingLegacyIds, emptyFavorites,favo
 const legacyKey = "axtar.product-favorites.v1";
 const changeKey = "axtar.favorites.changed";
 const listeners = new Set<() => void>();
-const initial = { recent: null as FavoriteChange | null, skipped: 0, deferred: 0, ids: emptyFavorites, pending: [] as string[], removing: [] as string[], ready: false, error: null as { message: string } | null };
+const initial = { localProducts: [] as string[], recent: null as FavoriteChange | null, skipped: 0, deferred: 0, ids: emptyFavorites, pending: [] as string[], removing: [] as string[], ready: false, error: null as { message: string } | null };
 let state = initial;
 let initialized = false;
 let queue: Promise<unknown> = Promise.resolve();
@@ -91,9 +92,11 @@ function initialize() {
   if (initialized) return;
   initialized = true;
   const refresh = () => { void serialize(synchronize); };
+  const refreshLocal = () => update({ localProducts: readLocalProducts() });
+  refreshLocal();
   refresh();
   window.addEventListener("focus", refresh);
-  window.addEventListener("storage", event => { if (event.key === changeKey) refresh(); });
+  window.addEventListener("storage", event => { if (event.key === changeKey) refresh(); else if (!event.key || event.key === localProductsKey) refreshLocal(); });
 }
 
 export function useFavorites() {
@@ -113,8 +116,28 @@ export function undoFavorite(change: FavoriteChange) {
   return changeFavorite(change.kind,change.id,change.added,true);
 }
 
-export function changeFavorite(kind: FavoriteKind, id: number, remove = false, undo = false) {
+export function changeFavorite(kind: FavoriteKind, id: number | string, remove = false, undo = false) {
   initialize();
+  if (typeof id === "string") {
+    if (kind !== "products" || !localProductId(id)) return Promise.resolve(false);
+    return serialize(async () => {
+      try {
+        const rows = readLocalProducts().filter(row => row !== id);
+        if (!remove && rows.length >= favoriteLimit) {
+          update({ error: { message: "Siyahı doludur. Əvvəlcə bir elanı çıxarın." } });
+          return false;
+        }
+        const localProducts = remove ? rows : [id, ...rows];
+        localStorage.setItem(localProductsKey, JSON.stringify(localProducts));
+        update({ localProducts, error: null });
+        if (remove) dropFromTray(kind, id);
+        return true;
+      } catch {
+        update({ error: { message: "Elanı bu brauzerdə saxlamaq mümkün olmadı." } });
+        return false;
+      }
+    });
+  }
   const key = `${kind}:${id}`;
   if (!validFavoriteId(id) || state.pending.includes(key)) return Promise.resolve(false);
   update({
@@ -153,9 +176,10 @@ export function changeFavorite(kind: FavoriteKind, id: number, remove = false, u
  * preview (picture / title / link) is optional: with it, adding the item throws its picture into the favorite tray
  * at the bottom of the screen (favorite-tray.tsx); toggle(event) lets the picture fly from the clicked card.
  */
-export function useFavorite(kind: FavoriteKind, id: number, preview?: FavoritePreview) {
-  const { ids, pending, ready } = useFavorites();
-  const saved = ids[kind].includes(id);
+export function useFavorite(kind: FavoriteKind, rawId: number | string, preview?: FavoritePreview) {
+  const { ids, localProducts, pending, ready } = useFavorites();
+  const id = kind === "products" && localProductId(rawId) ? rawId : Number(rawId);
+  const saved = typeof id === "string" ? localProducts.includes(id) : ids[kind].includes(id);
   const busy = !ready || pending.includes(`${kind}:${id}`);
   return {
     saved,

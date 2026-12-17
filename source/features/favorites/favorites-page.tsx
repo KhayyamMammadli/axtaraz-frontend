@@ -36,11 +36,11 @@ type Rows = {
 };
 type Result = { viewKey: string; idsKey: string; data: Rows[FavoriteKind]; lastPage: number; error?: string };
 
-export function FavoritesPage() {
+export function FavoritesPage({ localCatalog = [] }: { localCatalog?: Listing[] }) {
   const [kind, setKind] = useState<FavoriteKind>("products");
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
-  const { ids, ready, removing, skipped, deferred } = useFavorites();
+  const { ids, localProducts, ready, removing, skipped, deferred } = useFavorites();
   const { customer,loading } = useSession();
   const [initialized,setInitialized]=useState(false);
   useEffect(()=>{
@@ -60,7 +60,13 @@ export function FavoritesPage() {
     setKind(next);setPage(number);
   }
   const section = emptySections[kind];
-  const totalPages = Math.max(1, Math.ceil(ids[kind].length / favoriteKinds[kind].pageSize));
+  const lookup = new Map(localCatalog.map(item => [item.id, item]));
+  const savedLocal = localProducts.flatMap(id => lookup.get(id) ?? []);
+  const localCount = kind === "products" ? savedLocal.length : 0;
+  const pageSize = favoriteKinds[kind].pageSize;
+  const remotePages = Math.ceil(ids[kind].length / pageSize);
+  const localPages = Math.ceil(localCount / pageSize);
+  const totalPages = Math.max(1, remotePages, localPages);
   const pageNumber = Math.min(page, totalPages);
   const viewKey = `${kind}:${pageNumber}`;
   const idsKey = ids[kind].join(",");
@@ -69,6 +75,10 @@ export function FavoritesPage() {
   useEffect(() => {
     if (!ready || !initialized) return;
     if(page!==pageNumber)navigate(kind,pageNumber,true);
+    if (pageNumber > remotePages) {
+      setResult({ viewKey, idsKey, data: [], lastPage: remotePages });
+      return;
+    }
     const controller = new AbortController();
     fetch(`/api/favorites/${kind}?page=${pageNumber}`, { signal: controller.signal, cache: "no-store" })
       .then(async response => {
@@ -83,13 +93,14 @@ export function FavoritesPage() {
         });
       });
     return () => controller.abort();
-  }, [initialized,ready,kind,page,pageNumber,viewKey,idsKey,retry]);
+  }, [initialized,ready,kind,page,pageNumber,viewKey,idsKey,retry,remotePages]);
 
   const current = result?.viewKey === viewKey ? result : undefined;
   const removals = new Set(removing);
   const visibleIds = new Set(ids[kind].filter(id => !removals.has(`${kind}:${id}`)));
-  const items = current?.data.filter(item => visibleIds.has(Number(item.id))) ?? [];
-  const lastPage = Math.min(current?.lastPage ?? 1, totalPages);
+  const remote = current?.data.filter(item => visibleIds.has(Number(item.id))) ?? [];
+  const items = localCount ? [...savedLocal.slice((pageNumber - 1) * pageSize, pageNumber * pageSize), ...remote] : remote;
+  const lastPage = Math.max(localPages, Math.min(current?.lastPage ?? 1, totalPages));
   const showEmpty = visibleIds.size === 0 || (current?.idsKey === idsKey && visibleIds.size === ids[kind].length);
   return <div className={`page-shell-wide ${styles.page}`}>
     <h1 className={styles.title}>Seçilmişlər</h1>
@@ -111,7 +122,7 @@ export function FavoritesPage() {
           if (target !== index) navigate(tabs[target].kind, 1);
         }}
         className={kind === tab.kind ? styles.activeTab : ""} onClick={() => { if (tab.kind !== kind || page !== 1) navigate(tab.kind, 1); }}>
-        {tab.title}<span>{ready ? ids[tab.kind].filter(id => !removals.has(`${tab.kind}:${id}`)).length : "–"}</span>
+        {tab.title}<span>{ready ? (tab.kind === "products" ? savedLocal.length : 0) + ids[tab.kind].filter(id => !removals.has(`${tab.kind}:${id}`)).length : "–"}</span>
       </button>)}
     </div>
     {!current && <LoadingSpinner label="Favoritlər yüklənir" size="page"/>}
@@ -121,7 +132,7 @@ export function FavoritesPage() {
           <p role="status">{visibleIds.size === 0 ? section.text : "Saxladığınız məzmun artıq əlçatan deyil."}</p>
           <Link href={section.href} className={styles.browse}>{section.label}</Link>
         </div>
-      : kind === "products" ? <div className={`${styles.grid} listing-grid`}>
+      : kind === "products" ? <div className={`${styles.grid} listing-grid feed-grid`}>
         {(items as Listing[]).map(listing => <ListingCard key={listing.id} listing={listing} favoriteRemoval/>)}
       </div> : kind === "ownerships" ? <div className={`${styles.grid} business-grid`}>
         {(items as Ownership[]).map(business => <OwnershipCard key={business.id} favoriteRemoval ownership={{

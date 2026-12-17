@@ -38,11 +38,11 @@ function AutoplayPreview({ video }: { video: ListingVideo }) {
 
 export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listing.adType)].badge ? [AD_TYPE_CONFIG[parseAdType(listing.adType)].badge!] : [], favoriteRemoval = false, premiumBox = true, onEdit, onDelete, onPromote, preview: previewOptions }: ListingCardProps) {
   const sample = process.env.NODE_ENV === "development" && /^sample-\d+-\d+$/.test(listing.slug);
-  // Local samples have their own read-only detail page. Other previews remain non-interactive.
+  // Local samples use the standard detail page with browser-only favorites. Other previews remain non-interactive.
   const preview = sample ? undefined : previewOptions;
   const href = listing.program ? programPath(listing.program) : sample ? `/sample-ad/${listing.slug}` : `/ad/${listing.slug}`;
   const visibleBadges = sample ? ["Sınaq elanı"] : badges;
-  const { saved, busy, toggle, remove } = useFavorite("products", Number(listing.id), { title: listing.title, image: listing.image || listing.images?.[0], href });
+  const { saved, busy, toggle, remove } = useFavorite("products", listing.id, { title: listing.title, image: listing.image || listing.images?.[0], href });
   const levels = useListingServices(listing);
   /** Hover gallery: moving the mouse left-right over the photo shows the ad's first 5 images */
   const photos = Array.from(new Set([listing.image, ...(listing.images || [])].filter(Boolean))).slice(0, 5);
@@ -77,11 +77,13 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
   const playing = Boolean(listing.video?.autoplay);
   const gallery = !playing && !numberArtwork && photos.length > 1;
   // Generated artwork uses the same media slot as an uploaded listing photo.
-  const cover = numberArtwork ? <div className={plateStyles.listingVisual}>{numberArtwork}</div>
+  const cover = numberArtwork ? <div className={plateStyles.listingVisual} data-mobile-number={mobileNumber && !plate || undefined}>{numberArtwork}</div>
     : listing.program ? <ProgramCover program={listing.program}/>
     : sample ? <SampleArtwork categoryId={Number(listing.slug.split("-")[1])} />
     : <img src={photos[photoIndex] || listing.image} alt={listing.title} loading="lazy" />;
   return <article className={boxed ? "listing-card listing-card--premium" : levels.includes("vip") ? "listing-card listing-card--vip" : "listing-card"}>
+    {!preview && <Link className="listing-hit-area" href={href} prefetch={false} tabIndex={-1} aria-hidden="true"
+      target="_blank" rel="noopener noreferrer" onClick={openListing} />}
     <div className="listing-photo" onPointerMove={playing || numberArtwork ? undefined : pickPhoto} onPointerLeave={event => { if (event.pointerType === "mouse") setPhotoIndex(0); }}>
       {preview ? cover : <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}
         style={gallery ? { touchAction: "pan-y pinch-zoom" } : undefined}
@@ -117,20 +119,20 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
         {onEdit && <button type="button" onClick={onEdit} aria-label="Elanı redaktə et"><Pencil size={17}/></button>}
         {onDelete && <button type="button" onClick={onDelete} aria-label="Elanı sil"><Trash2 size={17}/></button>}
       </div>}
-      {!sample && !listing.program && (preview ? <span className="favorite-button" aria-hidden="true"><Heart size={19} fill="currentColor" /></span>
-        : <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" aria-label={favoriteRemoval ? "Favoritlərdən sil" : saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={event => void (favoriteRemoval ? remove() : toggle(event))}><Heart size={19} fill="currentColor" /></button>)}
+      {preview ? <span className="favorite-button" aria-hidden="true"><Heart size={19} fill="currentColor" /></span>
+        : <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" aria-label={favoriteRemoval ? "Favoritlərdən sil" : saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={event => void (favoriteRemoval ? remove() : toggle(event))}><Heart size={19} fill="currentColor" /></button>}
     </div>
-    <div className="listing-info">
-      <p className="listing-price">{listing.price}{listing.oldPrice && <s className="listing-old-price">{listing.oldPrice}</s>}</p>
+    <div className="listing-info" data-excerpt={Boolean(listing.searchExcerpt) || undefined}>
+      <p className="listing-price" title={listing.price}><span>{listing.price}</span>{listing.oldPrice && <s className="listing-old-price">{listing.oldPrice}</s>}</p>
       {(cardTitle || listing.business) && <div className={`listing-title${listing.business ? " listing-title--business" : ""}`}>
-        {listing.business && <div className="listing-business-prefix">
+        {listing.business && <span className="listing-business-prefix">
           <Link className="listing-business" href={listing.business.href ?? `/ownerships/${listing.business.id}`} prefetch={false} target="_blank" rel="noopener noreferrer" title={listing.business.name} onClick={openListing}>
             {listing.business.featured && <img src="/img/featured-business-badge.svg" alt="Seçilmiş biznes" width="14" height="14" />}
             <span>{listing.business.name}</span>
           </Link>{cardTitle && <span className="listing-title-separator" aria-hidden="true">·</span>}
-        </div>}
+        </span>}
         {cardTitle && (preview ? <span className="listing-title-link">{cardTitle}</span>
-          : <Link className="listing-title-link" href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}>{cardTitle}</Link>)}
+          : <Link className="listing-title-link" title={cardTitle} href={href} prefetch={false} target="_blank" rel="noopener noreferrer" onClick={openListing}>{cardTitle}</Link>)}
       </div>}
       {listing.searchExcerpt && <p className={searchStyles.excerpt}>
         <span className="sr-only">Təsvirdə uyğunluq </span>

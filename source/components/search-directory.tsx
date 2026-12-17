@@ -2,12 +2,14 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { SearchEntry } from "@/features/search/universal-search";
+import type { MobileNumber } from "@/features/listings/mobile-numbers";
 import type { AdType } from "@/features/listings/ad-types";
 
 export type ListingDirectory = {
   complete: boolean;
+  categoryTitles: Record<number, string>;
   // Keep the header payload small. Only public search terms are needed from the description.
-  listings: [id: string, title: string, slug: string, category: number, price: string, keywords: string, image: string, type: AdType][];
+  listings: [id: string, title: string, slug: string, category: number, price: string, keywords: string, image: string, type: AdType, mobileNumber?: MobileNumber][];
 };
 type SearchDirectory = {
   products: Promise<ListingDirectory>;

@@ -9,6 +9,9 @@ const cyrillic: Record<string, string> = {
 };
 
 const russian: Record<string, string> = {
+  номер: "nomre", номера: "nomre", мобильный: "mobil", мобильные: "mobil", телефона: "telefon",
+  сим: "sim", карта: "kart", автомобильный: "avtomobil", машины: "avtomobil", госномер: "avtomobil nomre",
+  автомобильные: "avtomobil", няня: "daye", грузоперевозки: "yukdasima",
   тракторы: "traktor", телефон: "telefon", телефоны: "telefon", смартфон: "telefon",
   ноутбук: "noutbuk", ноутбуки: "noutbuk", макбук: "macbook", машина: "avtomobil", автомобиль: "avtomobil",
   холодильник: "soyuducu", квартиры: "menzil", велосипед: "velosiped", телевизор: "televizor",

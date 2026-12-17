@@ -89,3 +89,15 @@
 .entry { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
 .entry small { display: block; font-size: 12px; font-weight: 400; color: #646b76; }
 .suggestions img.avatar { flex: none; }
+
+.recent { grid-column: 1 / -1; padding: 0 4px 8px; border-bottom: 1px solid var(--line); }
+.recent > div, .recent a, .recent button { display: flex; align-items: center; }
+.recent > div { justify-content: space-between; }
+.recent h2 { font-size: 14px; font-weight: 600; margin: 0 11px; color: var(--label, #555e6c); }
+.recent a, .recent button { min-height: 44px; padding: 0 11px; gap: 12px; border-radius: 12px; }
+.recent a { flex: 1; min-width: 0; font-size: 14px; }
+.recent a span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.recent a svg { flex: none; color: var(--muted); }
+.recent button { min-width: 44px; justify-content: center; border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+.recent > div:first-child button { color: var(--brand-logo); }
+.recent :is(a,button):is(:hover,:focus-visible) { background: var(--soft); color: var(--brand-logo); }

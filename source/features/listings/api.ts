@@ -156,6 +156,7 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
     adType,
     video: toVideo(product.video),
     description: product.description,
+    categoryId,
     category: product.category?.title && normalizeCatalogTitle(product.category.title),
     ...(propertyFields.length ? { property: propertyRecord(product) } : {}),
     ...(propertyFields.length && typeof (product.address ?? product.params?.address) === "string"

@@ -1,24 +1,16 @@
 import { relatedToProduct } from "./product-intent";
-import { normalizeCyrillic, nearWord } from "./search-spelling";
+import { nearWord } from "./search-spelling";
 import type { AdType } from "@/features/listings/ad-types";
 import { normalizeCatalogText } from "./catalog-option-matching";
+import { numberMatch, queryIntent, type NumberListing } from "./category-intent";
+import { nearTitleWord, searchWords } from "./search-vocabulary";
+export { searchWords } from "./search-vocabulary";
 
-const equivalents: Record<string, string> = {
-  tractor: "traktor", traxtor: "traktor", traktorlar: "traktor", ayfon: "iphone", smartfon: "telefon",
-  notbuk: "noutbuk", laptop: "noutbuk", masin: "avtomobil", kolonka: "dinamik", dinamikler: "dinamik",
-  noutbook: "noutbuk", makbuk: "macbook", black: "qara", white: "ag", blue: "goy", kabro: "qab",
-};
-
-export function searchWords(value: string) {
-  const words = normalizeCatalogText(normalizeCyrillic(value)).match(/\p{L}+|\p{N}+/gu) ?? [];
-  return words.map(word => Object.hasOwn(equivalents, word) ? equivalents[word] : word);
-}
-
-type Searchable = { adType?: AdType; title: string; description?: string; category?: string; business?: { name: string } };
+type Searchable = NumberListing & { adType?: AdType; description?: string; category?: string; business?: { name: string } };
 
 /** Every token must match. A current title outranks a description or category match. */
 export function searchScore(item: Searchable, term: string) {
-  return scoreWords(item, searchWords(term));
+  return compileQuery(term).score(item);
 }
 
 // Keep complete title matches above incidental mentions. Within an ad type,
@@ -28,7 +20,7 @@ const titleTokenScore = 12;
 const productBonus = exactTitleScore + 1;
 const typeStride = 2 * productBonus;
 
-function scoreWords(item: Searchable, query: string[], related = relatedToProduct(query.join(" "))) {
+function scoreWords(item: Searchable, query: string[], related: ReturnType<typeof relatedToProduct>) {
   if (!query.length) return 0;
   const title = searchWords(item.title);
   const phrase = query.join(" ");
@@ -52,7 +44,7 @@ function scoreWords(item: Searchable, query: string[], related = relatedToProduc
     const prefix = (word: string) => token.length >= 2 && !/\d/.test(token) && word.startsWith(token);
     if (title.includes(token)) score += titleTokenScore;
     else if (title.some(prefix)) score += 9;
-    else if (!corrected && title.some(word => nearWord(token, word))) {
+    else if (!corrected && title.some(word => nearTitleWord(token, word))) {
       corrected = true;
       score += 7;
     } else {
@@ -94,14 +86,31 @@ const typePriority = { offer: 2, wanted: 1, lost: 0 };
 const requestLabel = /\b(?:axtariram|axtarilir|aliram|teleb olunur)\b/;
 const jobIntent = /\b(?:is|isi|isci|vakansiya|teleb|maas)\b/;
 
-export function listingScorer(term: string) {
-  if (!term.trim()) return () => 1;
+function compileQuery(term: string) {
   const words = searchWords(term);
   const query = words.join(" ");
   const related = relatedToProduct(query);
+  const intent = queryIntent(term, words);
+  function score(item: Searchable) {
+    if (intent?.number) return numberMatch(item, intent.number) ? productBonus + exactTitleScore : 0;
+    // A number mentioned only for contacting the seller does not make a
+    // phone or a car a sale of a SIM card or a registration plate.
+    if (intent?.numberCategory && item.categoryId != null && String(item.categoryId) !== intent.id) return 0;
+    const direct = scoreWords(item, words, related);
+    if (!intent || String(item.categoryId) !== intent.id) return direct;
+    // Do not drop a brand, prefix, model or any qualifier next to a category.
+    const scoped = intent.remaining.length ? scoreWords(item, intent.remaining, related) : titleTokenScore;
+    return Math.max(direct, scoped);
+  }
+  return { query, score };
+}
+
+export function listingScorer(term: string) {
+  if (!term.trim()) return () => 1;
+  const { query, score: relevance } = compileQuery(term);
   const preferSupply = !requestLabel.test(query) && !jobIntent.test(query);
   return (item: Searchable) => {
-    const score = scoreWords(item, words, related);
+    const score = relevance(item);
     if (!score) return 0;
     const priority = typePriority[item.adType ?? "offer"];
     const rank = score >= titleTokenScore ? score + typeStride * priority : score + priority / exactTitleScore;

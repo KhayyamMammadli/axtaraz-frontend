@@ -119,22 +119,22 @@
   display: grid;
   width: min(100%, 488px);
   padding: 18px 10px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: linear-gradient(135deg, #fff5f6, #faf8fa);
+  border: 1px solid #ffffffd9;
+  border-radius: 16px;
+  background: #ffffffb8;
+  box-shadow: inset 0 1px 0 #fff, 0 9px 24px #38162414, 0 2px 4px #38162408;
   color: var(--ink);
   text-align: center;
   container-type: inline-size;
 }
 
 .numberPreview[data-compact] {
-  padding: 0;
-  border: 0;
-  background: transparent;
+  padding: 7% 2%;
+  border-radius: 12px;
 }
 
 .previewDigits {
-  font-size: clamp(14px, 11.1cqi, 38px);
+  font-size: clamp(13px, 12.8cqi, 52px);
   line-height: 1.25;
   letter-spacing: -.035em;
   font-variant-numeric: tabular-nums;

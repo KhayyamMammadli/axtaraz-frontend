@@ -12,6 +12,31 @@ import { useBusinessOptions } from "@/features/ownerships/use-business-options";
 
 const listingTypes = [{ id: AD_TYPES.OFFER, label: "Təklif edilir", icon: Tag }, { id: AD_TYPES.WANTED, label: "Axtarılır", icon: SearchMark }, { id: AD_TYPES.LOST, label: "İtkin", icon: CircleAlert }];
 
+// Monochrome store marks from Simple Icons (apple and googleplay).
+const stores = [
+  { name: "App Store", icon: "store-apple", url: process.env.NEXT_PUBLIC_APP_STORE_URL?.trim(), origin: "https://apps.apple.com/" },
+  { name: "Google Play", icon: "store-google-play", url: process.env.NEXT_PUBLIC_GOOGLE_PLAY_URL?.trim(), origin: "https://play.google.com/" },
+];
+
+function AppStores() {
+  return (
+    <div className={styles.stores} role="group" aria-label="Axtar.az mobil tətbiqi">
+      {stores.map(({ name, icon, url, origin }) => {
+        const href = url?.startsWith(origin) ? url : undefined;
+        const label = (
+          <>
+            <img src={`/img/${icon}.svg`} width="23" height="23" alt="" />
+            {name}
+          </>
+        );
+        return href
+          ? <a key={name} className={styles.badge} href={href} target="_blank" rel="noopener noreferrer">{label}</a>
+          : <span key={name} className={styles.badge}>{label}</span>;
+      })}
+    </div>
+  );
+}
+
 export function SiteFooter() {
   const [activeType, setActiveType] = useState<string>(AD_TYPES.OFFER);
   // Top level categories of api.axtar.az: the search of a category id also shows the ads of its sub categories
@@ -71,16 +96,14 @@ export function SiteFooter() {
 
         <div className={styles.links}>
           <EcosystemLinks placement="footer" />
-          <div className="footer-apps">
-          <h2>Sosial şəbəkələr</h2>
-          <div className="footer-socials">
+          <AppStores />
+          <nav className="footer-socials" aria-label="Sosial şəbəkələr">
             {socialLinks.map(({ name, href, image }) => (
-              <a key={name} href={href} target="_blank" rel="noreferrer" aria-label={name}>
+              <a key={name} href={href} target="_blank" rel="noopener noreferrer" aria-label={name}>
                 <img src={`/img/${image ?? name}.svg`} alt="" />
               </a>
             ))}
-          </div>
-        </div>
+          </nav>
         </div>
       </div>
 

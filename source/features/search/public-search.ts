@@ -1,3 +1,4 @@
+import { publicNumber } from "./public-number";
 import { completeInventory } from "./complete-inventory";
 import { listingPriceAmount } from "@/features/listings/listing-facts";
 import { comparePrices, priceMatchesRange } from "./price-range";
@@ -51,7 +52,8 @@ export const searchPublicInventory = cache(async (term: string, filters: SearchF
     if (category && !allowed.has(Number(row.category_id ?? row.category?.id))) return [];
     const amount = listingPriceAmount(row, filters.categoryId);
     if (!priceMatchesRange(amount, filters)) return [];
-    const score = scoreListing({ adType: parseAdType(row.ad_type), title: row.title, description: row.description, category: row.category?.title,
+    const score = scoreListing({ categoryId: row.category_id ?? row.category?.id, mobileNumber: publicNumber(row),
+      adType: parseAdType(row.ad_type), title: row.title, description: row.description, category: row.category?.title,
       business: row.ownership?.title ? { name: row.ownership.title } : undefined });
     return score ? [{ row, score, amount }] : [];
   });
