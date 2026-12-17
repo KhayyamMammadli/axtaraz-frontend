@@ -47,5 +47,22 @@ function useRows<T>(name: string, validate: (value: unknown) => T[]) {
   return { rows: current?.rows ?? [], ready: Boolean(current), error: current?.error || error, update };
 }
 
-export const useSubscriptions = () => useRows("subscriptions", validSubscriptions);
+export function useSubscriptions() {
+  const saved = useRows("subscriptions", validSubscriptions);
+  const [now, setNow] = useState(0);
+  const rows = saved.rows.filter(row => row.expiresAt === undefined || row.expiresAt > now);
+  const end = rows.reduce((min, row) => Math.min(min, row.expiresAt ?? Infinity), Infinity);
+  useEffect(() => {
+    if (!Number.isFinite(end)) return;
+    // Browser timers cannot cover a 30-day term in one call.
+    function wake() { setNow(Date.now()); }
+    const timer = window.setTimeout(wake, Math.min(end - Date.now(), 2_000_000_000));
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [end, now]);
+  return { ...saved, rows };
+}
 export const usePrices = () => useRows("prices", validPrices);

@@ -255,6 +255,7 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .compact-search .region-select select{max-width:145px}
 .compact-create,.compact-favorite,.compact-message{position:relative;display:grid;place-items:center;flex:none;width:48px;height:48px;border:1px solid #ffd0d5;border-radius:50%;color:var(--brand);background:#fff}
 .compact-favorite,.compact-message{border-color:transparent;color:#343943}
+.search-update-dot{position:absolute;left:2px;bottom:1px;width:10px;height:10px;border-radius:50%;background:var(--brand);border:2px solid white;pointer-events:none}
 .favorites-badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border-radius:10px;background:var(--brand);color:#fff;font-size:10px;font-weight:700;border:2px solid #fff}
 .compact-login{flex:none;padding:11px 21px;border-radius:24px;font-weight:650}
 .compact-header .catalog-panel{left:0;right:auto;width:min(900px,calc(100vw - 48px))}

@@ -4,7 +4,7 @@ import { Bell, BellRing, Check, Pause, Play, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { frequencies, nextCheck, reconcile, type Frequency, type Subscription } from "./tracking";
+import { fitsTerm, subscriptionDays, subscriptionEnd, frequencies, nextCheck, reconcile, type Frequency, type Subscription } from "./tracking";
 import { useSubscriptions } from "./use-tracking";
 import { Panel } from "./panel";
 import styles from "./plus.module.css";
@@ -19,7 +19,11 @@ export function Subscribe({ target, hits, partial }: { target: Target; hits: Hit
   const row = rows.find(item => item.href === target.href);
   const [open, setOpen] = useState(false);
   const [choice, choose] = useState<Frequency>("daily");
+  const [days, setDays] = useState(0);
+  const [openedAt, setOpenedAt] = useState(0);
+  const deadline = days === -1 ? row?.expiresAt : subscriptionEnd(days, openedAt);
   const [message, setMessage] = useState("");
+  const [warning, setWarning] = useState("");
   const router = useRouter();
   const active = row && !row.paused;
 
@@ -39,9 +43,11 @@ export function Subscribe({ target, hits, partial }: { target: Target; hits: Hit
     if (!active || error) return;
     // Only refresh a visible subscribed search. Never poll unrelated pages or hidden tabs.
     const due = nextCheck(row.since, row.frequency);
+    const { expiresAt } = row;
     let last = Date.now();
     function refresh() {
       const now = Date.now();
+      if (expiresAt && now >= expiresAt) return;
       if (document.visibilityState !== "visible" || now < due || now - last < 60_000) return;
       last = now;
       router.refresh();
@@ -55,9 +61,24 @@ export function Subscribe({ target, hits, partial }: { target: Target; hits: Hit
   }, [active, row, router, error]);
 
   function save() {
+    if (days === -1 && !row?.expiresAt) {
+      setDays(0);
+      setWarning("Müddət bitdi. Yeni müddət seçin.");
+      return;
+    }
+    const now = Date.now();
+    const expiresAt = days === -1 ? row?.expiresAt : subscriptionEnd(days, now);
+    if (row && !row.paused && row.frequency === choice && expiresAt === row.expiresAt) {
+      setOpen(false);
+      return;
+    }
+    if (!fitsTerm(choice, expiresAt, now)) {
+      setWarning("Daha uzun müddət və ya daha tez bildiriş seçin.");
+      return;
+    }
     const entry: Subscription = {
-      ...target, frequency: choice, paused: false, since: Date.now(),
-      known: row && !row.paused ? row.known : ids, unread: [],
+      ...target, frequency: choice, paused: false, since: now, expiresAt,
+      known: row && !row.paused ? row.known : ids, unread: row?.unread ?? [],
     };
     if (update(list => [entry, ...list.filter(item => item.href !== target.href)])) {
       setMessage(row ? "Abunəlik yeniləndi." : "Abunəlik bu brauzerdə saxlanıldı.");
@@ -70,7 +91,13 @@ export function Subscribe({ target, hits, partial }: { target: Target; hits: Hit
   }
   return <div className={styles.action}>
     <button type="button" aria-haspopup="dialog" className={styles.subscribe} aria-pressed={!!active}
-      onClick={() => { choose(row?.frequency ?? "daily"); setMessage(""); setOpen(true); }}>
+      onClick={() => {
+        setOpenedAt(Date.now());
+        setDays(row?.expiresAt ? -1 : 0);
+        choose(row?.frequency ?? "daily");
+        setMessage(""); setWarning("");
+        setOpen(true);
+      }}>
       {active ? <BellRing size={16}/> : <Bell size={16}/>}
       {active ? row.unread.length ? row.unread.length + " yeni" : "Abunəsiniz" : row ? "Fasilədə" : "Abunə ol"}
     </button>
@@ -89,15 +116,28 @@ export function Subscribe({ target, hits, partial }: { target: Target; hits: Hit
         ))}
       </div>
       </>}
+      <label className={styles.duration}>İzləmə müddəti
+        <select value={days} onChange={event => {
+          const next = Number(event.target.value);
+          const end = next === -1 ? row?.expiresAt : subscriptionEnd(next, openedAt);
+          setDays(next);
+          if (!fitsTerm(choice, end, openedAt)) choose(fitsTerm("daily", end, openedAt) ? "daily" : "instant");
+          setMessage(""); setWarning("");
+        }}>
+          {row?.expiresAt && <option value={-1}>{new Date(row.expiresAt).toLocaleDateString("az-AZ")} tarixinədək</option>}
+          <option value={0}>Dayandırana qədər</option>
+          {subscriptionDays.map(n => <option key={n} value={n}>{n} gün</option>)}
+        </select>
+      </label>
       <fieldset className={styles.choices}>
         <legend>Yeni elanlardan nə vaxt xəbər almaq istəyirsiniz?</legend>
-        {(Object.keys(frequencies) as Frequency[]).map(value => <label key={value}>
+        {(Object.keys(frequencies) as Frequency[]).filter(value => value === choice || fitsTerm(value, deadline, openedAt)).map(value => <label key={value}>
           {frequencies[value]}
-          <input type="radio" name="frequency" checked={choice === value} onChange={() => { choose(value); setMessage(""); }}/>
+          <input type="radio" name="frequency" checked={choice === value} onChange={() => { choose(value); setMessage(""); setWarning(""); }}/>
         </label>)}
       </fieldset>
-      <p className={styles.hint}>Nəticələr bu brauzerdə axtarışı açanda və səhifə açıq qaldıqca yoxlanır. “Dərhal” seçimində hər dəqiqə yenilənir. Sayt bağlı olanda bildiriş göndərilmir.{partial && " Yalnız yüklənmiş nəticələr müqayisə olunur."}</p>
-      {error && <p role="alert">{error}</p>}
+      <p className={styles.hint}>Yeniliklər «Seçilmişlər»də görünür. Bu brauzerdə yalnız axtarış səhifəsi açıq olanda yoxlanır. «Dərhal» seçimi hər dəqiqə yoxlayır.{partial && " Yalnız yüklənmiş nəticələr müqayisə olunur."}</p>
+      {(error || warning) && <p role="alert">{error || warning}</p>}
       {message ? <div className={styles.note} role="status"><Check size={17}/>{message}<Link href="/favorites">Seçilmişlər</Link></div>
         : <button type="button" disabled={!ready} className={styles.primary} onClick={save}>{row ? row.paused ? "Abunəliyi davam etdir" : "Yadda saxla" : "Abunə ol"}</button>}
       {row && <div className={styles.controls}>

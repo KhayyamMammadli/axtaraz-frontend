@@ -78,3 +78,7 @@
 .delta { margin: 10px 0; font-size: 14px; font-weight: 500; }
 .matches { display: grid; gap: 10px; overflow: auto; max-height: 140px; margin-bottom: 14px; }
 .matches a { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.newMatches { white-space: nowrap; font-size: 12px; background: var(--brand-blush); color: #aa2335; border-radius: 16px; padding: 4px 8px; }
+.duration { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between; font-size: 14px; font-weight: 550; margin: 0 0 16px; }
+.duration select { max-width: 100%; background: white; color: var(--ink); font: inherit; font-weight: 400; border: 1px solid var(--line); padding: 8px; border-radius: 10px; min-height: 44px; }
+@media (max-width: 480px) { .duration select { width: 100%; font-size: 16px; } }

@@ -13,6 +13,7 @@ export type Subscription = {
   frequency: Frequency;
   paused: boolean;
   since: number;
+  expiresAt?: number;
   known: string[];
   unread: string[];
 };
@@ -43,9 +44,19 @@ export function nextCheck(since: number, frequency: Frequency) {
   return date.getTime();
 }
 
+export const subscriptionDays = [5, 15, 30] as const;
+
+export function subscriptionEnd(days: number, now: number) {
+  return days > 0 ? now + days * 86_400_000 : undefined;
+}
+
+export function fitsTerm(frequency: Frequency, expiresAt: number | undefined, now: number) {
+  return expiresAt === undefined || nextCheck(now, frequency) < expiresAt;
+}
+
 // Compare the actual filtered rows. A change in the total alone cannot identify a new match.
 export function reconcile(row: Subscription, ids: string[], now: number): Subscription {
-  if (row.paused || now < nextCheck(row.since, row.frequency)) return row;
+  if (row.paused || (row.expiresAt !== undefined && now >= row.expiresAt) || now < nextCheck(row.since, row.frequency)) return row;
   const known = new Set(row.known);
   const present = new Set(ids);
   const fresh = [...present].filter(id => !known.has(id));
@@ -73,11 +84,12 @@ export function observe(row: PriceWatch, amount: number, now: number): PriceWatc
 function ids(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(id => typeof id === "string" && id.length <= 128);
 }
-export function validSubscriptions(value: unknown): Subscription[] {
+export function validSubscriptions(value: unknown, now = Date.now()): Subscription[] {
   if (!Array.isArray(value)) return [];
   return value.filter(row => typeof row?.href === "string" && subscriptionTarget(row.href)?.href === row.href
     && typeof row.label === "string" && Object.hasOwn(frequencies, row.frequency)
     && typeof row.paused === "boolean" && Number.isSafeInteger(row.since) && row.since > 0
+    && (row.expiresAt === undefined || (Number.isSafeInteger(row.expiresAt) && row.expiresAt > now))
     && ids(row.known) && ids(row.unread));
 }
 export function validPrices(value: unknown): PriceWatch[] {

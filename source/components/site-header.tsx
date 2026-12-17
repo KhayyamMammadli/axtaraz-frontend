@@ -11,6 +11,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import Form from "next/form";
 import Link from "next/link";
 import { ImageSearch } from "@/features/image-search/image-search";
+import { useSubscriptions } from "@/features/plus/use-tracking";
 import { useUnreadCount } from "@/features/messages/use-unread-count";
 import { Heart, LayoutGrid, Menu, MessageCircle, X, List, Store, BookOpen, ArrowLeft, Home, UserRound } from "lucide-react";
 import { AccountLogout, AccountMenu } from "./account-menu";
@@ -309,6 +310,9 @@ export function SiteHeader(){
   const unreadCount = useUnreadCount();
   const { ids: favorites, localProducts } = useFavorites();
   const favoriteCount = localProducts.length + favorites.products.length + favorites.ownerships.length + favorites.posts.length;
+  const hasUpdates = useSubscriptions().rows.some(row => !row.paused && row.unread.length > 0);
+  const favoriteLabel = "Seçilmişlər" + (favoriteCount ? ", " + favoriteCount : "") + (hasUpdates ? ", axtarışda yeni elan var" : "");
+  const updateDot = hasUpdates && <span aria-hidden="true" className="search-update-dot"/>;
   const[query,setQuery]=useState(""),[region,setRegion]=useState<string[]>([]),[compact,setCompact]=useState(false);
   const [panel, setPanel] = useState<"menu" | "catalog" | null>(null);
   const mobileMenu = panel === "menu";
@@ -474,7 +478,7 @@ export function SiteHeader(){
       <Link href="/" className="brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="axtar.az"/></Link>
       <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={event => togglePanel(event.currentTarget, "menu")}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>
       <SectionNavigation />
-      <div className="account-actions"><><Link className="icon-button" href="/favorites" aria-label={favoriteCount ? "Seçilmişlər, " + favoriteCount : "Seçilmişlər"}><Heart size={21}/>{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</Link><Link className="icon-button" href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"}><MessageCircle size={20}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link><AccountMenu/></></div>
+      <div className="account-actions"><><Link className="icon-button" href="/favorites" aria-label={favoriteLabel}><Heart size={21}/>{updateDot}{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</Link><Link className="icon-button" href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"}><MessageCircle size={20}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link><AccountMenu/></></div>
     </div></div>
     <Suspense fallback={null}><SearchUrlSync setQuery={setQuery} setRegion={setRegion} setMetros={setMetros} setCategory={setCategory} setListingFilters={setListingFilters} setResultNavigation={setResultNavigation}/></Suspense>
     {mobileMenu && <InfoMenu close={() => setPanel(null)}/> }
@@ -492,13 +496,13 @@ export function SiteHeader(){
       <SearchForm onHome={resetHomeSearch} category={category} resultNavigation={resultNavigation} listingFilters={listingFilters} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} compact onSearchOpen={onSearchFocus}/></>}
       <button className="compact-menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={event => togglePanel(event.currentTarget, "menu")}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
       {!pathname.startsWith("/messages")&&<CreateMenu compact/>}
-      <Link className="compact-favorite" href="/favorites" aria-label={favoriteCount ? "Seçilmişlər, " + favoriteCount : "Seçilmişlər"}><Heart size={22}/>{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</Link>
+      <Link className="compact-favorite" href="/favorites" aria-label={favoriteLabel}><Heart size={22}/>{updateDot}{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</Link>
       <Link className="compact-message" href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"}><MessageCircle size={21}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>
       <AccountMenu compact/>
     </div>
   </header><nav className="mobile-bottom-nav" aria-label="Mobil əsas keçidlər">
     <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className={pathname === "/" ? "is-active" : ""}><Home size={25} strokeWidth={1.8}/><small>Ana səhifə</small></Link>
-    <Link href="/favorites" aria-label={favoriteCount ? "Seçilmişlər, " + favoriteCount : "Seçilmişlər"} aria-current={pathname.startsWith("/favorites") ? "page" : undefined} className={pathname.startsWith("/favorites") ? "is-active" : ""}><span className="mobile-favorite-symbol"><Heart size={25} strokeWidth={1.8}/>{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</span><small>Seçilmişlər</small></Link>
+    <Link href="/favorites" aria-label={favoriteLabel} aria-current={pathname.startsWith("/favorites") ? "page" : undefined} className={pathname.startsWith("/favorites") ? "is-active" : ""}><span className="mobile-favorite-symbol"><Heart size={25} strokeWidth={1.8}/>{updateDot}{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</span><small>Seçilmişlər</small></Link>
     <CreateMenu compact mobile/>
     <Link href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"} aria-current={pathname.startsWith("/messages") ? "page" : undefined} className={pathname.startsWith("/messages") ? "is-active" : ""}><span className="mobile-favorite-symbol"><MessageCircle size={25} strokeWidth={1.8}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</span><small>Mesajlarım</small></Link>
     {!loggedIn && (sessionLoading || sessionError)

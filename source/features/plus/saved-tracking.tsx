@@ -11,9 +11,10 @@ export function SavedTracking() {
   const prices = usePrices();
   const watched = prices.rows.filter(row => row.watching);
   const count = searches.rows.length + watched.length;
+  const unread = new Set(searches.rows.flatMap(row => row.paused ? [] : row.unread)).size;
   if (!count) return null;
   return <details className={styles.saved}>
-    <summary><Bell size={16}/>Axtarış və qiymət izləmə · {count}</summary>
+    <summary><Bell size={16}/>Axtarış və qiymət izləmə {unread ? <span className={styles.newMatches}>{unread} yeni</span> : "· " + count}</summary>
     <p className={styles.hint}>Abunəlikləri idarə etmək və yenilikləri yoxlamaq üçün axtarışı və ya elanı açın.</p>
     {searches.rows.map(row => <div key={row.href}>
       <Link href={row.href} prefetch={false}>{row.label}

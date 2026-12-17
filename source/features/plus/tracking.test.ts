@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextCheck, observe, reconcile, subscriptionTarget, supported, validPrices, validSubscriptions, type PriceWatch, type Subscription } from "./tracking";
+import { fitsTerm, subscriptionEnd, nextCheck, observe, reconcile, subscriptionTarget, supported, validPrices, validSubscriptions, type PriceWatch, type Subscription } from "./tracking";
 
 const since = new Date(2026, 0, 31, 12).getTime();
 const day = 86_400_000;
@@ -58,4 +58,18 @@ test("price tracking records distinct observations and handles rises and drops i
 
 test("invalid browser data and unsafe destinations are rejected", () => {
   assert.deepEqual(validSubscriptions([sub, null, {...sub, frequency:"other"}, {...sub, href:"https://example.com"}, {...sub, href:"/full-search?category=65"}]), [sub]);
+});
+
+test("limited alerts end on time without automatic renewal, unlimited alerts remain", () => {
+  const expiresAt = subscriptionEnd(5, since)!;
+  assert.equal(expiresAt, since + 5 * day);
+  assert.equal(subscriptionEnd(0, since), undefined);
+  assert.equal(fitsTerm("weekly", expiresAt, since), false);
+  assert.equal(fitsTerm("daily", expiresAt, since), true);
+  assert.equal(fitsTerm("monthly", subscriptionEnd(30, since), since), true);
+  const limited = { ...sub, expiresAt };
+  assert.deepEqual(validSubscriptions([limited], expiresAt - 1), [limited]);
+  assert.deepEqual(validSubscriptions([limited, sub, {...limited, expiresAt:"bad"}], expiresAt), [sub]);
+  assert.equal(reconcile(limited, ["3"], expiresAt), limited);
+  assert.equal(reconcile(limited, ["3"], since + day).expiresAt, expiresAt);
 });
