@@ -1201,6 +1201,14 @@ main :is(.business-section > .section-heading, .blog-section .blog-heading) h2 {
   }
 }
 
+.listing-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: .32em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 .listing-card .listing-price {
   min-height: 1lh;
   font-weight: 650;

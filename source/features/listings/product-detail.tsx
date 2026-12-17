@@ -28,6 +28,8 @@ import {
 } from "lucide-react";
 import { ImageViewer } from "@/components/image-viewer";
 import { LocationDialog } from "@/features/ownerships/business-location";
+import { RewardPrice } from "./reward-price";
+import { recordListingContact } from "./contact-events";
 import { ProductContact, SellerProfile } from "./product-contact";
 import { listingChatLink } from "./listing-contact";
 import { ListingReport } from "./product-detail-report";
@@ -144,7 +146,7 @@ function ListingPrice({ listing, mobile = false }: { listing: Listing; mobile?: 
           <s className={styles.oldPrice}><span className="sr-only">Əvvəlki qiymət </span>{listing.oldPrice}</s>
           {listing.savings && <small className={styles.savings}>{listing.savings} qənaət</small>}
         </>
-      ) : listing.price}
+      ) : <RewardPrice listing={listing} />}
     </p>
   );
 }
@@ -317,7 +319,12 @@ export function ProductDetail({
     </div>
   ) : (
     <ProductContact phone={phone} phoneHref={phoneHref} messageHref={messageHref} mobile={mobile}
-      revealed={phoneVisible} onReveal={() => setPhoneVisible(true)} />
+      revealed={phoneVisible}
+      onReveal={() => {
+        setPhoneVisible(true);
+        if (!draft) recordListingContact(listing.id, "phone_reveal");
+      }}
+      onCall={() => { if (!draft) recordListingContact(listing.id, "call_click"); }} />
   );
   const menuRoot = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);

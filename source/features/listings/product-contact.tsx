@@ -84,6 +84,7 @@ export function ProductContact({
   mobile = false,
   revealed,
   onReveal,
+  onCall,
 }: {
   phone: string;
   phoneHref: string;
@@ -91,13 +92,14 @@ export function ProductContact({
   mobile?: boolean;
   revealed: boolean;
   onReveal: () => void;
+  onCall: () => void;
 }) {
   return (
     <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Satıcı ilə əlaqə">
-      {phoneHref && (revealed ? (
-        <a href={phoneHref} aria-label={`Zəng et, ${phone}`}>
+      {phoneHref && (mobile || revealed ? (
+        <a href={phoneHref} onClick={onCall} aria-label={mobile ? "Zəng et" : `Zəng et, ${phone}`}>
           <Phone size={18} />
-          {phone}
+          {mobile ? "Zəng et" : phone}
         </a>
       ) : (
         <button type="button" onClick={onReveal}>

@@ -164,8 +164,6 @@
   .related > h2 { font-size: 21px; }
   .mobileContact { display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fffffff5; border-top: var(--edge); backdrop-filter: blur(14px); }
   .mobileContact :is(a,button) { flex: 1; padding: 0 4px; height: 48px; }
-  .mobileContact :first-child:not(:only-child) { flex: 1.32; gap: 5px; }
-  .mobileContact :first-child:not(:only-child) svg { flex: none; }
   .toast { bottom: calc(env(safe-area-inset-bottom) + 80px); }
 }
 .description { scroll-margin-top: 110px; }

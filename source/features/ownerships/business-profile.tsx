@@ -115,8 +115,9 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
     const number = displayPhone(href.slice(4));
     const icon = <Phone size={18} aria-hidden="true"/>;
     const text = shown ? number : "Nömrəni göstər";
-    const content = sticky ? <>{icon}{text}</> : <>{icon}<span>{label}<strong>{text}</strong></span></>;
-    const className = sticky ? undefined : styles.fact;
+    if (sticky) return <a key={href} href={href} onClick={() => metrics.record("click")}>{icon}Zəng et</a>;
+    const content = <>{icon}<span>{label}<strong>{text}</strong></span></>;
+    const className = styles.fact;
     return shown
       ? <a key={href} className={className} href={href} aria-label={label + " · Zəng et " + number}
           onClick={() => metrics.record("click")}>{content}</a>
