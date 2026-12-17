@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { ImageViewer } from "@/components/image-viewer";
 import { LocationDialog } from "@/features/ownerships/business-location";
-import { RewardPrice } from "./reward-price";
+import { ListingAmount } from "./listing-amount";
 import { recordListingContact } from "./contact-events";
 import { ProductContact, SellerProfile } from "./product-contact";
 import { listingChatLink } from "./listing-contact";
@@ -139,13 +139,8 @@ function ListingPrice({ listing, mobile = false }: { listing: Listing; mobile?: 
   }
   return (
     <p className={mobile ? styles.mobilePrice : styles.price}>
-      {listing.oldPrice ? (
-        <>
-          <span className={styles.discountPrice}><span className="sr-only">Yeni qiymət </span>{listing.price}</span>
-          <s className={styles.oldPrice}><span className="sr-only">Əvvəlki qiymət </span>{listing.oldPrice}</s>
-          {listing.savings && <small className={styles.savings}>{listing.savings} qənaət</small>}
-        </>
-      ) : <RewardPrice listing={listing} />}
+      <ListingAmount listing={listing} />
+      {listing.oldPrice && listing.savings && <small className={styles.savings}>{listing.savings} qənaət</small>}
     </p>
   );
 }

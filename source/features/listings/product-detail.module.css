@@ -72,8 +72,6 @@
 }
 .seller { padding: 22px; }
 .price, .mobilePrice { font-size: 32px; line-height: 1.2; color: var(--brand); font-weight: 650; font-variant-numeric: tabular-nums; margin: 0 0 18px; letter-spacing: -.03em; overflow-wrap: anywhere; }
-.discountPrice { color: var(--ink); }
-.oldPrice { color: var(--brand); font-size: .6em; font-weight: 500; margin-left: 10px; white-space: nowrap; letter-spacing: normal; }
 .facts, .mobileFacts { margin: 0 0 16px; padding: 12px 0; border-block: var(--edge); }
 .facts > div, .mobileFacts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 1.45; }
 .facts > div + div, .mobileFacts > div + div { margin-top: 9px; }

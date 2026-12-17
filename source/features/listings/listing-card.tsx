@@ -10,7 +10,7 @@ import { observePreview } from "./listing-preview-playback";
 import { useListingServices } from "./use-listing-services";
 import { ListingLevelIcon } from "./listing-level-icon";
 import { AD_TYPE_CONFIG, parseAdType } from "./ad-types";
-import { RewardPrice } from "./reward-price";
+import { ListingAmount } from "./listing-amount";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import { programPath } from "@/features/ownerships/program-path";
 import { ProgramCover } from "@/features/ownerships/program-cover";
@@ -124,7 +124,7 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
         : <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" aria-label={favoriteRemoval ? "Favoritlərdən sil" : saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={event => void (favoriteRemoval ? remove() : toggle(event))}><Heart size={19} fill="currentColor" /></button>}
     </div>
     <div className="listing-info" data-excerpt={Boolean(listing.searchExcerpt) || undefined}>
-      <p className="listing-price" title={listing.price}><span><RewardPrice listing={listing}/></span>{listing.oldPrice && <s className="listing-old-price">{listing.oldPrice}</s>}</p>
+      <p className="listing-price" title={listing.price}><ListingAmount listing={listing} /></p>
       {(cardTitle || listing.business) && <div className={`listing-title${listing.business ? " listing-title--business" : ""}`}>
         {listing.business && <span className="listing-business-prefix">
           <Link className="listing-business" href={listing.business.href ?? `/ownerships/${listing.business.id}`} prefetch={false} target="_blank" rel="noopener noreferrer" title={listing.business.name} onClick={openListing}>

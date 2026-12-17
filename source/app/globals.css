@@ -1156,7 +1156,9 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
 .builder-content hr{margin:18px 0;border:0;border-top:1px solid #eeeef3}
 @media(max-width:640px){.builder-content{padding:18px 16px}.builder-tabs{gap:8px}.builder-tabs a>svg{display:none}}
 
-.listing-old-price{margin-left:8px;color:#9aa0ab;font-size:.58em;font-weight:500}
+.listing-discount-price{color:var(--ink)}
+.listing-old-price{margin-left:10px;color:var(--brand);font-size:.6em;font-weight:500;white-space:nowrap;letter-spacing:normal}
+.listing-card .listing-old-price{margin-left:8px;font-size:.58em}
 
 /* name of the business (ownership) the ad belongs to, under the title of the list card */
 .listing-business-prefix{display:inline}
