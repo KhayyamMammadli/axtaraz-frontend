@@ -1,7 +1,7 @@
 "use client";
 import { socialLinks } from "./site-contact";
 import { postFilterKeys } from "@/features/posts/post-filter-url";
-import { rememberSearch } from "@/features/search/recent-searches";
+import { historyKeyFor, rememberSearch } from "@/features/search/recent-searches";
 import { SearchSuggestions } from "./search-suggestions";
 import { EcosystemLinks } from "./ecosystem-links";
 import { SearchMark } from "@/components/search-mark";
@@ -70,7 +70,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
   const searchCategory = !scoped && listingSearchPath.test(pathname) ? category : undefined;
   const { customer, loading, error } = useSession();
   const historyKey = scoped || loading || error ? undefined
-    : `axtar.recent.v1.${customer?.id ?? "guest"}.${searchCategory?.id ?? "all"}`;
+    : historyKeyFor(customer?.id);
   const domesticLocations = !scoped && searchCategory?.id !== FOREIGN_PROPERTY_CATEGORY;
   const searchRegions = domesticLocations ? region : [];
   const searchMetros = domesticLocations ? metros : [];
@@ -133,7 +133,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     return `/full-search?${params}`;
   };
   return <Form ref={root} action={scopeInfo[scope].action} prefetch={false} className={`${compact ? "main-search compact-search" : "main-search"} ${styles.search} ${open ? styles.active : ""}${wideSearch ? " is-search-expanded" : ""}${resultBack ? ` ${styles.mobileResult}` : ""}${compactCategoryScope ? ` ${styles.mobileCategory}` : ""}${hasQuery ? ` ${styles.typing}` : ""}${scopedWithoutText ? ` ${styles.scopeOnly}` : ""}${categoryHintOnly ? ` ${styles.categoryHint}` : ""}`}
-    onSubmit={() => { rememberSearch(historyKey, query); closeSearch(); }}
+    onSubmit={() => { rememberSearch(historyKey, searchHref(query), searchCategory?.title); closeSearch(); }}
     onKeyDown={event => {
       if (event.key === "Escape" && (open || expanded)) {
         event.stopPropagation();
@@ -172,7 +172,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
       <SearchMark size={24} />
     </button>
     {open && !scoped && <SearchSuggestions key={historyKey} historyKey={historyKey} id={discoveryId} query={query} categoryId={searchCategory?.id}
-      searchHref={searchHref} onClose={closeSearch} />}
+      searchHref={searchHref} onClose={closeSearch} onReplay={setQuery} categoryTitle={searchCategory?.title} />}
   </Form>;
 }
 const sectionLinks = [

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { firstGroup, isGlobalQuery, rankEntries, type SearchEntry } from "@/features/search/universal-search";
-import { readRecent, rememberSearch, writeRecent } from "@/features/search/recent-searches";
+import { historyLifetime, readRecent, rememberSearch, removeRecent, visibleHistory } from "@/features/search/recent-searches";
 import { ChevronRight, History, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useListingCategoryScope } from "@/features/listings/category-scope";
@@ -82,6 +82,8 @@ function useScopedCount(url?: string) {
 
 type Props = {
   historyKey?: string;
+  categoryTitle?: string;
+  onReplay: (term: string) => void;
   id: string;
   query: string;
   categoryId?: string;
@@ -103,12 +105,23 @@ function EntryLinks({ heading, rows, onClose }: { heading: string; rows: SearchE
   </>;
 }
 
-export function SearchSuggestions({ id, query, categoryId, searchHref, onClose, historyKey }: Props) {
-  const [recent, setRecent] = useState(() => readRecent(historyKey));
-  function removeRecent(term?: string) {
-    const next = term ? recent.filter(item => item !== term) : [];
-    writeRecent(historyKey, next);
-    setRecent(next);
+export function SearchSuggestions({ id, query, categoryId, categoryTitle, searchHref, onClose, historyKey, onReplay }: Props) {
+  const [history, setHistory] = useState(() => readRecent(historyKey));
+  const recent = visibleHistory(history, categoryId);
+  useEffect(() => {
+    if (!historyKey) return;
+    const refresh = () => setHistory(readRecent(historyKey));
+    const sync = (event: StorageEvent) => {
+      if (!event.key || event.key === historyKey) refresh();
+    };
+    const oldest = history.at(-1);
+    const delay = oldest ? Math.min(2_147_483_647, oldest.at + historyLifetime - Date.now()) : undefined;
+    const timer = delay !== undefined ? setTimeout(refresh, Math.max(1, delay)) : undefined;
+    window.addEventListener("storage", sync);
+    return () => { clearTimeout(timer); window.removeEventListener("storage", sync); };
+  }, [historyKey, history]);
+  function forget(href?: string) {
+    if (historyKey) setHistory(removeRecent(historyKey, categoryId, href));
   }
   const [loadedCatalog, setCatalog] = useState<CatalogCategory[]>([]);
   const [result, setResult] = useState<{ word: string; data: Suggestions | null }>();
@@ -213,7 +226,10 @@ export function SearchSuggestions({ id, query, categoryId, searchHref, onClose, 
       {links.length > 0 && <>
       <h2>{word ? "Təkliflər" : "Kateqoriyalar"}</h2>
       <ul className={styles.suggestions}>{links.map(link => <li key={link.href}>
-        <Link href={link.href} prefetch={false} onClick={onClose}>
+        <Link href={link.href} prefetch={false} onNavigate={() => {
+            rememberSearch(historyKey, link.href, categoryTitle);
+            onClose();
+          }}>
           <SearchMark size={13}/><span>{link.title}</span><ChevronRight size={15}/>
         </Link>
       </li>)}</ul>
@@ -237,15 +253,20 @@ export function SearchSuggestions({ id, query, categoryId, searchHref, onClose, 
       <section className={styles.recent} aria-label="Son axtarışlar">
         <div>
           <h2>Son axtarışlar</h2>
-          <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => removeRecent()}>Hamısını sil</button>
+          <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => forget()}>Hamısını sil</button>
         </div>
-        {recent.map(term => (
-          <div key={term}>
-            <Link href={searchHref(term)} prefetch={false} onClick={() => { rememberSearch(historyKey, term); onClose(); }}>
-              <History size={16} aria-hidden="true" /><span>{term}</span>
+        {recent.map(({ href, term, summary }) => (
+          <div key={href}>
+            <Link href={href} prefetch={false} title={summary || undefined} onNavigate={() => {
+              rememberSearch(historyKey, href);
+              onReplay(term);
+              onClose();
+            }}>
+              <History size={16} aria-hidden="true" />
+              <span>{term}{summary && <small>{summary}</small>}</span>
             </Link>
-            <button type="button" aria-label={`«${term}» sorğusunu sil`} onMouseDown={event => event.preventDefault()}
-              onClick={() => removeRecent(term)}><X size={16} aria-hidden="true" /></button>
+            <button type="button" aria-label={`«${term}» sorğusunu sil${summary ? " · " + summary : ""}`} onMouseDown={event => event.preventDefault()}
+              onClick={() => forget(href)}><X size={16} aria-hidden="true" /></button>
           </div>
         ))}
       </section>
@@ -255,7 +276,7 @@ export function SearchSuggestions({ id, query, categoryId, searchHref, onClose, 
     {checkedCount !== undefined && <p className={styles.empty} role="status">
       {checkedCount === 0 ? "Bu seçimlərə uyğun elan tapılmadı." : `${checkedCount} uyğun elan tapıldı.`}
     </p>}
-    {word && <Link className={styles.allResults} href={searchUrl} prefetch={false} onClick={() => { rememberSearch(historyKey, word); onClose(); }}>
+    {word && <Link className={styles.allResults} href={searchUrl} prefetch={false} onClick={() => { rememberSearch(historyKey, searchUrl, categoryTitle); onClose(); }}>
       <span>“{word}” üzrə axtar{!businesses.length && !posts.length && knownCount !== undefined && knownCount > 0 && " · " + knownCount + " elan"}</span><ChevronRight size={17}/>
     </Link>}
   </section>;

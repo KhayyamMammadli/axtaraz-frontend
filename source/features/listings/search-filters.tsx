@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useSession } from "@/features/auth/session";
+import { historyKeyFor, rememberSearch } from "@/features/search/recent-searches";
 import { useRouter, useSearchParams } from "next/navigation";
+import { choiceLabel, rangeText } from "@/features/filters/filter-panel";
 import { SearchFilterBar, type FilterRanges } from "@/features/filters/search-filters";
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
 import { usePlaces } from "@/features/listings/use-places";
@@ -42,6 +45,7 @@ export function ListingFilterBar({ resultCount = 0, facets: source = [], filters
   const filters = mergeServiceTopics(appliedFilters);
   const facets = useListingFacets(source);
   const router = useRouter();
+  const { customer, loading, error } = useSession();
   const searchParams = useSearchParams();
   const leafCategories = useBusinessOptions("product-categories");
   const topCategories = useBusinessOptions("categories");
@@ -66,7 +70,22 @@ export function ListingFilterBar({ resultCount = 0, facets: source = [], filters
 
   function apply(values: Record<string, string[]>, ranges: FilterRanges) {
     const query = filterQuery(values, ranges);
-    if (query !== currentQuery) router.push(query ? `/full-search?${query}` : "/full-search", { scroll: false });
+    if (query === currentQuery) return;
+    const href = query ? `/full-search?${query}` : "/full-search";
+    if (!loading && !error && searchParams.get("title")) {
+      const sameCategory = values.category?.[0] === filters.categoryId;
+      const details = sameCategory ? config.fields.flatMap(field => {
+        const { key, label } = field;
+        if (key.startsWith("r") && (ranges[key]?.min || ranges[key]?.max)) {
+          return [label + " " + rangeText(field, ranges[key], values)];
+        }
+        if (!key.startsWith("a") || key === "adType" || field.type === "text" || !values[key]?.length) return [];
+        const names = values[key].map(value => choiceLabel(field, value));
+        return [names.every(name => /^\d+$/.test(name)) ? label + " " + names.join(", ") : names.join(", ")];
+      }).join(" · ") : undefined;
+      rememberSearch(historyKeyFor(customer?.id), href, sameCategory ? categoryTitle : undefined, details);
+    }
+    router.push(href, { scroll: false });
   }
 
   async function getPreviewCount(values: Record<string, string[]>, ranges: FilterRanges, signal: AbortSignal) {
