@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fitsTerm, subscriptionEnd, nextCheck, observe, reconcile, subscriptionTarget, supported, validPrices, validSubscriptions, type PriceWatch, type Subscription } from "./tracking";
+import { fitsTerm, subscriptionEnd, nextCheck, observe, reconcile, subscriptionTarget, supportsPriceHistory, validPrices, validSubscriptions, type PriceWatch, type Subscription } from "./tracking";
 
 const since = new Date(2026, 0, 31, 12).getTime();
 const day = 86_400_000;
@@ -9,16 +9,26 @@ const sub: Subscription = {
   paused: false, known: ["1", "2"], unread: [], since,
 };
 
-test("subscriptions allow filter-only saved searches in property and cars, exclude other categories", () => {
-  for (const id of ["3", "31", "79", "80", "81", "82", "83", "84", "57"]) assert(supported(id));
-  for (const id of ["1", "65", "71", "0", undefined]) assert(!supported(id));
+test("price history remains restricted to cars and real estate", () => {
+  for (const id of ["3", "31", "79", "80", "81", "82", "83", "84", "57"]) assert(supportsPriceHistory(id));
+  for (const id of ["1", "65", "71", "0", undefined]) assert(!supportsPriceHistory(id));
+});
+
+test("all listing categories support saved searches independently of price history", () => {
+  for (const category of ["1", "2", "3", "4", "18", "57", "65", "71", "107"]) {
+    const href = "/full-search?category=" + category;
+    assert.equal(subscriptionTarget(href)?.href, href);
+    assert.equal(validSubscriptions([{ ...sub, href }]).length, 1);
+  }
   const target = subscriptionTarget("/full-search?category=79&a69=3722&price_to=300000&location=Bakı&page=2&sort=cheap&token=bad", "Mənzillər");
   assert(target?.href.includes("a69=3722"));
   assert.equal(target?.href, subscriptionTarget(target!.href)?.href);
   assert(!/page|sort|token/.test(target!.href));
   assert.match(target!.label, /Bakı/);
   assert.equal(subscriptionTarget("/full-search?category=57&photo=123"), undefined);
-  assert.equal(subscriptionTarget("/full-search?category=65"), undefined);
+  for (const query of ["", "page=2&sort=cheap", "category=0", "category=71&tel_digits=1234567", "title=0551234567"]) {
+    assert.equal(subscriptionTarget("/full-search?" + query), undefined);
+  }
 });
 
 test("filters with different prices stay distinct, changing sort or page does not duplicate a search", () => {
@@ -57,7 +67,7 @@ test("price tracking records distinct observations and handles rises and drops i
 });
 
 test("invalid browser data and unsafe destinations are rejected", () => {
-  assert.deepEqual(validSubscriptions([sub, null, {...sub, frequency:"other"}, {...sub, href:"https://example.com"}, {...sub, href:"/full-search?category=65"}]), [sub]);
+  assert.deepEqual(validSubscriptions([sub, null, {...sub, frequency:"other"}, {...sub, href:"https://example.com"}, {...sub, href:"/full-search?category=0"}]), [sub]);
 });
 
 test("limited alerts end on time without automatic renewal, unlimited alerts remain", () => {
@@ -72,4 +82,33 @@ test("limited alerts end on time without automatic renewal, unlimited alerts rem
   assert.deepEqual(validSubscriptions([limited, sub, {...limited, expiresAt:"bad"}], expiresAt), [sub]);
   assert.equal(reconcile(limited, ["3"], expiresAt), limited);
   assert.equal(reconcile(limited, ["3"], since + day).expiresAt, expiresAt);
+});
+
+test("keyword and location searches work without a category", () => {
+  assert.deepEqual(subscriptionTarget("/full-search?title=JBL+Flip+6&sort=cheap"), {
+    href: "/full-search?title=jbl+flip+6", label: "JBL Flip 6",
+  });
+  const target = subscriptionTarget("/full-search?location=Bakı&price_from=200&price_to=300");
+  assert(target);
+  assert.match(target.label, /Bakı · 200–300/);
+  assert.equal(subscriptionTarget(target.href)?.href, target.href);
+});
+
+test("saved searches preserve combinations, including multi-select and ranges", () => {
+  for (const filters of [
+    "category=65&ael_brand=samsung,xiaomi&ael_storage=128-gb&adx_mobile_network=5g&price_to=1200",
+    "category=69&ael_ram=16-gb&ael_brand=asus,lenovo&adx_drive_type=ssd",
+    "category=107&asrv_type=written,editing&asrv_certification=notarial",
+    "category=71&tel_prefix=50&tel_digits=7%3F7",
+    "category=57&a12=3841&a13=camry&price_from=20000&price_to=25000&r20=2015~2022",
+    "category=79&a69=3722&price_to=300000&location=Bakı&metro=Gənclik",
+  ]) {
+    const target = subscriptionTarget("/full-search?" + filters);
+    assert(target, filters);
+    const params = new URLSearchParams(target.href.split("?")[1]);
+    for (const [key, value] of new URLSearchParams(filters)) assert.equal(params.get(key), value, key);
+    assert.equal(subscriptionTarget(target.href)?.href, target.href);
+  }
+  const car = subscriptionTarget("/full-search?category=57&a12=3841&a13=camry", "Avtomobillər", "Toyota · Camry");
+  assert.equal(car?.label, "Avtomobillər · Toyota · Camry");
 });

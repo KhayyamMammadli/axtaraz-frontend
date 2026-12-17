@@ -2,7 +2,7 @@ import { isPropertyCategory } from "@/features/search/property-filter-fields";
 import { TRANSPORT_CARS_CATEGORY } from "@/features/search/transport-filter-fields";
 import { searchSnapshot } from "@/features/search/recent-searches";
 
-export const supported = (category?: string) => category === TRANSPORT_CARS_CATEGORY || isPropertyCategory(category);
+export const supportsPriceHistory = (category?: string) => category === TRANSPORT_CARS_CATEGORY || isPropertyCategory(category);
 export const frequencies = {
   instant: "Dərhal", daily: "Gündə bir dəfə", weekly: "Həftədə bir dəfə", monthly: "Ayda bir dəfə",
 } as const;
@@ -18,15 +18,17 @@ export type Subscription = {
   unread: string[];
 };
 
-export function subscriptionTarget(href: string, title?: string) {
+export function subscriptionTarget(href: string, title?: string, details?: string) {
   const snapshot = searchSnapshot(href, 0, title, undefined, true);
-  if (!snapshot || !supported(snapshot.category)) return;
+  if (!snapshot || (snapshot.category && !/^[1-9]\d*$/.test(snapshot.category))) return;
   const params = new URLSearchParams(snapshot.href.split("?")[1]);
   params.delete("sort");
+  // A page number or sort order alone cannot define a saved search.
+  if (!params.size) return;
   const term = snapshot.term.toLocaleLowerCase("az-AZ");
   if (term) params.set("title", term);
   const clean = "/full-search?" + params;
-  const summary = searchSnapshot(clean, 0, title, undefined, true)?.summary.replace(
+  const summary = searchSnapshot(clean, 0, title, details, true)?.summary.replace(
     /\b\d{5,}\b/g, amount => Number(amount).toLocaleString("de-DE"),
   );
   return { href: clean, label: [snapshot.term, summary].filter(Boolean).join(" · ") };

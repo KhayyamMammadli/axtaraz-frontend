@@ -11,9 +11,13 @@ import styles from "./plus.module.css";
 
 type Target = Pick<Subscription, "href" | "label">;
 
-type Hit = { id: string; slug: string; title: string };
+export type ListingSubscription = {
+  href: string;
+  hits: { id: string; slug: string; title: string }[];
+  partial: boolean;
+};
 
-export function Subscribe({ target, hits, partial }: { target: Target; hits: Hit[]; partial: boolean }) {
+export function Subscribe({ target, hits, partial }: Omit<ListingSubscription, "href"> & { target: Target }) {
   const ids = useMemo(() => hits.map(hit => hit.id), [hits]);
   const { rows, ready, error, update } = useSubscriptions();
   const row = rows.find(item => item.href === target.href);

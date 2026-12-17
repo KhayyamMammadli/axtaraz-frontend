@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { Subscribe, type ListingSubscription } from "@/features/plus/subscription";
+import { subscriptionTarget } from "@/features/plus/tracking";
 import { useSession } from "@/features/auth/session";
 import { historyKeyFor, rememberSearch } from "@/features/search/recent-searches";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -32,13 +34,14 @@ function useListingFacets(source: SearchFacet[] | Promise<SearchFacet[]>) {
 
 /** Static and dynamic listing filters. The URL keeps the applied selection for both text and photo search. */
 export function ListingFilterBar({ resultCount = 0, facets: source = [], filters: appliedFilters = {},
-  categoryTitle, navigation, children, previewAvailable = true, ...sources
+  categoryTitle, navigation, subscription, children, previewAvailable = true, ...sources
 }: ListingFilterSources & {
   resultCount?: number;
   facets?: SearchFacet[] | Promise<SearchFacet[]>;
   filters?: SearchFilters;
   categoryTitle?: string;
   navigation?: CategoryNavigation;
+  subscription?: ListingSubscription;
   children?: ReactNode;
   previewAvailable?: boolean;
 }) {
@@ -64,6 +67,19 @@ export function ListingFilterBar({ resultCount = 0, facets: source = [], filters
   const types = navigation && !navigation.items.some(item => !item.photoKey && item.title !== "Ümumi")
     ? productTypeStrip(config.fields, initialValues)
     : undefined;
+  // Use the labels shown in the filters for both history and saved searches.
+  function filterDetails(values: Record<string, string[]>, ranges: FilterRanges) {
+    return config.fields.flatMap(field => {
+      const { key, label } = field;
+      if (key.startsWith("r") && (ranges[key]?.min || ranges[key]?.max)) {
+        return [label + " " + rangeText(field, ranges[key], values)];
+      }
+      if (!key.startsWith("a") || key === "adType" || field.type === "text" || !values[key]?.length) return [];
+      const names = values[key].map(value => choiceLabel(field, value));
+      return [names.every(name => /^\d+$/.test(name)) ? label + " " + names.join(", ") : names.join(", ")];
+    }).join(" · ");
+  }
+
   function filterQuery(values: Record<string, string[]>, ranges: FilterRanges) {
     return listingFilterQuery(appliedFilters, currentQuery, bakuTitle, values, ranges);
   }
@@ -74,15 +90,7 @@ export function ListingFilterBar({ resultCount = 0, facets: source = [], filters
     const href = query ? `/full-search?${query}` : "/full-search";
     if (!loading && !error && searchParams.get("title")) {
       const sameCategory = values.category?.[0] === filters.categoryId;
-      const details = sameCategory ? config.fields.flatMap(field => {
-        const { key, label } = field;
-        if (key.startsWith("r") && (ranges[key]?.min || ranges[key]?.max)) {
-          return [label + " " + rangeText(field, ranges[key], values)];
-        }
-        if (!key.startsWith("a") || key === "adType" || field.type === "text" || !values[key]?.length) return [];
-        const names = values[key].map(value => choiceLabel(field, value));
-        return [names.every(name => /^\d+$/.test(name)) ? label + " " + names.join(", ") : names.join(", ")];
-      }).join(" · ") : undefined;
+      const details = sameCategory ? filterDetails(values, ranges) : undefined;
       rememberSearch(historyKeyFor(customer?.id), href, sameCategory ? categoryTitle : undefined, details);
     }
     router.push(href, { scroll: false });
@@ -102,9 +110,14 @@ export function ListingFilterBar({ resultCount = 0, facets: source = [], filters
     start(() => apply(...pruneDependentFilters(config.fields, next, initialRanges, types.field.key)));
   }
 
+  const target = subscription && subscriptionTarget(subscription.href, categoryTitle, filterDetails(initialValues, initialRanges));
+  const heading = <div className="listing-category-title">
+    {navigation ? navigation.heading : <h2>Elanlar</h2>}
+    {subscription && target && <Subscribe key={target.href} target={target} hits={subscription.hits} partial={subscription.partial} />}
+  </div>;
   return <>
-    {navigation && <div className="listing-category-heading">
-      <SubcategoryStrip key={navigation.parentId} {...navigation} types={types} pending={pending} onSelect={chooseType} />
+    {(navigation || target) && <div className="listing-category-heading">
+      {navigation ? <SubcategoryStrip key={navigation.parentId} {...navigation} heading={heading} types={types} pending={pending} onSelect={chooseType} /> : heading}
     </div>}
     {children}
     <SearchFilterBar key={currentQuery}

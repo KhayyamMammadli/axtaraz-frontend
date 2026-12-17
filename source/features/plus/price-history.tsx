@@ -3,7 +3,7 @@
 import { Bell, BellRing, ChartNoAxesCombined, ChevronRight } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Listing } from "../listings/data";
-import { observe, supported, type PricePoint, type PriceWatch } from "./tracking";
+import { observe, supportsPriceHistory, type PricePoint, type PriceWatch } from "./tracking";
 import { usePrices } from "./use-tracking";
 import { Panel } from "./panel";
 import styles from "./plus.module.css";
@@ -109,7 +109,7 @@ function History({ listing, sample }: { listing: Listing; sample: boolean }) {
 
 export function PriceHistory({ listing, mobile = false, sample }: { listing: Listing; mobile?: boolean; sample: boolean }) {
   const narrow = useSyncExternalStore(subscribeWidth, () => window.matchMedia(mobileQuery).matches, () => false);
-  if (mobile !== narrow || !supported(listing.categoryId) || listing.adType !== "offer" || listing.inactive
+  if (mobile !== narrow || !supportsPriceHistory(listing.categoryId) || listing.adType !== "offer" || listing.inactive
     || !listing.priceAmount || !Number.isFinite(listing.priceAmount) || listing.priceAmount <= 0) return null;
   return <History key={listing.slug} listing={listing} sample={sample}/>;
 }
