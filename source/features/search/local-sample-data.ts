@@ -23,6 +23,7 @@ export const sampleGroups: Group[] = process.env.NODE_ENV === "development" ? [
   ]],
   [79, 3, "Mənzillər", [
     ["Nəsimidə kirayə otaq, tələbələr üçün", 260, "Bakı, Nəsimi rayonu. Köhnə tikilidə bir nəfər üçün 16 m² mebelli otaq. Aylıq kirayə.", { 69: "3724", 70: "monthly", 71: "3850", 73: 1, 72: 16, 74: "Nəsimi rayonu" }],
+    ["Yasamalda 2 otaqlı mənzil, 64 m²", 185000, "Bakı, Yasamal rayonu. Satış üçün ikiotaqlı mənzil. Qiymət tarixçəsi üçün sınaq elanı.", { 69: "3722", 73: 2, 72: 64, 74: "Yasamal rayonu" }, "Bakı"],
   ]],
   [57, 1, "Avtomobillər", [
     ["Toyota Prius, 2014, 1.8 hibrid", 17900, "Hetçbek, 148 000 km. Avtomobilin satışı üçün yerli sınaq elanı.", { 12: "3841", 13: "Prius", 20: 2014, 16: 1798, 15: "7692", 17: "7676", 18: "3727", 21: 148000, 8: 0 }],

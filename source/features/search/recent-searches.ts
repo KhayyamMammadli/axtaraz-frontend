@@ -23,11 +23,11 @@ function sensitive(value: string) {
 }
 
 // Rebuild from the same filter schema as results. Never replay a stored URL verbatim.
-function entry(href: string, at: number, categoryTitle?: string, details?: string): RecentSearch | undefined {
+export function searchSnapshot(href: string, at: number, categoryTitle?: string, details?: string, allowFiltersOnly = false): RecentSearch | undefined {
   if (!href.startsWith(prefix) || href.length > 8192) return;
   const input = new URLSearchParams(href.slice(prefix.length));
-  const term = input.get("title")?.trim().replace(/\s+/g, " ");
-  if (!term || term.length < 2 || term.length > 100 || sensitive(term) || input.has("photo")) return;
+  const term = input.get("title")?.trim().replace(/\s+/g, " ") ?? "";
+  if ((!allowFiltersOnly && term.length < 2) || term.length > 100 || sensitive(term) || input.has("photo")) return;
   const filters = parseFilters(searchParamsRecord(input));
   const plate = filters.registrationPlate;
   if (plate?.region && plate.firstLetter && plate.secondLetter && plate.serial.length === 3) return;
@@ -39,7 +39,7 @@ function entry(href: string, at: number, categoryTitle?: string, details?: strin
   for (const [key, value] of clean) {
     if ((key === "location" || key === "metro" || key.startsWith("atext_")) && sensitive(value)) return;
   }
-  clean.set("title", term);
+  if (term) clean.set("title", term);
   clean.sort();
   const { priceFrom, priceTo, categoryId, sortBy, adTypes, sellerType } = filters;
   const price = priceFrom && priceTo ? `${priceFrom}–${priceTo} ₼`
@@ -78,7 +78,7 @@ export function readRecent(key?: string, now = Date.now()): RecentSearch[] {
     const items: RecentSearch[] = [];
     for (const row of saved.slice(0, historyLimit)) {
       if (!Number.isSafeInteger(row?.at) || row.at > now || now - row.at >= historyLifetime || typeof row.href !== "string") continue;
-      const item = entry(row.href, row.at);
+      const item = searchSnapshot(row.href, row.at);
       if (!item) continue;
       if (typeof row.summary === "string" && row.summary.length <= 500 && row.summary.trim()) item.summary = row.summary;
       items.push(item);
@@ -100,7 +100,7 @@ export function removeRecent(key: string, category?: string, href?: string) {
 
 export function rememberSearch(key: string | undefined, href: string, categoryTitle?: string, details?: string) {
   if (!key) return;
-  const item = entry(href, Date.now(), categoryTitle, details);
+  const item = searchSnapshot(href, Date.now(), categoryTitle, details);
   if (!item) return;
   const previous = readRecent(key);
   const id = identity(item);

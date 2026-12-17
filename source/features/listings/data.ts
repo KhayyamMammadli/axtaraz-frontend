@@ -9,6 +9,7 @@ export type Listing = {
   title: string;
   price: string;
   priceAmount?: number;
+  samplePricePoints?: { at: number; amount: number }[];
   salaryPeriod?: "hourly" | "daily" | "monthly" | null;
   rewardEnabled?: boolean | null;
   serviceSlots?: import("@/features/search/service-slots").ServiceSlot[];

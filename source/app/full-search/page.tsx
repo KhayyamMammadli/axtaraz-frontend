@@ -1,3 +1,5 @@
+import { Subscribe } from "@/features/plus/subscription";
+import { subscriptionTarget } from "@/features/plus/tracking";
 import { nearWord } from "@/features/search/search-spelling";
 import { publicInventory } from "@/features/search/public-search";
 import { resolvePostLinks } from "@/features/posts/related-listings";
@@ -88,12 +90,13 @@ function categoryBackLink(path: CatalogCategory[], params: UrlParams, { priceFro
   };
 }
 
-function categoryNavigation(back: CategoryBack, category: CatalogCategory, current: URLSearchParams) {
+function categoryNavigation(back: CategoryBack, category: CatalogCategory, current: URLSearchParams, action?: React.ReactNode) {
   const heading = <div className="listing-category-title">
     <Link href={back.href} aria-label={back.label} title={back.label} prefetch={false} className="listing-category-back">
       <ArrowLeft size={19} aria-hidden="true" />
     </Link>
     <h1>{category.title}</h1>
+    {action}
   </div>;
   const items = category.children.map(({ id, title, iconId, photoKey, href }) => ({
     id, title, iconId, photoKey, href: subcategoryHref(href ?? categoryHref(id), current),
@@ -319,9 +322,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         <MobileNumberSearch applied={filters.mobileNumber} />
       </Suspense>}
   </>;
+  const target = result && category && subscriptionTarget("/full-search?" + previewParams, category.title);
+  const subscription = target && result && <Subscribe key={target.href} target={target}
+    hits={items.map(({ id, slug, title }) => ({ id, slug, title }))} partial={result.count > items.length}/>;
   const listings = <>
       <Suspense>
-        <ListingFilterBar navigation={category && categoryNavigation(categoryBack, category, searchParamsString)}
+        <ListingFilterBar navigation={category && categoryNavigation(categoryBack, category, searchParamsString, subscription)}
           linkedTopicKeys={linkedTopicKeys} catalogFields={catalogFields} resultCount={result?.count}
           facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes}
           transportOptions={result?.transportOptions} electronicsOptions={result?.electronicsOptions}

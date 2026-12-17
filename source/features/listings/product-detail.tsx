@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { ImageViewer } from "@/components/image-viewer";
 import { LocationDialog } from "@/features/ownerships/business-location";
+import { PriceHistory } from "@/features/plus/price-history";
 import { ListingAmount } from "./listing-amount";
 import { recordListingContact } from "./contact-events";
 import { ProductContact, SellerProfile } from "./product-contact";
@@ -441,6 +442,7 @@ export function ProductDetail({
           <div className={styles.titleCopy}>
             <ListingPrice listing={listing} mobile />
             <h1>{listing.title}</h1>
+            {!draft && <PriceHistory listing={listing} mobile sample={!!sample}/>}
           </div>
           <div className={styles.topActions}>
             {saveButton}
@@ -584,6 +586,7 @@ export function ProductDetail({
           <aside className={styles.sidebar}>
             <section className={styles.seller}>
               <ListingPrice listing={listing} />
+              {!draft && <PriceHistory listing={listing} sample={!!sample}/>}
               <PurchaseFacts listing={listing} />
               {!own && phoneHref && listing.callSchedule && <ListingCallHours schedule={listing.callSchedule}/>}
               {actions()}

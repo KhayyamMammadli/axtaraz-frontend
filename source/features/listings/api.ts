@@ -296,6 +296,7 @@ async function loadProductBySlug(slug: string, token?: string, sellerId?: number
         timeZone: "Asia/Baku", dateStyle: "short", timeStyle: "short",
       }).format(updated) } : {}),
       id: String(payload.id), slug: payload.id_slug, title: params.title,
+      categoryId: category, priceAmount: Number(params.price) > 0 ? Number(params.price) : undefined,
       rewardEnabled: reward.enabled,
       price: adType === "lost" ? lostRewardLabel(reward.enabled, reward.amount) : salaryAmount(category, salaryFields(payload), params.price == null ? "" : formatPrice(params.price)),
       services: serviceWindows(payload.active_services),
