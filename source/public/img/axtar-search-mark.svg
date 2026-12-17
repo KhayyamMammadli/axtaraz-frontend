@@ -4,7 +4,7 @@
       <path clip-rule="evenodd" d="M0 0H430V515H0Z M304 408Q296 399 305 391L319 379Q327 372 336 382L424 481L347 485Q348 464 339 445Z"/>
     </clipPath>
   </defs>
-  <g fill="#fe4e4b">
+  <g fill="#fa3a4d">
     <path fill-rule="evenodd" clip-path="url(#search-cut)" d="
       M255 185 C343 185 412 248 412 331 V456 Q412 474 395 474 H363 Q346 474 346 456 V444
       C319 464 285 474 251 474 C165 474 98 414 98 330 C98 246 167 185 255 185 Z

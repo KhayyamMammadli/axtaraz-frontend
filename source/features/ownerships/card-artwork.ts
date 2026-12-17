@@ -2,7 +2,7 @@ type Context = CanvasRenderingContext2D;
 
 export const ink = "#171a22";
 export const blush = "#fff1f3";
-export const accent = "#fe4e4b";
+export const accent = "#fa3a4d";
 
 function paper(ctx: Context, fill: string | CanvasGradient) {
   ctx.fillStyle = fill;
