@@ -103,3 +103,7 @@
 .recent button { min-width: 44px; justify-content: center; border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
 .recent > div:first-child button { color: var(--brand-logo); }
 .recent :is(a,button):is(:hover,:focus-visible) { background: var(--soft); color: var(--brand-logo); }
+/* Desktop: the prompt of a scoped search (businesses, posts) starts at the left like the other searches */
+@media(min-width:641px){
+  .search.scopeOnly:global(.main-search) > input[name="title"] { text-align: start; }
+}
