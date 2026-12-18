@@ -6,7 +6,7 @@ import { clearRestriction, reportPenalty, reportRestriction } from "@/features/r
 type MessageContent = { kind: MessageMediaKind; src: string; duration?: number; extra?: string[] };
 type MessageReceipt = "sent" | "delivered" | "read";
 export type Message = { id: number; text: string; time: string; mine: boolean; timestamp?: string; receipt: MessageReceipt; content?: MessageContent; deleted?: boolean };
-export type Conversation = { id:number;productId?:number;creatorId?:number;title:string;image:string;listingTitle:string;listingPrice:string;listingImage:string;listingHref:string;preview:string;date:string;lastMessageId?:number;lastMessageMine?:boolean;recentIncoming?:boolean;person:string;type:"ad"|"business";isMine:boolean;interested:boolean;unread:boolean;favorite:boolean;messages:Message[];blocked?:boolean;blockedByMe?:boolean;canDelete?:boolean;lastSeen?:string;trashed?:boolean };
+export type Conversation = { id:number;productId?:number;businessId?:number;creatorId?:number;title:string;image:string;listingTitle:string;listingPrice:string;listingImage:string;listingHref:string;preview:string;date:string;lastMessageId?:number;lastMessageMine?:boolean;recentIncoming?:boolean;person:string;type:"ad"|"business";isMine:boolean;interested:boolean;unread:boolean;favorite:boolean;messages:Message[];blocked?:boolean;blockedByMe?:boolean;canDelete?:boolean;lastSeen?:string;trashed?:boolean };
 export const defaultAvatar="https://api.axtar.az/img/user/default.png";
 export function safeImage(value:unknown) { if(typeof value!=="string")return defaultAvatar;try{const url=new URL(value);if(!["http:","https:"].includes(url.protocol))return defaultAvatar;if(url.hostname==="api.axtar.az")url.protocol="https:";return url.href;}catch{return defaultAvatar;} }
 
@@ -146,6 +146,15 @@ export function mapConversation(item:Record<string,any>):Conversation {
   try {const images=typeof product.images==="string"?JSON.parse(product.images):product.images;if(images?.[0])image=safeImage(String(images[0]).startsWith("http")?images[0]:`https://storage.axtar.az/uploads/products/min/${images[0]}`);}catch{}
   const owner=item.owner===true;
   const slug = product.id_slug || (product.slug && product.product_id ? `${product.slug}-${product.product_id}` : "");
+  // Written from a business page (messages_meta.type = business): the business stands in for the ad
+  if (item.type==="business"&&item.business) return {...mapConversation({...item,type:"product",business:null}),...businessFields(item.business),type:"business"};
   return {id:Number(item.id),productId:Number(product.product_id ?? product.id) || undefined,creatorId:Number(item.created_by_id) || undefined,title:product.title||"Söhbət",image,listingTitle:product.title||"",listingPrice:product.price!=null?`${product.price} ₼`:"",listingImage:image,listingHref:slug?`/ad/${encodeURIComponent(slug)}`:"/full-search",preview:messagePreview(item.message),date:item.message?.created_at||item.created_at||"",lastMessageId:Number(item.message?.id)||undefined,lastMessageMine:typeof item.message?.owner==="boolean"?item.message.owner:undefined,person:[item.first_name,item.last_name].filter(Boolean).join(" "),type:item.type==="business"||product.ownership_id?"business":"ad",isMine:owner,interested:!owner,unread:Number(item.not_seen)>0,favorite:!!item.starred,messages:[],canDelete:owner};
+}
+/** The card fields of a discussion with a business ({id, title, image, trashed, active} of the api) */
+export function businessFields(business:Record<string,any>):Pick<Conversation,"businessId"|"productId"|"title"|"image"|"listingTitle"|"listingPrice"|"listingImage"|"listingHref"|"trashed"> {
+  const id=Number(business.id)||undefined;
+  const image=business.image?safeImage(business.image):defaultAvatar;
+  const title=typeof business.title==="string"&&business.title?business.title:"Sahibkarlıq";
+  return {businessId:id,productId:undefined,title,image,listingTitle:title,listingPrice:"",listingImage:image,listingHref:id?`/ownerships/${id}`:"/ownerships",trashed:business.trashed===true};
 }
 export function refreshUnread(){window.dispatchEvent(new Event("messages-updated"));}

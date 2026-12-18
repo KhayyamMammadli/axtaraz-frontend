@@ -1,7 +1,8 @@
 /** What is paid. Only ids: the amount, the days and the period always come from the server. */
 export type PaymentRequest =
   | { purpose: "announcement_service"; product_id: number; item_type_id: number }
-  | { purpose: "business_package"; ownership_id: number; package_id: number; days: number };
+  | { purpose: "business_package"; ownership_id: number; package_id: number; days: number }
+  | { purpose: "business_chosen"; ownership_id: number; item_type_id: number };
 
 export type PaymentQuote = {
   purpose: string; item_title: string; service_title: string; keyword: string; days: number;
@@ -29,6 +30,12 @@ export type AnnouncementService = {
   options: { id: number; days: number; amount: number; amount_azn: string; notice: string | null }[];
 };
 
+/** Chosen level of a business: shown on the home page, bought apart from the package */
+export type BusinessChosenService = {
+  title: string;
+  options: { id: number; days: number; amount: number; amount_azn: string; description: string | null; notice: string | null }[];
+};
+
 async function call<T>(url: string, init: RequestInit | undefined, fallback: string): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
   const payload = await response.json().catch(() => ({}));
@@ -52,7 +59,7 @@ export const PAYMENT_RETURN_PARAM = "payment";
  * this site, kept by the server) with ?payment=<id>. Anything that is not a path of this site goes to the cabinet.
  */
 export function paymentReturnHref(transaction: Pick<PaymentTransaction, "transaction_id" | "return_url" | "purpose">) {
-  const fallback = transaction.purpose === "business_package" ? "/account/businesses" : "/account/listings";
+  const fallback = transaction.purpose === "business_package" || transaction.purpose === "business_chosen" ? "/account/businesses" : "/account/listings";
   const path = transaction.return_url && /^\/(?![/\\])/.test(transaction.return_url) ? transaction.return_url : fallback;
   const url = new URL(path, window.location.origin);
   if (url.origin !== window.location.origin) return fallback;
@@ -62,6 +69,7 @@ export function paymentReturnHref(transaction: Pick<PaymentTransaction, "transac
 
 export const loadBusinessPackages =(signal?: AbortSignal) => call<BusinessPackage[]>("/api/business-packages", { signal }, "Paketlər yüklənmədi.");
 export const loadAnnouncementServices = (signal?: AbortSignal) => call<AnnouncementService[]>("/api/announcement-services", { signal }, "Xidmətlər yüklənmədi.");
+export const loadBusinessChosenServices = (signal?: AbortSignal) => call<BusinessChosenService>("/api/business-chosen-services", { signal }, "Xidmətlər yüklənmədi.");
 
 /** Feature of a package by its key (the package's own value or the one inherited from its parents) */
 export function packageFeature(plan: BusinessPackage | undefined, key: string) {

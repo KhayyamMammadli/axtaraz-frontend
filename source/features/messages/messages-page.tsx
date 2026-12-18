@@ -17,7 +17,7 @@ import { useChatSocket, type ChatSocketEvent } from "./chat-socket";
 
 import { useRouter } from "next/navigation";
 import { useSession } from "@/features/auth/session";
-import { messagesApi, mapConversation, mapMessage, safeImage, defaultAvatar, refreshUnread, latestReplyId, visibleMessageReceipt, deletedMessageText, type Conversation, type Message } from "./api";
+import { messagesApi, mapConversation, businessFields, mapMessage, safeImage, defaultAvatar, refreshUnread, latestReplyId, visibleMessageReceipt, deletedMessageText, type Conversation, type Message } from "./api";
 import { NotificationSenders, NotificationThread } from "@/features/notifications/notifications";
 import { useNotificationUnread } from "@/features/notifications/use-notification-unread";
 import type { NotificationSender } from "@/features/notifications/api";
@@ -37,8 +37,9 @@ const receiptLabels = { sent: "Göndərildi", delivered: "Çatdırıldı", read:
 
 type Recipient = { title: string; price: string; image: string; slug: string; name?: string; avatar?: string; business: boolean };
 
-export function MessagesPage({ initialProductId, initialMetaId, recipient, initialView = null, initialTicket = null }: {
+export function MessagesPage({ initialProductId, initialBusinessId = null, initialMetaId, recipient, initialView = null, initialTicket = null }: {
   initialProductId: number | null;
+  initialBusinessId?: number | null;
   initialMetaId: number | null;
   recipient?: Recipient;
   initialView?: "support" | "notifications" | null;
@@ -86,6 +87,9 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
   const [chatAttempt,setChatAttempt]=useState(0);
   const [productId,setProductId]=useState(initialProductId);
   const [draftProductId,setDraftProductId]=useState(initialProductId);
+  // "Mesaj yaz" of a business page: businessId while the new discussion is open, draftBusiness = its card
+  const [businessId,setBusinessId]=useState<number|null>(null);
+  const [draftBusiness,setDraftBusiness]=useState<Record<string, unknown>|null>(null);
   const sendingLock=useRef(false);
   const activeRef=useRef<number|null>(null);
   const olderScroll=useRef<{ height: number; top: number } | null>(null);
@@ -105,6 +109,16 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
   const typingSentAt = useRef(0);
   const messagesContainer = useRef<HTMLDivElement>(null);
   const draft = useMemo<Conversation | null>(() => {
+    if (!draftProductId && draftBusiness) {
+      const card = businessFields(draftBusiness);
+      return {
+        ...mapConversation({ id: -(card.businessId ?? 1) }),
+        ...card,
+        person: card.title,
+        type: "business",
+        preview: "Yeni söhbət",
+      };
+    }
     if (!draftProductId) return null;
     return {
       ...mapConversation({ id: -draftProductId }),
@@ -119,7 +133,29 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
       type: recipient?.business ? "business" : "ad",
       preview: "Yeni söhbət",
     };
-  }, [draftProductId, recipient]);
+  }, [draftProductId, draftBusiness, recipient]);
+
+  // The discussion with the business of ?business_id: opened when it exists, otherwise a draft until the first message
+  useEffect(() => {
+    if (!customer?.id || !initialBusinessId) return;
+    const controller = new AbortController();
+    void messagesApi(`/business/${initialBusinessId}`, { signal: controller.signal }).then(result => {
+      if (controller.signal.aborted) return;
+      const data = result.data || {};
+      const metaId = Number(data.meta_id);
+      if (Number.isSafeInteger(metaId) && metaId > 0) {
+        setSelectedId(metaId);
+      } else if (data.own) {
+        notify("Siz öz sahibkarlığınıza mesaj yaza bilməzsiniz.");
+      } else if (data.business) {
+        setDraftBusiness(data.business);
+        setBusinessId(initialBusinessId);
+      }
+    }).catch(error => {
+      if (!controller.signal.aborted) notify(error instanceof Error ? error.message : "Sahibkarlıq tapılmadı.");
+    });
+    return () => controller.abort();
+  }, [customer?.id, initialBusinessId, notify]);
 
   useEffect(() => {
     if (!customer || !draftProductId || sending) return;
@@ -232,7 +268,16 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
           const previous = current.find(item => item.id === selectedId) || mapConversation({ id: selectedId });
           const firstId = messages[0]?.id;
           const history = firstId === undefined ? [] : previous.messages.filter(item => item.id < firstId);
-          const header = detail ? {
+          // A discussion written from a business page shows the business instead of the ad
+          const header = detail?.business ? {
+            ...businessFields(detail.business),
+            image: safeImage(opponent.logo),
+            person: [opponent.name, opponent.last_name].filter(Boolean).join(" ") || previous.person,
+            lastSeen: detail.opponent_last_seen,
+            blocked: detail.blocked_by_me || detail.blocked_by_opponent,
+            blockedByMe: detail.blocked_by_me,
+            type: "business" as const,
+          } : detail ? {
             title: product.title || previous.title,
             listingTitle: product.title || "",
             listingPrice: product.price != null ? `${product.price} ₼` : "",
@@ -299,7 +344,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
     }
   }, []);
   useEffect(() => () => clearTimeout(typingTimer.current), []);
-  const sendSocket = useChatSocket(customer && !productId ? selectedId : null, onSocketEvent);
+  const sendSocket = useChatSocket(customer && !productId && !businessId ? selectedId : null, onSocketEvent);
 
   // Tells the other side while the customer types (legacy action WritingUser, at most every 500ms)
   useEffect(() => {
@@ -399,12 +444,13 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
   function openConversation(item: Conversation) {
     setSidePanel(null);
     setProductId(item.id < 0 ? draftProductId : null);
+    setBusinessId(item.id < 0 && !draftProductId && draftBusiness ? Number(draftBusiness.id) || null : null);
     setSelectedId(item.id < 0 ? null : item.id);
     setMessageText("");
     setMenuOpen(false);
   }
 
-  const selectedConversation = productId ? draft : conversations.find((item) => item.id === selectedId) ?? null;
+  const selectedConversation = productId || businessId ? draft : conversations.find((item) => item.id === selectedId) ?? null;
   const pinned = draft ?? (initialProductId && selectedConversation?.productId === initialProductId &&
     !visibleConversations.some(item => item.id === selectedConversation.id) ? selectedConversation : null);
   const sidebarConversations = pinned ? [pinned, ...visibleConversations] : visibleConversations;
@@ -434,10 +480,10 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
 
   async function sendMessage(attachment?: MessageAttachment) {
     const text=messageText.trim();
-    const recipient=productId ?? selectedId;
+    const recipient=productId ?? businessId ?? selectedId;
     if ((!text && !attachment) || sendingLock.current || !recipient) return false;
     unlockMessageSound();
-    const key=productId ? "product_id" : "meta_id";
+    const key=productId ? "product_id" : businessId ? "business_id" : "meta_id";
     let init: RequestInit;
     if (attachment) {
       const body = new FormData();
@@ -461,8 +507,10 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
       setMessageText("");
       setProductId(null);
       if (productId) setDraftProductId(null);
+      setBusinessId(null);
+      if (businessId) setDraftBusiness(null);
       if (Number.isSafeInteger(metaId) && metaId > 0) {
-        if (productId && draft) {
+        if ((productId || businessId) && draft) {
           setConversations(current => current.some(item => item.id === metaId) ? current : [
             ...current, { ...draft, id: metaId, preview: text || (attachment?.kind === "voice" ? "Səsli mesaj" : "Şəkil"), isMine: true },
           ]);
@@ -493,7 +541,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
           <button type="button" aria-label="Bildirişi bağla" onClick={dismissToast}><X size={18}/></button>
         </div>
       )}
-      <div ref={layoutRef} className={`${styles.layout} ${selectedId !== null || productId !== null || sidePanel ? styles.hasActive : ""}`}>
+      <div ref={layoutRef} className={`${styles.layout} ${selectedId !== null || productId !== null || businessId !== null || sidePanel ? styles.hasActive : ""}`}>
         <aside className={styles.listPanel}>
           <h1 className={styles.pageTitle}>Mesajlar</h1>
           <div className={styles.tabs} role="tablist" aria-label="Söhbət filtrləri">
@@ -574,12 +622,12 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
           ) : selectedConversation ? (
             <>
               <header className={styles.chatHeader}>
-                <button type="button" className={styles.backButton} disabled={sending} onClick={() => { setSelectedId(null); setProductId(null); }} aria-label="Söhbət siyahısına qayıt"><ArrowLeft size={21} /></button>
+                <button type="button" className={styles.backButton} disabled={sending} onClick={() => { setSelectedId(null); setProductId(null); setBusinessId(null); }} aria-label="Söhbət siyahısına qayıt"><ArrowLeft size={21} /></button>
                 <img src={selectedConversation.image} className={styles.personAvatar} alt="" />
                 <strong>{selectedConversation.person}<small style={{display:"block"}}>{selectedConversation.lastSeen}</small></strong>
-                {!productId && <div className={styles.menuWrap}>
+                {!productId && !businessId && <div className={styles.menuWrap}>
                   <button type="button" className={styles.moreButton} disabled={sending} aria-label="Söhbət seçimləri" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}><MoreVertical size={24} /></button>
-                  {menuOpen && <div className={styles.chatMenu}><a href={selectedConversation.listingHref}>Elana bax</a><button type="button" disabled={busy} onClick={()=>void action("star")}>{selectedConversation.favorite?"Ulduzu sil":"Ulduzla"}</button><button type="button" disabled={busy} onClick={()=>void action("ignore")}>{selectedConversation.blockedByMe?"Blokdan çıxar":"Blokla (spam)"}</button>{selectedConversation.canDelete&&<button type="button" disabled={busy} onClick={deleteConversation}>Söhbəti sil</button>}</div>}
+                  {menuOpen && <div className={styles.chatMenu}><a href={selectedConversation.listingHref}>{selectedConversation.businessId ? "Sahibkarlığa bax" : "Elana bax"}</a><button type="button" disabled={busy} onClick={()=>void action("star")}>{selectedConversation.favorite?"Ulduzu sil":"Ulduzla"}</button><button type="button" disabled={busy} onClick={()=>void action("ignore")}>{selectedConversation.blockedByMe?"Blokdan çıxar":"Blokla (spam)"}</button>{selectedConversation.canDelete&&<button type="button" disabled={busy} onClick={deleteConversation}>Söhbəti sil</button>}</div>}
                 </div>}
               </header>
 
@@ -590,7 +638,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
                     {selectedConversation.listingPrice && <strong>{selectedConversation.listingPrice}</strong>}
                     <b>{selectedConversation.listingTitle}</b>
                   </span>
-                  <span className={styles.listingLink}>Elana bax <ChevronDown size={18} /></span>
+                  <span className={styles.listingLink}>{selectedConversation.businessId ? "Sahibkarlığa bax" : "Elana bax"} <ChevronDown size={18} /></span>
                 </a>
               )}
 
@@ -624,7 +672,7 @@ export function MessagesPage({ initialProductId, initialMetaId, recipient, initi
                   </div>
                   );
                 })}
-                {typingName && !productId && (
+                {typingName && !productId && !businessId && (
                   <div className={styles.incomingRow} role="status" aria-live="polite">
                     <img src={selectedConversation.image} alt="" className={styles.messageAvatar} />
                     <div className={`${styles.incomingBubble} ${styles.typingBubble}`}>

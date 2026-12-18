@@ -87,6 +87,8 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
     return href ? [{ label, href, icon: key }] : [];
   });
   const storefrontHref = webHref(business.url);
+  // Opens the customer's discussion with this business (or a new one, started by the first message)
+  const messageHref = `/messages?business_id=${business.id}`;
   const hasSection = (id: string) => visibleSections.some(section => section.id === id);
   const sectionCount: Record<string, number | undefined> = { gallery: gallery.length, offers: count };
   const sectionIds = visibleSections.map(section => section.id).join(",");
@@ -159,7 +161,7 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
               {following ? <Check size={18}/> : <Plus size={18}/>}{following ? "İzlənir" : "İzlə"}
             </button>
             {phoneHref && <a className={styles.call} href={phoneHref}><Phone size={17}/>Zəng et</a>}
-            <Link className={styles.message} href="/messages"><MessageCircle size={17}/>Mesaj yaz</Link>
+            <Link className={styles.message} href={messageHref}><MessageCircle size={17}/>Mesaj yaz</Link>
           </div>
         </div>
       </div>
@@ -249,7 +251,7 @@ export function BusinessProfile({ business, offers, query, page, categories, cat
 
     <div className={styles.mobileContact} aria-label="Bizneslə əlaqə">
       {phoneHref ? <a href={phoneHref}><Phone size={19}/>Zəng et</a> : <span>Nömrə qeyd edilməyib</span>}
-      <Link href="/messages"><MessageCircle size={19}/>Mesaj yaz</Link>
+      <Link href={messageHref}><MessageCircle size={19}/>Mesaj yaz</Link>
     </div>
     {notice && <button className={styles.notice} onClick={() => setNotice("")}>{notice} <X size={15}/></button>}
     {preview && previewImages.includes(preview) && <ImageViewer title={business.title} images={previewImages.map(src => ({ src, alt: business.title }))} initialIndex={previewImages.indexOf(preview)} onClose={() => setPreview(null)}/>}
