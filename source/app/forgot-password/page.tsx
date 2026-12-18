@@ -1,3 +1,4 @@
+import { authHref, type AuthPageProps } from "@/features/auth/login-destination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -9,12 +10,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function ForgotPasswordPage() {
+export default async function ForgotPasswordPage({ searchParams }: AuthPageProps) {
+  const { next } = await searchParams;
   return (
     <section className={styles.screen} aria-label="Axtar.az şifrə bərpası">
       <div className={styles.layout}>
         <div className={styles.panel}>
-          <Link href="/login" className={styles.backLink}>
+          <Link href={authHref("/login", next)} className={styles.backLink}>
             <ArrowLeft aria-hidden="true" size={16} />
             Geri
           </Link>
@@ -28,7 +30,7 @@ export default function ForgotPasswordPage() {
           <ForgotPasswordForm />
           <div className={styles.register}>
             <span>Hesabınız artıq mövcuddur?</span>
-            <Link href="/login">Giriş et</Link>
+            <Link href={authHref("/login", next)}>Giriş et</Link>
           </div>
         </div>
         <div className={styles.illustration}>

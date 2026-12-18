@@ -2,10 +2,15 @@
 .dialog::backdrop{background:rgba(18,24,38,.55);backdrop-filter:blur(2px)}
 .dialog h2{font-size:19px;font-weight:700;margin:0 40px 4px 0}
 .subject{margin:0 0 16px;color:#7b8190;font-size:13.5px;overflow-wrap:anywhere}
+.fieldLabel{margin:0 0 7px;color:#263144;font-size:13px;font-weight:650}
+.serviceDescription{margin:0 0 15px;color:#5d6472;font-size:13px;line-height:1.45}
 .close{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:#f4f5f7;color:#5d6472;cursor:pointer}
 .types{display:flex;gap:8px;margin-bottom:12px}
 .types button{flex:1;height:42px;border:1px solid #e3e6ea;border-radius:12px;background:#fff;font-size:13.5px;font-weight:700;color:#3c4350;cursor:pointer}
 .types .active{border-color:#fa3a4d;background:#fff0f3;color:#e82e43}
+.packageTypes button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
+.packageTypes button>svg{flex:none}
+@media(max-width:440px){.packageTypes button{flex-direction:column;gap:3px;height:50px;font-size:12px}}
 .options{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .options button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 6px;border:1px solid #e3e6ea;border-radius:12px;background:#fff;cursor:pointer;color:#3c4350}
 .options strong{font-size:13.5px}
@@ -19,3 +24,7 @@
 .actions button{flex:1;height:46px;border-radius:12px;border:1px solid #e3e6ea;background:#fff;color:#3c4350;font-size:14px;font-weight:700;cursor:pointer}
 .actions .primary{border-color:#fa3a4d;background:#fa3a4d;color:#fff}
 .actions button:disabled{opacity:.55;cursor:default}
+
+.sample{display:flex;align-items:center;gap:12px;padding:12px;margin:12px 0;border:1px solid var(--line);border-radius:14px;font-size:14px;overflow-wrap:anywhere}
+.sample>div{min-width:0}.sample p{margin:4px 0 0}.options small{color:var(--muted);font-size:11px}
+.options .active{border-color:var(--brand-logo);background:var(--brand-blush)}.options .active span{color:var(--brand-logo)}

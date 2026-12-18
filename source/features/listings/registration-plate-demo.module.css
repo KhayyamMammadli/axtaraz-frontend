@@ -1,0 +1,95 @@
+.shell {
+  padding-block: 24px 48px;
+  color: var(--ink);
+}
+
+.heading { margin-bottom: 16px; }
+
+.heading h1 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 650;
+  line-height: 1.16;
+  letter-spacing: -.025em;
+}
+
+.filters, .viewer {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--soft);
+}
+
+.shell h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 620;
+  line-height: 1.25;
+}
+
+.filters h2 { margin-bottom: 10px; }
+
+.activeFilters button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--brand-blush);
+  color: var(--brand-logo);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shell :is(button, input, summary):focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 2px; }
+
+
+.twoFields, .filterFooter { display: grid; min-width: 0; gap: 10px; }
+.twoFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.filterFooter { grid-template-columns: minmax(0, 400px) minmax(0, 260px); align-items: center; justify-content: start; }
+.twoFields label { display: grid; min-width: 0; gap: 5px; font-size: 13px; font-weight: 545; }
+
+.twoFields input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.activeFilters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.activeFilters .clearFilters { background: transparent; }
+
+.results { margin-top: 16px; }
+.resultsHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.resultsHeading > span { flex: none; color: var(--muted); font-size: 13px; }
+.error, .empty { margin: 8px 0 0; font-size: 13px; }
+.error { color: var(--brand-logo); }
+.empty { color: var(--muted); }
+
+.viewer { margin-top: 18px; }
+.viewer summary { width: fit-content; color: var(--brand-logo); font-weight: 550; cursor: pointer; }
+.viewer[open] summary { margin-bottom: 12px; }
+
+@media (max-width: 760px) {
+  .filterFooter { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+  .shell { padding-top: 16px; }
+  .filters { padding: 10px; }
+  .twoFields, .filterFooter { gap: 6px; }
+  .twoFields label { font-size: 11px; }
+}

@@ -1,5 +1,8 @@
 "use client";
 
+import { isLinkActivation } from "../link-activation";
+import type { Banner } from "./types";
+
 /* Counters of the banners (panel: Banner stats). Views are collected for a moment and sent together. */
 
 let queue: number[] = [];
@@ -27,4 +30,8 @@ export function trackBannerView(id: number) {
 /** The visitor clicked the banner; the page may be leaving, so the request must outlive it */
 export function trackBannerClick(id: number) {
   void fetch(`/api/banners/${id}/click`, { method: "POST", keepalive: true }).catch(() => undefined);
+}
+
+export function trackBannerLink(banner: Banner, event: Parameters<typeof isLinkActivation>[0]) {
+  if (banner.viewType !== "iframe" && banner.link && isLinkActivation(event)) trackBannerClick(banner.id);
 }

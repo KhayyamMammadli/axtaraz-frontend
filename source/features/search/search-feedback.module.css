@@ -1,0 +1,45 @@
+.feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 12px 8px;
+  color: #555e6c;
+  font-size: 14px;
+}
+.feedback button, .feedback a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  color: var(--brand-logo);
+  background: var(--brand-blush);
+  border: none;
+  border-radius: 22px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+}
+.feedback button:disabled { cursor: wait; }
+.excerpt {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #555e6c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.excerpt mark {
+  color: inherit;
+  background: var(--brand-blush);
+  font-weight: 600;
+}
+
+.context { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0 10px; font-size: 14px; }
+.context a, .context span { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+.context a { color: var(--brand-logo); }
+
+.context .pattern { display: inline-block; font-variant-numeric:tabular-nums; line-height:36px; letter-spacing:0.05em; white-space:pre-wrap; }
+.pattern i { font-style:normal; opacity:.56; }

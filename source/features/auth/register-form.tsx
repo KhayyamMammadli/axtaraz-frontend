@@ -1,18 +1,25 @@
 "use client";
 
+import { AuthForm } from "./auth-form";
+
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { postAuth } from "./client-api";
 import { AuthFeedback } from "./auth-feedback";
+import { authHref } from "./login-destination";
 import { rememberOtpChallenge } from "./otp-challenge";
 import { Eye, EyeOff, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
-import { formatMobileNumber, mobileNumberPattern } from "./phone";
+import { resetPasswordError } from "./reset-password-validation";
+import { formatMobileNumber, formattedPhoneInput, mobileNumberPattern } from "./phone";
 import styles from "./login.module.css";
 
-export function RegisterForm() {
+export function RegisterForm({ next }: { next?: string | null } = {}) {
   const router = useRouter();
+  const [details, setDetails] = useState(false);
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showRepeatPassword, setShowRepeatPassword] = useState(false);
   const [phone,setPhone]=useState("");
@@ -36,12 +43,11 @@ export function RegisterForm() {
     };
 
     setError("");
+    const issue = resetPasswordError(registration.password, registration.password_confirmation);
+    if (issue) { setDetails(false); setError(issue); return; }
+    if (!details) { setDetails(true); return; }
     if (!registration.name || !registration.last_name) {
       setError("Adınızı və soyadınızı daxil edin.");
-      return;
-    }
-    if (registration.password !== registration.password_confirmation) {
-      setError("Daxil etdiyiniz şifrələr eyni deyil.");
       return;
     }
     lock.current = true;
@@ -50,7 +56,7 @@ export function RegisterForm() {
       const result = await postAuth("register", registration);
       form.reset();
       rememberOtpChallenge(registration.mobile_number, result);
-      router.replace("/verify-otp");
+      router.replace(authHref("/verify-otp", next));
     } catch (error) {
       setError(error instanceof Error ? error.message : "Qeydiyyat xidməti ilə əlaqə qurulmadı.");
     } finally {
@@ -60,28 +66,14 @@ export function RegisterForm() {
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} aria-busy={pending}>
-      <label className={styles.field}>
-        <span>Ad</span>
-        <span className={styles.inputWrap}>
-          <UserRound aria-hidden="true" size={19} />
-          <input type="text" name="firstName" placeholder="Adınızı daxil edin" autoComplete="given-name" required />
-        </span>
-      </label>
-
-      <label className={styles.field}>
-        <span>Soyad</span>
-        <span className={styles.inputWrap}>
-          <UserRound aria-hidden="true" size={19} />
-          <input type="text" name="lastName" placeholder="Soyadınızı daxil edin" autoComplete="family-name" required />
-        </span>
-      </label>
-
+    <AuthForm className={styles.form} onSubmit={handleSubmit} aria-busy={pending}>
+      <p className={styles.hint}>{details ? "2 / 2 · Ad və soyad" : "1 / 2 · Əlaqə və şifrə"}</p>
+      <div hidden={details}>
       <label className={styles.field}>
         <span>Mobil nömrə</span>
         <span className={styles.inputWrap}>
           <Phone aria-hidden="true" size={19} />
-          <input type="tel" name="phone" autoComplete="tel-national" inputMode="tel" placeholder="(055) 000-00-00" required value={phone} pattern={mobileNumberPattern.source} title="(050) 000-00-00" onChange={event=>setPhone(formatMobileNumber(event.target.value))}/>
+          <input type="tel" name="phone" autoComplete="tel-national" inputMode="tel" placeholder="(055) 000-00-00" required value={phone} pattern={mobileNumberPattern.source} title="(050) 000-00-00" onChange={event=>setPhone(formattedPhoneInput(event.currentTarget))}/>
         </span>
       </label>
 
@@ -99,10 +91,10 @@ export function RegisterForm() {
           <LockKeyhole aria-hidden="true" size={19} />
           <input
             type={showPassword ? "text" : "password"}
-            name="password"
+            name="password" onChange={event => setPassword(event.target.value)}
             placeholder="Şifrənizi daxil edin"
             autoComplete="new-password"
-            minLength={8}
+            minLength={8} maxLength={1024}
             required
           />
           <button
@@ -123,10 +115,10 @@ export function RegisterForm() {
           <LockKeyhole aria-hidden="true" size={19} />
           <input
             type={showRepeatPassword ? "text" : "password"}
-            name="passwordRepeat"
+            name="passwordRepeat" onChange={event => setRepeat(event.target.value)} aria-invalid={!!repeat && repeat !== password}
             placeholder="Şifrənizi təkrar daxil edin"
             autoComplete="new-password"
-            minLength={8}
+            minLength={8} maxLength={1024}
             required
           />
           <button
@@ -141,14 +133,36 @@ export function RegisterForm() {
         </span>
       </label>
 
+      <p className={styles.hint} aria-live="polite">{password.length < 8 ? "Ən azı 8 simvol daxil edin." : "Şifrənin uzunluğu uyğundur."}</p>
+      {repeat && repeat !== password && <p className={styles.validation} role="alert">Şifrələr eyni deyil.</p>}
+      </div>
+      {details && <>
+      <label className={styles.field}>
+        <span>Ad</span>
+        <span className={styles.inputWrap}>
+          <UserRound aria-hidden="true" size={19} />
+          <input type="text" name="firstName" placeholder="Adınızı daxil edin" autoComplete="given-name" required />
+        </span>
+      </label>
+
+      <label className={styles.field}>
+        <span>Soyad</span>
+        <span className={styles.inputWrap}>
+          <UserRound aria-hidden="true" size={19} />
+          <input type="text" name="lastName" placeholder="Soyadınızı daxil edin" autoComplete="family-name" required />
+        </span>
+      </label>
+
+      <button type="button" className={styles.stepBack} disabled={pending} onClick={() => setDetails(false)}>Əvvəlki addım</button>
+      </>}
       <button className={`${styles.submit} ${styles.registerSubmit}`} type="submit" disabled={pending}>
-        {pending ? <LoadingSpinner size="inline" label="Qeydiyyat göndərilir"/> : "Qeydiyyatdan keç"}
+        {pending ? <LoadingSpinner size="inline" label="Qeydiyyat göndərilir"/> : details ? "Qeydiyyatdan keç" : "Davam et"}
       </button>
       <AuthFeedback error={error} onDismiss={() => setError("")}/>
       <div className={styles.register}>
         <span>Hesabınız var?</span>
-        <Link href="/login">Daxil ol</Link>
+        <Link href={authHref("/login", next)}>Daxil ol</Link>
       </div>
-    </form>
+    </AuthForm>
   );
 }

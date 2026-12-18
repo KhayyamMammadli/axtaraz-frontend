@@ -1,0 +1,26 @@
+.footer {
+  overflow-anchor: none;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-block: 20px 28px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 24px;
+  background: var(--brand-blush);
+  border: 1px solid transparent;
+  border-radius: 24px;
+  color: var(--brand-logo);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.footer button:hover, .footer button:focus-visible { border-color: currentColor; }

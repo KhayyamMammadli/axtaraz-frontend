@@ -1,0 +1,54 @@
+.options { display:flex; flex-wrap:wrap; gap:7px; }
+.options button { font-size:13px; min-height:44px; padding:0 12px; border:1px solid var(--line); background:white; }
+.options button[aria-pressed=true] { background:var(--brand-blush); color:var(--ink); border-color:transparent; }
+.options button[aria-pressed=true]::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--brand-logo); }
+.dialog { color:var(--ink); width:min(540px,calc(100% - 28px)); max-width:none; max-height:86dvh; padding:24px 24px 0; border:none; border-radius:22px; margin:auto; overscroll-behavior:contain; }
+.dialog::backdrop { background:#16182466; backdrop-filter:blur(6px); }
+.dialog footer { position:sticky; bottom:0; padding:14px 0; background:white; justify-content:space-between; }
+.diff { padding:12px 0; display:grid; gap:6px; border-top:1px solid var(--line); font-size:15px; overflow-wrap:anywhere; white-space:pre-line; }
+.diff .previous,.diff summary { color:var(--b-muted); font-size:14px; }
+.diff .previous { text-decoration:line-through; }
+.diff summary { cursor:pointer; padding:6px 0; }
+.diff img { max-width:100%; max-height:110px; object-fit:contain; }
+.diff ins { text-decoration:none; font-weight:500; }
+
+.page { --b-muted:#606878; color:var(--ink); }
+.page .back, .receipt button, .dialog button, .options button {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0 14px; border-radius:13px;
+  min-height:44px; font:inherit; font-size:14px; font-weight:550; color:var(--ink);
+}
+.page .back, .receipt button, .dialog button { border:none; background:var(--soft); }
+.page .back { border-radius:50%; width:44px; background:white; flex:none; padding:0; }
+.dialog .primary, .receipt button:first-of-type { background:var(--brand-blush); color:var(--brand-logo); }
+.page button:disabled { opacity:.5; cursor:default; }
+.note, .context, .fixed, .receipt p, .dialog p { color:var(--b-muted); font-size:14px; line-height:1.5; }
+.page .note { margin:-10px 0 20px; }
+.page .context { margin-top:-10px; }
+.field { min-width:0; }
+.options { margin:0 0 18px; }
+.images { display:grid; grid-template-columns:1fr 1.5fr; gap:12px; }
+.images img { display:block; object-fit:cover; width:100%; height:90px; border-radius:10px; margin-bottom:8px; }
+.images div:first-child img { object-fit:contain; }
+.images label[class] { min-height:48px; padding:8px; font-size:13px; border:1px solid var(--line); background:white; flex-direction:row; }
+.fixed { margin:10px 0 22px; overflow-wrap:anywhere; }
+.fixed summary { padding-block:10px; cursor:pointer; color:var(--ink); }
+.description { padding:20px; font-size:14px; line-height:1.6; white-space:pre-line; overflow-wrap:anywhere; }
+.description p { color:var(--b-muted); margin:6px 0 18px; }
+.alert { position:fixed; bottom:80px; left:50%; transform:translateX(-50%); width:min(500px,92%); z-index:70;
+  padding:12px 16px; background:var(--brand-blush); border:1px solid var(--brand-logo); border-radius:12px; font-size:14px; }
+.dialog h2 { font-size:20px; font-weight:600; margin:0; }
+.receipt { max-width:630px; margin:30px auto; padding:26px; }
+.receipt h2 { margin-top:14px; font-size:20px; }
+.receipt button { margin:8px 8px 0 0; }
+@media(max-width:760px) {
+  .page { padding-bottom:90px; }
+  .page h1 { font-size:21px; }
+  .dialog { padding:18px 16px 0; }
+  .images label[class] { flex-direction:column; }
+  .page .note { font-size:13px; }
+}
+.page .previewTitle { min-height:80px; padding-block:18px 8px; }
+.page .avatar img { object-fit:contain; background:white; }
+.page .previewTitle p[class] { max-width:none; white-space:normal; color:var(--b-muted); font-weight:400; }
+.page form input:not([type=file]):focus, .page form textarea:focus { border-color:var(--brand-logo); box-shadow:0 0 0 3px var(--brand-blush); }
+.page aside footer button:last-child { background:var(--brand-logo); }

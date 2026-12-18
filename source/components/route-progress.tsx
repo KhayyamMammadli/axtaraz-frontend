@@ -25,11 +25,13 @@ export function RouteProgress() {
   const startKey = useRef<string | null>(null);
   const trickleTimer = useRef<number | undefined>(undefined);
   const hideTimer = useRef<number | undefined>(undefined);
+  const showTimer = useRef<number | undefined>(undefined);
   const safetyTimer = useRef<number | undefined>(undefined);
 
   const clearTimers = () => {
     window.clearInterval(trickleTimer.current);
     window.clearTimeout(hideTimer.current);
+    window.clearTimeout(showTimer.current);
     window.clearTimeout(safetyTimer.current);
   };
 
@@ -60,7 +62,7 @@ export function RouteProgress() {
     startKey.current = routeKey(new URL(window.location.href));
     clearTimers();
     setProgress(8);
-    setVisible(true);
+    showTimer.current = window.setTimeout(() => setVisible(true), 160);
     trickle();
   }, [trickle]);
 
@@ -93,8 +95,12 @@ export function RouteProgress() {
     };
 
     const original = { push: window.history.pushState, replace: window.history.replaceState };
+    let active = true;
     const onUrlCommitted = () => {
-      if (loading.current && startKey.current !== null && routeKey(new URL(window.location.href)) !== startKey.current) finish();
+      // Next can write history during a React insertion effect. Finish after that commit.
+      queueMicrotask(() => {
+        if (active && loading.current && startKey.current !== null && routeKey(new URL(window.location.href)) !== startKey.current) finish();
+      });
     };
     window.history.pushState = function (...args: Parameters<History["pushState"]>) {
       original.push.apply(this, args);
@@ -116,6 +122,7 @@ export function RouteProgress() {
     document.addEventListener("click", onClick, true);
     window.addEventListener("popstate", onPopState);
     return () => {
+      active = false;
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("popstate", onPopState);
       window.history.pushState = original.push;

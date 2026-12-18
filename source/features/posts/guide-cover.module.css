@@ -1,0 +1,10 @@
+.cover,.hero {
+  display:flex; align-items:center; justify-content:center; overflow:hidden;
+  background-image:radial-gradient(circle at 40% 52%, #fff6 0 28%, transparent 28.3%),
+    linear-gradient(121deg, #fff5 0 20%, transparent 20.2% 74%, #fff3 74.2%);
+}
+.cover {position:absolute; inset:0;}
+.hero {width:100%; height:clamp(205px,34vw,335px);}
+.cover span,.hero span {display:block; flex:none; height:74%; aspect-ratio:1; clip-path:inset(1.8%); filter:drop-shadow(0 8px 8px #1b233526);}
+.cover span+span,.hero span+span {height:47%; margin:12% 0 0 -6%; transform:rotate(6deg);}
+.hero span+span {margin-top:min(10%,65px);}

@@ -3,6 +3,8 @@ import { Suspense, type ReactNode } from "react";
 import "./globals.css";
 import { FavoriteErrorToast } from "@/features/favorites/favorite-error-toast";
 import { FavoriteTray } from "@/features/favorites/favorite-tray";
+import { SearchDirectoryProvider } from "@/components/search-directory";
+import { searchDirectory } from "@/features/search/search-directory";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { PaymentReturn } from "@/features/payments/payment-return";
@@ -59,13 +61,13 @@ const websiteSchema = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="az">
+    <html lang="az" data-scroll-behavior="smooth">
       <body>
         {/* Top 3px loading line: first page load and every route change */}
         <RouteProgress />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
-        <SiteHeader />
+        <SearchDirectoryProvider directory={searchDirectory()}><SiteHeader /></SearchDirectoryProvider>
         <FavoriteErrorToast />
         {/* The blurred box at the bottom that every heart / "İzlə" click throws the item's picture into */}
         <FavoriteTray />

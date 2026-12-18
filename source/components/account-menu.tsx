@@ -5,21 +5,19 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserRound, ChevronDown, ChevronRight, Megaphone, Store, Rss, LogOut, ChartColumn, Wallet } from "lucide-react";
-import { logout, useSession } from "@/features/auth/session";
+import { logout, logoutFailure, useSession } from "@/features/auth/session";
 import { loginLinkClick } from "@/features/auth/login-modal-store";
 import { useRouter } from "next/navigation";
 
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const { customer, loading, error: sessionError } = useSession();
   const loggedIn = !!customer;
-  const router = useRouter();
-  const [error, setError] = useState("");
-  const [loggingOut, setLoggingOut] = useState(false);
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => { if (sessionError === logoutFailure) setOpen(true); }, [sessionError]);
   useEffect(() => {
     if (!open) return;
     function outside(event: PointerEvent) {
@@ -35,6 +33,17 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       document.removeEventListener("keydown", escape);
     };
   }, [open]);
+  if (!loggedIn && sessionError === logoutFailure) return (
+    <div className="account-menu" ref={container}>
+      <button ref={trigger} type="button" className="account-trigger" aria-label="Çıxış tamamlanmadı" aria-expanded={open} onClick={() => setOpen(value => !value)}>
+        <LogOut size={21} aria-hidden="true"/>
+      </button>
+      {open && <div className="account-dropdown">
+        <p role="alert">{logoutFailure}</p>
+        <AccountLogout onDone={() => setOpen(false)} retry />
+      </div>}
+    </div>
+  );
   if (!loggedIn && (loading || sessionError)) return (
     <div className="account-menu" aria-busy={loading}>
       <button type="button" className="account-trigger" aria-label="Hesab" disabled>
@@ -52,7 +61,36 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       <nav aria-label="Hesab keçidləri">
         {[{ title: "Məlumatlarım", href: "/account/profile", icon: UserRound }, { title: "Elanlarım", href: "/account/listings", icon: Megaphone }, { title: "Bizneslərim", href: "/account/businesses", icon: Store }, { title: "Bloqlarım", href: "/account/posts", icon: Rss }, { title: "Statistika", href: "/account/statistics", icon: ChartColumn }, { title: "Xərclərim", href: "/account/costs", icon: Wallet }].map(({ title, href, icon: Icon }) => <Link key={href} href={href} onClick={() => setOpen(false)}><span><Icon size={22}/></span>{title}<ChevronRight size={19}/></Link>)}
       </nav>
-      <button className="account-logout" disabled={loggingOut} onClick={async () => { setLoggingOut(true); setError(""); try { await logout(); setOpen(false); router.replace("/"); router.refresh(); } catch { setError("Çıxış mümkün olmadı. Yenidən cəhd edin."); } finally { setLoggingOut(false); } }}><span><LogOut size={22}/></span>{loggingOut ? "Çıxış edilir..." : "Çıxış"}</button>{error && <p role="alert">{error}</p>}
+      <AccountLogout onDone={() => setOpen(false)} />
     </div>}
   </div>;
+}
+
+export function AccountLogout({ onDone, retry = false }: { onDone: () => void; retry?: boolean }) {
+  const router = useRouter();
+  const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  async function signOut() {
+    setPending(true);
+    setFailed(false);
+    try {
+      await logout();
+      onDone();
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setFailed(true);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <>
+    <button type="button" className="account-logout" disabled={pending} onClick={signOut}>
+      <span><LogOut size={22} aria-hidden="true" /></span>
+      {pending ? "Çıxış edilir..." : failed || retry ? "Çıxışa təkrar cəhd et" : "Çıxış"}
+    </button>
+    {failed && !retry && <p role="alert">Çıxış mümkün olmadı. Yenidən cəhd edin.</p>}
+  </>;
 }

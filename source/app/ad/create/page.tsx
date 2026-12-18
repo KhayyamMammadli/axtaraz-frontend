@@ -6,16 +6,18 @@ import { CreateListing } from "@/features/listings/create-listing";
 import { sessionCookie } from "@/features/auth/server-session";
 import { getEditableListing, getListingFieldOptions, validListingId } from "@/features/listings/edit-api";
 import { AD_TYPE_CONFIG, parseAdType } from "@/features/listings/ad-types";
-type Props = { searchParams: Promise<{ type?: string; edit?: string }> };
+import { MOBILE_NUMBERS_CATEGORY } from "@/features/listings/mobile-numbers";
+type Props = { searchParams: Promise<{ type?: string; edit?: string; category?: string; resume?: string }> };
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const { type, edit } = await searchParams;
   const config = AD_TYPE_CONFIG[parseAdType(type)];
   return { title: edit ? config.editTitle : config.createTitle, robots: { index: false, follow: false } };
 }
 export default async function CreateProductPage({ searchParams }: Props) {
-  const { type, edit } = await searchParams;
+  const { type, edit, category, resume } = await searchParams;
   const variant = parseAdType(type);
-  if (edit === undefined) return <CreateListing key={`${variant}-new`} variant={variant}/>;
+  const initialCategory = category === MOBILE_NUMBERS_CATEGORY ? category : undefined;
+  if (edit === undefined) return <CreateListing key={`${variant}-new-${initialCategory ?? ""}`} variant={variant} initialCategory={initialCategory} resume={typeof resume === "string" ? resume : undefined}/>;
   if (!validListingId(edit)) notFound();
 
   const token = (await cookies()).get(sessionCookie)?.value;

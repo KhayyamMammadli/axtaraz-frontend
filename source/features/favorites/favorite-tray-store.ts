@@ -12,7 +12,7 @@ export const TRAY_MAX = 8;
 const storageKey = "axtar.favorite-tray.v1";
 
 export type FavoritePreview = { title: string; image?: string | null; href: string };
-export type TrayItem = FavoritePreview & { kind: FavoriteKind; id: number; key: string };
+export type TrayItem = FavoritePreview & { kind: FavoriteKind; id: number | string; key: string };
 /** The click the newest item came from: the picture flies from this rectangle into the tray */
 export type TrayFlight = { key: string; from: { left: number; top: number; width: number; height: number } | null; at: number };
 
@@ -20,6 +20,12 @@ type TrayState = { items: TrayItem[]; open: boolean; flight: TrayFlight | null }
 
 const initial: TrayState = { items: [], open: false, flight: null };
 let state = initial;
+let focusTarget: HTMLElement | null = null;
+export function dismissTray() {
+  closeTray();
+  if (focusTarget?.isConnected) focusTarget.focus({preventScroll:true});
+  focusTarget=null;
+}
 let loaded = false;
 const listeners = new Set<() => void>();
 
@@ -63,8 +69,9 @@ function originRect(target: EventTarget | null | undefined) {
 }
 
 /** A new favorite: the item goes first, the earlier ones move one step to the right */
-export function pushToTray(kind: FavoriteKind, id: number, preview: FavoritePreview, origin?: EventTarget | null) {
+export function pushToTray(kind: FavoriteKind, id: number | string, preview: FavoritePreview, origin?: EventTarget | null) {
   load();
+  focusTarget=origin instanceof HTMLElement ? origin : null;
   const key = `${kind}:${id}`;
   const item: TrayItem = { kind, id, key, title: preview.title, image: preview.image || null, href: preview.href };
   emit({
@@ -75,7 +82,7 @@ export function pushToTray(kind: FavoriteKind, id: number, preview: FavoritePrev
 }
 
 /** The favorite was taken back (or the request failed) */
-export function dropFromTray(kind: FavoriteKind, id: number) {
+export function dropFromTray(kind: FavoriteKind, id: number | string) {
   const key = `${kind}:${id}`;
   if (!state.items.some(entry => entry.key === key)) return;
   emit({ items: state.items.filter(entry => entry.key !== key) }, true);

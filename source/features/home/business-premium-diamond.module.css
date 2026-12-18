@@ -1,0 +1,91 @@
+.diamond {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  perspective: 55px;
+}
+
+.turn, .stone {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.turn {
+  filter: drop-shadow(0 1px 1px #3b75aa64);
+}
+
+.stone {
+  position: relative;
+  overflow: hidden;
+  clip-path: polygon(23% 10%, 77% 10%, 97% 38%, 50% 95%, 3% 38%);
+  background: linear-gradient(125deg, #a7d7fa 10%, #79b5df 42%, #3873ad 71%, #233f78);
+}
+
+.facets, .facets::before, .facets::after, .stone::before, .stone::after {
+  position: absolute;
+  inset: 0;
+}
+
+.facets::before, .facets::after, .stone::before, .stone::after, .diamond::after {
+  content: "";
+}
+
+.facets::before {
+  clip-path: polygon(23% 10%, 77% 10%, 86% 38%, 50% 45%, 14% 38%);
+  background: linear-gradient(158deg, #f8fdff 12%, #bdeaff 52%, #78b7e8 100%);
+}
+
+.facets::after {
+  clip-path: polygon(14% 38%, 50% 45%, 86% 38%, 50% 95%);
+  background: conic-gradient(from 322deg at 50% 46%, #d3edff 0deg 38deg, #5489c4 38deg 60deg,
+    #aad7f2 60deg 144deg, #3f78b2 144deg 193deg, #b9e6fc 193deg 360deg);
+}
+
+.stone::before {
+  clip-path: polygon(3% 38%, 26% 30%, 50% 95%);
+  background: linear-gradient(130deg, #cceeff, #5599ce 67%);
+}
+
+.stone::after {
+  background: linear-gradient(108deg, transparent 29%, #d9f5ff 40%, #fff 48% 53%, #b5e5ff 63%, transparent 73%);
+  opacity: 0;
+}
+
+.diamond::after {
+  position: absolute;
+  top: 1px;
+  right: -1px;
+  width: 11px;
+  height: 11px;
+  opacity: 0;
+  clip-path: polygon(50% 0, 59% 39%, 100% 50%, 59% 60%, 50% 100%, 40% 60%, 0 50%, 40% 39%);
+  background: radial-gradient(circle, #fff 24%, #e2f7ff 48%, #73b9ec);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .diamond {
+    --diamond-cycle: 12s;
+    --diamond-glint-cycle: 2s;
+  }
+  .turn { animation: turnDiamond var(--diamond-cycle) linear infinite; }
+  .stone::after { animation: facetShine var(--diamond-glint-cycle) linear infinite; }
+  .diamond::after { animation: sparkle var(--diamond-glint-cycle) ease-out infinite; }
+}
+
+@keyframes turnDiamond {
+  to { transform: rotateY(360deg); }
+}
+
+@keyframes facetShine {
+  0%, 40% { transform: translateX(-95%); opacity: 0; }
+  47%, 52% { opacity: .9; }
+  59%, 100% { transform: translateX(95%); opacity: 0; }
+}
+
+@keyframes sparkle {
+  0%, 42% { opacity: 0; transform: scale(.4); }
+  48% { opacity: 1; transform: scale(1); }
+  57%, 100% { opacity: 0; transform: scale(.65); }
+}

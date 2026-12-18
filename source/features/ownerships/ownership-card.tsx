@@ -23,7 +23,7 @@ export function OwnershipCard({ ownership, favoriteRemoval = false }: { ownershi
       {favoriteRemoval
         ? <button className="favorite-remove-button" type="button" aria-label={`${ownership.name} favoritlərdən sil`} disabled={busy} onClick={() => void remove()}><Trash2 size={17} /></button>
         : <span className="business-star"><Star size={17} fill="currentColor" /></span>}
-      <button className="outline-button" type="button" aria-pressed={saved} disabled={busy} onClick={event => void toggle(event)}>{saved ? "İzlənir" : "İzlə"}</button>
+      <button className="outline-button" type="button" aria-pressed={saved} disabled={busy} onClick={event => void (favoriteRemoval ? remove() : toggle(event))}>{saved ? "İzlənir" : "İzlə"}</button>
     </div>
     <div className="business-body"><h2><Link href={`/ownerships/${ownership.id}`} target="_blank" rel="noopener noreferrer">{ownership.name}</Link></h2><span className="business-count">{ownership.count} elan</span></div>
     <div className="business-features"><span><MapPin size={18}/></span><span><Truck size={18}/></span><span><CreditCard size={18}/></span><span className="business-online" role="img" aria-label="Onlayn"/></div>

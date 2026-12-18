@@ -12,3 +12,36 @@ export function formatMobileNumber(value: string): string {
   if (digits.length > 8) result += `-${digits.slice(8, 10)}`;
   return result;
 }
+
+export function maskMobileNumber(value: string) {
+  return formatMobileNumber(value).replace(/^(\(0\d{2}\)) \d{3}-\d{2}-(\d\d)$/, "$1 •••-••-$2");
+}
+
+export function formattedPhoneInput(input: HTMLInputElement) {
+  const raw = input.value;
+  const cursor = input.selectionStart ?? raw.length;
+  const formatted = formatMobileNumber(raw);
+  if (cursor < raw.length) {
+    const digits = raw.slice(0, cursor).replace(/\D/g, "");
+    const local = raw.replace(/\D/g, "");
+    const count = local.startsWith("994") && local.length >= 12
+      ? Math.max(0, digits.length - 2) : digits.length + Number(!!digits && !local.startsWith("0"));
+    let position = 0, seen = 0;
+    while (position < formatted.length && seen < count) if (/\d/.test(formatted[position++])) seen++;
+    requestAnimationFrame(() => {
+      if (input.value === formatted && document.activeElement === input) input.setSelectionRange(position, position);
+    });
+  }
+  return formatted;
+}
+
+// Carry only a one-use, in-memory phone hint across the Next.js recovery transition.
+let recoveryPhone = "";
+export function rememberRecoveryPhone(value: string) {
+  recoveryPhone = mobileNumberPattern.test(value) ? value : "";
+}
+export function takeRecoveryPhone() {
+  const value = recoveryPhone;
+  recoveryPhone = "";
+  return value;
+}

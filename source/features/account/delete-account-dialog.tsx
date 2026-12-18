@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, TriangleAlert, X } from "lucide-react";
+import { estimatedRestoreDate } from "@/features/auth/restore-period";
 import styles from "./account-cabinet.module.css";
 
 /**
@@ -9,6 +10,8 @@ import styles from "./account-cabinet.module.css";
  */
 export function DeleteAccountDialog({ onClose, onConfirm }: { onClose: () => void; onConfirm: (password: string) => Promise<void> }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const lock = useRef(false);
+  const [until] = useState(() => estimatedRestoreDate());
   const [accepted, setAccepted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
@@ -29,17 +32,18 @@ export function DeleteAccountDialog({ onClose, onConfirm }: { onClose: () => voi
     </div>
     <ul className={styles.deleteConsequences}>
       <li>Hesabınız dərhal deaktiv olunacaq və çıxış edəcəksiniz.</li>
-      <li>Bütün elanlarınız, bizneslərəniz və bloq yazılarınız saytdan və axtarışdan çıxarılacaq.</li>
-      <li>Diqqət: <strong>14 gün</strong> ərzində nömrəniz və şifrənizlə yenidən daxil olub hesabı bərpa edə bilərsiniz — elanlar, bizneslər və yazılar da geri qayıdacaq.</li>
+      <li>Bütün elanlarınız, biznesləriniz və bloq yazılarınız saytdan və axtarışdan çıxarılacaq.</li>
+      <li><strong>14 gün</strong> ərzində (təxminən {until} tarixinədək) nömrəniz və şifrənizlə yenidən daxil olub hesabı bərpa edə bilərsiniz — elanlar, bizneslər və yazılar da geri qayıdacaq.</li>
       <li>14 gün keçdikdən sonra bərpa mümkün olmayacaq, nömrəniz və e-poçtunuz azad ediləcək.</li>
     </ul>
     <form onSubmit={async event => {
       event.preventDefault();
-      if (!accepted || pending) return;
+      if (!accepted || lock.current) return;
+      lock.current = true;
       const password = String(new FormData(event.currentTarget).get("password") || "");
       setPending(true); setError("");
       try { await onConfirm(password); }
-      catch (failure) { setError(failure instanceof Error ? failure.message : "Hesab silinmədi."); setPending(false); }
+      catch (failure) { lock.current = false; setError(failure instanceof Error ? failure.message : "Hesab silinmədi."); setPending(false); }
     }}>
       <label>Təsdiq üçün şifrəniz<span className={styles.passwordField}>
         <input name="password" type={visible ? "text" : "password"} autoComplete="current-password" required disabled={pending} placeholder="Cari şifrəniz"/>

@@ -30,3 +30,6 @@
   .sender{min-height:66px;padding:9px 10px}
   .avatar{width:42px;height:42px}
 }
+.soundOptions{padding:10px 12px;font-size:13px}
+.soundOptions summary{cursor:pointer}
+.soundOptions label{display:inline-flex;align-items:center;gap:6px;padding:10px 12px 0 0}

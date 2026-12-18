@@ -1,30 +1,56 @@
+import type { SellerType } from "@/features/search/seller-types";
 import { AD_TYPES, type AdType } from "./ad-types";
+import type { PlateNumber } from "./registration-plates";
+import type { MobileNumber } from "./mobile-numbers";
 
 export type Listing = {
   id: string;
   slug: string;
   title: string;
   price: string;
+  priceAmount?: number;
+  samplePricePoints?: { at: number; amount: number }[];
+  salaryPeriod?: "hourly" | "daily" | "monthly" | null;
+  rewardEnabled?: boolean | null;
+  serviceSlots?: import("@/features/search/service-slots").ServiceSlot[];
+  sellerType?: SellerType;
+  audioTypeFieldValue?: string | number;
+  property?: import("@/features/search/property-record").PropertyRecord;
+  searchExcerpt?: { before: string; match: string; after: string };
+  formFieldValues?: Record<number, string | number>;
+  registrationPlate?: PlateNumber;
+  mobileNumber?: MobileNumber;
   oldPrice?: string;
+  campaignEnd?: number;
+  savings?: string;
+  updatedDate?: string;
+  descriptionFacts?: string[];
   location: string;
   age: string;
   image: string;
   level?: string;
+  services?: import("./listing-services").ServiceWindow[];
+  callSchedule?: import("../ownerships/business-schedule").Schedule;
   adType?: AdType;
   /** Video of the ad: lists use the silent 10 second preview (it plays by itself only when `autoplay`: premium + allowed by the owner), the ad page the full video */
   video?: ListingVideo;
   description?: string;
   category?: string;
+  categoryId?: string;
+  specs?: import("./product-detail-specs").ProductSpec[];
   address?: string;
   phone?: string;
   images?: string[];
   latitude?: number;
   longitude?: number;
   subway?: string;
+  subwayId?: number;
   views?: number;
-  seller?: { id: number; name: string; image?: string; href: string };
+  sellerName?: string;
+  seller?: { id: number; name: string; image?: string; href: string; memberSince?: string; listingCount?: number; responseTime?: string };
   /** The business (ownership) the ad belongs to: its name is shown under the title of the list card */
-  business?: { id: number; name: string };
+  business?: { id: number; name: string; featured?: boolean; href?: string };
+  program?: import("@/features/ownerships/training-programs").TrainingProgram;
   breadcrumb?: { id: number; title: string; slug?: string | null }[];
   /** Paid ad services from the panel "Service prices" (item_types): days and price in AZN of each offer */
   offers?: Partial<Record<OfferType, Offer[]>>;
@@ -70,9 +96,9 @@ export const cabinetListings: Listing[] = listings.slice(0, 8).map((listing, ind
 
 export const feedTabs = [
   { id: "premium", label: "Premium", icon: "crown" },
-  { id: "vip", label: "VIP", icon: "gem" },
-  { id: "urgent", label: "Təcili", icon: "zap" },
+  { id: "vip", label: "VIP", icon: "vip" },
+  { id: "urgent", label: "Təcili", icon: "urgent" },
   { id: "sale", label: "Endirimlər", icon: "tag" },
-  { id: "recommended", label: "Tövsiyyə edilənlər", icon: "thumbs" },
+  { id: "recommended", label: "Tövsiyə edilənlər", icon: "sparkles" },
   { id: "latest", label: "Son elanlar", icon: "clock" },
 ] as const;

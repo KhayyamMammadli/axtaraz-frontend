@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { localSamplesEnabled } from "@/features/search/sample-access";
 import { HomePage } from "@/features/home/home-page";
 
 // Rendered on every request from the Redis cache (never prerendered at build: the cache is flushed on every change)
@@ -10,6 +11,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export default function Page() {
-  return <HomePage />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ preview?: string; feed?: string }> }) {
+  const params = await searchParams;
+  const showNumberPreview = localSamplesEnabled() && params.preview === "nomre-kartlari";
+  return <HomePage showNumberPreview={showNumberPreview} latest={!showNumberPreview && params.feed === "latest"} />;
 }

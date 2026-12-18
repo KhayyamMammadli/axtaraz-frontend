@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { trustedOrigin } from "@/features/auth/server-session";
-import { toListing } from "@/features/listings/api";
+import { toListings } from "@/features/listings/api";
 import { favoriteKinds, isFavoriteKind, normalizeFavoriteIds, validFavoriteId, type FavoriteIds } from "@/features/favorites/types";
 
 const cookieName = "axtar_fav";
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest, { params }: Context) {
     }
     if (!Array.isArray(payload.data) || !validFavoriteId(payload.meta?.last_page)) throw new Error("Invalid favorite page");
     const data = kind === "products"
-      ? payload.data.filter((item: { id?: number; id_slug?: string }) => validFavoriteId(item?.id) && typeof item.id_slug === "string").map(toListing)
+      ? await toListings(payload.data.filter((item: { id?: number; id_slug?: string }) => validFavoriteId(item?.id) && typeof item.id_slug === "string"))
       : payload.data.filter((item: { id?: number; title?: string; slug?: string }) =>
           validFavoriteId(item?.id) && typeof item.title === "string" && (kind !== "posts" || typeof item.slug === "string"));
     return Response.json({ data, lastPage: payload.meta.last_page }, { headers });

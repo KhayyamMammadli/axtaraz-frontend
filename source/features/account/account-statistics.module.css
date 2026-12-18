@@ -81,14 +81,18 @@ a.card:hover{border-color:#e0e4ec;box-shadow:0 6px 20px #1f2a3b0d}
 .list li:last-child{border-bottom:0}
 .list li>div{display:grid;gap:5px;min-width:0;flex:1;justify-items:start}
 .list strong{font-size:12px;color:#303b4d;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.list dl{display:flex;gap:14px;margin:0}
-.list dl div{text-align:center}
-.list dt{font-size:10px;color:#9aa3b1}
-.list dd{margin:2px 0 0;font-size:13px;font-weight:600;color:#263244;font-variant-numeric:tabular-nums}
+.list li > dl{display:flex;flex-wrap:wrap;gap:14px;margin:0;max-width:70%}
+@media(max-width:760px){
+  .list li{flex-wrap:wrap}
+  .list li > dl{width:100%;max-width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+}
+.list li > dl div{text-align:center}
+.list li > dl dt{font-size:10px;color:#9aa3b1}
+.list li > dl dd{margin:2px 0 0;font-size:13px;font-weight:600;color:#263244;font-variant-numeric:tabular-nums}
 
 @media(max-width:1300px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:1000px){.twoCols{grid-template-columns:1fr}}
-@media(max-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:13px}.card strong{font-size:20px}.box{padding:14px}.bars li{grid-template-columns:96px minmax(0,1fr) 36px}.list dl{gap:9px}.periods button{padding:7px 9px}}
+@media(max-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:13px}.card strong{font-size:20px}.box{padding:14px}.bars li{grid-template-columns:96px minmax(0,1fr) 36px}.list li > dl{gap:9px}.periods button{padding:7px 9px}}
 
 /* Costs block keeps the amber colour of the "Xərclər" section */
 .costsBox{border-color:#f3e2bd;background:#fffdf7}
@@ -98,3 +102,20 @@ a.card:hover{border-color:#e0e4ec;box-shadow:0 6px 20px #1f2a3b0d}
 .costsBox .miniStats strong{color:#3d2c05;font-size:16px}
 .costsBox .bars{margin-top:14px}
 .costsBox .bars strong{white-space:nowrap}
+
+.compare,.links a,.breakdown summary{cursor:pointer;border:0;background:none;color:var(--brand-logo);font:inherit;font-size:13px;font-weight:500;padding:10px 0}
+.links{display:flex;flex-wrap:wrap;gap:0 12px}
+.breakdown{font-size:13px;margin-top:8px;border-top:1px solid var(--line)}
+.breakdown p{margin:5px 0}
+
+.businessStats li { flex-wrap: wrap; }
+.businessStats li > dl {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(118px,100%),1fr));
+  width: 100%; max-width: 100%; gap: 10px 14px; padding: 10px 0;
+}
+.businessStats li > dl div { text-align: left; }
+.businessStats li > dl dt { color: #646b79; font-size: 12px; }
+.businessStats li > dl dd { color: var(--ink); font-size: 15px; }
+
+.businessReport { flex-basis: 100%; min-width: 0; }
+.businessReport summary { cursor: pointer; font-size: 14px; font-weight: 550; padding-block: 12px; overflow-wrap: anywhere; }

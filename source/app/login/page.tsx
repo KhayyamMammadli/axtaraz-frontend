@@ -1,3 +1,4 @@
+import { type AuthPageProps } from "@/features/auth/login-destination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "@/features/auth/login-form";
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: AuthPageProps) {
+  const { next } = await searchParams;
   return (
     <section className={styles.screen} aria-label="Axtar.az hesabına daxil ol">
       <div className={styles.layout}>
@@ -18,7 +20,7 @@ export default function LoginPage() {
           </Link>
           <h1>Xoş gəlmisiniz</h1>
           <p className={styles.subtitle}>Zəhmət olmasa giriş üçün məlumatları daxil edin</p>
-          <LoginForm />
+          <LoginForm next={typeof next === "string" ? next : null} />
         </div>
         <div className={styles.illustration}>
           <img

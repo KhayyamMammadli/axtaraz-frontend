@@ -4,26 +4,30 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Megaphone, Eye, MessageCircle, Heart, Store, Rss, RefreshCw, Mail, Send, Inbox, Wallet, CalendarRange } from "lucide-react";
 import { formatAzn } from "@/features/payments/api";
+import { periodChange, validActiveDays, levelInquiries, hasCurrentPeriod, comparableTotal, validCount, inquiriesPerActiveListing, previousPeriod, ratio, periodBreakdown, dailyComparison, medianDuration } from "./report-values";
+import { BusinessAnalytics } from "@/features/ownerships/profile-analytics";
+import { type OwnerMetrics } from "@/features/ownerships/profile-metrics";
 import { costKeywordLabel } from "./account-costs";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import styles from "./account-statistics.module.css";
 
 type Day = { date: string; views: number; messages: number; favorites: number; announcements: number };
-type TopAnnouncement = { id: number; id_slug: string; title: string; image: string | null; status: string; level: string; views: number; favorites: number; discussions: number };
-type BusinessItem = { id: number; title: string; status: string; subdomain: string | null; image: string | null; announcements: number; views: number; favorites: number };
-type TopPost = { id: number; title: string; slug: string; status: string; image: string | null; views: number; favorites: number };
+type TopAnnouncement = { active_days?: number; peer_daily_views?: number; calls?: number; id: number; id_slug: string; title: string; image: string | null; status: string; level: string; views: number; favorites: number; discussions: number };
+type BusinessItem = OwnerMetrics & { inquiries?: number; active_announcements?: number; id: number; title: string; status: string; subdomain: string | null; image: string | null; announcements: number; views: number; favorites: number };
+type TopPost = { listing_clicks?: number; contact_clicks?: number; id: number; title: string; slug: string; status: string; image: string | null; views: number; favorites: number };
 export type AccountStatistics = {
   period: { days: number; from: string; to: string };
   summary: { announcements: number; active_announcements: number; views: number; messages_received: number; favorites: number; businesses: number; posts: number };
-  announcements: { total: number; by_status: Record<string, number>; by_level: Record<string, number>; by_ad_type: Record<string, number>; views: number; average_views: number; period_created: number; top: TopAnnouncement[] };
+  announcements: { inquiries_by_level?: Record<string, number>; total: number; by_status: Record<string, number>; by_level: Record<string, number>; by_ad_type: Record<string, number>; views: number; average_views: number; period_created: number; top: TopAnnouncement[] };
   views: { total: number; announcements: number; posts: number; period: number; tracked_since: string | null };
-  messages: { discussions: number; period_discussions: number; received: number; sent: number; unread: number; period_received: number };
+  messages: { median_reply_seconds?: number; discussions: number; period_discussions: number; received: number; sent: number; unread: number; period_received: number };
   favorites: { total: number; announcements: number; businesses: number; posts: number; period: number };
   businesses: { total: number; by_status: Record<string, number>; items: BusinessItem[] };
   posts: { total: number; by_status: Record<string, number>; views: number; top: TopPost[] };
   timeline: Day[];
+  previous_timeline?: Day[];
   /** Payments: the own ones and the ones of the businesses. Amounts are exact decimal strings of the server (AZN). */
-  costs?: { total: string; user: string; business: string; count: number; period: string; period_user: string; period_business: string; period_count: number; by_keyword: { keyword: string; count: number; cost: string }[]; timeline: { date: string; cost: string }[] };
+  costs?: { period_by_keyword?: { keyword: string; count: number; cost: string }[]; total: string; user: string; business: string; count: number; period: string; period_user: string; period_business: string; period_count: number; by_keyword: { keyword: string; count: number; cost: string }[]; timeline: { date: string; cost: string }[] };
 };
 
 const periods = [{ days: 7, label: "7 gün" }, { days: 30, label: "30 gün" }, { days: 90, label: "90 gün" }, { days: 365, label: "1 il" }];
@@ -46,6 +50,7 @@ const commonStatuses: Record<string, { label: string; color: string }> = {
 const levels: Record<string, string> = { simple: "Sadə", premium: "Premium", vip: "VIP" };
 const number = new Intl.NumberFormat("az-AZ");
 const fmt = (value: number) => number.format(value);
+const countText = (value: number | undefined) => validCount(value) ? fmt(value) : "—";
 const shortDate = (date: string) => { const [, m, d] = date.split("-"); return `${d}.${m}`; };
 
 /** Daily points, grouped by week when the period is long */
@@ -112,6 +117,8 @@ function StatusBadge({ status, map }: { status: string; map: Record<string, { la
 }
 
 export function AccountStatistics() {
+  const [comparison, setComparison] = useState(false);
+  const [previous, setPrevious] = useState<Day[] | null>(null);
   const [days, setDays] = useState(30);
   const [data, setData] = useState<AccountStatistics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -120,22 +127,52 @@ export function AccountStatistics() {
   const [metric, setMetric] = useState<MetricKey>("views");
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError("");
+    setLoading(true); setError(""); setComparison(false);
     void fetch(`/api/my/statistics?days=${days}`, { cache: "no-store", signal: controller.signal }).then(async response => {
       const payload = await response.json();
-      if (!response.ok || !payload.data) throw new Error(payload.message || "Statistika yüklənmədi.");
+      if (!response.ok || !payload.data || payload.data.period?.days !== days)
+        throw new Error(payload.message || "Seçilmiş dövrün statistikası yüklənmədi.");
       if (!controller.signal.aborted) setData(payload.data);
     }).catch(err => { if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Statistika yüklənmədi."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [days, attempt]);
+  useEffect(() => {
+    setPrevious(null);
+    if (!comparison || !data) return;
+    const { days, from } = data.period;
+    const previousRows = previousPeriod(data.previous_timeline ?? [], from, days);
+    const range = periods.find(period => period.days >= 2 * days);
+    if (!range || previousRows.length) {
+      setPrevious(previousRows);
+      return;
+    }
+    const controller = new AbortController();
+    fetch("/api/my/statistics?days=" + range.days, { cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        const payload = await response.json();
+        if (!response.ok || !Array.isArray(payload.data?.timeline)) throw new Error();
+        if (!controller.signal.aborted) setPrevious(previousPeriod<Day>(payload.data.timeline, from, days));
+      }).catch(() => { if (!controller.signal.aborted) setPrevious([]); });
+    return () => controller.abort();
+  }, [comparison, data]);
   const timeline = useMemo(() => bucket(data?.timeline ?? []), [data]);
 
   if (!data && loading) return <LoadingSpinner label="Statistika yüklənir" size="page"/>;
   if (!data) return <p role="alert" className={styles.error}>{error} <button type="button" onClick={() => setAttempt(value => value + 1)}><RefreshCw size={14}/> Yenidən cəhd et</button></p>;
 
   const active = metrics.find(item => item.key === metric)!;
+  const breakdown = data.costs && periodBreakdown(data.costs);
+  const median = medianDuration(data.messages.median_reply_seconds);
+  const comparable = !loading && days === data.period.days && hasCurrentPeriod(data.timeline, data.period);
+  const previousTotal = previous && comparableTotal(previous, metric, data.views.tracked_since);
+  const topViews = Math.max(1, ...data.announcements.top.map(row => validCount(row.views) ? row.views : 0));
+  const showCalls = data.announcements.top.some(row => validCount(row.calls));
+  const showDays = data.announcements.top.some(row => validActiveDays(row.active_days, data.period.days));
+  const inquiries = levelInquiries(data.announcements.inquiries_by_level);
   const periodTotals: Record<MetricKey, number> = { views: data.views.period, messages: data.messages.period_received, favorites: data.favorites.period, announcements: data.announcements.period_created };
+  const currentTotal = comparison && comparable ? comparableTotal(data.timeline, metric, data.views.tracked_since) : undefined;
+  const change = currentTotal === periodTotals[metric] ? periodChange(currentTotal, previousTotal ?? undefined) : "";
   const cards = [
     { label: "Bizneslər", value: data.summary.businesses, hint: `${fmt(data.businesses.by_status.active ?? 0)} aktiv`, icon: Store, color: "#8a7dff", href: "/account/businesses" },
     { label: "Elanlar", value: data.summary.announcements, hint: `${fmt(data.summary.active_announcements)} aktiv`, icon: Megaphone, color: "#1fb07a", href: "/account/listings" },
@@ -150,7 +187,8 @@ export function AccountStatistics() {
       <div><h2>Statistika</h2><p>{shortDate(data.period.from)}.{data.period.from.slice(0, 4)} – {shortDate(data.period.to)}.{data.period.to.slice(0, 4)}</p></div>
       <div className={styles.periods} role="group" aria-label="Dövr">{periods.map(period => <button key={period.days} type="button" aria-pressed={days === period.days} className={days === period.days ? styles.activePeriod : ""} onClick={() => setDays(period.days)}>{period.label}</button>)}</div>
     </div>
-    {error && <p role="alert" className={styles.error}>{error}</p>}
+    {error && <p role="alert" className={styles.error}>{error} Əvvəlki məlumatlar göstərilir.
+      <button type="button" onClick={() => setAttempt(value => value + 1)}>Yenidən yoxla</button></p>}
 
     <div className={styles.cards}>{cards.map(({ label, value, hint, icon: Icon, color, href }) => {
       const body = <><span className={styles.cardIcon} style={{ color, background: `${color}14` }}><Icon size={20}/></span><span className={styles.cardLabel}>{label}</span><strong>{fmt(value)}</strong><small>{hint}</small></>;
@@ -159,7 +197,21 @@ export function AccountStatistics() {
 
     <section className={styles.box} aria-label="Aktivlik qrafiki">
       <div className={styles.boxHead}><h3>Aktivlik</h3><div className={styles.metricTabs} role="tablist">{metrics.map(item => <button key={item.key} role="tab" type="button" aria-selected={metric === item.key} className={metric === item.key ? styles.activeMetric : ""} style={metric === item.key ? { color: item.color, borderColor: item.color } : undefined} onClick={() => setMetric(item.key)}>{item.label}<span>{fmt(periodTotals[item.key])}</span></button>)}</div></div>
-      <TimelineChart data={timeline} metric={metric} color={active.color}/>
+      {timeline.length > 0 && <TimelineChart key={data.period.from} data={timeline} metric={metric} color={active.color}/>}
+      {comparable && <button type="button" className={styles.compare} aria-expanded={comparison}
+        onClick={() => setComparison(value => !value)}>{comparison ? "Müqayisəni bağla" : "Əvvəlki " + data.period.days + " günlə müqayisə et"}</button>}
+      {comparison && comparable && <p role="status" className={styles.note}>
+        {previous === null ? "Yüklənir…" : previousTotal == null || currentTotal == null || currentTotal !== periodTotals[metric]
+          ? "Müqayisə üçün tam məlumat yoxdur."
+          : active.label + " · " + previous[0].date + " – " + previous[previous.length - 1].date + " · " + fmt(previousTotal) + " → " + fmt(currentTotal) + (change ? " (" + change + ")" : "")}
+      </p>}
+      <details className={styles.breakdown}><summary>Gündəlik göstəricilər</summary>
+        <div className={styles.tableWrap}><table className={styles.table}>
+          <thead><tr><th>Tarix</th>{metrics.map(item => <th key={item.key}>{item.label}</th>)}</tr></thead>
+          <tbody>{data.timeline.map(day => <tr key={day.date}><td>{day.date}</td>
+            {metrics.map(item => <td key={item.key}>{fmt(day[item.key])}</td>)}</tr>)}</tbody>
+        </table></div>
+      </details>
       {metric === "views" && <p className={styles.note}>{data.views.tracked_since ? `Günlük baxışlar ${data.views.tracked_since.split("-").reverse().join(".")} tarixindən hesablanır. ` : "Günlük baxışlar yeni hesablanmağa başlayıb. "}Ümumi baxış sayı: {fmt(data.views.total)}.</p>}
       {timeline.length !== data.timeline.length && <p className={styles.note}>Qrafikdə hər nöqtə bir həftəni göstərir.</p>}
     </section>
@@ -172,22 +224,47 @@ export function AccountStatistics() {
         <div><Megaphone size={18}/><span>Elan xidmətləri (dövr)</span><strong>{formatAzn(data.costs.period_user)} AZN</strong></div>
         <div><Store size={18}/><span>Biznes paketləri (dövr)</span><strong>{formatAzn(data.costs.period_business)} AZN</strong></div>
       </div>
-      {data.costs.by_keyword.length ? <ul className={styles.bars}>{data.costs.by_keyword.map(row => { const max = Math.max(1, ...data.costs!.by_keyword.map(item => Number(item.cost))); return <li key={row.keyword}><span>{costKeywordLabel(row.keyword)}</span><div><i style={{ width: `${Number(row.cost) / max * 100}%`, background: "#e08a00" }}/></div><strong>{formatAzn(row.cost)} AZN</strong></li>; })}</ul> : <p className={styles.note}>Son {data.period.days} gündə ödəniş edilməyib.</p>}
+      <details className={styles.breakdown}><summary>Xidmətlər üzrə ümumi bölgü</summary>
+      {data.costs.by_keyword.length ? <ul className={styles.bars}>{data.costs.by_keyword.map(row => { const max = Math.max(1, ...data.costs!.by_keyword.map(item => Number(item.cost))); return <li key={row.keyword}><span>{costKeywordLabel(row.keyword)}</span><div><i style={{ width: `${Number(row.cost) / max * 100}%`, background: "#e08a00" }}/></div><strong>{formatAzn(row.cost)} AZN</strong></li>; })}</ul> : <p className={styles.note}>Xidmətlər üzrə ümumi bölgü yoxdur.</p>}
+      </details>
+      <details className={styles.breakdown}><summary>Seçilmiş dövrün xərcləri</summary>
+        {breakdown?.length === 0 ? <p>Bu dövrdə ödəniş edilməyib.</p> : breakdown ? breakdown.map(row =>
+          <p key={row.keyword}>{costKeywordLabel(row.keyword)} · {row.count} ödəniş · {formatAzn(row.cost)} AZN</p>) : <>
+          {data.costs.period_by_keyword != null && <p role="status">Xidmətlər üzrə bölgü dövrün yekunu ilə uyğun gəlmir.</p>}
+          <p>Elan xidmətləri · {formatAzn(data.costs.period_user)} AZN</p>
+          <p>Biznes paketləri · {formatAzn(data.costs.period_business)} AZN</p>
+        </>}
+      </details>
       <p className={styles.note}>Son {data.period.days} gündə {fmt(data.costs.period_count)} ödəniş, ümumilikdə {fmt(data.costs.count)} ödəniş.</p>
     </section>}
 
     <section className={styles.box} aria-label="Bizneslər">
       <div className={styles.boxHead}><h3>Bizneslər</h3><Link href="/account/businesses">Bizneslərim</Link></div>
-      {data.businesses.items.length ? <ul className={styles.list}>{data.businesses.items.map(item => <li key={item.id}>
+      {data.businesses.items.length ? <ul className={styles.list + " " + styles.businessStats}>{data.businesses.items.map(item => {
+        const perActive = inquiriesPerActiveListing(item.inquiries, item.active_announcements);
+        return <li key={item.id}>
         {item.image ? <img src={item.image} alt="" loading="lazy"/> : <span className={styles.noImage}><Store size={16}/></span>}
         <div><strong>{item.title}</strong><StatusBadge status={item.status} map={commonStatuses}/></div>
-        <dl><div><dt>Elan</dt><dd>{fmt(item.announcements)}</dd></div><div><dt>Baxış</dt><dd>{fmt(item.views)}</dd></div><div><dt>Seçilmiş</dt><dd>{fmt(item.favorites)}</dd></div></dl>
-      </li>)}</ul> : <p className={styles.empty}>Hələ biznes yoxdur. <Link href="/ownerships/create">Biznes yarat</Link></p>}
+        <dl>
+          {validCount(item.active_announcements) && <div><dt>Aktiv elan ({data.period.days} gün)</dt><dd>{fmt(item.active_announcements)}</dd></div>}
+          {perActive !== undefined && <div><dt>Müraciət / aktiv elan</dt><dd>{perActive}</dd></div>}
+          <div><dt>Elan</dt><dd>{fmt(item.announcements)}</dd></div>
+        </dl>
+        <details className={styles.businessReport}>
+          <summary>{item.title} · Ətraflı statistika</summary>
+          <BusinessAnalytics data={item} />
+        </details>
+      </li>;
+      })}</ul> : <p className={styles.empty}>Hələ biznes yoxdur. <Link href="/ownerships/create">Biznes yarat</Link></p>}
     </section>
 
     <div className={styles.twoCols}>
       <section className={styles.box} aria-label="Elanlar statusa görə">
         <div className={styles.boxHead}><h3>Elanlar statusa görə</h3></div>
+        <nav className={styles.links} aria-label="Status üzrə elanlar">
+          {Object.entries(data.announcements.by_status).filter(([key, count]) => announcementStatuses[key] && count > 0).map(([key, count]) =>
+            <Link key={key} href={"/account/listings?status=" + key}>{announcementStatuses[key].label} · {fmt(count)}</Link>)}
+        </nav>
         <Donut caption="elan" center={data.announcements.total} parts={Object.entries(data.announcements.by_status).filter(([key, value]) => value > 0 || ["ACTIVE", "PENDING", "FINISHED"].includes(key)).map(([key, value]) => ({ label: announcementStatuses[key]?.label ?? key, value, color: announcementStatuses[key]?.color ?? "#9aa3b1" }))}/>
       </section>
       <section className={styles.box} aria-label="Mesajlar">
@@ -198,6 +275,7 @@ export function AccountStatistics() {
           <div><Mail size={18}/><span>Oxunmamış</span><strong>{fmt(data.messages.unread)}</strong></div>
           <div><MessageCircle size={18}/><span>Elanlarınıza yazışma</span><strong>{fmt(data.messages.discussions)}</strong></div>
         </div>
+        {median && <p className={styles.note}>İlk cavabın median müddəti ({data.period.days} gün) · {median}</p>}
         <p className={styles.note}>Son {data.period.days} gündə {fmt(data.messages.period_received)} mesaj, {fmt(data.messages.period_discussions)} yeni yazışma.</p>
       </section>
     </div>
@@ -205,22 +283,30 @@ export function AccountStatistics() {
     <div className={styles.twoCols}>
       <section className={styles.box} aria-label="Elan paketləri">
         <div className={styles.boxHead}><h3>Elan növləri</h3></div>
-        <Bars rows={["simple", "premium", "vip"].map(key => ({ label: levels[key], value: data.announcements.by_level[key] ?? 0, color: key === "vip" ? "#ff3655" : key === "premium" ? "#f5a524" : "#536bff" }))}/>
+        {inquiries.length > 0 && <p className={styles.note}>Müraciətlər ({data.period.days} gün) · {inquiries.map(({ level, count }) =>
+          levels[level] + " " + fmt(count)).join(" · ")}</p>}
+        <Bars rows={["simple", "premium", "vip"].filter(key => validCount(data.announcements.by_level[key])).map(key => ({ label: levels[key], value: data.announcements.by_level[key], color: key === "vip" ? "#ff3655" : key === "premium" ? "#f5a524" : "#536bff" }))}/>
       </section>
       <section className={styles.box} aria-label="Seçilmişlər">
         <div className={styles.boxHead}><h3>Seçilmişlərə əlavə olunma</h3></div>
+        <p className={styles.note}>Elanlarınızın saxlanma / baxış nisbəti · {ratio(data.favorites.announcements, data.views.announcements, true)}</p>
         <Bars rows={[{ label: "Elanlar", value: data.favorites.announcements, color: "#1fb07a" }, { label: "Bizneslər", value: data.favorites.businesses, color: "#8a7dff" }, { label: "Bloqlar", value: data.favorites.posts, color: "#20a4d8" }]}/>
       </section>
     </div>
 
     <section className={styles.box} aria-label="Ən çox baxılan elanlar">
       <div className={styles.boxHead}><h3>Ən çox baxılan elanlar</h3><Link href="/account/listings">Bütün elanlar</Link></div>
-      {data.announcements.top.length ? <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th scope="col">Elan</th><th scope="col">Status</th><th scope="col">Baxış</th><th scope="col">Seçilmiş</th><th scope="col">Yazışma</th></tr></thead><tbody>
-        {data.announcements.top.map(item => { const max = data.announcements.top[0]?.views || 1; return <tr key={item.id}>
+      {data.announcements.top.length ? <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th scope="col">Elan</th><th scope="col">Status</th><th scope="col">Baxış</th><th scope="col">Seçilmiş</th><th scope="col">Yazışma</th><th scope="col">Yazışma / baxış</th>
+        {showCalls && <><th scope="col">Zəng</th><th scope="col">Zəng / baxış</th></>}
+        {showDays && <><th scope="col">Aktiv gün</th><th scope="col">Baxış / gün{data.announcements.top.some(item => validActiveDays(item.active_days, data.period.days) && Number.isFinite(item.peer_daily_views) && (item.peer_daily_views ?? 0) > 0) && " (oxşar elanlarla fərq)"}</th></>}</tr></thead><tbody>
+        {data.announcements.top.map(item => { return <tr key={item.id}>
           <td><Link href={`/ad/${item.id_slug}`} className={styles.identity}>{item.image ? <img src={item.image} alt="" loading="lazy"/> : <span className={styles.noImage}><Megaphone size={16}/></span>}<strong>{item.title}</strong>{item.level !== "simple" && <em>{levels[item.level] ?? item.level}</em>}</Link></td>
           <td><StatusBadge status={item.status} map={announcementStatuses}/></td>
-          <td><div className={styles.inlineBar}><i style={{ width: `${item.views / max * 100}%` }}/><span>{fmt(item.views)}</span></div></td>
-          <td>{fmt(item.favorites)}</td><td>{fmt(item.discussions)}</td>
+          <td><div className={styles.inlineBar}>{validCount(item.views) && item.views > 0 && <i style={{ width: `${item.views / topViews * 100}%` }}/>}<span>{countText(item.views)}</span></div></td>
+          <td>{countText(item.favorites)}</td><td>{countText(item.discussions)}</td><td>{ratio(item.discussions, item.views, true)}</td>
+          {showCalls && <><td>{countText(item.calls)}</td><td>{ratio(item.calls, item.views, true)}</td></>}
+          {showDays && <><td>{validCount(item.active_days) && item.active_days <= data.period.days ? fmt(item.active_days) : "—"}</td>
+            <td>{dailyComparison(item.views, item.active_days, item.peer_daily_views, data.period.days)}</td></>}
         </tr>; })}
       </tbody></table></div> : <p className={styles.empty}>Hələ elan yoxdur. <Link href="/ad/create">Elan yerləşdir</Link></p>}
     </section>
@@ -233,7 +319,10 @@ export function AccountStatistics() {
           <ul className={styles.list}>{data.posts.top.map(item => <li key={item.id}>
             {item.image ? <img src={item.image} alt="" loading="lazy"/> : <span className={styles.noImage}><Rss size={16}/></span>}
             <div><strong>{item.title}</strong><StatusBadge status={item.status} map={commonStatuses}/></div>
-            <dl><div><dt>Baxış</dt><dd>{fmt(item.views)}</dd></div><div><dt>Seçilmiş</dt><dd>{fmt(item.favorites)}</dd></div></dl>
+            <dl>
+              {validCount(item.listing_clicks) && <div><dt>Elana keçid</dt><dd>{fmt(item.listing_clicks)}</dd></div>}
+              {validCount(item.contact_clicks) && <div><dt>Əlaqə</dt><dd>{fmt(item.contact_clicks)}</dd></div>}
+              <div><dt>Baxış</dt><dd>{fmt(item.views)}</dd></div><div><dt>Seçilmiş</dt><dd>{fmt(item.favorites)}</dd></div></dl>
           </li>)}</ul>
         </> : <p className={styles.empty}>Hələ bloq yoxdur. <Link href="/posts/create">Bloq yaz</Link></p>}
     </section>

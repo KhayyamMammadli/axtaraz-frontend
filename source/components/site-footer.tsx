@@ -1,13 +1,41 @@
 "use client";
+import { siteContact, socialLinks } from "./site-contact";
 
+import styles from "./site-footer.module.css";
+import { EcosystemLinks } from "./ecosystem-links";
+import { SearchMark } from "@/components/search-mark";
 import { useState } from "react";
 import Link from "next/link";
-import { MapPin, Mail, Phone, Tag, Search, CircleAlert } from "lucide-react";
+import { MapPin, Mail, Phone, Tag, CircleAlert } from "lucide-react";
 import { AD_TYPES } from "@/features/listings/ad-types";
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
 
-const socialNetworks = ["Facebook", "Instagram", "Linkedin", "WhatsApp"];
-const listingTypes = [{ id: AD_TYPES.OFFER, label: "Təklif edilir", icon: Tag }, { id: AD_TYPES.WANTED, label: "Axtarılır", icon: Search }, { id: AD_TYPES.LOST, label: "İtkin", icon: CircleAlert }];
+const listingTypes = [{ id: AD_TYPES.OFFER, label: "Təklif edilir", icon: Tag }, { id: AD_TYPES.WANTED, label: "Axtarılır", icon: SearchMark }, { id: AD_TYPES.LOST, label: "İtkin", icon: CircleAlert }];
+
+// Monochrome store marks from Simple Icons (apple and googleplay).
+const stores = [
+  { name: "App Store", icon: "store-apple", url: process.env.NEXT_PUBLIC_APP_STORE_URL?.trim(), origin: "https://apps.apple.com/" },
+  { name: "Google Play", icon: "store-google-play", url: process.env.NEXT_PUBLIC_GOOGLE_PLAY_URL?.trim(), origin: "https://play.google.com/" },
+];
+
+function AppStores() {
+  return (
+    <div className={styles.stores} role="group" aria-label="Axtar.az mobil tətbiqi">
+      {stores.map(({ name, icon, url, origin }) => {
+        const href = url?.startsWith(origin) ? url : undefined;
+        const label = (
+          <>
+            <img src={`/img/${icon}.svg`} width="23" height="23" alt="" />
+            {name}
+          </>
+        );
+        return href
+          ? <a key={name} className={styles.badge} href={href} target="_blank" rel="noopener noreferrer">{label}</a>
+          : <span key={name} className={styles.badge}>{label}</span>;
+      })}
+    </div>
+  );
+}
 
 export function SiteFooter() {
   const [activeType, setActiveType] = useState<string>(AD_TYPES.OFFER);
@@ -16,24 +44,24 @@ export function SiteFooter() {
   const perColumn = Math.max(1, Math.ceil(categories.options.length / 4));
   const columns = Array.from({ length: Math.ceil(categories.options.length / perColumn) }, (_, index) => categories.options.slice(index * perColumn, (index + 1) * perColumn));
   return (
-    <footer className="site-footer">
+    <footer className={"site-footer " + styles.footer}>
       <div className="footer-inner page-shell-wide">
         <div className="footer-brand-col">
           <Link href="/" className="brand footer-brand">
             <img src="/img/logo.svg" alt="axtar.az" />
           </Link>
-          <p>Azərbaycanın ən yeni, ən sərfəli və ən yenilikçi elan platforması.</p>
+          <p>Elanlar, bizneslər və faydalı bloqlar bir ünvanda.</p>
           <div className="footer-contact">
             <span className="footer-contact-icon"><Mail size={19} /></span>
-            <span><small>Email:</small><a href="mailto:support@axtar.az">support@axtar.az</a></span>
+            <span><small>E-poçt:</small><a href={`mailto:${siteContact.email}`}>{siteContact.email}</a></span>
           </div>
           <div className="footer-contact">
             <span className="footer-contact-icon"><Phone size={19} /></span>
-            <span><small>Nömrə:</small><a href="tel:+9945554444">+9945554444</a></span>
+            <span><small>Telefon:</small><a href={siteContact.telephone}>{siteContact.phone}</a></span>
           </div>
           <div className="footer-contact">
             <span className="footer-contact-icon"><MapPin size={19} /></span>
-            <span><small>Ünvan:</small><b>Baku city</b></span>
+            <span><small>Ünvan:</small><b>{siteContact.address}</b></span>
           </div>
         </div>
 
@@ -50,11 +78,15 @@ export function SiteFooter() {
             }}><Icon size={20}/>{label}</button>)}
           </div>
           <div id="footer-category-panel" className="footer-categories" role="tabpanel" aria-labelledby={`footer-tab-${activeType}`}>
+            {categories.loading && <span role="status">Kateqoriyalar yüklənir…</span>}
+            {categories.error && <button type="button" onClick={categories.retry}>Kateqoriyaları yenidən yüklə</button>}
+            {!categories.loading && !categories.error && !columns.length &&
+              <Link href={`/full-search?type=${activeType}`}>Bütün elanlar</Link>}
             {columns.map((column, index) => (
               <div key={index}>
                 {column.map((category) => (
                   <Link key={category.value} href={`/full-search?${new URLSearchParams({ category: category.value, type: activeType })}`}>
-                    {category.label}<b aria-hidden="true">›</b>
+                    {category.label}
                   </Link>
                 ))}
               </div>
@@ -62,20 +94,16 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="footer-apps">
-          <h2>Sosial şəbəkələr</h2>
-          <div className="footer-socials">
-            {socialNetworks.map((network) => (
-              <a key={network} href="/" aria-label={network}>
-                <img src={`/img/${network}.svg`} alt={network} />
+        <div className={styles.links}>
+          <EcosystemLinks placement="footer" />
+          <AppStores />
+          <nav className="footer-socials" aria-label="Sosial şəbəkələr">
+            {socialLinks.map(({ name, href, image }) => (
+              <a key={name} href={href} target="_blank" rel="noopener noreferrer" aria-label={name}>
+                <img src={`/img/${image ?? name}.svg`} alt="" />
               </a>
             ))}
-          </div>
-          <h2>Mobil tətbiq</h2>
-          <div className="store-badges">
-            <span><small>Download on the</small><b><i aria-hidden="true"></i> App Store</b></span>
-            <span><small>GET IT ON</small><b><i aria-hidden="true">▶</i> Google Play</b></span>
-          </div>
+          </nav>
         </div>
       </div>
 
@@ -88,8 +116,7 @@ export function SiteFooter() {
       </div>
 
       <div className="footer-bottom page-shell-wide">
-        <span>© Müəllif hüquqları qorunur 2026</span>
-        <img src="/img/payment-item.svg" alt="Ödəniş üsulları" />
+        <span>© {new Date().getFullYear()} Axtar.az</span>
       </div>
     </footer>
   );

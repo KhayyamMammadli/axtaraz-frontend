@@ -1,16 +1,19 @@
 "use client";
 
+import { AuthForm } from "./auth-form";
+
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { login, restoreAccount } from "./session";
-import { formatMobileNumber, mobileNumberPattern } from "./phone";
+import { restorePeriod } from "./restore-period";
+import { formatMobileNumber, formattedPhoneInput, rememberRecoveryPhone, mobileNumberPattern } from "./phone";
 import { Eye, EyeOff, LockKeyhole, Phone } from "lucide-react";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { AuthFeedback } from "./auth-feedback";
 import { AuthError } from "./client-api";
 import { rememberOtpChallenge } from "./otp-challenge";
-import { loginDestination } from "./login-destination";
+import { authHref, loginDestination } from "./login-destination";
 import styles from "./login.module.css";
 
 /** `onDone` is set when the form lives in the login modal: after signing in the page stays (refreshed) unless `next` is given */
@@ -37,11 +40,17 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
     window.history.replaceState(null, "", url);
   }, []);
 
+  const period = restorePeriod(restore?.until);
   function nextParam() { return nextProp ?? new URLSearchParams(window.location.search).get("next"); }
   function finishLogin() {
     if (onDone) {
       onDone();
-      if (nextProp) router.replace(loginDestination(nextProp));
+      if (nextProp) {
+        const target = loginDestination(nextProp);
+        const current = window.location.pathname + window.location.search;
+        // The active editor owns unsaved File objects. Resume IDs are only for a full return.
+        if (target.replace(/&resume=[a-f0-9-]+$/, "") !== current) router.replace(target);
+      }
     } else router.replace(loginDestination(nextParam()));
     router.refresh();
   }
@@ -79,7 +88,7 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
       }
       if (error instanceof AuthError && error.verificationRequired) {
         const next = loginDestination(nextParam());
-        rememberOtpChallenge(phone, { message: error.message });
+        rememberOtpChallenge(phone);
         onDone?.();
         router.push(`/verify-otp?${new URLSearchParams({ next })}`);
         return;
@@ -90,7 +99,7 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
+    <AuthForm className={styles.form} onSubmit={handleSubmit}>
       <label className={styles.field}>
         <span>Mobil nömrə</span>
         <span className={styles.inputWrap}>
@@ -104,19 +113,7 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
             value={phone}
             pattern={mobileNumberPattern.source}
             title="Nömrəni (050) 000-00-00 formatında daxil edin"
-            onChange={event => {
-              const input = event.currentTarget;
-              const raw = input.value;
-              const cursor = input.selectionStart ?? raw.length;
-              const formatted = formatMobileNumber(raw);
-              setPhone(formatted);
-              if (cursor < raw.length) {
-                const count = raw.slice(0, cursor).replace(/\D/g, "").length;
-                let position = 0, seen = 0;
-                while (position < formatted.length && seen < count) { if (/\d/.test(formatted[position])) seen++; position++; }
-                requestAnimationFrame(() => input.setSelectionRange(position, position));
-              }
-            }}
+            onChange={event => { setPhone(formattedPhoneInput(event.currentTarget)); setRestore(null); }}
             required
           />
         </span>
@@ -131,7 +128,7 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
             name="password"
             autoComplete="current-password"
             required
-            aria-label="Şifrə"
+            aria-label="Şifrə" onChange={() => setRestore(null)}
           />
           <button
             type="button"
@@ -147,20 +144,21 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
 
       <div className={styles.options}>
         <label className={styles.remember}>
-          <input type="checkbox" name="remember" />
-          <span>Məni yadda saxla</span>
+          <input type="checkbox" name="remember" onChange={()=>setRestore(null)}/>
+          <span>30 gün yadda saxla</span>
         </label>
-        <Link href="/forgot-password" className={styles.forgot} onClick={onDone}>
+        <Link href={authHref("/forgot-password", nextProp)} className={styles.forgot} onClick={() => { rememberRecoveryPhone(phone); onDone?.(); }}>
           Şifrəni unutmusunuz?
         </Link>
       </div>
 
+      <p className={styles.hint}>Ortaq cihazda «30 gün yadda saxla» seçimini işarələməyin.</p>
       <button className={styles.submit} type="submit" disabled={pending} aria-busy={pending}>{pending ? <LoadingSpinner size="inline" label="Giriş edilir"/> : "Daxil olun"}</button>
       <AuthFeedback error={error} success={passwordReset ? "Şifrə uğurla yeniləndi." : accountDeleted ? "Hesabınız silindi. 14 gün ərzində nömrəniz və şifrənizlə daxil olub onu bərpa edə bilərsiniz." : undefined}
         onDismiss={() => { setError(""); setPasswordReset(false); setAccountDeleted(false); }}/>
       {restore && <div role="alertdialog" aria-labelledby="restore-title" className={styles.restoreBox}>
         <strong id="restore-title">Bu hesab silinib</strong>
-        <p>Hesabınızı {restore.until ? `${new Date(restore.until).toLocaleDateString("az-AZ")} tarixinədək ` : ""}bərpa edə bilərsiniz. Bərpa edildikdə hesabınız, elanlarınız, bizneslərəniz və bloq yazılarınız yenidən aktiv olacaq.</p>
+        <p>{period ? `Bərpa üçün ${period.days} gün qalıb (${period.date} tarixinədək). ` : ""}Bərpa zamanı hesabınız, elanlarınız, biznesləriniz və bloq yazılarınız yenidən aktiv olacaq.</p>
         <div>
           <button type="button" disabled={pending} onClick={() => setRestore(null)}>Xeyr</button>
           <button type="button" disabled={pending} onClick={() => void confirmRestore()}>{pending ? "Bərpa edilir…" : "Bəli, bərpa et"}</button>
@@ -169,8 +167,8 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
 
       <div className={styles.register}>
         <span>Hələ də qeydiyyatdan keçməmisiniz?</span>
-        <Link href="/register" onClick={onDone}>Qeydiyyat</Link>
+        <Link href={authHref("/register", nextProp)} onClick={onDone}>Qeydiyyat</Link>
       </div>
-    </form>
+    </AuthForm>
   );
 }

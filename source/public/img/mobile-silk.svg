@@ -1,0 +1,18 @@
+<svg width="1000" height="620" viewBox="0 0 1000 620" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="pearl" x1=".25" y1=".02" x2=".8" y2=".97">
+      <stop stop-color="#f7d5d7"/><stop offset=".33" stop-color="#fff3f3"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#f4c5c9"/>
+    </linearGradient>
+    <linearGradient id="rose" x1=".2" y1="0" x2=".25" y2="1">
+      <stop stop-color="#fff"/><stop offset=".5" stop-color="#ffe7e9"/><stop offset="1" stop-color="#e6a4ac"/>
+    </linearGradient>
+    <linearGradient id="glass" x1=".35" y1="0" x2=".46" y2=".9">
+      <stop stop-color="#fffcfc"/><stop offset=".48" stop-color="#f5b9be"/><stop offset="1" stop-color="#fff1f2"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#pearl)" d="M0 0h1000v620H0z"/>
+  <path fill="url(#rose)" d="M0 272C187 29 488 260 920 0H0Z"/>
+  <path fill="url(#glass)" stroke="white" stroke-width="2" d="M-5 163C202 46 371 203 576-5H-5Z"/>
+  <path fill="url(#rose)" stroke="white" stroke-width="2" d="M34 622C235 405 751 615 1002 300V622Z"/>
+  <path fill="url(#glass)" stroke="white" stroke-width="2" d="M390 622C610 523 858 602 1002 428V622Z"/>
+</svg>

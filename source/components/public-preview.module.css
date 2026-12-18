@@ -1,0 +1,13 @@
+.preview { width:100%; min-width:0; background:white; border-radius:16px; overflow:hidden; }
+.tools { display:flex; align-items:center; justify-content:space-between; min-height:48px; padding:0 14px; font-size:16px; }
+.tools strong { font-weight:600; }
+.tools button { display:inline-flex; align-items:center; gap:7px; border:none; padding:10px 0; background:none; color:var(--brand-logo); font-size:14px; font-weight:550; cursor:pointer; }
+.frame { display:block; width:100%; height:clamp(380px, 100dvh - 224px, 850px); border:0; border-top:1px solid var(--line); }
+.dialog { margin:auto; padding:0; width:96vw; max-width:96vw; max-height:96dvh; border:0; border-radius:18px; }
+.dialog::backdrop { background:rgb(15 20 30 / 35%); }
+.dialog .frame { height:calc(94dvh - 48px); }
+@media(max-width:760px) {
+  .tools { display:none; }
+  .preview { border-radius:0; }
+  .frame { height:calc(100dvh - 148px - env(safe-area-inset-bottom)); }
+}

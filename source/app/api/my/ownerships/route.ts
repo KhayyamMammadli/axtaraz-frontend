@@ -20,6 +20,9 @@ export async function GET(request: Request){
     id: item.id, title: item.title, status: item.status, level: item.level, recommended: item.recommended,
     main_image: item.main_image, main_image_full: item.main_image_full, images: item.images,
     products_count: item.products_count, mobile_number: item.mobile_number, slogan: item.slogan,
+    category: Number.isInteger(item.category?.id) && typeof item.category.title === "string"
+      ? { id: item.category.id, title: item.category.title }
+      : null,
     work_day_names: item.work_day_names,
     // Package of the business: its status comes from the indexed package_status column of the API
     package: item.package && typeof item.package === "object" ? { id: item.package.id ?? null, title: item.package.title ?? null, status: item.package.status ?? null, ends_at: item.package.ends_at ?? null } : null,

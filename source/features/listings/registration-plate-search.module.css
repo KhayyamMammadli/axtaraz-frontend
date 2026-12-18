@@ -1,0 +1,83 @@
+.form {
+  margin: 10px 0 2px;
+  color: var(--filter-ink);
+}
+
+.form .controls { margin-inline: auto; }
+
+.controls {
+  --plate-field-height: 36px;
+  --compact-select-height: var(--plate-field-height);
+  --search-button-height: var(--plate-field-height);
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 2fr) minmax(36px, 1fr) minmax(36px, 1fr) minmax(60px, 1.3fr) auto;
+  gap: 2px;
+  width: min(100%, 400px);
+  padding: 2px;
+  border: 1px solid var(--filter-border, var(--line));
+  border-radius: 11px;
+  background: #fff;
+}
+
+.selectField,
+.serialField {
+  position: relative;
+  min-width: 0;
+}
+
+.selectField, .serialField { border-inline-start: 1px solid var(--line); }
+
+.selectField select,
+.serialField input {
+  display: block;
+  width: 100%;
+  height: var(--plate-field-height);
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--filter-ink, var(--ink));
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.selectField select { appearance: none; color: transparent; cursor: pointer; }
+.selectField option { color: var(--filter-ink, var(--ink)); }
+.selectField > :is(span, svg) { position: absolute; pointer-events: none; }
+.selectField > span {
+  inset: 0 17px 0 5px;
+  overflow: hidden;
+  line-height: var(--plate-field-height);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selectField > svg { inset: 50% 4px auto auto; transform: translateY(-50%); color: var(--filter-muted, var(--muted)); }
+.controls :is(select, input):focus-visible {
+  outline: 1px solid var(--brand-logo);
+  outline-offset: -1px;
+  background: var(--brand-blush);
+}
+.serialField:has(button) input { padding-inline-end: 23px; }
+.serialField button {
+  position: absolute;
+  inset: 0 1px 0 auto;
+  display: grid;
+  width: 24px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--brand-logo);
+}
+.serialField button:is(:focus-visible, :hover) { background: var(--brand-blush); }
+
+@media (max-width: 640px) {
+  .controls {
+    --plate-field-height: 30px;
+    width: min(100%, 320px);
+  }
+}

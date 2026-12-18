@@ -1,7 +1,7 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { cookies } from "next/headers";
 import { sessionCookie, trustedOrigin } from "@/features/auth/server-session";
-import { toListing } from "@/features/listings/api";
+import { toListings } from "@/features/listings/api";
 
 const endpoint = `${AXTAR_API_BASE_URL}products/favorites`;
 const cookiePrefix = "axtar_fav_";
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     if (!response.ok) return Response.json({ message: response.status === 401 ? "Favorit üçün hesabınıza daxil olun." : "Favorit elanlar yüklənmədi." }, { status: [400,401,403,404,422,429].includes(response.status) ? response.status : 502 });
     const payload = await response.json();
     if (payload.success !== true || !Array.isArray(payload.data?.products)) throw new Error();
-    const products = payload.data.products.filter((item: { id: number; id_slug: string }) => Number.isInteger(item.id) && ids.includes(item.id) && typeof item.id_slug === "string").map(toListing);
+    const products = await toListings(payload.data.products.filter((item: { id: number; id_slug: string }) => Number.isInteger(item.id) && ids.includes(item.id) && typeof item.id_slug === "string"));
     return relayCookies(response, Response.json({ ids: payload.data.ids, products }));
   } catch { return Response.json({ message: "Favorit elanlar yüklənmədi." }, { status: 502 }); }
 }

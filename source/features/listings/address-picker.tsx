@@ -37,6 +37,10 @@ export function AddressPicker({ address, coordinates, onChange, inputId = "listi
   latest.current = { address, onChange };
 
   function choose(point: Coordinates | null, title = latest.current.address) {
+    typed.current = false;
+    revision.current++;
+    setLoading(false);
+    setError("");
     latest.current.onChange(title, point);
   }
 
@@ -72,6 +76,7 @@ export function AddressPicker({ address, coordinates, onChange, inputId = "listi
   }, [lat, lng, mapReady]);
 
   async function search(query: string, auto: boolean) {
+    typed.current = false;
     const current = ++revision.current;
     setLoading(true); setError(""); setResults([]);
     try {
@@ -97,7 +102,7 @@ export function AddressPicker({ address, coordinates, onChange, inputId = "listi
     if (!typed.current) return;
     const query = address.trim();
     if (query.length < 3) { revision.current++; setLoading(false); setResults([]); return; }
-    const timer = setTimeout(() => void search(query, true), 1300);
+    const timer = setTimeout(() => { if (typed.current) void search(query, true); }, 1300);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [address]);
@@ -106,16 +111,23 @@ export function AddressPicker({ address, coordinates, onChange, inputId = "listi
   return <div className={styles.root}>
     <label htmlFor={inputId}>Ünvan {required && <em>*</em>}</label>
     <div className={styles.search}><input id={inputId} required={required} value={address} placeholder="Şəhər, küçə, ev nömrəsi…" autoComplete="street-address"
-      onChange={event => { typed.current = true; setError(""); onChange(event.target.value, coordinates); }}
+      onChange={event => { typed.current = true; revision.current++; setLoading(false); setError(""); setResults([]); onChange(event.target.value, event.target.value.trim() ? coordinates : null); }}
       onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); if (address.trim().length >= 3 && !loading) void search(address.trim(), false); } }}/>
       <button type="button" disabled={loading || address.trim().length < 3} onClick={() => void search(address.trim(), false)}>{loading ? <LoadingSpinner size="inline" label="Ünvan axtarılır"/> : "Xəritədə tap"}</button></div>
     {error && <p role="alert">{error}</p>}
     {results.length > 1 && <ul className={styles.results} aria-label="Tapılan ünvanlar">{results.map(place => <li key={place.id}><button type="button" aria-pressed={activeResult === place.id} className={activeResult === place.id ? styles.active : ""}
       onClick={() => { choose({ latitude: place.latitude, longitude: place.longitude }); map.current?.setView([place.latitude, place.longitude], 16); }}>{place.title}</button></li>)}</ul>}
-    <div ref={container} className={styles.map} role="application" aria-label="Xəritə: yeri seçmək üçün klikləyin"/>
+    <div ref={container} className={styles.map} role="application" aria-label="Xəritə. Oxlarla hərəkət edin, sonra mərkəzi seçin."/>
+    {mapReady > 0 && <div className={styles.status}>
+      <span>Oxlarla xəritədə hərəkət edin.</span>
+      <button type="button" onClick={() => {
+        const center = map.current?.getCenter();
+        if (center) choose({latitude: center.lat, longitude: center.lng});
+      }}>Xəritənin mərkəzini seç</button>
+    </div>}
     {mapError && <p role="alert">{mapError}</p>}
     <div className={styles.status}>
-      <p role="status">{coordinates ? `${selectedMessage} Dəqiqləşdirmək üçün xəritəyə klikləyin və ya nişanı sürüşdürün.` : `Ünvanı yazın — yer avtomatik tapılacaq, ya da xəritənin üzərinə klikləyərək yeri özünüz seçin.${required ? "" : " Məcburi deyil."}`}</p>
+      <p role="status">{coordinates ? `${selectedMessage} ${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}. Məkanı silsəniz, yazılı ünvan qalacaq.` : `Ünvanı yazın — yer avtomatik tapılacaq, ya da xəritənin üzərinə klikləyərək yeri özünüz seçin.${required ? "" : " Məcburi deyil."}`}</p>
       {coordinates && <button type="button" onClick={() => { revision.current++; setResults([]); choose(null); }}>Məkanı sil</button>}
     </div>
   </div>;

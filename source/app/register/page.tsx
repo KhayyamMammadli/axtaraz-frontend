@@ -1,3 +1,4 @@
+import { type AuthPageProps } from "@/features/auth/login-destination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RegisterForm } from "@/features/auth/register-form";
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RegisterPage() {
+export default async function RegisterPage({ searchParams }: AuthPageProps) {
+  const { next } = await searchParams;
   return (
     <section className={`${styles.screen} ${styles.registerScreen}`} aria-label="Axtar.az qeydiyyat">
       <div className={styles.layout}>
@@ -18,7 +20,7 @@ export default function RegisterPage() {
           </Link>
           <h1>Qeydiyyat</h1>
           <p className={styles.subtitle}>Zəhmət olmasa qeydiyyat üçün məlumatları daxil edin</p>
-          <RegisterForm />
+          <RegisterForm next={typeof next === "string" ? next : null} />
         </div>
         <div className={styles.illustration}>
           <img

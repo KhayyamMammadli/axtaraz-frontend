@@ -108,3 +108,10 @@
   .bot{right:8px;left:8px;width:auto;bottom:calc(76px + env(safe-area-inset-bottom) + 70px);max-height:calc(100vh - 170px)}
 }
 @media(prefers-reduced-motion:reduce){.bot{animation:none}}
+.statusFilter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:4px 8px;padding:6px 16px;font-size:13px}
+.statusFilter span,.statusFilter label{grid-column:1/-1}
+.statusFilter span{grid-row:1;padding-right:70px}
+.statusFilter button{grid-area:1/2;justify-self:end;border:0;background:transparent;color:var(--brand-logo);font:inherit;cursor:pointer}
+.statusFilter label{display:flex;align-items:center;gap:6px;min-height:36px}
+.statusFilter input{accent-color:var(--brand-logo)}
+.statusFilter select{min-width:0;font:inherit;background:white;color:inherit;padding:8px;min-height:40px;border:1px solid #e7e9ee;border-radius:10px}

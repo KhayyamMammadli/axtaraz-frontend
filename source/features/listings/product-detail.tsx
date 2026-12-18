@@ -1,25 +1,55 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { categoryHref } from "@/features/categories/category-url";
 import Link from "next/link";
+import { previousPage } from "./previous-page";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, ArrowRight, BadgeCheck, ChevronDown, ChevronRight, Clock, Eye, Heart, Maximize2, MessageCircle, MoreHorizontal, Phone, ShieldCheck, UserRound, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Link2,
+  Share2,
+  Eye,
+  Heart,
+  MapPin,
+  Maximize2,
+  MoreHorizontal,
+  Megaphone,
+  Pencil,
+  ShieldCheck,
+  Package,
+  Truck,
+  Shield,
+  X,
+} from "lucide-react";
 import { ImageViewer } from "@/components/image-viewer";
 import { LocationDialog } from "@/features/ownerships/business-location";
-import { ProductContact } from "./product-contact";
+import { PriceHistory } from "@/features/plus/price-history";
+import { ListingAmount } from "./listing-amount";
+import { recordListingContact } from "./contact-events";
+import { ProductContact, SellerProfile } from "./product-contact";
+import { listingChatLink } from "./listing-contact";
+import { ListingReport } from "./product-detail-report";
+import { ListingCallHours } from "./listing-call-hours";
 import { ListingCard } from "./listing-card";
-import type { Listing, OfferType } from "./data";
+import { PlateViewer } from "./plate-viewer";
+import { MobileNumberPreview } from "./mobile-number-preview";
+import type { PlateNumber } from "./registration-plates";
+import type { Listing } from "./data";
 import styles from "./product-detail.module.css";
 import videoStyles from "./product-video.module.css";
 import { ImageIcon, PlayCircle } from "lucide-react";
 import { useFavorite } from "@/features/favorites/favorites-store";
-import { PaymentFlow } from "@/features/payments/payment-flow";
+import { PromoteListingDialog } from "@/features/payments/service-dialogs";
+import { openLoginModal } from "@/features/auth/login-modal-store";
+import { useSession } from "@/features/auth/session";
 import { BannerSlot } from "@/features/banners/banner-slot";
-import { categoryHref } from "@/features/categories/category-url";
 
-function SiteIcon({ code }: { code: string }) { return <span className={styles.siteIcon} aria-hidden="true">{String.fromCodePoint(parseInt(code, 16))}</span>; }
-/** Ad tools of the menu and the item_types type whose days / prices each one shows */
-const OFFER_TYPES: Record<string, OfferType> = { "Premium et": "premium", "VIP et": "vip", "Təcili et": "urgent" };
 /** Default reason per status when the moderator wrote none */
 const INACTIVE_TEXT: Record<string, string> = {
   PENDING: "Elanınız moderator tərəfindən yoxlanılır və təsdiqləndikdən sonra yayımlanacaq.",
@@ -28,76 +58,638 @@ const INACTIVE_TEXT: Record<string, string> = {
   CANCELLED: "Elan qaydalara uyğun gəlmədiyi üçün ləğv edilib.",
   FINISHED: "Elanın müddəti bitib.",
 };
-const formatAzn =(value: number) => `${new Intl.NumberFormat("az-AZ", { maximumFractionDigits: 2 }).format(value)} ₼`;
-export function ProductDetail({ listing, related }: { listing: Listing; related: Listing[] }) {
-  const router = useRouter();
-  const { saved, busy: favoriteBusy, toggle: toggleSaved } = useFavorite("products", Number(listing.id), { title: listing.title, image: listing.image || listing.images?.[0], href: `/ad/${listing.slug}` });
-  const [menu, setMenu] = useState(false), [promote, setPromote] = useState(false), [viewer, setViewer] = useState(false), [map, setMap] = useState(false), [expanded, setExpanded] = useState(false);
-  const [modal, setModal] = useState<string | null>(null), [notice, setNotice] = useState(""), [offerId, setOfferId] = useState<number | null>(null);
-  /** item_types.id of the paid service being bought: warning modal -> payment center -> back here with the status */
-  const [paying, setPaying] = useState<number | null>(null);
-  const offers = modal && OFFER_TYPES[modal] ? listing.offers?.[OFFER_TYPES[modal]] || [] : [];
-  useEffect(() => { setOfferId(offers[0]?.id ?? null); }, [modal]); // eslint-disable-line react-hooks/exhaustive-deps
-  /** "Davamını oxu" only when the description does not fit in its 3 clamped lines */
-  const descriptionRef = useRef<HTMLParagraphElement>(null);
-  const [descriptionLong, setDescriptionLong] = useState(false);
+
+function PlateDetailMedia({
+  plate,
+  videoStage,
+  videoButton,
+}: {
+  plate: PlateNumber;
+  videoStage: ReactNode;
+  videoButton: ReactNode;
+}) {
+  return (
+    <div className={styles.plateMedia}>
+      {videoStage}
+      <PlateViewer plate={plate} hidden={Boolean(videoStage)} />
+      {videoButton}
+    </div>
+  );
+}
+
+function ProductDescription({ description }: { description?: string }) {
+  const id = useId();
+  const text = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+
   useEffect(() => {
-    const element = descriptionRef.current;
-    if (!element || expanded) return;
-    const measure = () => setDescriptionLong(element.scrollHeight - element.clientHeight > 1);
-    measure();
+    const paragraph = text.current;
+    if (!paragraph) return;
+    let active = true;
+    function measure() {
+      if (!active || !paragraph) return;
+      const style = getComputedStyle(paragraph);
+      const previewHeight = parseFloat(style.lineHeight) * Number(style.getPropertyValue("--description-lines"));
+      // Some browsers count only visible lines in scrollHeight while a clamp is active.
+      const clamp = paragraph.style.webkitLineClamp;
+      paragraph.style.webkitLineClamp = "unset";
+      const naturalHeight = paragraph.scrollHeight;
+      paragraph.style.webkitLineClamp = clamp;
+      setHasMore(naturalHeight > previewHeight + 1);
+    }
+
     const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [expanded, listing.description]);
-  const [activeImage, setActiveImage] = useState(0);
+    observer.observe(paragraph);
+    void document.fonts.ready.then(measure);
+    measure();
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
+  }, [description, expanded]);
+
+  return (
+    <section className={styles.description} aria-label="Elanın təsviri">
+      <p id={id} ref={text} className={expanded ? undefined : styles.clamped}>
+        {description?.trim() || "Təsvir əlavə edilməyib."}
+      </p>
+      {hasMore && (
+        <button
+          type="button"
+          data-preview-toggle
+          aria-expanded={expanded}
+          aria-controls={id}
+          onClick={() => {
+            if (expanded) text.current?.parentElement?.scrollIntoView({ block: "start" });
+            setExpanded(!expanded);
+          }}
+        >
+          {expanded ? "Daha az göstər" : "Daha çox göstər"}
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+      )}
+    </section>
+  );
+}
+
+function ListingPrice({ listing, mobile = false }: { listing: Listing; mobile?: boolean }) {
+  if (!listing.price) {
+    return listing.adType === "lost"
+      ? <p className={mobile ? styles.mobilePrice : styles.price}><span className={styles.lostLabel}>İtkin</span></p>
+      : null;
+  }
+  return (
+    <p className={mobile ? styles.mobilePrice : styles.price}>
+      <ListingAmount listing={listing} />
+      {listing.oldPrice && listing.savings && <small className={styles.savings}>{listing.savings} qənaət</small>}
+    </p>
+  );
+}
+
+const purchaseFacts = new Map([
+  ["Vəziyyət", Package],
+  ["Çatdırılma", Truck],
+  ["Zəmanət", Shield],
+]);
+
+function PurchaseFacts({ listing, mobile = false }: { listing: Listing; mobile?: boolean }) {
+  const facts = listing.specs?.filter(fact => purchaseFacts.has(fact.label));
+  if (!facts?.length || listing.adType !== "offer") return null;
+  return (
+    <dl className={mobile ? styles.mobileFacts : styles.facts} aria-label="Elan sahibinin məlumatları">
+      {facts.map(({ label, value }) => {
+        const Icon = purchaseFacts.get(label)!;
+        return (
+          <div key={label}>
+            <dt><Icon size={16} aria-hidden="true" />{label}</dt>
+            <dd>{value}{listing.descriptionFacts?.includes(label) && <small> · mətnə əsasən</small>}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+export function ProductDetail({
+  draft = false,
+  sample,
+  listing,
+  related,
+  ownerCustomerId,
+  promotionAvailable = false,
+  resumePromotion = false,
+}: {
+  listing: Listing;
+  draft?: boolean;
+  sample?: { artwork: ReactNode };
+  related: Listing[];
+  ownerCustomerId?: number;
+  promotionAvailable?: boolean;
+  resumePromotion?: boolean;
+}) {
+  const router = useRouter();
+  const session = useSession();
+  const {
+    saved,
+    busy: favoriteBusy,
+    toggle: toggleSaved,
+  } = useFavorite("products", listing.id, {
+    title: listing.title,
+    image: listing.image || listing.images?.[0],
+    href: sample ? `/sample-ad/${listing.slug}` : `/ad/${listing.slug}`,
+  });
+  const [menu, setMenu] = useState(false),
+    [promote, setPromote] = useState(false),
+    [viewer, setViewer] = useState(false),
+    [map, setMap] = useState(false);
+  const [modal, setModal] = useState<string | null>(null),
+    [notice, setNotice] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
+  const [report, setReport] = useState<{ key: string; ticket: number }>();
+  const reportKey = `${session.customer?.id}:${listing.id}`;
+  const openedPromotion = useRef<string | null>(null);
+
+  const own = ownerCustomerId !== undefined && (session.loading || session.customer?.id === ownerCustomerId);
+  const canPromote = own && promotionAvailable && !listing.inactive && !session.loading && !session.error;
+
+  useEffect(() => {
+    if (!canPromote) {
+      setPromote(false);
+      return;
+    }
+    if (!resumePromotion || openedPromotion.current === listing.id) return;
+    openedPromotion.current = listing.id;
+    const current = new URL(window.location.href);
+    current.searchParams.delete("promote");
+    window.history.replaceState(window.history.state, "", current);
+    setPromote(true);
+  }, [resumePromotion, canPromote, listing.id]);
+
+  const [selectedImage, setActiveImage] = useState(0);
   /** The full (silent) video of the ad plays in place of the big photo after "Videoya bax" */
   const [showVideo, setShowVideo] = useState(false);
-  const images = listing.images?.length ? listing.images : listing.image ? [listing.image] : [];
+  const images = [...new Set(listing.images?.length ? listing.images : listing.image ? [listing.image] : [])];
+  const activeImage = selectedImage < images.length ? selectedImage : 0;
+  const cover = images[0];
+  useEffect(() => {
+    if (draft) setActiveImage(0);
+  }, [draft, cover, images.length]);
+  const plate = listing.registrationPlate;
+  const mobileNumber = listing.mobileNumber;
+  const playback = useRef(0);
+  const thumbnails = useRef<HTMLDivElement>(null);
+  const hero = useRef<HTMLButtonElement>(null);
+  const nextImage = images.length > 1 ? images[(activeImage + 1) % images.length] : undefined;
+  useEffect(() => {
+    if (nextImage && !plate && !mobileNumber) {
+      const image = new Image();
+      image.src = nextImage;
+    }
+  }, [nextImage, plate, mobileNumber]);
+  const videoStage = showVideo && listing.video?.url && (
+    <div className={videoStyles.stage}>
+      <video
+        src={listing.video.url}
+        onTimeUpdate={event => { playback.current = event.currentTarget.currentTime; }}
+        onLoadedMetadata={event => {
+          if (playback.current < event.currentTarget.duration) event.currentTarget.currentTime = playback.current;
+        }}
+        onEnded={() => { playback.current = 0; }}
+        poster={listing.video.posterUrl}
+        controls
+        autoPlay
+        muted
+        playsInline
+        preload="auto"
+        aria-label={`${listing.title} — video`}
+      />
+    </div>
+  );
+  const videoButton = listing.video?.url && (
+    <button
+      type="button"
+      className={`${videoStyles.watch} ${showVideo ? videoStyles.watchActive : ""}`}
+      data-preview-toggle
+      onClick={() => setShowVideo((value) => !value)}
+      aria-pressed={showVideo}
+    >
+      {showVideo ? (
+        <>
+          <ImageIcon size={18} />
+          {plate || mobileNumber ? "Nömrəyə qayıt" : "Şəkillərə qayıt"}
+        </>
+      ) : (
+        <>
+          <PlayCircle size={19} />
+          Videoya bax
+        </>
+      )}
+    </button>
+  );
   const phone = listing.phone || "";
   const digits = phone.replace(/\D/g, "");
-  const phoneHref = digits ? `tel:+${digits.startsWith("994") ? digits : digits.startsWith("0") ? `994${digits.slice(1)}` : digits}` : "";
-  const messageHref = `/messages?${new URLSearchParams({ product_id: listing.id, product_slug: listing.slug })}`;
-  const sellerHref = listing.seller?.href || "/full-search";
+  const phoneHref = digits
+    ? `tel:+${digits.startsWith("994") ? digits : digits.startsWith("0") ? `994${digits.slice(1)}` : digits}`
+    : "";
+  const messageHref = listingChatLink(listing.id, listing.slug);
+  const specs = [
+    { label: "Kateqoriya", value: listing.category },
+    ...(listing.specs ?? []).filter(fact => listing.adType !== "offer" || !purchaseFacts.has(fact.label)),
+    { label: "Şəhər", value: listing.location },
+    { label: "Metro", value: listing.subway },
+  ].filter((item) => item.value);
+  const [phoneVisible, setPhoneVisible] = useState(false);
+  const actions = (mobile = false) => sample ? null : own ? (
+    <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Elanı idarə et">
+      <Link href={`/ad/create?type=${listing.adType || "offer"}&edit=${encodeURIComponent(listing.id)}`}>
+        <Pencil size={17} />
+        Redaktə et
+      </Link>
+      {promotionAvailable && !listing.inactive && (
+        <button type="button" disabled={!canPromote} onClick={() => setPromote(true)}>
+          <Megaphone size={18} />
+          Reklam et
+        </button>
+      )}
+    </div>
+  ) : (
+    <ProductContact phone={phone} phoneHref={phoneHref} messageHref={messageHref} mobile={mobile}
+      revealed={phoneVisible}
+      onReveal={() => {
+        setPhoneVisible(true);
+        if (!draft) recordListingContact(listing.id, "phone_reveal");
+      }}
+      onCall={() => { if (!draft) recordListingContact(listing.id, "call_click"); }} />
+  );
   const menuRoot = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (modal) dialog.current?.showModal(); }, [modal]);
+  useEffect(() => {
+    if (modal) dialog.current?.showModal();
+  }, [modal]);
   useEffect(() => {
     if (!menu) return;
-    const outside = (event: PointerEvent) => { if (!menuRoot.current?.contains(event.target as Node)) { setMenu(false); setPromote(false); } };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setMenu(false); setPromote(false); } };
-    document.addEventListener("pointerdown", outside); document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
+    const outside = (event: PointerEvent) => {
+      if (!menuRoot.current?.contains(event.target as Node)) {
+        setMenu(false);
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenu(false);
+        menuRoot.current?.querySelector("button")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
   }, [menu]);
-  async function share() { setMenu(false); try { if (navigator.share) await navigator.share({ title: listing.title, url: window.location.href }); else { await navigator.clipboard.writeText(window.location.href); setNotice("Keçid kopyalandı."); } } catch { /* Cancelled by user. */ } }
-  const location = { id: Number(listing.id), title: listing.title, status: "active", level: listing.level || "simple", recommended: false, latitude: listing.latitude, longitude: listing.longitude };
+  async function copyText(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice("Kopyalandı.");
+    } catch {
+      window.prompt("Mətni kopyalayın", text);
+    }
+  }
+  const listingUrl = () => new URL(window.location.pathname, window.location.origin).href;
+  async function share() {
+    setMenu(false);
+    const url = listingUrl();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: listing.title, url });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+      }
+    }
+    await copyText(url);
+  }
+  const saveButton = !own && (
+    <button
+      className={styles.saveButton}
+      onClick={toggleSaved}
+      disabled={favoriteBusy}
+      aria-busy={favoriteBusy}
+      aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"}
+      aria-pressed={saved}
+    >
+      <Heart size={21} fill={saved ? "currentColor" : "none"} />
+    </button>
+  );
+  const location = { title: listing.title, latitude: listing.latitude, longitude: listing.longitude };
   const hasCoordinates = listing.latitude !== undefined && listing.longitude !== undefined;
-  const address = listing.address || [listing.location, listing.subway].filter(Boolean).join(" · ") || "Ünvan qeyd edilməyib";
-  return <div className={styles.screen} data-product-detail><div className={`page-shell-wide ${styles.page}`}>
-    <div className={styles.mobileBackRow}><button type="button" className={styles.mobileBack} aria-label="Geri qayıt" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/full-search"); }}><ArrowLeft size={25}/></button></div>
-    {listing.inactive && <div className={styles.inactiveNotice} role="alert"><AlertTriangle size={22}/><div><strong>Bu elan aktiv deyil{listing.inactive.label ? ` — ${listing.inactive.label}` : ""}</strong><p>{listing.inactive.reason || INACTIVE_TEXT[listing.inactive.status] || "Elan hazırda saytda göstərilmir."}</p><span>Elanı yalnız siz görürsünüz.</span></div></div>}
-    <nav className={styles.breadcrumb} aria-label="Səhifə yolu"><Link href="/">Ana səhifə</Link><ChevronRight size={14}/>{listing.breadcrumb?.length ? listing.breadcrumb.map((item,index)=><span key={item.id}><Link href={categoryHref(item)}>{item.title}</Link>{index < listing.breadcrumb!.length - 1 && " › "}</span>) : <Link href="/full-search">{listing.category || "Elanlar"}</Link>}</nav>
-    <div className={styles.titleRow}><div className={styles.titleCopy}><p className={styles.mobilePrice}>{listing.price}</p><h1>{listing.title}</h1></div><div className={styles.topActions}><button onClick={toggleSaved} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} aria-pressed={saved}><Heart size={21} fill={saved ? "#ff3655" : "currentColor"}/></button><div ref={menuRoot} className={styles.moreWrap}><button onClick={() => setMenu(value => !value)} aria-label="Elan əməliyyatları" aria-expanded={menu}><MoreHorizontal size={23}/></button>{menu && <div className={styles.menu}><button onClick={share}><SiteIcon code="f14d"/>Paylaş</button><button onClick={() => { setMenu(false); setModal("Şikayət et"); }}><SiteIcon code="f071"/>Şikayət et</button><div className={styles.promotion} onMouseEnter={() => setPromote(true)} onMouseLeave={() => setPromote(false)}><button onClick={() => setPromote(value => !value)} aria-expanded={promote}><SiteIcon code="f1d8"/>Reklam alətləri<ChevronRight size={16}/></button>{promote && <div className={styles.submenu}>{[{ text: "Premium et", code: "f521" }, { text: "VIP et", code: "f3a5" }, { text: "Təcili et", code: "f0e7" }, { text: "İrəli çək", code: "f08d" }].map(item => <button key={item.text} onClick={() => { setModal(item.text); setMenu(false); }}><SiteIcon code={item.code}/>{item.text}</button>)}</div>}</div></div>}</div></div></div>
-    <div className={styles.layout}><div className={styles.main}>
-      {showVideo && listing.video?.url ? <div className={videoStyles.stage}><video src={listing.video.url} poster={listing.video.posterUrl} controls autoPlay muted playsInline preload="auto" aria-label={`${listing.title} — video`}/></div> : <button className={styles.hero} onClick={() => setViewer(true)} aria-label="Şəkli tam ekranda aç"><img src={images[activeImage] || listing.image} alt={listing.title}/><span className={styles.counter}><SiteIcon code="f03e"/> {activeImage + 1} / {images.length}</span><span className={styles.maximize}><Maximize2 size={18}/></span><span className={styles.watermark}>axtar.az</span></button>}
-      {listing.video?.url && <button type="button" className={`${videoStyles.watch} ${showVideo ? videoStyles.watchActive : ""}`} onClick={() => setShowVideo(value => !value)} aria-pressed={showVideo}>{showVideo ? <><ImageIcon size={18}/>Şəkillərə qayıt</> : <><PlayCircle size={19}/>Videoya bax</>}</button>}
-      <div className={styles.thumbnails}>{images.map((src,index)=><button key={src} onClick={() => { setActiveImage(index); setShowVideo(false); }} aria-label={`${index+1}-ci şəkli göstər`} aria-pressed={activeImage===index}><img src={src} alt=""/></button>)}</div>
-      <dl className={styles.specs}><div><dt>Kateqoriya</dt><dd>{listing.category || "Qeyd edilməyib"}</dd></div><div><dt>Şəhər</dt><dd>{listing.location || "Qeyd edilməyib"}</dd></div><div><dt>Vəziyyət</dt><dd>Yeni</dd></div></dl>
-      <section className={styles.description}><h2>Elanın təsviri</h2><p ref={descriptionRef} className={!expanded ? styles.clamped : ""}>{listing.description || "Təsvir əlavə edilməyib."}</p>{(descriptionLong || expanded) && <button onClick={() => setExpanded(value => !value)}>{expanded ? "Daha az göstər" : "Davamını oxu"}<ChevronDown size={17}/></button>}</section>
-      {/* Banner of the panel placement "announcement_inner" */}
-      <BannerSlot placement="announcement_inner" variant="inner"/>
-      <div className={styles.stats}><span>Elan №<strong>{listing.id}</strong></span><span><Eye size={17}/><strong>{listing.views ?? 0}</strong> baxış</span><span><UserRound size={17}/><strong>{saved ? "Seçilmişlərdə" : "Seçilmişlərə əlavə et"}</strong></span><span><Clock size={17}/><strong>{listing.age || "Bu gün"}</strong></span></div>
-    </div><aside className={styles.sidebar}>
-      <section className={styles.seller}><p className={styles.price}>{listing.price}</p><Link className={styles.sellerIdentity} href={sellerHref} aria-label="Elan sahibinin profilinə bax"><span className={styles.avatar}>{listing.seller?.image ? <img src={listing.seller.image} alt=""/> : <UserRound size={43}/>}</span><div><strong>{listing.seller?.name || "Elan sahibi"}</strong><BadgeCheck size={16} fill="#24c46b" color="#fff"/><span>Elan sahibi</span></div></Link><div className={styles.sellerButtons}><button type="button" onClick={toggleSaved} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-pressed={saved}>{saved ? "İzlənir" : "İzlə"}</button><Link href={sellerHref}>Bütün elanlarına bax<ArrowRight size={17}/></Link></div><ProductContact phone={phone} phoneHref={phoneHref}/><Link className={styles.message} href={messageHref}><MessageCircle size={18} fill="currentColor"/>Mesaj yaz</Link></section>
-      <section className={styles.address}><div><h2>Ünvan</h2><button onClick={() => setMap(true)}>Xəritədə bax<ArrowRight size={17}/></button></div><button className={styles.mapPreview} onClick={() => setMap(true)} aria-label="Ünvanı xəritədə aç">{hasCoordinates && <iframe title={address} loading="lazy" tabIndex={-1} src={`https://www.openstreetmap.org/export/embed.html?bbox=${listing.longitude!-.015}%2C${listing.latitude!-.01}%2C${listing.longitude!+.015}%2C${listing.latitude!+.01}&layer=mapnik&marker=${listing.latitude}%2C${listing.longitude}`}/>}<span>{address}</span></button></section>
-      <section className={styles.safety}><span><ShieldCheck size={27}/></span><div><h2>Təhlükəsiz alış-veriş üçün məsləhətlər</h2><p>Ödəniş etməzdən əvvəl məhsulu yerində yoxlayın.</p><button onClick={() => setModal("Təhlükəsiz alış-veriş")}>Ətraflı oxu<ArrowRight size={16}/></button></div></section>
-    </aside></div>
-    <section className={styles.related}><h2>Oxşar elanlar</h2><div className={`listing-grid ${styles.relatedGrid}`}>{related.map(item => <ListingCard key={item.id} listing={item}/>)}</div></section>
-    <div className={styles.mobileContact} aria-label="Satıcı ilə əlaqə">{phoneHref ? <a href={phoneHref}><Phone size={19}/>Zəng et</a> : <span>Nömrə qeyd edilməyib</span>}<Link href={messageHref}><MessageCircle size={19}/>Mesaj yaz</Link></div>
-    {viewer && <ImageViewer images={images.map(src=>({src,alt:listing.title}))} initialIndex={activeImage} title={listing.title} onClose={() => setViewer(false)}/>}
-    {map && <LocationDialog business={location} address={address} onClose={() => setMap(false)}/>}
-    {notice && <button className={styles.toast} onClick={() => setNotice("")}>{notice}<X size={15}/></button>}
-    {paying !== null && <PaymentFlow request={{ purpose: "announcement_service", product_id: Number(listing.id), item_type_id: paying }} onClose={() => setPaying(null)}/>}
-    {modal && <dialog ref={dialog} className={styles.dialog} onCancel={() => setModal(null)}><div><h2>{modal}</h2><button onClick={() => setModal(null)} aria-label="Bağla"><X size={21}/></button></div>{modal === "Şikayət et" ? <form onSubmit={event => { event.preventDefault(); setModal(null); setNotice("Demo: şikayət forması qəbul edildi."); }}><label>Şikayətin səbəbi<select required defaultValue=""><option value="" disabled>Seçin</option><option>Yanlış məlumat</option><option>Təkrar elan</option><option>Digər</option></select></label><label>Əlavə məlumat<textarea rows={3}/></label><button className={styles.confirm}>Göndər</button></form> : offers.length ? <form onSubmit={event => { event.preventDefault(); const offer = offers.find(item => item.id === offerId); setModal(null); if (offer) setPaying(offer.id); }}><fieldset className={styles.offers}><legend>Müddət seçin</legend>{offers.map(offer => <label key={offer.id} className={offerId === offer.id ? styles.offerActive : ""}><input type="radio" name="offer" value={offer.id} checked={offerId === offer.id} onChange={() => setOfferId(offer.id)}/><span>{offer.day} gün</span><strong>{formatAzn(offer.azn)}</strong></label>)}</fieldset><button className={styles.confirm} disabled={offerId === null}>Ödənişə keç{offerId !== null && ` · ${formatAzn(offers.find(item => item.id === offerId)?.azn ?? 0)}`}</button></form> : <><p>{modal === "Təhlükəsiz alış-veriş" ? "Məhsulu yoxlayın, satıcının məlumatlarını dəqiqləşdirin və tanımadığınız şəxslərə əvvəlcədən ödəniş göndərməyin." : "Bu xidmət üçün qiymət hələ təyin edilməyib."}</p><button className={styles.confirm} onClick={() => setModal(null)}>Bağla</button></>}</dialog>}
-  </div></div>;
+  const address =
+    listing.address?.trim() ||
+    [listing.location, listing.subway].filter(Boolean).join(" · ") ||
+    (hasCoordinates ? "Elanın xəritə nöqtəsi" : "Ünvan qeyd edilməyib");
+  return (
+    <div className={styles.screen} data-product-detail>
+      <div className={`page-shell-wide ${styles.page}`}>
+        <div className={styles.path}>
+          <div className={styles.mobileBackRow}>
+            <button
+              type="button"
+              className={styles.mobileBack}
+              aria-label="Geri qayıt"
+              onClick={() => {
+                if (previousPage()) router.back();
+                else router.replace("/");
+              }}
+            >
+              <ArrowLeft size={25} />
+            </button>
+          </div>
+          <nav className={styles.breadcrumb} aria-label="Səhifə yolu">
+            <Link href="/">Ana səhifə</Link>
+            <ChevronRight size={14} />
+            {listing.breadcrumb?.length ? (
+              listing.breadcrumb.map((item, index) => (
+                <span key={item.id}>
+                  <Link href={categoryHref(item)} onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    const source = previousPage();
+                    if (source?.pathname !== "/full-search" || source.searchParams.get("category") !== String(item.id)) return;
+                    event.preventDefault();
+                    router.back();
+                  }}>{item.title}</Link>
+                  {index < listing.breadcrumb!.length - 1 && " › "}
+                </span>
+              ))
+            ) : (
+              <Link href="/full-search">{listing.category || "Elanlar"}</Link>
+            )}
+          </nav>
+        </div>
+        {listing.inactive && (
+          <div className={styles.inactiveNotice} role="alert">
+            <AlertTriangle size={22} />
+            <div>
+              <strong>Bu elan aktiv deyil{listing.inactive.label ? ` — ${listing.inactive.label}` : ""}</strong>
+              <p>
+                {listing.inactive.reason ||
+                  INACTIVE_TEXT[listing.inactive.status] ||
+                  "Elan hazırda saytda göstərilmir."}
+              </p>
+              <span>Elanı yalnız siz görürsünüz.</span>
+            </div>
+          </div>
+        )}
+        <div className={styles.titleRow}>
+          <div className={styles.titleCopy}>
+            <ListingPrice listing={listing} mobile />
+            <h1>{listing.title}</h1>
+            {!draft && <PriceHistory listing={listing} mobile sample={!!sample}/>}
+          </div>
+          <div className={styles.topActions}>
+            {saveButton}
+            <div ref={menuRoot} className={styles.moreWrap}>
+              <button
+                onClick={() => setMenu((value) => !value)}
+                aria-label="Elan əməliyyatları"
+                aria-expanded={menu}
+              >
+                <MoreHorizontal size={23} />
+              </button>
+              {menu && (
+                <div className={styles.menu}>
+                  <button onClick={share}>
+                    <Share2 size={17} />
+                    Paylaş
+                  </button>
+                  <button type="button" onClick={() => { setMenu(false); void copyText(listingUrl()); }}>
+                    <Link2 size={17} />
+                    Linki kopyala
+                  </button>
+                  {canPromote && (
+                    <button type="button" onClick={() => { setMenu(false); setPromote(true); }}>
+                      <Megaphone size={17} />
+                      Reklam alətləri
+                    </button>
+                  )}
+                  {!own && !sample && (
+                    <button
+                      onClick={() => {
+                        setMenu(false);
+                        if (!session.customer) openLoginModal();
+                        else setModal("Şikayət et");
+                      }}
+                    >
+                      <AlertTriangle size={17} />
+                      Şikayət et
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        <PurchaseFacts listing={listing} mobile />
+        <div className={styles.layout}>
+          <div className={styles.main}>
+            {plate ? (
+              <PlateDetailMedia key={`plate-${listing.id}`} plate={plate} videoStage={videoStage} videoButton={videoButton} />
+            ) : mobileNumber ? (
+              <div className={styles.plateMedia}>
+                {videoStage || (
+                  <div className={styles.plateStage}>
+                    <MobileNumberPreview number={mobileNumber} />
+                  </div>
+                )}
+                {videoButton}
+              </div>
+            ) : (
+              <div className={styles.media}>
+                {videoStage ||
+                  (images.length > 0 ? (
+                    <button
+                      ref={hero}
+                      className={styles.hero}
+                      disabled={draft}
+                      onClick={() => setViewer(true)}
+                      aria-label={draft ? listing.title : "Şəkli tam ekranda aç"}
+                    >
+                      <img src={images[activeImage]} alt={listing.title} />
+                      {images.length > 1 && (
+                        <span className={styles.counter}>
+                          <ImageIcon size={14} /> {activeImage + 1} / {images.length}
+                        </span>
+                      )}
+                      {!draft && <span className={styles.maximize}><Maximize2 size={18} /></span>}
+                      <span className={styles.watermark}>axtar.az</span>
+                    </button>
+                  ) : (
+                    sample ? <div className={styles.noImage}>{sample.artwork}</div> :
+                    <div className={styles.noImage} role="img" aria-label="Şəkil yoxdur">
+                      <ImageIcon size={38} />
+                    </div>
+                  ))}
+                {videoButton}
+                {images.length > 1 && (
+                  <div ref={thumbnails} className={styles.thumbnails}>
+                    {images.map((src, index) => (
+                      <button
+                        key={src}
+                        data-preview-toggle={draft || undefined}
+                        onClick={() => {
+                          setActiveImage(index);
+                          setShowVideo(false);
+                        }}
+                        aria-label={`${index + 1}-ci şəkli göstər`}
+                        aria-pressed={activeImage === index}
+                      >
+                        <img src={src} alt="" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {specs.length > 0 && (
+              <dl className={styles.specs} aria-label="Elanın xüsusiyyətləri">
+                {specs.map(({ label, value }, index) => (
+                  <div key={`${label}-${index}`}>
+                    <dt>{label}</dt>
+                    <dd>{value}{listing.descriptionFacts?.includes(label) && <small> · mətnə əsasən</small>}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <ProductDescription key={listing.id} description={listing.description} />
+            {/* Banner of the panel placement "announcement_inner" */}
+            {sample ? (
+              <div className={styles.stats}>Sınaq elanı · Əlaqə və ödəniş bağlıdır.</div>
+            ) : !draft && <>
+            <div className={styles.innerAd}><BannerSlot placement="announcement_inner" variant="inner" /></div>
+            <div className={styles.stats}>
+              <button type="button" className={styles.copyId} onClick={() => void copyText(listing.id)}
+                aria-label={`Elan nömrəsini kopyala, ${listing.id}`}>Elan №{listing.id}</button>
+              {listing.updatedDate && <span>Yenilənib · {listing.updatedDate}</span>}
+              {listing.views !== undefined && (
+                <span>
+                  <Eye size={15} />
+                  {listing.views} baxış
+                </span>
+              )}
+              {listing.age && (
+                <span>
+                  <Clock size={15} />
+                  Dərc edilib · {listing.age}
+                </span>
+              )}
+            </div>
+            </>}
+          </div>
+          <aside className={styles.sidebar}>
+            <section className={styles.seller}>
+              <ListingPrice listing={listing} />
+              {!draft && <PriceHistory listing={listing} sample={!!sample}/>}
+              <PurchaseFacts listing={listing} />
+              {!own && phoneHref && listing.callSchedule && <ListingCallHours schedule={listing.callSchedule}/>}
+              {actions()}
+              {!sample && <SellerProfile key={listing.seller?.href} seller={listing.seller} own={own || draft}
+                fallbackName={listing.sellerName || "Elan sahibi"} />}
+            </section>
+            {(hasCoordinates || listing.address || listing.location || listing.subway) && (
+              <section className={styles.address}>
+                <h2>Ünvan</h2>
+                <div className={styles.addressLine}>
+                  <MapPin size={19} aria-hidden="true" />
+                  <p>{address}</p>
+                </div>
+                {(hasCoordinates || listing.address?.trim()) && (
+                  <button type="button" className={styles.mapButton} onClick={() => setMap(true)}>
+                    Xəritədə bax
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                )}
+              </section>
+            )}
+            {!own && <section className={styles.safety}>
+              <span>
+                <ShieldCheck size={27} />
+              </span>
+              <div>
+                <h2>Təhlükəsiz alış-veriş üçün məsləhətlər</h2>
+                <p>Öncədən beh göndərməyin. Ödənişi öz bank tətbiqinizdə yoxlayın.</p>
+                <button onClick={() => setModal("Təhlükəsiz alış-veriş")}>
+                  Ətraflı oxu
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+            </section>}
+          </aside>
+        </div>
+        {related.length > 0 && (
+          <section className={styles.related}>
+            <h2>Oxşar elanlar</h2>
+            <div className="listing-grid feed-grid">
+              {related.map((item) => (
+                <ListingCard key={item.id} listing={item} />
+              ))}
+            </div>
+          </section>
+        )}
+        {actions(true)}
+        {viewer && !plate && !mobileNumber && (
+          <ImageViewer
+            images={images.map((src) => ({ src, alt: listing.title }))}
+            initialIndex={activeImage}
+            title={listing.title}
+            onClose={() => {
+              setViewer(false);
+              requestAnimationFrame(() => (thumbnails.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]') || hero.current)?.focus({preventScroll: true}));
+            }}
+          />
+        )}
+        {map && (hasCoordinates || listing.address?.trim()) && (
+          <LocationDialog
+            business={location}
+            address={listing.address?.trim() || `${listing.latitude}, ${listing.longitude}`}
+            onClose={() => setMap(false)}
+          />
+        )}
+        {notice && (
+          <button className={styles.toast} onClick={() => setNotice("")}>
+            {notice}
+            <X size={15} />
+          </button>
+        )}
+        {canPromote && promote && <PromoteListingDialog listing={listing} onClose={() => setPromote(false)} />}
+        {modal && (
+          <dialog ref={dialog} aria-label={modal} className={styles.dialog} onCancel={event => reportBusy ? event.preventDefault() : setModal(null)}>
+            <div>
+              <h2>{modal}</h2>
+              <button disabled={reportBusy} onClick={() => setModal(null)} aria-label="Bağla">
+                <X size={21} />
+              </button>
+            </div>
+            {modal === "Şikayət et" ? (
+              <ListingReport
+                key={reportKey}
+                listing={listing}
+                ticket={report?.key === reportKey ? report.ticket : undefined}
+                onCreated={ticket => setReport({ key: reportKey, ticket })}
+                onBusy={setReportBusy}
+              />
+            ) : (
+              <>
+                <p>
+                  Məhsulu yoxlayın, satıcının məlumatlarını dəqiqləşdirin və tanımadığınız şəxslərə əvvəlcədən
+                  ödəniş göndərməyin.
+                </p>
+                <button className={styles.confirm} onClick={() => setModal(null)}>
+                  Bağla
+                </button>
+              </>
+            )}
+          </dialog>
+        )}
+      </div>
+    </div>
+  );
 }

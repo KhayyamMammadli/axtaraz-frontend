@@ -15,15 +15,23 @@ export function currentDevice(): BannerDevice {
 export function useBannerPlacements(keys: BannerPlacementKey[], enabled = true): BannerPlacements | null {
   const [placements, setPlacements] = useState<BannerPlacements | null>(null);
   const list = keys.join(",");
+  const [device, setDevice] = useState<BannerDevice>();
   useEffect(() => {
-    if (!enabled || !list) return;
+    const update = () => setDevice(currentDevice());
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  useEffect(() => {
+    setPlacements(null);
+    if (!enabled || !list || !device) return;
     const controller = new AbortController();
-    fetch(`/api/banners?device=${currentDevice()}&placements=${list}`, { signal: controller.signal, cache: "no-store" })
+    fetch(`/api/banners?device=${device}&placements=${list}`, { signal: controller.signal, cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
-      .then((payload) => setPlacements(payload?.placements && typeof payload.placements === "object" ? payload.placements : {}))
+      .then((payload) => !controller.signal.aborted && setPlacements(payload?.placements && typeof payload.placements === "object" ? payload.placements : {}))
       .catch(() => undefined);
     return () => controller.abort();
-  }, [list, enabled]);
+  }, [list, enabled, device]);
   return placements;
 }
 
@@ -31,17 +39,17 @@ export function useBannerPlacements(keys: BannerPlacementKey[], enabled = true):
  * Which banner of the placement a slot shows: the list is already random, a slot starts at its own offset and,
  * when the placement has a rotation time, moves to the next banner after every period.
  */
-export function useRotation(placement: BannerPlacement | undefined, offset = 0): number {
+export function useRotation(placement: BannerPlacement | undefined, offset = 0, paused = false): number {
   const [step, setStep] = useState(0);
   const count = placement?.banners.length ?? 0;
   const seconds = placement?.rotateSeconds ?? 0;
   useEffect(() => {
-    if (count < 2 || seconds < 1) return;
+    if (paused || count < 2 || seconds < 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => {
       /* A hidden tab does not rotate (and does not count views of banners nobody sees) */
       if (document.visibilityState === "visible") setStep((value) => value + 1);
     }, Math.max(5, seconds) * 1000);
     return () => window.clearInterval(timer);
-  }, [count, seconds]);
+  }, [count, seconds, paused]);
   return count ? (offset + step) % count : 0;
 }

@@ -1,3 +1,5 @@
+import { paymentPath } from "./payment-review";
+
 /** What is paid. Only ids: the amount, the days and the period always come from the server. */
 export type PaymentRequest =
   | { purpose: "announcement_service"; product_id: number; item_type_id: number }
@@ -8,6 +10,8 @@ export type PaymentQuote = {
   purpose: string; item_title: string; service_title: string; keyword: string; days: number;
   amount: number; amount_azn: string; currency: string; notice: string | null;
   starts_at: string; ends_at: string; extends: boolean;
+  remaining_days?: number; current_ends_at?: string;
+  overlapping_benefits?: string[]; purchase_blocked?: boolean;
 };
 
 export type PaymentTransaction = {
@@ -35,19 +39,28 @@ export type BusinessChosenService = {
   title: string;
   options: { id: number; days: number; amount: number; amount_azn: string; description: string | null; notice: string | null }[];
 };
+export class PaymentRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
 
 async function call<T>(url: string, init: RequestInit | undefined, fallback: string): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok || payload.success !== true) throw new Error(typeof payload.message === "string" && payload.message ? payload.message : fallback);
+  if (!response.ok || payload.success !== true) throw new PaymentRequestError(typeof payload.message === "string" && payload.message ? payload.message : fallback, response.status);
   return payload.data as T;
 }
 
-const post = (body?: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+const post = (body?: unknown, attemptId?: string): RequestInit => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json", ...(attemptId ? { "Idempotency-Key": attemptId } : {}) },
+  body: JSON.stringify(body ?? {}),
+});
 
-export const quotePayment = (request: PaymentRequest) => call<PaymentQuote>("/api/my/payments/quote", post(request), "Ödəniş məlumatı yüklənmədi.");
-export const startPayment = (request: PaymentRequest, returnUrl: string) => call<PaymentStart>("/api/my/payments", post({ ...request, return_url: returnUrl }), "Ödəniş başladılmadı.");
-export const confirmPayment = (transactionId: string) => call<PaymentTransaction>(`/api/my/payments/${encodeURIComponent(transactionId)}/confirm`, post(), "Ödəniş təsdiqlənmədi.");
+export const quotePayment = (request: PaymentRequest, signal?: AbortSignal) => call<PaymentQuote>("/api/my/payments/quote", { ...post(request), signal }, "Ödəniş məlumatı yüklənmədi.");
+export const startPayment = (request: PaymentRequest, returnUrl: string, attemptId: string) => call<PaymentStart>("/api/my/payments", post({ ...request, return_url: returnUrl }, attemptId), "Ödəniş başladılmadı.");
+export const confirmPayment = (transactionId: string) => call<PaymentTransaction>(`/api/my/payments/${encodeURIComponent(transactionId)}/confirm`, post({}, `confirm-${transactionId}`), "Ödəniş təsdiqlənmədi.");
 export const loadPayment = (transactionId: string, signal?: AbortSignal) => call<PaymentTransaction>(`/api/my/payments/${encodeURIComponent(transactionId)}`, { signal }, "Ödəniş məlumatı yüklənmədi.");
 export const cancelPayment = (transactionId: string) => call<PaymentTransaction>(`/api/my/payments/${encodeURIComponent(transactionId)}/cancel`, post(), "Ödəniş ləğv edilmədi.");
 
@@ -60,9 +73,8 @@ export const PAYMENT_RETURN_PARAM = "payment";
  */
 export function paymentReturnHref(transaction: Pick<PaymentTransaction, "transaction_id" | "return_url" | "purpose">) {
   const fallback = transaction.purpose === "business_package" || transaction.purpose === "business_chosen" ? "/account/businesses" : "/account/listings";
-  const path = transaction.return_url && /^\/(?![/\\])/.test(transaction.return_url) ? transaction.return_url : fallback;
+  const path = paymentPath(transaction.return_url, window.location.origin, fallback);
   const url = new URL(path, window.location.origin);
-  if (url.origin !== window.location.origin) return fallback;
   url.searchParams.set(PAYMENT_RETURN_PARAM, transaction.transaction_id);
   return `${url.pathname}${url.search}${url.hash}`;
 }

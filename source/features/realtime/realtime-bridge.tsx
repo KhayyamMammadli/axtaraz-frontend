@@ -15,9 +15,9 @@ export function RealtimeBridge() {
     // A staff answer makes the same sound as a chat message; the sender's own echo stays silent
     const onSupport = (event: Event) => {
       const detail = event instanceof CustomEvent ? event.detail as { message?: { author_type?: unknown } } | null : null;
-      if (detail?.message?.author_type !== "customer") playMessageSound();
+      if (detail?.message?.author_type !== "customer") playMessageSound("incoming","support");
     };
-    const onNotification = () => playMessageSound();
+    const onNotification = () => playMessageSound("incoming","system");
     window.addEventListener("ws:support-message", onSupport);
     window.addEventListener("ws:system-notification", onNotification);
     return () => {

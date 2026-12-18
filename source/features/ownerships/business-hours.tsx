@@ -1,44 +1,52 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronDown, Clock3 } from "lucide-react";
+import { businessSchedule } from "./business-schedule";
+import type { Ownership } from "./api";
 import styles from "./business-profile.module.css";
 
-/** Monday first, matching the API's work_days numbering (1 = Bazar ertəsi … 7 = Bazar). */
-const week = [
-  { short: "B.e", name: "Bazar ertəsi" },
-  { short: "Ç.a", name: "Çərşənbə axşamı" },
-  { short: "Ç", name: "Çərşənbə" },
-  { short: "C.a", name: "Cümə axşamı" },
-  { short: "C", name: "Cümə" },
-  { short: "Ş", name: "Şənbə" },
-  { short: "B", name: "Bazar" },
-];
-const englishDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-/** The working week as a strip of seven days, with today marked. */
-export function BusinessHours({ workDays, names }: { workDays?: string[]; names?: string[] }) {
-  // Today is read in the browser, in Baku time, so the server and the first render agree.
-  const [today, setToday] = useState<number | null>(null);
+function useHours(business: Ownership) {
+  const [hours, setHours] = useState<ReturnType<typeof businessSchedule>>(null);
   useEffect(() => {
-    const day = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "Asia/Baku" }).format(new Date());
-    setToday(englishDays.indexOf(day));
-  }, []);
-  const numbered = (workDays ?? []).map(Number).filter(day => day >= 1 && day <= 7).map(day => day - 1);
-  const open = new Set(numbered.length ? numbered : (names ?? []).map(name => week.findIndex(day => day.name === name)));
-  open.delete(-1);
+    const update = () => setHours(businessSchedule(business, new Date()));
+    let timer: number;
+    function refresh() {
+      window.clearTimeout(timer);
+      update();
+      timer = window.setTimeout(refresh, 60000 - Date.now() % 60000);
+    }
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [business]);
+  return hours;
+}
 
-  return <div className={styles.block}>
-    <h2>
-      İş qrafiki
-      {open.size > 0 && today !== null && today >= 0 && <span className={styles.today} data-open={open.has(today)}>{open.has(today) ? "Bu gün açıqdır" : "Bu gün istirahət"}</span>}
-    </h2>
-    {open.size > 0
-      ? <ol className={styles.week}>
-        {week.map((day, index) => <li key={day.name} data-open={open.has(index)} aria-current={today === index ? "date" : undefined} title={day.name}>
-          <span aria-hidden="true">{day.short}</span>
-          <span className="sr-only">{day.name}: {open.has(index) ? "iş günü" : "istirahət"}</span>
-        </li>)}
-      </ol>
-      : <p className={styles.blank}>İş günləri qeyd edilməyib</p>}
-  </div>;
+export function BusinessHoursStatus({ business }: { business: Ownership }) {
+  const hours = useHours(business);
+  const label = hours?.label ?? "İş qrafiki göstərilməyib";
+  return <span className="bcard-hours-status" role="img" aria-label={label}>
+    <i className={hours?.open ? styles.openDot : undefined} aria-hidden="true" />
+    <span className="bcard-hours-tooltip" aria-hidden="true">{label}</span>
+  </span>;
+}
+
+export function BusinessHours({ business }: { business: Ownership }) {
+  const hours = useHours(business);
+  if (!hours && !business.work_schedule && !business.work_days?.length && !business.work_day_names?.length) return null;
+  return <details className={styles.hours}>
+    <summary className={styles.fact}>
+      <Clock3 size={18}/>
+      <span>İş qrafiki<strong>{hours?.label ?? business.localProfile?.hours ?? "İş günləri"}<ChevronDown size={15}/></strong></span>
+    </summary>
+    <ol className={styles.week}>
+      {hours?.rows.map(({ name, label }, index) => <li key={name} aria-current={hours.weekday === index + 1 ? "date" : undefined}>
+        <span>{name}</span><span>{label}</span>
+      </li>)}
+    </ol>
+  </details>;
 }

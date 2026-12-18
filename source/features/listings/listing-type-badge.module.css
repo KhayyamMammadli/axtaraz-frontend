@@ -1,0 +1,26 @@
+:global(.listing-badges) > span.badge {
+  color: var(--brand-logo);
+  background: rgb(255 255 255 / 84%);
+  backdrop-filter: blur(7px);
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 6%);
+  height: 24px;
+  padding: 0 8px;
+  max-width: 100%;
+}
+
+.badge svg {
+  display: block;
+  height: 14px;
+  width: auto;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  :global(.listing-badges) > span.badge {
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 7px;
+  }
+  .badge svg { height: 12px; }
+}

@@ -1,4 +1,6 @@
+import { ticketLink, validTicketId } from "@/features/support/ticket-link";
 import { proxyRequest, safeImage } from "@/features/messages/api";
+import { toMillis } from "@/features/realtime/penalty";
 import { safeColor } from "@/features/realtime/format";
 
 /** A system sender of one-way notifications (message_system_senders) */
@@ -41,7 +43,9 @@ export function mapSenderSummary(value: unknown): SenderSummary | null {
 
 /** Only links inside this site are followed: data.url = "/ad/..." (old "/product/..." links are redirected) */
 function internalHref(data: unknown) {
-  const url = data && typeof data === "object" && "url" in data ? (data as { url: unknown }).url : null;
+  const ticketId = validTicketId(data && typeof data === "object" && "ticket_id" in data ? data.ticket_id : null);
+  if (ticketId) return ticketLink(ticketId);
+  const url = data && typeof data === "object" && "url" in data ? data.url : null;
   return typeof url === "string" && /^\/(?!\/)/.test(url) && !url.includes("\\") ? url : null;
 }
 
@@ -56,7 +60,7 @@ export function mapNotification(value: unknown): SystemNotification | null {
     title: text(item.title),
     body: text(item.body),
     when: item.created_at ?? null,
-    seen: Boolean(item.seen_at) || item.seen === true,
+    seen: toMillis(item.seen_at) !== null || item.seen === true || item.seen === 1 || item.seen === "1",
     href: internalHref(item.data),
   };
 }
@@ -76,4 +80,14 @@ export function listOf(data: unknown): { rows: unknown[]; lastPage: number } {
 
 export function refreshNotificationUnread() {
   window.dispatchEvent(new Event("notifications-updated"));
+}
+
+/** History can race a socket delivery or an explicit read acknowledgement. */
+export function mergeNotifications(current: SystemNotification[], incoming: SystemNotification[]) {
+  const byId = new Map(current.map(row => [row.id, row]));
+  for (const row of incoming) {
+    const previous = byId.get(row.id);
+    byId.set(row.id, previous?.seen && !row.seen ? { ...row, seen: true } : row);
+  }
+  return [...byId.values()].sort((a, b) => a.id - b.id);
 }

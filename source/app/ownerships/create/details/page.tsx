@@ -1,9 +1,22 @@
 import type { Metadata } from "next";
-import { BusinessEditor } from "@/features/ownerships/business-editor";
-export const metadata: Metadata = { title: "Yeni biznes yarat", robots: { index: false, follow: false } };
-export default async function BusinessDetailsPage({ searchParams }: { searchParams: Promise<{ package?: string; period?: string }> }) {
+import { notFound } from "next/navigation";
+import { BusinessEditorEntry } from "@/features/ownerships/business-editor";
+import { BusinessRevision } from "@/features/ownerships/business-revision";
+import { readBusinessSelection, type PackageParams } from "@/features/ownerships/business-landing-selection";
+import { getOwnershipById } from "@/features/ownerships/public-ownership";
+import { localTrainingCenter } from "@/features/ownerships/local-business";
+
+type Props = { searchParams: Promise<PackageParams & { edit?: string | string[] }> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  return { title: (await searchParams).edit ? "Biznesi redaktə et" : "Yeni biznes yarat", robots: { index: false, follow: false } };
+}
+
+export default async function BusinessDetailsPage({ searchParams }: Props) {
   const params = await searchParams;
-  const plan = /^[a-z0-9_-]{1,100}$/i.test(params.package ?? "") ? params.package! : "business";
-  const period = Number.isInteger(Number(params.period)) && Number(params.period) > 0 ? Number(params.period) : 30;
-  return <BusinessEditor initialPlan={plan} initialPeriod={period}/>;
+  if (params.edit === undefined) return <BusinessEditorEntry {...readBusinessSelection(params)}/>;
+  if (typeof params.edit !== "string") notFound();
+  const business = params.edit === "aveo-academy" ? localTrainingCenter() : await getOwnershipById(params.edit);
+  if (!business || business.status !== "active") notFound();
+  return <BusinessRevision key={business.id} business={business}/>;
 }
