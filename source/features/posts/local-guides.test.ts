@@ -38,7 +38,7 @@ test("Local guides share home, filtered directory, search and detail content, wi
     assert.ok(postInfo(article).minutes && article.description!.length > 900);
     assert.equal(postDirectory(articles,{ postCategory:postInfo(article).category }).results[0].id,article.id);
     const design = guideDesign[article.localGuide];
-    assert.match(design.href,/^\/(full-search|ad\/create|ownerships)/);
+    assert.match(design.href,/^\/(full-search|ad\/create|ownerships|own\/)/);
     for (const photo of design.photos) assert.ok(existsSync("public" + atlas[photo].file));
   }
   assert.equal(calls.mock.callCount(),1);
