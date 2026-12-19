@@ -1,12 +1,10 @@
 import type { Ownership } from "./api";
 import { businessPhoneNumber } from "./business-contact";
 
-export function cardDestination(business: Pick<Ownership, "id" | "localProfile" | "status">, origin: string) {
-  const local = process.env.NODE_ENV === "development" && business.id === -1 && business.localProfile?.slug === "aveo-academy";
-  const slug = local ? "aveo-academy" :
-    Number.isSafeInteger(business.id) && business.id > 0 ? String(business.id) : "";
+export function cardDestination(business: Pick<Ownership, "id" | "status">, origin: string) {
+  const slug = Number.isSafeInteger(business.id) && business.id > 0 ? String(business.id) : "";
   if (!slug || business.status !== "active") return;
-  const preview = Boolean(local) || !["https://axtar.az", "https://www.axtar.az"].includes(origin);
+  const preview = !["https://axtar.az", "https://www.axtar.az"].includes(origin);
   const url = new URL("/ownerships/" + slug, preview ? origin : "https://axtar.az");
   return { url: url.href, preview };
 }

@@ -30,7 +30,7 @@ test("examples are isolated from production data and have no contact or remote a
     assert.deepEqual(examples, []);
     return;
   }
-  assert.equal(examples.filter(item => !item.program).length, sampleGroups.flatMap(group => group[3]).length);
+  assert.equal(examples.length, sampleGroups.flatMap(group => group[3]).length);
   assert.equal(new Set(examples.map(item => item.id)).size, examples.length);
   assert.equal(getLocalSamples("2", "iPhone").length, 2);
   assert.equal(getLocalSamples("119", "iPhone").length, 0);
@@ -38,8 +38,7 @@ test("examples are isolated from production data and have no contact or remote a
     assert.equal(item.href, `/sample-ad/${item.slug}`);
     assert.match(item.id, /^sample-\d+-\d+$/);
     assert(!item.seller && !item.phone && !item.offers);
-    if (item.program) assert.equal(item.business?.href, "/ownerships/aveo-academy");
-    else assert(!item.business);
+    assert(!item.business);
   }
 });
 

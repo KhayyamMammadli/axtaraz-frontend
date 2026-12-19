@@ -13,7 +13,6 @@ type HomeListingsProps = {
  initial: HomeFeed | null;
  newest: HomeFeed | null;
  initialTab: FeedTab;
- courses: Listing[];
  banner: ReactNode;
  numberPreview?: readonly [Listing, Listing];
 };
@@ -23,7 +22,7 @@ type HomeListingsProps = {
 type FeedPosition = { key: string; tab: FeedTab; group: HomeFeed | null; latest: HomeFeed | null; top: number; at: number };
 let previousFeed: FeedPosition | undefined;
 
-export function HomeListings({ initial, newest, initialTab, banner, numberPreview, courses }: HomeListingsProps) {
+export function HomeListings({ initial, newest, initialTab, banner, numberPreview }: HomeListingsProps) {
  const [tab, setTab] = useState(initialTab);
  const [group, setGroup] = useState(initial);
  const [latest, setLatest] = useState(newest);
@@ -96,7 +95,7 @@ export function HomeListings({ initial, newest, initialTab, banner, numberPrevie
    if (!(next === "latest" && latest) && !(next === "premium" && initial)) void load(next, 1);
  }
 
- const { items, ready: loaded, next, total, cursor } = priorityFeed(tab, group, latest, courses);
+ const { items, ready: loaded, next, total, cursor } = priorityFeed(tab, group, latest);
  function more() {
    if (next) void load(next.tab, next.page);
  }

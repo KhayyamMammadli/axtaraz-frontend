@@ -14,13 +14,11 @@ function render(profile: Parameters<typeof useProfileMetrics>[0]) {
 
 test("public profiles show only valid server totals, with no device activity", () => {
   assert.equal(render({ id: 17, profile_views: 0 }), "false/0/0/0");
-  assert.equal(render({ id: 17, profile_views: 27, localProfile: { slug: "aveo-academy" } }), "false/27/0/0");
+  assert.equal(render({ id: 17, profile_views: 27 }), "false/27/0/0");
   for (const profile_views of [null, undefined, -1, 0.4, Infinity, NaN]) {
     assert.equal(render({ id: 17, profile_views }), "false/-/0/0");
   }
-  assert.equal(render({ id: -1, profile_views: 17, localProfile: { slug: "other" } }), "false/-/0/0");
-  assert.equal(render({ id: -1, profile_views: 17, localProfile: { slug: "aveo-academy" } }),
-    (process.env.NODE_ENV === "development") + "/-/0/0");
+  assert.equal(render({ id: -1, profile_views: 17 }), "false/-/0/0");
 });
 
 test("demo counters stay separate and discard other fields from browser storage", () => {

@@ -41,7 +41,7 @@ export function BusinessHours({ business }: { business: Ownership }) {
   return <details className={styles.hours}>
     <summary className={styles.fact}>
       <Clock3 size={18}/>
-      <span>İş qrafiki<strong>{hours?.label ?? business.localProfile?.hours ?? "İş günləri"}<ChevronDown size={15}/></strong></span>
+      <span>İş qrafiki<strong>{hours?.label ?? "İş günləri"}<ChevronDown size={15}/></strong></span>
     </summary>
     <ol className={styles.week}>
       {hours?.rows.map(({ name, label }, index) => <li key={name} aria-current={hours.weekday === index + 1 ? "date" : undefined}>

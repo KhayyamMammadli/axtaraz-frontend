@@ -7,7 +7,6 @@ type Profile = {
   id: number;
   profile_views?: number | null;
   products_views_sum?: number | null;
-  localProfile?: { slug: string };
 };
 
 export const networkFields = {
@@ -122,12 +121,13 @@ export function periodCounts(history: DailyTotals, days: number, today = bakuDay
 }
 
 export function useProfileMetrics(
-  { id, profile_views, products_views_sum, localProfile }: Profile,
+  { id, profile_views, products_views_sum }: Profile,
   ownerPreview = false,
   inventoryViews?: number | null,
   checkingAccess = false,
 ) {
-  const local = process.env.NODE_ENV === "development" && id === -1 && localProfile?.slug === "aveo-academy";
+  // Browser-only demo counts belonged to the removed development profile; published profiles use the API counts
+  const local = false as boolean;
   const observing = useRef(false);
   const [history, setHistory] = useState<DailyTotals>({});
   const [counts, setCounts] = useState<Counts | null>(null);

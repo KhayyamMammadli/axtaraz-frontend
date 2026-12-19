@@ -1,4 +1,3 @@
-import { withLocalBusiness } from "@/features/ownerships/local-business";
 import styles from "@/features/ownerships/business-directory.module.css";
 import { SearchMark } from "@/components/search-mark";
 import type { Metadata } from "next";
@@ -17,7 +16,7 @@ export const metadata: Metadata = {
 
 export default async function OwnershipsPage({ searchParams }: { searchParams: Promise<BusinessQuery> }) {
   const [all, query] = await Promise.all([getOwnerships(), searchParams]);
-  const { results, pageItems, page, lastPage, ...filters } = businessDirectory(withLocalBusiness(all), query);
+  const { results, pageItems, page, lastPage, ...filters } = businessDirectory(all, query);
 
   return (
     <div className="page-shell directory-page">

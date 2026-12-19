@@ -10,7 +10,7 @@ export type Schedule = {
   exceptions?: Record<string, string[]>;
 };
 
-type Business = Pick<Ownership, "work_days" | "work_day_names" | "work_schedule" | "localProfile">;
+type Business = Pick<Ownership, "work_days" | "work_day_names" | "work_schedule">;
 export function scheduledDays(business: Business) {
   const ids = businessDays(business.work_days ?? []);
   if (ids.length) return ids;
@@ -75,7 +75,7 @@ export function businessSchedule(business: Business, now: Date) {
     const day = new Date(date + offset * 86400000);
     const weekday = day.getUTCDay() || 7;
     const exception = schedule?.exceptions?.[day.toISOString().slice(0, 10)];
-    const fallback = days.includes(weekday) ? (business.localProfile ? [business.localProfile.hours] : undefined) : days.length ? [] : undefined;
+    const fallback = days.includes(weekday) ? undefined : days.length ? [] : undefined;
     const raw = exception ?? schedule?.days?.[weekday] ?? fallback;
     const intervals = (Array.isArray(raw) ? raw : []).flatMap(value => interval(value) ?? []).sort((a, b) => a.start - b.start);
     const closed = Array.isArray(raw) && raw.length === 0;

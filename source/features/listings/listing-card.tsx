@@ -12,8 +12,6 @@ import { ListingLevelIcon } from "./listing-level-icon";
 import { AD_TYPE_CONFIG, parseAdType } from "./ad-types";
 import { ListingAmount } from "./listing-amount";
 import { useFavorite } from "@/features/favorites/favorites-store";
-import { programPath } from "@/features/ownerships/program-path";
-import { ProgramCover } from "@/features/ownerships/program-cover";
 import { SampleArtwork } from "./sample-artwork";
 import { PlatePreview } from "./plate-preview";
 import { MobileNumberPreview } from "./mobile-number-preview";
@@ -41,7 +39,7 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
   const sample = process.env.NODE_ENV === "development" && /^sample-\d+-\d+$/.test(listing.slug);
   // Local samples use the standard detail page with browser-only favorites. Other previews remain non-interactive.
   const preview = sample ? undefined : previewOptions;
-  const href = listing.program ? programPath(listing.program) : sample ? `/sample-ad/${listing.slug}` : `/ad/${listing.slug}`;
+  const href = sample ? `/sample-ad/${listing.slug}` : `/ad/${listing.slug}`;
   const visibleBadges = sample ? ["Sınaq elanı"] : badges;
   const { saved, busy, toggle, remove } = useFavorite("products", listing.id, { title: listing.title, image: listing.image || listing.images?.[0], href });
   const levels = useListingServices(listing);
@@ -79,7 +77,6 @@ export function ListingCard({ listing, badges = AD_TYPE_CONFIG[parseAdType(listi
   const gallery = !playing && !numberArtwork && photos.length > 1;
   // Generated artwork uses the same media slot as an uploaded listing photo.
   const cover = numberArtwork ? <div className={plateStyles.listingVisual} data-mobile-number={mobileNumber && !plate || undefined}>{numberArtwork}</div>
-    : listing.program ? <ProgramCover program={listing.program}/>
     : sample ? <SampleArtwork categoryId={Number(listing.slug.split("-")[1])} />
     : <img src={photos[photoIndex] || listing.image} alt={listing.title} loading="lazy" />;
   return <article className={boxed ? "listing-card listing-card--premium" : levels.includes("vip") ? "listing-card listing-card--vip" : "listing-card"}>

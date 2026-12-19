@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, LayoutGrid, Plus, X } from "lucide-react";
 import { useSession } from "@/features/auth/session";
 import { normalizeCatalogText } from "@/features/search/catalog-option-matching";
-import { trainingListings } from "./training-inventory";
 import styles from "./showcase-editor.module.css";
 
 type Contact = { id: number; title: string; ownerId: number; slug: string };
@@ -20,10 +19,6 @@ type Props = {
 const limit = 4;
 
 export function showcaseChoices(businessId: number, contacts: Contact[], demo: boolean): Choice[] {
-  if (demo && businessId === -1 && process.env.NODE_ENV === "development") {
-    return trainingListings().filter(item => item.business?.id === businessId)
-      .map(({ id, title, href }) => ({ id, title, href }));
-  }
   if (!Number.isSafeInteger(businessId) || businessId <= 0 || demo) return [];
   const seen = new Set<number>();
   return contacts.flatMap(item => {
@@ -35,8 +30,7 @@ export function showcaseChoices(businessId: number, contacts: Contact[], demo: b
 }
 
 export function showcaseKey(businessId: number, userId?: number) {
-  if (!Number.isSafeInteger(businessId) || (businessId < 1 && businessId !== -1)) return;
-  if (userId === undefined && businessId === -1 && process.env.NODE_ENV === "development") return "axtar:showcase:v1:demo:-1";
+  if (!Number.isSafeInteger(businessId) || businessId < 1) return;
   if (!userId || !Number.isSafeInteger(userId) || userId <= 0) return;
   return "axtar:showcase:v1:" + userId + ":" + businessId;
 }

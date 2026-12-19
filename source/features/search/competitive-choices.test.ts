@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { trainingPrograms } from "@/features/ownerships/training-programs";
 import { electronicsInventory } from "./electronics-filters";
 import { filtersToQuery, parseFilters, searchParamsRecord } from "./filter-url";
 import { laptopGraphics, laptopProcessor, laptopProcessorLabel } from "./laptop-specs";
@@ -45,8 +44,10 @@ test("explicit AWD or 4WD remains compatible with Tam, without guessing from gen
 
 test("course subjects, attendance and class size are independent and based on actual text", () => {
   const courses = serviceInventory(parseFilters({ category: "94", asrv_type: "projects" }));
-  assert(courses.matches(trainingPrograms[0]));
-  assert(courses.options(trainingPrograms).srv_type?.some(option => option.value === "certification" && option.count > 0));
+  // AveoAcademy's PMP® programme (an announcement of the API now)
+  const programmes = [{ title: "PMP® Hazırlığı", description: "PMP® imtahanına hazırlıq. Sahə: Project Management" }];
+  assert(courses.matches(programmes[0]));
+  assert(courses.options(programmes).srv_type?.some(option => option.value === "certification" && option.count > 0));
   const lessons = serviceInventory(parseFilters({ category: "94", asrv_type: "languages", asrv_format: "individual", asrv_channel: "online" }));
   assert(lessons.matches({ title: "Alman dili", description: "Onlayn fərdi və qrup dərsləri" }));
   assert(!lessons.matches({ title: "Alman dili", description: "Fərdi dərs. Onlayn qeydiyyat." }));

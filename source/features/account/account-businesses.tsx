@@ -1,7 +1,5 @@
 "use client";
 
-import { useLocalAcademy } from "@/features/ownerships/use-local-academy";
-import { localTrainingCenter } from "@/features/ownerships/local-business";
 import { useSession } from "@/features/auth/session";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useState } from "react";
@@ -55,8 +53,7 @@ export function AccountBusinesses({ listView }: { listView: boolean }) {
 
 function BusinessDashboard({ listView }: { listView: boolean }) {
   const router = useRouter();
-  const academy = useLocalAcademy();
-  const [remote, setBusinesses] = useState<Ownership[]>([]);
+  const [businesses, setBusinesses] = useState<Ownership[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -77,18 +74,11 @@ function BusinessDashboard({ listView }: { listView: boolean }) {
   const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set());
   const [paying, setPaying] = useState<Ownership | null>(null);
   const [choosing, setChoosing] = useState<Ownership | null>(null);
-  const center = academy.matched ? localTrainingCenter() : undefined;
-  const businesses = center && !remote.some(item => item.subdomain === center.subdomain || item.title.toLowerCase().replace(/\s/g, "") === "aveoacademy")
-    ? [center, ...remote] : remote;
   const visible = visibleBusinesses(businesses, hidden);
   function editBusiness(business: Ownership) {
-    router.push(business.id === -1 ? "/ownerships/create/details?edit=aveo-academy" : `/ownerships/${business.id}/edit`);
+    router.push(`/ownerships/${business.id}/edit`);
   }
   function businessActions(business: Ownership) {
-    if (business.id === -1) return <>
-      <Link href="/ownerships/aveo-academy">Profilə bax</Link>
-      <ProfileCardButton business={business} editor demoOwner/>
-    </>;
     return <><ProfileCardButton business={business} editor/>
       {business.status === "active" && business.id > 0 && <LetterPreviewButton businessTitle={business.title}/>}
       <button type="button" className={management.hide} aria-label={business.title + " — siyahıda müvəqqəti gizlət"}
@@ -100,7 +90,7 @@ function BusinessDashboard({ listView }: { listView: boolean }) {
     <div className={styles.businessHeading}>
       <h2>Biznes siyahısı</h2><Link href="/ownerships/create"><Plus size={17}/> Yeni biznes</Link>
     </div>
-    {loading || academy.checking ? <LoadingSpinner label="Bizneslər yüklənir" size="page"/> : loadError ? <p role="alert">{loadError} <button type="button" onClick={() => {
+    {loading ? <LoadingSpinner label="Bizneslər yüklənir" size="page"/> : loadError ? <p role="alert">{loadError} <button type="button" onClick={() => {
       setLoadError(""); setLoading(true); setAttempt(value => value + 1);
     }}>Yenidən cəhd et</button></p> : !businesses.length ? <div className={styles.empty}>
       <Store size={35}/><h2>Hələ biznes yoxdur</h2><p>İlk biznesinizi əlavə edərək başlayın.</p>

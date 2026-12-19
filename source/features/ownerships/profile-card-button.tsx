@@ -21,7 +21,7 @@ type Props = {
 
 export function ProfileCardButton({ business, editor, compactOnMobile, className, mode = editor ? "personal" : "qr", demoOwner, onDownload }: Props) {
   const [open, setOpen] = useState(false);
-  if (business.status !== "active" || !(business.id > 0 || business.localProfile?.slug)) return null;
+  if (business.status !== "active" || !(business.id > 0)) return null;
   const label = { personal: "Vizit kartı hazırla", public: "Vizit kartı", qr: "Profilin QR kodu" }[mode];
   return <>
     <button type="button" title={label} aria-label={label} aria-haspopup="dialog"

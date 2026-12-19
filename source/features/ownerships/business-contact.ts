@@ -17,16 +17,15 @@ function telegramHandle(value?: string | null) {
 }
 
 /** A business ID is never a product ID or a conversation ID. Only offer that profile's published channels. */
-export function businessQuestionChannels(business: Pick<Ownership, "id" | "socials" | "localProfile">) {
+export function businessQuestionChannels(business: Pick<Ownership, "id" | "socials" | "whatsapp" | "email">) {
   const channels: { businessId: number; href: string; label: string; recipient: string }[] = [];
-  if (business.id < 0 && business.localProfile) {
-    const { whatsapp, email } = business.localProfile;
-    return [
-      { businessId: business.id, href: "https://wa.me/" + whatsapp, label: "WhatsApp", recipient: "+" + whatsapp },
-      { businessId: business.id, href: "mailto:" + email, label: "E-poçt", recipient: email },
-    ];
-  }
   if (!Number.isSafeInteger(business.id) || business.id < 1) return channels;
+  const whatsapp = businessPhoneNumber(business.whatsapp ?? "");
+  if (whatsapp) channels.push({ businessId: business.id, href: "https://wa.me/" + whatsapp, label: "WhatsApp", recipient: "+" + whatsapp });
+  const email = business.email?.trim();
+  if (email && /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(email)) {
+    channels.push({ businessId: business.id, href: "mailto:" + email, label: "E-poçt", recipient: email });
+  }
   const handle = telegramHandle(business.socials?.telegram);
   if (handle) channels.push({ businessId: business.id, href: `https://t.me/${handle}`, label: "Telegram", recipient: `@${handle}` });
   return channels;

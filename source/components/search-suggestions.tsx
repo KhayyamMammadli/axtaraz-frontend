@@ -238,7 +238,7 @@ export function SearchSuggestions({ id, query, categoryId, categoryTitle, search
   const listings = products.length > 0 && <section className={styles.card}>
       <h2>Elanlar</h2>
       <ul className={styles.products}>{products.map(item => <li key={item.id}>
-        <Link href={item.slug && String(item.id).startsWith("aveo-") ? "/ownerships/aveo-academy/programs/" + encodeURIComponent(item.slug) : item.slug ? `/${item.sample ? "sample-ad" : "ad"}/${encodeURIComponent(item.slug)}` : searchHref(item.title)} prefetch={false} onClick={onClose}>
+        <Link href={item.slug ? `/${item.sample ? "sample-ad" : "ad"}/${encodeURIComponent(item.slug)}` : searchHref(item.title)} prefetch={false} onClick={onClose}>
           {item.image && <span className={styles.thumb}><img src={item.image} alt="" width="60" height="60"/></span>}
           <span className={styles.copy}><small>{item.sample ? "Sınaq · " : ""}{item.category}</small><strong>{item.title}</strong></span>
           {item.price != null && item.price !== "" && <span className={styles.prices}><strong>{Number.isFinite(Number(item.price)) ? money.format(Number(item.price)) : item.price} <small>₼</small></strong></span>}

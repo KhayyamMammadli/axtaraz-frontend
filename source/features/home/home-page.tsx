@@ -3,7 +3,6 @@ import { publicInventory } from "@/features/search/public-search";
 import { resolvePostLinks } from "@/features/posts/related-listings";
 import type { BlogPost } from "@/features/posts/api";
 import { DiscoveryTracker } from "@/features/home/discovery-tracker";
-import { withLocalBusiness } from "@/features/ownerships/local-business";
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -15,7 +14,6 @@ import { getOwnerships } from "@/features/ownerships/api";
 import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
 import { PostCard } from "@/features/posts/post-card";
 import { HomeCategoryShortcuts } from "./home-category-shortcuts";
-import { trainingListings } from "@/features/ownerships/training-inventory";
 import { getNumberCardPreview } from "@/features/search/local-samples";
 import styles from "./home-page.module.css";
 
@@ -41,9 +39,9 @@ async function HomeContent({ showNumberPreview, latest }: HomeProps) {
 
   return (
     <>
-      <PremiumBusinesses businesses={withLocalBusiness([...homeBusinesses.values()])} />
+      <PremiumBusinesses businesses={[...homeBusinesses.values()]} />
       <HomeListings key={latest ? "latest" : "premium"} initialTab={latest ? "latest" : "premium"}
-        initial={listings} newest={newest} courses={trainingListings().filter(item => item.priceAmount)} numberPreview={showNumberPreview ? getNumberCardPreview() : undefined} banner={
+        initial={listings} newest={newest} numberPreview={showNumberPreview ? getNumberCardPreview() : undefined} banner={
       <section key="home-feed-promo" className="infinity-promo-banner">
         <div className="infinity-promo-banner__content">
           <h2>Axtar.az&apos;da elan yerləşdir, satışların artsın.</h2>

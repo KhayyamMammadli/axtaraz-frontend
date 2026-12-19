@@ -25,15 +25,14 @@ export type Change = { field: keyof Revision; label: string; before: string; aft
 
 export function initialRevision(business: Ownership): Revision {
   const network = (key: Network) => business.socials?.[key] ?? "";
-  const local = business.localProfile;
   return {
     title: business.title, slogan: business.slogan ?? "", description: business.description ?? "",
     phone: business.mobile_number ?? "", days: businessDays(business.work_days ?? []),
     menu: [...(business.active_menu_links ?? [])],
     instagram: network("instagram"), facebook: network("facebook"), youtube: network("youtube"),
     telegram: network("telegram"), x: network("x"), tiktok: network("tiktok"), linkedin: network("linkedin"),
-    address: business.address ?? "", site: business.url ?? "", email: local?.email ?? "",
-    hours: local?.hours ?? "",
+    address: business.address ?? "", site: business.website ?? business.url ?? "", email: business.email ?? "",
+    hours: "",
     logo: "", cover: "",
   };
 }
@@ -81,15 +80,14 @@ export function revisionIssue(value: Revision, base: Revision, demo: boolean): [
 
 export function previewRevision(source: Ownership, value: Revision): Ownership {
   const socials = { ...source.socials };
-  for (const key of source.localProfile ? demoNetworks : accountNetworks) socials[key] = value[key].trim();
+  for (const key of accountNetworks) socials[key] = value[key].trim();
   return {
     ...source, title: value.title.trim(), description: value.description.trim(), slogan: value.slogan.trim(),
     mobile_number: "+" + businessPhoneNumber(value.phone), work_days: value.days.map(String),
-    active_menu_links: value.menu, socials, address: value.address, url: value.site,
+    active_menu_links: value.menu, socials, address: value.address, website: value.site, email: value.email.trim(),
     latitude: source.address === value.address ? source.latitude : undefined,
     longitude: source.address === value.address ? source.longitude : undefined,
     main_image_full: value.logo || source.main_image_full, cover_image_full: value.cover || source.cover_image_full,
-    localProfile: source.localProfile && { ...source.localProfile, hours: value.hours, email: value.email.trim() },
   };
 }
 

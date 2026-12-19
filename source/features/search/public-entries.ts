@@ -1,11 +1,10 @@
 import { businessEntry, postEntry, rankEntries } from "./universal-search";
 import { cache } from "react";
 import { getOwnerships } from "@/features/ownerships/api";
-import { withLocalBusiness } from "@/features/ownerships/local-business";
 import { getReaderPosts } from "@/features/posts/api";
 
-export const publicBusinesses = cache(async () => withLocalBusiness(await getOwnerships()).filter(item =>
-  item.title?.trim() && item.status === "active" && (item.id > 0 || item.localProfile?.slug)));
+export const publicBusinesses = cache(async () => (await getOwnerships()).filter(item =>
+  item.title?.trim() && item.status === "active" && item.id > 0));
 
 export const publicPosts = cache(async () => (await getReaderPosts()).filter(post =>
   post.title?.trim() && post.slug && /^(?!\.{1,2}$)[^\s/\\?#%]{1,300}$/.test(post.slug)));

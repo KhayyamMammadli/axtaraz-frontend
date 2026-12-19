@@ -69,17 +69,17 @@ function CardWorkspace({ business, initialMode, access, onClose, onDownload }: P
   const [token, setToken] = useState(newCardId);
   const [personal, setPersonal] = useState(false);
   const [custom, setCustom] = useState("");
-  const [domain, setDomain] = useState(profileWebsite(business.url) ? "website" : "none");
+  const [domain, setDomain] = useState(profileWebsite(business.website ?? business.url) ? "website" : "none");
   const personalMode = mode === "personal";
   const locked = personalMode && !access.allowed;
   const editing = personalMode && access.allowed;
   const individual = editing && access.demo;
   const destination = cardDestination(business, window.location.origin);
   const sample = destination?.preview ?? true;
-  const homepage = profileWebsite(business.url);
+  const homepage = profileWebsite(business.website ?? business.url);
   const [fields, setFields] = useState({
     name: "", role: "", personalPhone: "", phone: contactNumber(business.mobile_number),
-    email: business.localProfile?.email ?? "", address: business.address ?? "",
+    email: business.email ?? "", address: business.address ?? "",
   });
   const website = !editing ? homepage : domain === "custom" ? cardDomain(custom)
     : domain === "subdomain" ? access.subdomain : domain === "website" ? homepage : "";
@@ -90,7 +90,7 @@ function CardWorkspace({ business, initialMode, access, onClose, onDownload }: P
     name: editing ? fields.name.trim() : locked ? "Ad və soyad" : "", role: editing ? fields.role.trim() : locked ? "Vəzifə" : "",
     phone: contactNumber(editing ? fields.phone : business.mobile_number),
     personalPhone: editing && personal ? contactNumber(fields.personalPhone) : undefined,
-    email: editing ? fields.email.trim() : business.localProfile?.email ?? "",
+    email: editing ? fields.email.trim() : business.email ?? "",
     address: editing ? fields.address.trim() : business.address ?? "",
   }), [business, template, doubleSided, url, website, editing, locked, fields, personal]);
 

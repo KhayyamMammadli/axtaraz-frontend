@@ -27,7 +27,7 @@ type Preview = { title: string; href: string; image?: string | null; category?: 
 
 function previews(businesses: Ownership[], posts: BlogPost[], first: Props["first"]) {
   const profiles = businesses.slice(0, 2).map(item => ({
-    title: item.title, href: "/ownerships/" + (item.localProfile?.slug ?? item.id),
+    title: item.title, href: "/ownerships/" + item.id,
     category: item.category?.title, image: item.main_image_full || item.main_image,
   }));
   const articles = posts.slice(0, 2).map(item => ({

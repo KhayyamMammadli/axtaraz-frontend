@@ -1,5 +1,5 @@
 import { sumListingViews } from "./profile-metrics-counts";
-import type { Portfolio, PortfolioFields } from "./portfolio";
+import type { PortfolioFields } from "./portfolio";
 import type { Schedule } from "./business-schedule";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { normalizeCatalogTitle } from "@/features/listings/catalog-title";
@@ -10,7 +10,6 @@ import type { ProfileTrustFields } from "./profile-trust";
 export { getOwnershipById } from "./public-ownership";
 export type Ownership = ProfileTrustFields & PortfolioFields & {
   id: number;
-  localProfile?: { portfolio?: Portfolio; slug: string; coverHeading?: string; intro: string; hours: string; email: string; whatsapp: string; programs: string };
   status: string;
   level: string;
   recommended: number | boolean;
@@ -25,6 +24,11 @@ export type Ownership = ProfileTrustFields & PortfolioFields & {
   mobile_number?: string | null;
   subdomain?: string | null;
   url?: string | null;
+  /** Own site of the business (`url` is its subdomain storefront) */
+  website?: string | null;
+  email?: string | null;
+  /** WhatsApp number, digits with the country code */
+  whatsapp?: string | null;
   template?: string | null;
   category_id?: number | null;
   category?: { id: number; title: string } | null;

@@ -1,4 +1,3 @@
-import { useLocalAcademy } from "./use-local-academy";
 import { useLayoutEffect, useState } from "react";
 import { useSession } from "@/features/auth/session";
 import { accountSignal } from "@/features/auth/account-scope";
@@ -21,9 +20,9 @@ export async function checkCardAccess(id: number, scope: AbortSignal) {
 export function useCardAccess(business: Ownership, preview = false) {
   const { customer, loading, error } = useSession();
   const active = business.status === "active";
-  const local = active && process.env.NODE_ENV === "development" && business.id === -1 && business.localProfile?.slug === "aveo-academy";
-  const academy = useLocalAcademy(local);
-  const demo = local && (academy.configured ? academy.matched : preview);
+  // The browser-only owner demo belonged to the removed development profile: access comes from the account API
+  void preview;
+  const demo = false as boolean;
   const id = business.id;
   const user = customer?.id;
   const [grant, setGrant] = useState<Grant>();
@@ -58,7 +57,7 @@ export function useCardAccess(business: Ownership, preview = false) {
         return false;
       }
     },
-    checking: academy.checking || active && id > 0 && (loading || Boolean(!error && user && !current)),
+    checking: active && id > 0 && (loading || Boolean(!error && user && !current)),
     failed: active && id > 0 && Boolean(error || current?.failed),
     subdomain,
   };

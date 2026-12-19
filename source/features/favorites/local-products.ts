@@ -6,7 +6,7 @@ export const localProductsKey = "axtar.local-products.v1";
 
 export function localProductId(value: unknown): value is string {
   return process.env.NODE_ENV === "development" && typeof value === "string"
-    && /^(?:sample-\d+-\d+|aveo-[a-z0-9_-]+)$/i.test(value);
+    && /^sample-\d+-\d+$/i.test(value);
 }
 
 export function readLocalProducts(): string[] {

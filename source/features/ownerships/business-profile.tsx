@@ -5,7 +5,7 @@ import { useActiveOffers } from "./use-active-offers";
 import { useCardAccess } from "./use-card-access";
 import { FeaturedBadge } from "@/features/ownerships/featured-badge";
 
-import { CardArrival, CardRegistry } from "./card-registry";
+import { CardRegistry } from "./card-registry";
 import { ProfileAnalytics } from "./profile-analytics";
 import { useProfileMetrics } from "./profile-metrics";
 import { SocialChannels } from "./social-channels";
@@ -28,7 +28,7 @@ import type { BlogPost } from "@/features/posts/api";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight, ArrowUpRight, Check, Globe, Grid2X2, House,
+  ArrowUpRight, Check, Globe, Grid2X2, House,
   ChartColumn, Pencil, ChevronLeft, Expand, Eye, Mail, MessageCircle, Phone, Plus, Share, X,
 } from "lucide-react";
 import type { AdType } from "@/features/listings/ad-types";
@@ -125,7 +125,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
           onClick={() => { setRevealed(current => [...current, href]); metrics.record("reveal"); }}>{content}</button>;
   }
   const socials = businessSocialLinks(business.socials);
-  const storefrontHref = webHref(business.url);
+  const storefrontHref = webHref(business.website) ?? webHref(business.url);
   const siteName = storefrontHref && new URL(storefrontHref).hostname;
   const description = business.description?.replace(/<[^>]*>/g, "").trim();
   const showOffers = !draft && enabled("products") && Boolean(count || offers?.items.length || !offers || query || categoryId || adType);
@@ -141,11 +141,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
     enabled: atHome,
   });
   const [clientId, setClientId] = useState<number>();
-  const local = process.env.NODE_ENV === "development" && business.id === -1 && business.localProfile?.slug === "aveo-academy";
-  useEffect(() => {
-    if (local && new URLSearchParams(window.location.search).get("via") === "qr") metrics.record("scan");
-  }, [local, metrics.record]);
-  const portfolio = (local && business.localProfile?.portfolio) || publicPortfolio(business);
+  const portfolio = publicPortfolio(business);
   const showAbout = enabled("about") && Boolean(description || publicTeam(business).length);
   const letters = enabled("portfolio") ? publicLetters(business.id, business.reference_letters) : [];
   const showPortfolio = enabled("portfolio") && Boolean(portfolio.clients.length || portfolio.projects.length || letters.length);
@@ -268,20 +264,12 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
       onPreview={asGuest ? () => setNotice("Qonaq önbaxışında mesaj göndərilmir.") : undefined}/>
   );
 
-  const coverHeading = cover && business.localProfile?.coverHeading;
-  return <div className={styles.screen} data-split-cover={coverHeading ? true : undefined} data-layout={profileTemplate(business.template).layout} data-business-profile>
-    {local && <CardArrival onScan={() => metrics.record("scan")}/>}
+  return <div className={styles.screen} data-layout={profileTemplate(business.template).layout} data-business-profile>
     <header>
       <div className={styles.cover}>
         {backdrop && <div className={styles.backdrop} data-cover={Boolean(cover)} aria-hidden="true">
           {!cover && <img className={styles.ambient} src={backdrop} alt="" onError={() => imageFailed(backdrop)}/>}
           {artwork && <img className={styles.artwork} src={artwork} alt="" onError={() => imageFailed(artwork)}/>}
-        </div>}
-        {coverHeading && <div className={styles.coverIntro}>
-          <p>{coverHeading}</p>
-          {showOffers && <button type="button" onClick={() => selectSection("home")}>
-            Proqramlara bax <ArrowRight size={16} aria-hidden="true"/>
-          </button>}
         </div>}
         <div className={styles.topbar}>
           <Link href="/" aria-label="Axtar.az ana səhifəsinə qayıt" title="Ana səhifə">
@@ -310,7 +298,6 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
             <h1>{business.title}</h1>
             {median && <p className={styles.slogan}>Tipik cavab müddəti · {median}</p>}
             {business.slogan?.trim() && <p className={styles.slogan}>{business.slogan}</p>}
-            {local && viewCount === null && <p className={styles.views} aria-hidden="true">&nbsp;</p>}
             {viewCount !== null && <p className={styles.views} title={viewBreakdown}><Eye size={15} aria-hidden="true"/>
               {viewLabel}{metrics.local && " · bu brauzerdə"}
             </p>}
@@ -320,7 +307,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
             <ProfileCardButton business={business} mode="qr" compactOnMobile demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
           </div>}
           {managing ? <div className={styles.manage}>
-            <Link href={"/ownerships/create/details?edit=" + (demoOwner ? "aveo-academy" : business.id)}><Pencil size={16}/>Redaktə et</Link>
+            <Link href={"/ownerships/create/details?edit=" + business.id}><Pencil size={16}/>Redaktə et</Link>
             <button type="button" onClick={() => {
               if (active === "statistics") window.history.replaceState(window.history.state, "", location.pathname + location.search);
               setGuestView(true);
@@ -368,10 +355,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
 
     <div id="business-home" ref={content} className={styles.content} data-panel={!atHome || undefined}>
       {sample && <p className={styles.previewNotice}>Yerli önizləmə · Nümunə kimi işarələnən məlumatlar biznesə aid deyil.</p>}
-      {atHome && !showOffers && business.localProfile && <a className={styles.campaign} href={business.localProfile.programs} target="_blank" rel="noopener noreferrer">
-        Təlim proqramlarına bax <ArrowUpRight size={18} aria-hidden="true"/>
-      </a>}
-      {atHome && !showOffers && enabled("products") && !business.localProfile && <p className={styles.empty}>
+      {atHome && !showOffers && enabled("products") && <p className={styles.empty}>
         Bu biznesin hazırda aktiv elanı yoxdur.
         {showContact && <a href="#business-contact">Əlaqə məlumatları</a>}
       </p>}
@@ -453,7 +437,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
           {storefrontHref && <a className={styles.fact} href={storefrontHref} onClick={() => metrics.record("website")} target="_blank" rel="noopener noreferrer">
             <Globe size={18}/><span>Veb-sayt<strong>{siteName}<ArrowUpRight size={14}/></strong></span>
           </a>}
-          {(!business.localProfile || active === "contact") && <BusinessLocation business={business}/>}
+          <BusinessLocation business={business}/>
           {active === "contact" && <BusinessHours business={business}/>}
         </div>
         <SocialChannels links={socials} onVisit={metrics.record}/>

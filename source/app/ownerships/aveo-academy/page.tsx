@@ -1,23 +1,20 @@
 import { notFound, redirect } from "next/navigation";
-import { BusinessProfile } from "@/features/ownerships/business-profile";
-import { localTrainingCenter } from "@/features/ownerships/local-business";
-import { trainingInventory } from "@/features/ownerships/training-inventory";
+import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 
 export const metadata = { title: "AveoAcademy · Təlim mərkəzi", robots: { index: false, follow: false } };
+// Resolved per request: the API is not reachable while the image is built
+export const dynamic = "force-dynamic";
 
-export default async function LocalCenterPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; preview?: string }> }) {
-  const center = localTrainingCenter();
-  if (!center) notFound();
-  const params = await searchParams;
-  if (params.preview === "edit") redirect("/ownerships/create/details?edit=aveo-academy");
-  if (params.preview === "mobile") {
-    return <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "#f3f4f6", display: "grid", placeItems: "center" }}>
-      <iframe title="AveoAcademy · Mobil redaktə" src="/ownerships/create/details?edit=aveo-academy"
-        style={{ width: "min(390px, 100vw)", height: "min(844px, 100dvh)", border: 0, background: "white", boxShadow: "0 12px 60px #12141e14" }}/>
-    </div>;
-  }
-  const query = typeof params.q === "string" ? params.q.trim().slice(0, 200) : "";
-  const page = Number(params.page);
-  const offers = trainingInventory(query, Number.isSafeInteger(page) && page > 0 ? page : 1);
-  return <BusinessProfile ownerPreview={params.preview === "owner"} business={center} offers={offers} query={query} page={offers.page} categories={[]} posts={[]} preview={false}/>;
+// AveoAcademy was a development-only profile here; it is a real business of the API now.
+// Keep the old address (QR cards, guide links) and send it to the business profile.
+export default async function AveoAcademyPage() {
+  const response = await fetch(`${AXTAR_API_BASE_URL}ownerships/by-subdomain/aveoacademy`, {
+    headers: { Accept: "application/json" },
+    next: { revalidate: 300 },
+    signal: AbortSignal.timeout(12000),
+  }).catch(() => null);
+  const payload = response?.ok ? await response.json().catch(() => null) : null;
+  const id = payload?.data?.id ?? payload?.id;
+  if (!Number.isSafeInteger(id) || id < 1) notFound();
+  redirect("/ownerships/" + id);
 }

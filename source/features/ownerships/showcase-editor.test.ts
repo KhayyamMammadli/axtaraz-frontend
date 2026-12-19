@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { showcaseChoices, showcaseKey, showcaseOrder, showcaseSearch, moveShowcase } from "./showcase-editor";
-import { trainingListings } from "./training-inventory";
 
 const contacts = Array.from({length: 5}, (_, i) => ({
   id: i+1, ownerId: 21, title: "Təlim proqramı " + (i+1), slug: "elan-" + (i+1),
@@ -16,14 +15,6 @@ test("F212 the editor accepts only usable active inventory links from the curren
   assert.deepEqual(options, [{id:"1",title:item.title,href:"/ad/elan-1"}]);
   assert.deepEqual(showcaseChoices(-1, contacts, false), []);
   assert.deepEqual(showcaseChoices(21, contacts, true), []);
-});
-
-test("F212 local courses preserve official program links and string IDs", () => {
-  const local = showcaseChoices(-1,contacts,true);
-  if (process.env.NODE_ENV === "development") assert.ok(local.length > 0);
-  assert.deepEqual(local,trainingListings().map(({id,title,href}) => ({id,title,href})));
-  assert.ok(local.every(item => item.id.startsWith("aveo-") && item.href.startsWith("https://aveoacademy.az/")));
-  assert.deepEqual(showcaseOrder(entries,local.map(item => item.id)),[]);
 });
 
 test("F212 restore only unique live items, capped at four; drop closed items after refresh", () => {

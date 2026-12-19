@@ -31,11 +31,10 @@ test("Only an active matching record in the authenticated business response gran
   }
 });
 
-test("F211 only a local demo can use a local slug for a card", () => {
-  const localProfile = { slug: "aveo-academy", intro: "", hours: "", email: "", whatsapp: "", programs: "" };
-  const source = { status: "active", localProfile, id: 35 };
+test("F211 a card points only to a published profile", () => {
+  const source = { status: "active", id: 35 };
   assert.deepEqual(cardDestination(source, "https://axtar.az"), { url: "https://axtar.az/ownerships/35", preview: false });
-  assert.equal(cardDestination({ ...source, id: -1, localProfile: { ...localProfile, slug: "other" } }, "https://axtar.az"), undefined);
+  assert.equal(cardDestination({ ...source, id: -1 }, "https://axtar.az"), undefined);
 });
 
 test("F235 F352 a subdomain requires a fresh, active premium assignment", () => {

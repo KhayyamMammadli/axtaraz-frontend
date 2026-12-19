@@ -21,9 +21,9 @@ export function businessEntry(item: Ownership): SearchEntry {
     && typeof city.title === "string" ? city.title.trim() : "";
   return {
     title: item.title,
-    fields: [item.slogan, item.category?.title, item.subdomain, location, item.localProfile?.intro].join(" "),
+    fields: [item.slogan, item.category?.title, item.subdomain, location].join(" "),
     body: item.description ?? "",
-    href: "/ownerships/" + encodeURIComponent(item.localProfile?.slug ?? item.id),
+    href: "/ownerships/" + encodeURIComponent(item.id),
     detail: [item.category?.title, location].filter(Boolean).join(" · "),
     image: item.main_image_full || item.main_image || "",
   };
