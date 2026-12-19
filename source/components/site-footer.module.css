@@ -22,14 +22,14 @@
 .links {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 540px) auto auto;
+  grid-template-columns: minmax(0, 810px) auto auto;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   border-top: 1px solid var(--line);
   padding-top: 22px;
 }
-.links nav[data-placement=footer] { padding: 0; border: 0; }
+.links nav[data-placement=footer] { padding: 0; border: 0; grid-template-columns: repeat(3, minmax(0, 270px)); }
 .stores { display: flex; gap: 10px; }
 .badge {
   display: inline-flex;
@@ -56,7 +56,7 @@ a.badge:hover { background: #303642; }
 .footer :is(a, button):focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 3px; }
 @media (max-width: 1100px) {
   .links { grid-template-columns: 1fr auto; }
-  .links nav[data-placement=footer] { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .links nav[data-placement=footer] { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .footer :global(.footer-disclaimer.page-shell-wide) { background:none; border-radius:0; border-top:1px solid var(--line); color:var(--muted); margin-top:0; padding:20px 0 0; justify-content:flex-start; gap:8px; }
 .footer :global(.footer-disclaimer) > div { display:block; color:inherit; }
