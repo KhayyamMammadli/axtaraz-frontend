@@ -1,50 +1,43 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import index from "./catalog-photo-index.json";
+import { useCategoryImage } from "./category-images";
 import styles from "./catalog-photo-icon.module.css";
 
-type AtlasCell = {
-  file: string;
-  columns: number;
-  rows: number;
-  cell: number;
-  trim?: number;
-};
+const topicPrefix = "topic-";
 
-const photos: Partial<Record<string, AtlasCell>> = index;
-
-export function CatalogPhotoIcon({ categoryId, size, fallback }: {
+/**
+ * Picture of a category: its own image from the API (categories.attachment on storage.axtar.az).
+ * `src` is that image when the caller has the category node; otherwise it is looked up by the id.
+ * Discovery topics ("topic-{key}") are not categories (no row, no API image): their pictures are static files.
+ * `priority`: the picture is in the first screen (home shortcuts), it loads at once with high priority.
+ */
+export function CatalogPhotoIcon({ categoryId, size, fallback, src, priority = false }: {
   categoryId: number | string;
   size: number;
   fallback: ReactNode;
+  src?: string | null;
+  priority?: boolean;
 }) {
   const [failedFile, setFailedFile] = useState<string>();
-  const photo = photos[categoryId];
-  if (!photo || photo.file === failedFile) return fallback;
-
-  const { file, columns, rows, cell, trim = 0 } = photo;
-  const primary = typeof categoryId === "number" && categoryId >= 1 && categoryId <= 28;
-  const cellSize = size + trim * 2;
-  const column = cell % columns;
-  const row = Math.floor(cell / columns);
+  const key = String(categoryId);
+  const topic = key.startsWith(topicPrefix) ? `/img/catalog-photos/topics/${key.slice(topicPrefix.length)}.webp` : undefined;
+  const stored = useCategoryImage(src || topic || !/^\d+$/.test(key) ? undefined : Number(key));
+  const file = src || topic || stored;
+  if (!file || file === failedFile) return fallback;
 
   return (
     <span className={styles.frame} style={{ width: size, height: size }} data-catalog-photo={categoryId}>
       <img
-        className={styles.atlas}
+        className={styles.photo}
         src={file}
         alt=""
-        loading={primary ? "eager" : "lazy"}
-        fetchPriority={primary ? "high" : "auto"}
+        width={size}
+        height={size}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
         decoding="async"
         draggable={false}
-        style={{
-          width: columns * cellSize,
-          height: rows * cellSize,
-          left: -column * cellSize - trim,
-          top: -row * cellSize - trim,
-        }}
         onError={() => setFailedFile(file)}
       />
     </span>

@@ -25,7 +25,8 @@ export function businessEntry(item: Ownership): SearchEntry {
     body: item.description ?? "",
     href: "/ownerships/" + encodeURIComponent(item.id),
     detail: [item.category?.title, location].filter(Boolean).join(" · "),
-    image: item.main_image_full || item.main_image || "",
+    // A list thumbnail: the min/ size of the storage, the full one only when there is no other
+    image: item.main_image || item.main_image_full || "",
   };
 }
 
@@ -38,7 +39,7 @@ export function postEntry(item: BlogPost): SearchEntry {
     body: plainArticle(item.description),
     href: "/post/" + encodeURIComponent(item.slug),
     detail: author || category,
-    image: item.attachment_full || item.attachment || "",
+    image: item.attachment || item.attachment_full || "",
   };
 }
 

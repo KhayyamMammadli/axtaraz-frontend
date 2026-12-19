@@ -1,7 +1,8 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 
 /** Category tree of GET {api}/listings/catalog (Redis-cached in api.axtar.az, flushed on every category / ad change) */
-export type ApiCategory = { id: number; title: string; slug?: string | null; products_count?: number; product_total_count?: number; children?: ApiCategory[] };
+// attachment: url of the category image on storage.axtar.az (panel: categories.attachment)
+export type ApiCategory = { id: number; title: string; slug?: string | null; attachment?: string | null; products_count?: number; product_total_count?: number; children?: ApiCategory[] };
 export type CategoryNode = { id: number; title: string; slug: string | null; parentId: number | null };
 
 export async function fetchCatalog(): Promise<ApiCategory[]> {

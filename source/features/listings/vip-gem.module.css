@@ -1,0 +1,21 @@
+.gem {
+  display: block;
+  width: 1em;
+  height: 1em;
+  overflow: visible;
+  filter: drop-shadow(0 0 2px #ffbc2966);
+}
+
+.shine {
+  animation: vip-shine 2.8s ease-in-out infinite;
+}
+
+/* The band crosses the gem in the first 55%, then waits (as the old background sweep) */
+@keyframes vip-shine {
+  0% { transform: translateX(0); }
+  55%, 100% { transform: translateX(36px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shine { animation: none; }
+}

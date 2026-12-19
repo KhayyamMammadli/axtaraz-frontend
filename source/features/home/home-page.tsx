@@ -14,16 +14,29 @@ import { getOwnerships } from "@/features/ownerships/api";
 import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
 import { PostCard } from "@/features/posts/post-card";
 import { HomeCategoryShortcuts } from "./home-category-shortcuts";
+import { homeCategories } from "./home-categories";
+import { getListingCatalog } from "@/features/listings/catalog-api";
 import { getNumberCardPreview } from "@/features/search/local-samples";
 import styles from "./home-page.module.css";
 
 type HomeProps = { showNumberPreview: boolean; latest: boolean };
 
-export function HomePage(props: HomeProps) {
+/**
+ * Root categories with their API images for the first screen. The catalog is Redis-cached in api.axtar.az; a slow
+ * answer does not hold the page: after 1.5 s the shortcuts start without it and the header catalog fills them in.
+ */
+async function shortcutCategories() {
+  const timeout = new Promise<[]>(resolve => setTimeout(() => resolve([]), 1500));
+  const tree = await Promise.race([getListingCatalog().catch(() => []), timeout]);
+  return homeCategories(tree);
+}
+
+export async function HomePage(props: HomeProps) {
+  const categories = await shortcutCategories();
   return <div className={`page-shell ${styles.homePage}`}>
     <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
     <DiscoveryTracker />
-      <HomeCategoryShortcuts />
+      <HomeCategoryShortcuts initial={categories} />
     <Suspense fallback={<p role="status">Elanlar yüklənir…</p>}><HomeContent {...props}/></Suspense>
   </div>;
 }
@@ -51,7 +64,7 @@ async function HomeContent({ showNumberPreview, latest }: HomeProps) {
           </Link>
         </div>
         <div className="infinity-promo-banner__visual">
-          <img className="infinity-promo-banner__image" src="/img/hand.svg" alt="" />
+          <img className="infinity-promo-banner__image" src="/img/hand.webp" alt="" width={1240} height={190} loading="lazy" decoding="async" />
         </div>
       </section>
       }/>

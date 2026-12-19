@@ -48,7 +48,7 @@ export function SiteFooter() {
       <div className="footer-inner page-shell-wide">
         <div className="footer-brand-col">
           <Link href="/" className="brand footer-brand">
-            <img src="/img/logo.svg" alt="axtar.az" />
+            <img src="/img/logo.svg" alt="axtar.az" width={191} height={40} />
           </Link>
           <p>Elanlar, bizneslər və faydalı bloqlar bir ünvanda.</p>
           <div className="footer-contact">

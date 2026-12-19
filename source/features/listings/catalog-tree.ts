@@ -1,4 +1,5 @@
-export type CatalogCategory = { id: number; title: string; slug?: string | null; count: number; children: CatalogCategory[]; href?: string; iconId?: number; photoKey?: string; topicKey?: string };
+// image: the category image of the API (storage.axtar.az), null when the panel has none
+export type CatalogCategory = { id: number; title: string; slug?: string | null; image?: string | null; count: number; children: CatalogCategory[]; href?: string; iconId?: number; photoKey?: string; topicKey?: string };
 export const REAL_ESTATE_CATEGORY = 3;
 
 export const categoryHref = (id: number) => `/full-search?category=${id}`;

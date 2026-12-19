@@ -4,7 +4,8 @@
   justify-items: center;
   gap: 12px;
   margin-block: 20px 28px;
-  color: var(--muted);
+  /* var(--muted) is under the 4.5:1 contrast of small text */
+  color: #5f6878;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -18,7 +19,7 @@
   background: var(--brand-blush);
   border: 1px solid transparent;
   border-radius: 24px;
-  color: var(--brand-logo);
+  color: var(--brand-text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;

@@ -94,7 +94,7 @@ export function MobileCatalog({ categories, close }: { categories: CatalogCatego
                 const label = (
                   <>
                     <span className={styles.icon} aria-hidden="true">
-                      <CatalogPhotoIcon categoryId={category.photoKey ?? category.iconId ?? category.id} size={root ? 60 : 50} fallback={
+                      <CatalogPhotoIcon categoryId={category.photoKey ?? category.iconId ?? category.id} src={category.photoKey || category.iconId ? undefined : category.image} size={root ? 60 : 50} fallback={
                         rootIllustrated ? <CatalogRootIllustration categoryId={category.id} size={50} /> : <Icon size={root ? 28 : 23} strokeWidth={1.7} />
                       } />
                     </span>

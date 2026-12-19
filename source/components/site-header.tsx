@@ -161,7 +161,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
     </Link>}
     <input ref={input} name="title" value={query} onFocus={openSearch} onClick={openSearch} onChange={e=>{setQuery(e.target.value);openSearch();}}
       placeholder={searchPrompt} aria-label={scope === "all" && !searchCategory?.title ? "Elan, biznes və ya bloq axtar" : searchPrompt}
-      autoComplete="off" enterKeyHint="search" aria-expanded={scoped ? undefined : open} aria-controls={open && !scoped ? discoveryId : undefined}/>
+      autoComplete="off" enterKeyHint="search" role={scoped ? undefined : "combobox"} aria-expanded={scoped ? undefined : open} aria-controls={open && !scoped ? discoveryId : undefined}/>
     {!hasQuery && !scoped && <ImageSearch categoryTitle={searchCategory?.title} triggerClassName={styles.imageTrigger} searchFilters={photoFilters.toString()} onOpen={() => setOpen(false)}/>}
     {domesticLocations && !isDomesticPropertyCategory(searchCategory?.id) && <div className={styles.region} onFocusCapture={()=>setOpen(false)} onPointerDown={()=>setOpen(false)}><RegionPicker value={region} onChange={setRegion} metros={metros} onMetrosChange={setMetros}/></div>}
     {hasQuery && <button type="button" className={styles.clear} aria-label="Mətni təmizlə"
@@ -480,7 +480,7 @@ export function SiteHeader(){
   }, [pathname, hasScrollLinkedHeader, catalogOpen, mobileMenu]);
   return <><header ref={headerRef} className={`${(compact || isAuthRoute) && !isMessagesRoute ? "site-header is-compact" : "site-header"}${hasScrollLinkedHeader ? " scroll-linked-header" : ""}${hasStickyFilters ? " has-sticky-filters" : ""}${isMessagesRoute ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
     <div className="topbar" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="topbar-inner page-shell-wide">
-      <Link href="/" className="brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="axtar.az"/></Link>
+      <Link href="/" className="brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="axtar.az" width={191} height={40}/></Link>
       <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={event => togglePanel(event.currentTarget, "menu")}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>
       <SectionNavigation />
       <div className="account-actions"><><Link className="icon-button" href="/favorites" aria-label={favoriteLabel}><Heart size={21}/>{updateDot}{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</Link><Link className="icon-button" href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"}><MessageCircle size={20}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link><AccountMenu/></></div>
@@ -493,7 +493,7 @@ export function SiteHeader(){
       <CreateMenu/>
     </div>{catalogOpen&&<CatalogPanel id="desktop-catalog" close={navigateFromCatalog}/>}</div>}
     <div className="compact-header page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && !compact}>
-      <Link href="/" className="compact-brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt=""/></Link>
+      <Link href="/" className="compact-brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="" width={191} height={40}/></Link>
       {!pathname.startsWith("/messages")&&<><div className="compact-catalog-wrap">
       <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={event => togglePanel(event.currentTarget, "catalog")} onKeyDown={catalogKeyboard}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
         {catalogOpen&&<CatalogPanel id="compact-catalog" close={navigateFromCatalog}/>}

@@ -96,8 +96,8 @@ function categoryNavigation(back: CategoryBack, category: CatalogCategory, curre
     </Link>
     <h1>{category.title}</h1>
   </>;
-  const items = category.children.map(({ id, title, iconId, photoKey, href }) => ({
-    id, title, iconId, photoKey, href: subcategoryHref(href ?? categoryHref(id), current),
+  const items = category.children.map(({ id, title, iconId, photoKey, image, href }) => ({
+    id, title, iconId, photoKey, image, href: subcategoryHref(href ?? categoryHref(id), current),
   }));
   return { parentId: category.id, heading, items };
 }

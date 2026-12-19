@@ -106,7 +106,7 @@ function BusinessDashboard({ listView }: { listView: boolean }) {
           <thead><tr>{["Biznes","Əlaqə nömrəsi","Sloqan","Status","Paket","İş günləri","Əməliyyat"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{visible.map(business => <tr key={business.id}>
             <td><div className={styles.businessTableIdentity}>
-              {business.main_image_full && <img src={business.main_image_full} alt=""/>}<strong>{business.title}</strong>
+              {(business.main_image || business.main_image_full) && <img src={business.main_image || business.main_image_full || undefined} alt="" loading="lazy"/>}<strong>{business.title}</strong>
             </div></td>
             <td>{business.mobile_number ? <a href={`tel:${business.mobile_number.replace(/\s/g,"")}`}>{business.mobile_number}</a> : "—"}</td>
             <td>{business.slogan}</td>

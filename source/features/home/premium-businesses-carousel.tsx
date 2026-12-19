@@ -30,20 +30,23 @@ import diamondStyles from "./business-premium-diamond.module.css";
 const AUTO_SCROLL_MS = 4000;
 const packageLabels: Record<BusinessPackageTier, string> = { start: "Start", business: "Business", premium: "Premium" };
 
-export function BusinessCard({ business, onEdit, onDelete, showcase = false, premiumPreview = false }: {
+export function BusinessCard({ business, onEdit, onDelete, showcase = false, premiumPreview = false, priority = false }: {
   business: Ownership;
   onEdit?: () => void;
   onDelete?: () => void;
   showcase?: boolean;
   premiumPreview?: boolean;
+  /** The card is in the first screen (first cards of the home carousel): its cover loads at once */
+  priority?: boolean;
 }) {
+  // A card cover is small (about 243x162): the min/ size of the storage, the full one only when there is no other
   const coverImage =
-    business.cover_image_full ||
     business.cover_image ||
-    business.main_image_full ||
+    business.cover_image_full ||
     business.main_image ||
-    business.images_full?.[0] ||
-    business.images?.[0];
+    business.main_image_full ||
+    business.images?.[0] ||
+    business.images_full?.[0];
   const [failedAvatarUrls, setFailedAvatarUrls] = useState<string[]>([]);
   const avatarRef = useRef<HTMLImageElement>(null);
   const coverRef = useRef<HTMLAnchorElement>(null);
@@ -122,7 +125,7 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
       <Link href={href} ref={coverRef} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
         aria-describedby={(showcase ? showPremiumMark : packageTier) ? packageBadgeId : undefined}>
         {coverImage ? (
-          <img src={coverImage} alt="" loading="lazy" />
+          <img src={coverImage} alt="" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async" />
         ) : (
           <span className="bcard-cover-placeholder" aria-hidden="true" />
         )}
@@ -308,8 +311,8 @@ export function PremiumBusinessesCarousel({
           aria-label="Seçilmiş bizneslər"
           aria-roledescription="karusel"
         >
-          {orderedBusinesses.map((business) => (
-            <BusinessCard key={business.id} business={business} showcase premiumPreview={business.id === premiumPreviewId} />
+          {orderedBusinesses.map((business, index) => (
+            <BusinessCard key={business.id} business={business} showcase premiumPreview={business.id === premiumPreviewId} priority={index < 4} />
           ))}
         </div>
         <button

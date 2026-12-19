@@ -5,26 +5,28 @@ import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { loadCatalog } from "@/components/catalog-panel-data";
 import styles from "./home-page.module.css";
-import { homeCategories } from "./home-categories";
-import { categoryHref, type CatalogCategory } from "@/features/listings/catalog-tree";
+import { homeCategories, type HomeCategory } from "./home-categories";
+import { categoryHref } from "@/features/listings/catalog-tree";
 import { CatalogPhotoIcon } from "@/components/catalog-photo-icon";
 import { getCatalogCategoryIcon } from "@/components/catalog-category-icons";
 const desktopShortcutCount = 8;
 
-function categoryShortcut({ id, title }: Pick<CatalogCategory, "id" | "title">) {
+// The first row is the first screen: its pictures load at once (the largest paint of the page on phones)
+function categoryShortcut({ id, title, image }: HomeCategory, priority: boolean) {
   const Icon = getCatalogCategoryIcon(id);
   return (
     <Link key={id} href={categoryHref(id)} prefetch={false} className={styles.category} title={title}>
       <span className={styles.icon} aria-hidden="true">
-        <CatalogPhotoIcon categoryId={id} size={59} fallback={<Icon size={28} strokeWidth={1.7} />} />
+        <CatalogPhotoIcon categoryId={id} src={image} priority={priority} size={59} fallback={<Icon size={28} strokeWidth={1.7} />} />
       </span>
       <span className={styles.categoryLabel}>{title}</span>
     </Link>
   );
 }
 
-export function HomeCategoryShortcuts() {
-  const [categories, setCategories] = useState(() => homeCategories([]));
+/** initial: the root categories rendered on the server (with their API images), refreshed by the catalog of the header */
+export function HomeCategoryShortcuts({ initial }: { initial?: HomeCategory[] }) {
+  const [categories, setCategories] = useState(() => initial?.length ? initial : homeCategories([]));
   const section = useRef<HTMLElement>(null);
   const disclosure = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -79,8 +81,8 @@ export function HomeCategoryShortcuts() {
       <ChevronDown size={18} aria-hidden="true" />
     </button>}
     <nav id="home-category-shortcuts" className={styles.categories} aria-labelledby="home-category-title">
-      {categories.slice(0, desktopShortcutCount).map(categoryShortcut)}
-      <div className={styles.extraCategories}>{categories.slice(desktopShortcutCount).map(categoryShortcut)}</div>
+      {categories.slice(0, desktopShortcutCount).map(category => categoryShortcut(category, true))}
+      <div className={styles.extraCategories}>{categories.slice(desktopShortcutCount).map(category => categoryShortcut(category, false))}</div>
     </nav>
   </section>;
 }

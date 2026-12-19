@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { existsSync } from "node:fs";
 import { getReaderPosts, getPostBySlug, postInfo } from "./api";
 import { postDirectory } from "./filter-config";
 import { withLocalGuides } from "./local-guides";
 import { postEntry, rankEntries } from "../search/universal-search";
-import { guideDesign } from "./guide-cover";
-import atlas from "../../components/catalog-photo-index.json";
+import { guideDesign } from "./guide-design";
 
 const fixture = { id:7, slug:"asdsad", title:"asdsad" };
 const real = { id:10, slug:"ev", title:"Mənzil axtarışım" };
@@ -39,7 +37,8 @@ test("Local guides share home, filtered directory, search and detail content, wi
     assert.equal(postDirectory(articles,{ postCategory:postInfo(article).category }).results[0].id,article.id);
     const design = guideDesign[article.localGuide];
     assert.match(design.href,/^\/(full-search|ad\/create|ownerships|own\/)/);
-    for (const photo of design.photos) assert.ok(existsSync("public" + atlas[photo].file));
+    // category ids: their pictures are the category images of the API
+    for (const photo of design.photos) assert.ok(Number.isInteger(photo) && photo > 0);
   }
   assert.equal(calls.mock.callCount(),1);
   assert.equal(rankEntries(articles,"Excel",postEntry,"posts")[0].item.localGuide,"course");

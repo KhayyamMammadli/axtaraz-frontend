@@ -1,5 +1,6 @@
 import styles from "@/features/ownerships/business-directory.module.css";
 import { SearchMark } from "@/components/search-mark";
+import { ArrowRight, Check, Star, User } from "lucide-react";
 import type { Metadata } from "next";
 import { LoginLink } from "@/features/auth/login-link";
 import Link from "next/link";
@@ -31,17 +32,17 @@ export default async function OwnershipsPage({ searchParams }: { searchParams: P
       {results.length > 0 && !filters.selected.sort && <p><small>✓ Seçilmiş bizneslər əvvəl göstərilir. Premium paket də bu üstünlüyü verir.</small></p>}
       <BusinessResults items={results} scope={businessDirectoryHref(filters.title, filters.selected, 1)} />
       <section className="business-promo">
-        <span className="business-promo-icon" aria-hidden="true"><i className="business-promo-glyph">&#xf00c;</i></span>
+        <span className="business-promo-icon" aria-hidden="true"><Check className="business-promo-glyph" size="1em" strokeWidth={3}/></span>
         <div>
           <h2>Biznesiniz daha çox görünsün.</h2>
           <p>Seçilmiş olun və minlərlə müştəriyə çatın.</p>
           <ul className="business-promo-benefits">
             <li><SearchMark size={13} className="business-promo-glyph"/>Axtarışlarda ön sıralarda</li>
-            <li><i className="business-promo-glyph" aria-hidden="true">&#xf007;</i>Daha çox baxış</li>
-            <li><i className="business-promo-glyph" aria-hidden="true">&#xf006;</i>Daha çox müştəri</li>
+            <li><User className="business-promo-glyph" size="1em" fill="currentColor" aria-hidden="true"/>Daha çox baxış</li>
+            <li><Star className="business-promo-glyph" size="1em" aria-hidden="true"/>Daha çox müştəri</li>
           </ul>
         </div>
-        <LoginLink>Seçilmiş ol <i className="business-promo-glyph" aria-hidden="true">&#xf061;</i></LoginLink>
+        <LoginLink>Seçilmiş ol <ArrowRight className="business-promo-glyph" size="1em" strokeWidth={3} aria-hidden="true"/></LoginLink>
       </section>
     </div>
   );

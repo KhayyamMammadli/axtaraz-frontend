@@ -78,7 +78,7 @@ export function DesktopCatalog({ categories, close }: { categories: CatalogCateg
     };
     const label = <>
       <span className={styles.icon} aria-hidden="true">
-        <CatalogPhotoIcon categoryId={category.photoKey ?? category.iconId ?? category.id} size={depth === 0 ? 34 : 30} fallback={
+        <CatalogPhotoIcon categoryId={category.photoKey ?? category.iconId ?? category.id} src={category.photoKey || category.iconId ? undefined : category.image} size={depth === 0 ? 34 : 30} fallback={
           rootIllustrated ? <CatalogRootIllustration categoryId={category.id} size={28} /> : <Icon size={depth === 0 ? 20 : 18} strokeWidth={1.7} />
         } />
       </span>

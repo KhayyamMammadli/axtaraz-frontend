@@ -1,14 +1,5 @@
-.listing-service-icon--vip{
-  background:linear-gradient(105deg,#ffbc29 0 42%,#fff6cf 50%,#ffbc29 58% 100%) 100% 0/300% 100%;
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 0 2px #ffbc2966);
-  animation:vip-shine 2.8s ease-in-out infinite;
-}
+.listing-service-icon>svg{display:block}
 .listing-service-icon--urgent{color:var(--brand-dark,#e82e43);animation:urgent-buzz 3.6s linear infinite}
-@keyframes vip-shine{
-  0%{background-position:100% 0}
-  55%,100%{background-position:0 0}
-}
 @keyframes urgent-buzz{
   0%,58%,92%,100%{transform:none;filter:none}
   60%{transform:translate(-1px,.5px) rotate(-7deg) scale(1.12);filter:drop-shadow(0 0 3px #e82e4359)}
@@ -21,5 +12,5 @@
   88%{transform:translate(.5px,0) rotate(2deg)}
 }
 @media(prefers-reduced-motion:reduce){
-  .listing-service-icon--vip,.listing-service-icon--urgent{animation:none}
+  .listing-service-icon--urgent{animation:none}
 }

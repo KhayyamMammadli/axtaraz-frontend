@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'" },
       ],
+    }, {
+      // public/img: Next sends max-age=0 and Cloudflare turned it into 4 hours. 30 days in the browser: a changed
+      // picture gets a new file name (like catalog-photos/*-v3), otherwise visitors may keep the old one that long.
+      source: "/img/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }],
     }];
   },
   // Ad pages moved from /product to /ad: old links (search engines, notifications, payment returns) keep working

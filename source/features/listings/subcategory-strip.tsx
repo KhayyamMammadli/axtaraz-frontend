@@ -10,7 +10,7 @@ import type { productTypeStrip } from "./product-type-strip";
 import { ProductTypeIcon } from "./product-type-icon";
 import styles from "./subcategory-strip.module.css";
 
-type Item = Pick<CatalogCategory, "id" | "title" | "iconId" | "photoKey"> & { href: string };
+type Item = Pick<CatalogCategory, "id" | "title" | "iconId" | "photoKey" | "image"> & { href: string };
 
 export type CategoryNavigation = {
   parentId: number;
@@ -99,7 +99,7 @@ export function SubcategoryStrip({ parentId, heading, items, types, onSelect, pe
         const Icon = getCatalogCategoryIcon(iconId, parentIcon);
         return <Link key={item.id} href={item.href} title={item.title} prefetch={false}>
           <span className={styles.art} aria-hidden="true">
-            <CatalogPhotoIcon categoryId={item.photoKey ?? iconId} size={56} fallback={<Icon size={26} strokeWidth={1.7} />} />
+            <CatalogPhotoIcon categoryId={item.photoKey ?? iconId} src={item.photoKey || item.iconId ? undefined : item.image} size={56} fallback={<Icon size={26} strokeWidth={1.7} />} />
           </span>
           <span>{item.title}</span>
         </Link>;

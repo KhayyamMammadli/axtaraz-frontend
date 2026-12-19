@@ -7,6 +7,8 @@ import { fetchCatalog, type ApiCategory } from "@/features/categories/catalog";
 /** Header catalog: category tree with active ad counts (own + descendants), GET {api}/listings/catalog (Redis-cached there). */
 
 const toCount = (value: unknown) => { const count = Number(value); return Number.isInteger(count) && count > 0 ? count : 0; };
+// Only an absolute http(s) address of the storage server is an image (an older API answer gave site paths)
+const toImage = (value: unknown) => typeof value === "string" && /^https?:\/\//.test(value) ? value : null;
 
 function clean(items: ApiCategory[]): CatalogCategory[] {
   return items.map(item => {
@@ -16,7 +18,7 @@ function clean(items: ApiCategory[]): CatalogCategory[] {
     const count = item.product_total_count !== undefined ? toCount(item.product_total_count) : toCount(item.products_count) + children.reduce((sum, child) => sum + child.count, 0);
 
     const title = normalizeCatalogTitle(item.title);
-    return { id: item.id, title, slug: typeof item.slug === "string" && item.slug ? item.slug : null, count, children };
+    return { id: item.id, title, slug: typeof item.slug === "string" && item.slug ? item.slug : null, image: toImage(item.attachment), count, children };
   });
 }
 

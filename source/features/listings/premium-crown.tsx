@@ -31,8 +31,12 @@ export function PremiumCrown() {
           <polygon className={styles.shine} points="0,3 4,3 0,20 -4,20" fill="#fff" opacity=".85" />
         </g>
         <circle className={styles.dot} cx="2.6" cy="5.2" r="2.1" />
-        <circle className={`${styles.dot} ${styles.centerDot}`} cx="12" cy="2.6" r="2.1" />
-        <circle className={`${styles.dot} ${styles.lastDot}`} cx="21.4" cy="5.2" r="2.1" />
+        <circle className={styles.dot} cx="12" cy="2.6" r="2.1" />
+        <circle className={styles.dot} cx="21.4" cy="5.2" r="2.1" />
+        {/* The lit dots fade in and out over the orange ones (opacity, not fill: a compositor animation) */}
+        <circle className={styles.glow} cx="2.6" cy="5.2" r="2.1" />
+        <circle className={`${styles.glow} ${styles.centerDot}`} cx="12" cy="2.6" r="2.1" />
+        <circle className={`${styles.glow} ${styles.lastDot}`} cx="21.4" cy="5.2" r="2.1" />
       </svg>
     </span>
   );

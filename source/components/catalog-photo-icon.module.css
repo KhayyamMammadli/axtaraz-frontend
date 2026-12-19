@@ -6,10 +6,12 @@
   pointer-events: none;
 }
 
-.atlas {
-  position: absolute;
+.photo {
   display: block;
+  width: 100%;
+  height: 100%;
   max-width: none;
   max-height: none;
+  object-fit: contain;
   user-select: none;
 }

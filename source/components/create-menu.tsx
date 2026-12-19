@@ -7,15 +7,16 @@ import { AD_TYPES } from "@/features/listings/ad-types";
 import { GlitterJar } from "@/components/glitter-jar";
 import { ArrowLeft, ChevronRight, Plus, Megaphone, Store, Rss, Tag, CircleAlert } from "lucide-react";
 
+// The icons of the mobile menu (lucide): no icon font is loaded for the desktop menu
 const items = [
-  { label: "Biznes", href: "/ownerships/create", icon: "\uf54e" },
-  { label: "Bloq", href: "/posts/create", icon: "\uf781" },
+  { label: "Biznes", href: "/ownerships/create", icon: Store },
+  { label: "Bloq", href: "/posts/create", icon: Rss },
 ];
 
 const adTypes = [
-  { type: AD_TYPES.OFFER, label: "Təklif edilir", description: "Məhsul və ya xidmət təklif edirəm", icon: "\uf02c" },
+  { type: AD_TYPES.OFFER, label: "Təklif edilir", description: "Məhsul və ya xidmət təklif edirəm", icon: Tag },
   { type: AD_TYPES.WANTED, label: "Axtarılır", description: "Məhsul, xidmət və ya əmlak axtarıram" },
-  { type: AD_TYPES.LOST, label: "İtkin", description: "İtmiş əşya və ya digər itki barədə", icon: "\uf06a" },
+  { type: AD_TYPES.LOST, label: "İtkin", description: "İtmiş əşya və ya digər itki barədə", icon: CircleAlert },
 ];
 
 export function CreateMenu({ compact = false, mobile = false }: { compact?: boolean; mobile?: boolean }) {
@@ -48,12 +49,12 @@ export function CreateMenu({ compact = false, mobile = false }: { compact?: bool
     </nav>}
     {!mobile && open && <nav className="create-dropdown" aria-label="Yeni yarat">
       <div className={`create-ad-group${adsOpen ? " is-open" : ""}`} onMouseEnter={() => setAdsOpen(true)} onMouseLeave={() => setAdsOpen(false)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setAdsOpen(false); }}>
-        <button type="button" className="create-ad-trigger" aria-expanded={adsOpen} onFocus={() => setAdsOpen(true)} onClick={() => setAdsOpen(true)}><span className="create-item-icon" aria-hidden="true">{"\uf0a1"}</span><span>Elan</span><ChevronRight size={17}/></button>
+        <button type="button" className="create-ad-trigger" aria-expanded={adsOpen} onFocus={() => setAdsOpen(true)} onClick={() => setAdsOpen(true)}><span className="create-item-icon" aria-hidden="true"><Megaphone size="1em" strokeWidth={2}/></span><span>Elan</span><ChevronRight size={17}/></button>
         {adsOpen && <div className="create-ad-submenu" aria-label="Elan növünü seçin">
-          {adTypes.map(item => <Link key={item.type} href={`/ad/create?type=${item.type}`} onClick={() => { setOpen(false); setAdsOpen(false); }}><span className="create-ad-icon" aria-hidden="true">{item.type === AD_TYPES.WANTED ? <SearchMark size={18}/> : item.icon}</span><span><strong>{item.label}</strong><small>{item.description}</small></span></Link>)}
+          {adTypes.map(item => <Link key={item.type} href={`/ad/create?type=${item.type}`} onClick={() => { setOpen(false); setAdsOpen(false); }}><span className="create-ad-icon" aria-hidden="true">{item.type === AD_TYPES.WANTED ? <SearchMark size={18}/> : item.icon && <item.icon size="1em" strokeWidth={2}/>}</span><span><strong>{item.label}</strong><small>{item.description}</small></span></Link>)}
         </div>}
       </div>
-      {items.map(item => <Link key={item.label} href={item.href} onClick={() => setOpen(false)}><span className="create-item-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span><ChevronRight size={17}/></Link>)}
+      {items.map(item => <Link key={item.label} href={item.href} onClick={() => setOpen(false)}><span className="create-item-icon" aria-hidden="true"><item.icon size="1em" strokeWidth={2}/></span><span>{item.label}</span><ChevronRight size={17}/></Link>)}
     </nav>}
   </div>;
 }

@@ -5,9 +5,12 @@ import { usePathname } from "next/navigation";
 import { Bot, X } from "lucide-react";
 import { useSession } from "@/features/auth/session";
 import { badgeCount } from "@/features/realtime/format";
-import { SupportBot } from "./support-bot";
+import dynamic from "next/dynamic";
 import { useSupportUnread } from "./use-support-unread";
 import styles from "./support.module.css";
+
+// The bot opens on a click and few visitors open it: its code is loaded then, not with every page
+const SupportBot = dynamic(() => import("./support-bot").then(module => module.SupportBot));
 
 /**
  * Floating support button (bottom right) of every visitor, guests too. It opens the support bot (the tree of the
