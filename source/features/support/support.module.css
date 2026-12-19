@@ -56,7 +56,7 @@
 .closedNote button{padding:0;border:0;background:none;color:#e82e43;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 
 /* Floating support button (app/layout.tsx): above the mobile bottom nav (z-index 80), below drawers and dialogs (100+). */
-.fab{position:fixed;z-index:85;right:24px;bottom:24px;width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:#fa3a4d;color:#fff;box-shadow:0 10px 26px rgba(250,58,77,.34);transition:transform .16s,background .16s}
+.fab{position:fixed;z-index:85;right:24px;bottom:24px;width:56px;height:56px;display:grid;place-items:center;border:0;border-radius:50%;background:#fa3a4d;color:#fff;box-shadow:0 10px 26px rgba(250,58,77,.34);transition:transform .16s,background .16s}
 .fab:hover{background:#e82e43;transform:translateY(-2px)}
 .fab:focus-visible{outline:3px solid #171a22;outline-offset:3px}
 .fab svg{position:relative;width:27px;height:27px;transform-origin:50% 85%;animation:fabWiggle 5s ease-in-out infinite}
