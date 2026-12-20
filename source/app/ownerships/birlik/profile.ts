@@ -13,6 +13,7 @@ export const birlikCard = {
   title: "Birlik İş Adamları Cəmiyyəti",
   level: "premium",
   recommended: false,
+  address: "Bakı, Əhməd Rəcəbli küçəsi 233, Çinar Park Biznes Mərkəzi, bina 6, blok B, 5-ci mərtəbə",
   main_image: symbol.src,
   cover_image: brand.src,
   work_days: workDays,

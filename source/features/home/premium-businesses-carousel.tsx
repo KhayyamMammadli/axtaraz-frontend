@@ -1,6 +1,7 @@
 "use client";
 
 import { businessCardIcons, businessCards, type LocalPreview } from "@/features/ownerships/business-cards";
+import { publicBusinessLocation } from "@/features/ownerships/business-contact";
 import { FeaturedBadge } from "@/features/ownerships/featured-badge";
 
 import Link from "next/link";
@@ -83,7 +84,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
     coverRef.current?.click();
   }
 
-  const address = business.address?.trim() || business.city?.title?.trim();
+  const address = publicBusinessLocation(business).address?.trim() || business.city?.title?.trim();
   const category = business.category?.title?.trim() ?? "";
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;

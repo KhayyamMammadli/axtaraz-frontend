@@ -1,4 +1,30 @@
 import type { Ownership } from "./api";
+import { academyId } from "./business-cards";
+
+// Display only. Keep the previous public pin from AveoAcademy until the API
+// includes its address. A cleared or updated address always takes precedence.
+export function publicBusinessLocation(business: Ownership): Ownership {
+  if (business.address !== undefined || business.id !== academyId || business.subdomain !== "aveoacademy") return business;
+  return {
+    ...business,
+    address: "Bakı, Mehdi Hüseyn küçəsi 1",
+    latitude: business.latitude ?? business.lat ?? 40.35717134207949,
+    longitude: business.longitude ?? business.lng ?? 49.82639231470553,
+  };
+}
+
+// Keep indoor directions in the profile and clipboard, outside the map query.
+export function mapSearchAddress(address: string) {
+  return address.split(/,\s*(?:blok\s+|mənzil\s+|\d+-[a-zıü]+\s+mərtəbə)/iu, 1)[0].trim() || address;
+}
+
+export function wazeDirections(destination: string, hasCoordinates: boolean) {
+  const params = new URLSearchParams();
+  params.set(hasCoordinates ? "ll" : "q", destination);
+  if (hasCoordinates) params.set("navigate", "yes");
+  params.set("utm_source", "axtar.az");
+  return "https://www.waze.com/ul?" + params;
+}
 
 /** Normalize complete Azerbaijani phone numbers without silently dropping extra digits. */
 export function businessPhoneNumber(value: string) {
