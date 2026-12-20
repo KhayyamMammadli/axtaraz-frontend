@@ -332,7 +332,8 @@ export function SiteHeader(){
   const isAuthRoute = pathname === "/login" || pathname === "/register" || pathname === "/forgot-password" || pathname === "/verify-otp";
   const isMessagesRoute = pathname.startsWith("/messages");
   const hasStickyFilters = filterDirectoryPath.test(pathname);
-  const hasScrollLinkedHeader = !isAuthRoute && !isMessagesRoute && pathname !== "/ad/create" && pathname !== "/posts/create" && !pathname.startsWith("/ownerships/");
+  const isBusinessDirectory = pathname === "/ownerships" || pathname === "/ownerships/";
+  const hasScrollLinkedHeader = !isBusinessDirectory && !isAuthRoute && !isMessagesRoute && pathname !== "/ad/create" && pathname !== "/posts/create" && !pathname.startsWith("/ownerships/");
   const compactRef=useRef(false);
   const headerRef=useRef<HTMLElement>(null);
   const CatalogIcon = catalogOpen ? X : LayoutGrid;
@@ -478,7 +479,7 @@ export function SiteHeader(){
       document.removeEventListener("focusout", scheduleUpdate);
     };
   }, [pathname, hasScrollLinkedHeader, catalogOpen, mobileMenu]);
-  return <><header ref={headerRef} className={`${(compact || isAuthRoute) && !isMessagesRoute ? "site-header is-compact" : "site-header"}${hasScrollLinkedHeader ? " scroll-linked-header" : ""}${hasStickyFilters ? " has-sticky-filters" : ""}${isMessagesRoute ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
+  return <><header ref={headerRef} className={`${(compact || isBusinessDirectory || isAuthRoute) && !isMessagesRoute ? "site-header is-compact" : "site-header"}${hasScrollLinkedHeader ? " scroll-linked-header" : ""}${hasStickyFilters ? " has-sticky-filters" : ""}${isMessagesRoute ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
     <div className="topbar" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="topbar-inner page-shell-wide">
       <Link href="/" className="brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="axtar.az" width={191} height={40}/></Link>
       <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={event => togglePanel(event.currentTarget, "menu")}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>
@@ -494,6 +495,7 @@ export function SiteHeader(){
     </div>{catalogOpen&&<CatalogPanel id="desktop-catalog" close={navigateFromCatalog}/>}</div>}
     <div className="compact-header page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && !compact}>
       <Link href="/" className="compact-brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="" width={191} height={40}/></Link>
+      {isBusinessDirectory && <SectionNavigation/>}
       {!pathname.startsWith("/messages")&&<><div className="compact-catalog-wrap">
       <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={event => togglePanel(event.currentTarget, "catalog")} onKeyDown={catalogKeyboard}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
         {catalogOpen&&<CatalogPanel id="compact-catalog" close={navigateFromCatalog}/>}

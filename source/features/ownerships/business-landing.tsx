@@ -41,24 +41,26 @@ const steps = [
 function Intro({ exampleHref }: { exampleHref: string }) {
   const router = useRouter();
   return <div className={styles.intro}>
-    <div className={editor.heading}>
-      <Link href="/ownerships" aria-label="Geri" onNavigate={event => {
+    <div className={styles.nav}>
+      <Link className={styles.back} href="/ownerships" aria-label="Geri" onNavigate={event => {
         const previous = previousPage();
-        if (previous && !previous.pathname.startsWith("/ownerships/create/")) {
+        if (previous && !previous.pathname.startsWith("/ownerships/create")) {
           event.preventDefault();
           router.back();
         }
-      }}><ArrowLeft size={23}/></Link>
-      <h1>Ayrıca sayt qurmadan, domen almadan biznes səhifənizə sahib olun və onu öz saytınız kimi idarə edin.</h1>
+      }}><ArrowLeft size={19}/></Link>
+      <Link className={styles.wordmark} href="/" aria-label="Ana səhifə"><img src="/img/logo.svg" alt="Axtar.az" width={100} height={24}/></Link>
+      <ol aria-label="Biznes yaratma mərhələləri">
+        {steps.map(([full, short], index) => <li key={full} aria-current={index === 0 ? "step" : undefined}>
+          <span>{index + 1}</span><span>{full}</span><span>{short}</span>
+        </li>)}
+      </ol>
     </div>
+    <h1>Biznes səhifənizi yaradın</h1>
+    <p>Ayrıca sayt qurmadan, domen almadan səhifənizi öz saytınız kimi idarə edin.</p>
     <Link className={styles.exampleLink} href={exampleHref} prefetch={false}>
-      Biznes nümunəsinə bax <ArrowRight size={17} aria-hidden="true"/>
+      Biznes nümunəsinə bax <ArrowRight size={16} aria-hidden="true"/>
     </Link>
-    <ol aria-label="Biznes yaratma mərhələləri">
-      {steps.map(([full, short], index) => <li key={full} aria-current={index === 0 ? "step" : undefined}>
-        <span>{index + 1}</span><span>{full}</span><span>{short}</span>
-      </li>)}
-    </ol>
   </div>;
 }
 

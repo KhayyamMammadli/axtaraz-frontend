@@ -22,15 +22,16 @@ export default async function OwnershipsPage({ searchParams }: { searchParams: P
 
   return (
     <div className="page-shell directory-page">
-      <h1 className="sr-only">Bütün bizneslər</h1>
+      <div className={styles.heading}>
+        <h1>Bizneslər</h1>
+        <span role="status">{results.length}<span className="sr-only"> biznes</span></span>
+      </div>
       <BusinessDirectoryFilters {...filters} count={results.length} />
-      <p className={styles.summary} role="status">
-        {filters.title && <span>Bizneslər · “{filters.title}”</span>}
-        <strong>{results.length ? `${results.length} biznes` : "Uyğun biznes tapılmadı."}</strong>
-        {!!filters.selected.delivery?.length && <span>Yalnız çatdırılmanı açıq qeyd edən bizneslər göstərilir.</span>}
-        {!results.length && <Link href="/ownerships">Bütün bizneslərə bax</Link>}
-      </p>
-      {results.length > 0 && !filters.selected.sort && <p><small>✓ Seçilmiş bizneslər əvvəl göstərilir. Premium paket də bu üstünlüyü verir.</small></p>}
+      {!results.length ? (
+        <p className={styles.summary}>Uyğun biznes tapılmadı. <Link href="/ownerships">Bütün bizneslərə bax</Link></p>
+      ) : filters.selected.delivery?.length ? (
+        <p className={styles.summary}>Yalnız çatdırılmanı açıq qeyd edən bizneslər göstərilir.</p>
+      ) : null}
       <BusinessResults items={cards} scope={businessDirectoryHref(filters.title, filters.selected, 1)} />
       <section className="business-promo">
         <span className="business-promo-icon" aria-hidden="true"><Check className="business-promo-glyph" size="1em" strokeWidth={3}/></span>

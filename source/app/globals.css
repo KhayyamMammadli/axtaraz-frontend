@@ -264,6 +264,8 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 
 /* Compact sticky navigation shown after the page starts scrolling. */
 .compact-header{display:none;align-items:center;gap:14px;min-height:70px}
+.compact-header .main-nav{display:none}
+@media(min-width:1100px){.compact-header .main-nav{display:flex;margin:0 6px 0 0}}
 .site-header,.topbar,.searchbar-wrap,.compact-header{transition:min-height .2s ease,padding .2s ease,opacity .16s ease}
 .site-header.is-compact .topbar,.site-header.is-compact .searchbar-wrap{display:none}
 .site-header.is-compact .compact-header{display:flex}
@@ -552,6 +554,7 @@ body:has([data-listing-editor])>.site-header .compact-header{display:none}
 
 /* Scroll the business editor header away before its side panels stick. */
 body:has([data-business-editor])>.site-header{position:relative;top:auto}
+body:has([data-business-landing])>.site-header{display:none}
 body:has([data-business-editor])>.site-header .topbar{display:block}
 body:has([data-business-editor])>.site-header .searchbar-wrap,body:has([data-business-editor])>.site-header .compact-header{display:none}
 
