@@ -43,7 +43,7 @@ type Picture = { id: string; url: string; name: string; file?: File; uploadedNam
 
 const reviewLabel = "Məlumatları yoxla";
 
-export function BusinessEditorEntry(selection: BusinessSelection) {
+export function BusinessEditorEntry({ children, ...selection }: BusinessSelection & { children: React.ReactNode }) {
   const { customer, loading, error } = useSession();
   const next = businessSelectionHref(selection.initialPlan, selection.initialPeriod, true);
   useEffect(() => {
@@ -51,7 +51,7 @@ export function BusinessEditorEntry(selection: BusinessSelection) {
   }, [customer, loading, error, next]);
   if (loading) return <LoadingSpinner label="Hesab yoxlanılır"/>;
   if (!customer && error) return <p className={styles.message} role="alert">{error} <button type="button" onClick={() => void refreshSession()}>Yenidən cəhd et</button></p>;
-  if (!customer) return <BusinessLanding {...selection}/>;
+  if (!customer) return <BusinessLanding {...selection}>{children}</BusinessLanding>;
   return <BusinessEditor key={customer.id} {...selection}/>;
 }
 

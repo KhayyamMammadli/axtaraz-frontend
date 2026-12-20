@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { previousPage } from "@/features/listings/previous-page";
 import editor from "@/components/editor-layout.module.css";
@@ -8,7 +8,7 @@ import { loginLinkClick } from "@/features/auth/login-modal-store";
 import { useSession } from "@/features/auth/session";
 import { businessSelectionHref, planName, type BusinessSelection } from "./business-landing-selection";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Columns3 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Columns3, X } from "lucide-react";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { featureLabel, formatAzn, type BusinessPackage } from "@/features/payments/api";
 import { useBusinessPackages } from "@/features/payments/use-business-packages";
@@ -38,7 +38,8 @@ const steps = [
   ["Təsdiqə göndərmə", "Təsdiq"],
 ];
 
-function Intro() {
+function Intro({ children }: { children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   return <div className={styles.intro}>
     <div className={editor.heading}>
@@ -49,9 +50,28 @@ function Intro() {
           router.back();
         }
       }}><ArrowLeft size={23}/></Link>
-      <h1>Biznesinizi Axtar.az-da yaradın</h1>
+      <h1>Axtar.az-da öz biznes səhifənizə sahib olun</h1>
     </div>
-    <p>Məhsul və xidmətlərinizi bir səhifədə təqdim edin, yeni müştərilər qazanın.</p>
+    <div className={styles.pitch}>
+      <p>Ayrıca sayt qurmağa, domen almağa ehtiyac yoxdur. Biznesinizi təqdim edin, səhifənizi öz saytınız kimi idarə edin.</p>
+      <button className={styles.examplesLink} type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+        Biznes səhifələrinə bax <ArrowUpRight size={17} aria-hidden="true"/>
+      </button>
+    </div>
+    <dialog className={styles.examples} ref={dialog} aria-labelledby="business-examples-title"
+      onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+      <div>
+        <header>
+          <h2 id="business-examples-title">Biznes səhifələri</h2>
+          <button type="button" aria-label="Bağla" onClick={() => dialog.current?.close()}><X size={19}/></button>
+        </header>
+        {children}
+        <a className={styles.directory} href="/ownerships" target="_blank" rel="noopener">
+          Bütün bizneslərə bax <ArrowRight size={17} aria-hidden="true"/>
+          <span className="sr-only">Yeni vərəqdə açılır</span>
+        </a>
+      </div>
+    </dialog>
     <ol aria-label="Biznes yaratma mərhələləri">
       {steps.map(([full, short], index) => <li key={full} aria-current={index === 0 ? "step" : undefined}>
         <span>{index + 1}</span><span>{full}</span><span>{short}</span>
@@ -135,7 +155,7 @@ function Comparison({ plans, chosen }: { plans: BusinessPackage[]; chosen: Busin
   </div>;
 }
 
-export function BusinessLanding({ initialPlan, initialPeriod }: BusinessSelection) {
+export function BusinessLanding({ initialPlan, initialPeriod, children }: BusinessSelection & { children: ReactNode }) {
   const { customer } = useSession();
   const { plans, loading, error, retry } = useBusinessPackages();
   const [comparing, setComparing] = useState(false);
@@ -157,7 +177,7 @@ export function BusinessLanding({ initialPlan, initialPeriod }: BusinessSelectio
   }
 
   return <div className={editor.editor + " page-shell " + styles.page} data-business-editor data-business-landing>
-    <Intro/>
+    <Intro>{children}</Intro>
     {loading ? <LoadingSpinner label="Paketlər yüklənir"/> : error ? <p className={styles.error} role="alert">
       {error} <button type="button" onClick={retry}>Yenidən cəhd et</button>
     </p> : !chosen || !price ? <p className={styles.error} role="status">Hazırda aktiv paket yoxdur.</p> : <>
