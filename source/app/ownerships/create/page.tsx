@@ -4,7 +4,7 @@ import { readBusinessSelection, type ExampleParams } from "@/features/ownerships
 
 export const metadata: Metadata = {
   title: "Biznes səhifəsi yarat",
-  description: "Ayrıca sayt qurmağa və domen almağa ehtiyac yoxdur. Biznes məlumatlarınızı yerləşdirin, səhifənizi öz saytınız kimi idarə edin.",
+  description: "Ayrıca sayt qurmadan, domen almadan biznes səhifənizə sahib olun və onu öz saytınız kimi idarə edin.",
 };
 
 export default async function BusinessCreatePage({ searchParams }: { searchParams: Promise<ExampleParams> }) {

@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronDown, Minus } from "lucide-react";
+import { ArrowRight, Check, Minus } from "lucide-react";
 import { members } from "./members";
 import styles from "./birlik.module.css";
 
@@ -41,26 +41,16 @@ export function Memberships() {
   return <section className={styles.memberships}>
     <h2>Üzvlük paketləri</h2>
     <p>İştirak limitləri bir il üçün nəzərdə tutulub.</p>
-    <div className={styles.packages}>
-      {plans.map((plan, i) => <article key={plan}>
-        <h3>{plan}</h3>
-        <dl>{[visits, tribune, training].map(row =>
-          <div key={row[0]}><dt>{row[0]}</dt><dd>{row[i + 1]}</dd></div>)}</dl>
-      </article>)}
+    <div className={styles.matrix} role="region" aria-label="Üzvlük imkanları" tabIndex={0}>
+      <table aria-label="Üzvlük paketlərinin müqayisəsi">
+        <thead><tr><th scope="col">İmkanlar ({benefits.length})</th>{plans.map(plan => <th key={plan} scope="col">{plan}</th>)}</tr></thead>
+        <tbody>{benefits.map(([name, ...values]) => <tr key={name}>
+          <th scope="row">{name}</th>
+          {values.map((value, i) => <td key={plans[i]}>{value === true ? <Check size={17} aria-label="Daxildir"/>
+            : value === false ? <Minus size={15} aria-label="Daxil deyil"/> : value}</td>)}
+        </tr>)}</tbody>
+      </table>
     </div>
-    <details>
-      <summary>{benefits.length} üzvlük imkanını müqayisə et <ChevronDown size={18}/></summary>
-      <div className={styles.matrix} role="region" aria-label="Üzvlük imkanları" tabIndex={0}>
-        <table>
-          <thead><tr><th scope="col">İmkanlar</th>{plans.map(plan => <th key={plan} scope="col">{plan}</th>)}</tr></thead>
-          <tbody>{benefits.map(([name, ...values]) => <tr key={name}>
-            <th scope="row">{name}</th>
-            {values.map((value, i) => <td key={plans[i]}>{value === true ? <Check size={17} aria-label="Daxildir"/>
-              : value === false ? <Minus size={15} aria-label="Daxil deyil"/> : value}</td>)}
-          </tr>)}</tbody>
-        </table>
-      </div>
-    </details>
     <p>Üzvlük şərtlərini öyrənmək istəyirsiniz? <a href="#business-contact">Əlaqə saxla <ArrowRight size={16} aria-hidden="true"/></a></p>
   </section>;
 }

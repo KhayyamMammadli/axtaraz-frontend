@@ -49,14 +49,11 @@ function Intro({ exampleHref }: { exampleHref: string }) {
           router.back();
         }
       }}><ArrowLeft size={23}/></Link>
-      <h1>Ayrıca sayt qurmağa və domen almağa ehtiyac yoxdur.</h1>
+      <h1>Ayrıca sayt qurmadan, domen almadan biznes səhifənizə sahib olun və onu öz saytınız kimi idarə edin.</h1>
     </div>
-    <div className={styles.pitch}>
-      <p>Biznes məlumatlarınızı yerləşdirin, səhifənizi öz saytınız kimi idarə edin.</p>
-      <Link className={styles.exampleLink} href={exampleHref} prefetch={false}>
-        Biznes nümunəsinə bax <ArrowRight size={17} aria-hidden="true"/>
-      </Link>
-    </div>
+    <Link className={styles.exampleLink} href={exampleHref} prefetch={false}>
+      Biznes nümunəsinə bax <ArrowRight size={17} aria-hidden="true"/>
+    </Link>
     <ol aria-label="Biznes yaratma mərhələləri">
       {steps.map(([full, short], index) => <li key={full} aria-current={index === 0 ? "step" : undefined}>
         <span>{index + 1}</span><span>{full}</span><span>{short}</span>

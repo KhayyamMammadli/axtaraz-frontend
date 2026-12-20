@@ -13,12 +13,16 @@ test("combined views respect official totals and distinguish a missing count fro
   assert.equal(businessViews(Number.MAX_SAFE_INTEGER, 10, 0).totalViews, null);
 });
 
-test("the profile displays a plain total or a marked lower bound, never a false total", () => {
+test("the profile displays plain numbers and explains the source when one count is missing", () => {
   assert.equal(publicViewCount(businessViews(11, 20, 15))?.text, "31");
   assert.equal(publicViewCount(businessViews(11, null, 15))?.text, "26");
   assert.equal(publicViewCount(businessViews(0, 0, 15))?.text, "0");
-  assert.equal(publicViewCount(businessViews(null, null, 315))?.text, "315+");
-  assert.equal(publicViewCount(businessViews(12, null, null))?.text, "12+");
+  const listings = publicViewCount(businessViews(null, null, 315));
+  assert.equal(listings?.text, "315");
+  assert.match(listings!.explanation, /^Elanlara 315 baxış/);
+  const profile = publicViewCount(businessViews(12, null, null));
+  assert.equal(profile?.text, "12");
+  assert.match(profile!.explanation, /^Profilə 12 baxış/);
   assert.equal(publicViewCount(businessViews(null, null, null)), null);
   assert.equal(publicViewCount(businessViews(null, null, 0)), null);
   assert.equal(publicViewCount(businessViews(Number.MAX_SAFE_INTEGER, 1, null)), null);

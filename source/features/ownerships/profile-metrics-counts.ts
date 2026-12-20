@@ -35,7 +35,7 @@ export function businessViews(profile: unknown, aggregate: unknown, inventory: u
   return { views, listingViews, totalViews };
 }
 
-// A missing counter is unknown, not zero. Only show a lower bound when one side is available.
+// A missing counter is unknown. Identify the available source in the tooltip.
 export function publicViewCount({ views, listingViews, totalViews }: ReturnType<typeof businessViews>) {
   const format = (value: number) => value.toLocaleString("az-AZ");
   if (totalViews !== null && views !== null && listingViews !== null) {
@@ -47,9 +47,10 @@ export function publicViewCount({ views, listingViews, totalViews }: ReturnType<
   if (views !== null && listingViews !== null) return null;
   const known = views ?? listingViews;
   if (!known) return null;
+  const source = views === null ? "Elanlara" : "Profilə";
   const missing = views === null ? "Profilin" : "Elanların";
   return {
-    text: format(known) + "+",
-    explanation: `Ən azı ${format(known)} baxış. ${missing} baxış sayı hələ məlum deyil.`,
+    text: format(known),
+    explanation: `${source} ${format(known)} baxış. ${missing} baxış sayı hələ məlum deyil.`,
   };
 }

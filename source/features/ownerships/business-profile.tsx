@@ -9,7 +9,7 @@ import { FeaturedBadge } from "@/features/ownerships/featured-badge";
 import { CardRegistry } from "./card-registry";
 import { ProfileAnalytics } from "./profile-analytics";
 import { publicViewCount } from "./profile-metrics-counts";
-import { useProfileMetrics } from "./profile-metrics";
+import { usePreviewViews, useProfileMetrics } from "./profile-metrics";
 import { SocialChannels } from "./social-channels";
 import { businessSocialLinks } from "./social-links";
 import { isLocalProfile, type LocalProfile } from "./profile-card-data";
@@ -125,7 +125,9 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
   const phoneHref = digits ? `tel:${phone.startsWith("+") || digits.startsWith("994") ? "+" : ""}${digits}` : "";
   const hiddenPhone = !phoneHref && business.has_phone === true && business.id > 0 && !draft && !sample;
   const metrics = useProfileMetrics(business, demoOwner, offers?.listingViews, draft || access.checking);
-  const viewCount = publicViewCount(metrics);
+  const local = draft && isLocalProfile(business, localProfile);
+  const previewViews = usePreviewViews(local ? localProfile : undefined);
+  const viewCount = previewViews ?? publicViewCount(metrics);
   const [revealed, setRevealed] = useState<string[]>([]);
   function phoneAction(href: string, label = "Telefon", sticky = false) {
     const shown = revealed.includes(href);
@@ -216,7 +218,6 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
   const showOffers = !draft && enabled("products") && Boolean(count || offers?.items.length || !offers || query || categoryId || adType);
   const contacts = businessChatContacts(business.id, offers?.contacts ?? []);
   const { cards, discounts } = useActiveOffers(offers);
-  const local = draft && isLocalProfile(business, localProfile);
   const showCards = local || business.status === "active";
   const questions = businessQuestionChannels(shownBusiness);
   const localChannel = local && businessWhatsApp(business.whatsapp);
