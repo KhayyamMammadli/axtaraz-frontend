@@ -1,0 +1,20 @@
+.profile img[alt$="loqosu"] { object-fit: contain; padding: 13%; background: white; }
+.directory h2 { margin: 0 0 18px; font-size: clamp(21px, 2vw, 26px); font-weight: 620; letter-spacing: -.035em; }
+.directory > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.directory a {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 18px 8px;
+  padding: 20px; border: 1px solid var(--line); border-radius: 18px;
+  color: var(--ink); font-size: 16px; font-weight: 550; text-decoration: none;
+  box-shadow: 0 3px 12px #22275706;
+}
+.directory a > svg:first-child { grid-column: 1/-1; color: var(--brand-logo); }
+.directory a > svg:last-child { color: var(--b-muted); }
+.directory a:is(:hover, :focus-visible) { background: var(--brand-blush); color: var(--brand-logo); }
+@media (max-width: 1030px) {
+  .directory > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .directory > div { grid-template-columns: 1fr; gap: 8px; }
+  .directory a { grid-template-columns: auto 1fr auto; gap: 12px; padding: 15px; font-size: 15px; border-radius: 14px; }
+  .directory a > svg:first-child { grid-column: auto; }
+}

@@ -1,17 +1,17 @@
 import type { Ownership } from "./api";
 import { businessPhoneNumber } from "./business-contact";
 
-export type LocalProfile = "birlik";
+export type LocalProfile = "birlik" | "tedu";
 type CardIdentity = Pick<Ownership, "id" | "status">;
 
 export function isLocalProfile(business: CardIdentity, localProfile?: LocalProfile) {
-  return process.env.NODE_ENV !== "production" && localProfile === "birlik"
+  return process.env.NODE_ENV !== "production" && (localProfile === "birlik" || localProfile === "tedu")
     && business.id === 0 && business.status === "draft";
 }
 
 export function cardDestination(business: CardIdentity, origin: string, localProfile?: LocalProfile) {
   if (isLocalProfile(business, localProfile)) {
-    const url = new URL("/ownerships/birlik", origin);
+    const url = new URL("/ownerships/" + localProfile, origin);
     if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return;
     return { url: url.href, preview: true };
   }

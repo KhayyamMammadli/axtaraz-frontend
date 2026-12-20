@@ -156,3 +156,9 @@
   padding: 11%;
   background: #32376b;
 }
+
+.homePage :global([data-local-profile="/ownerships/tedu"] .bcard-avatar img) {
+  object-fit: contain;
+  padding: 13%;
+  background: white;
+}

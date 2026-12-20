@@ -30,9 +30,9 @@ import diamondStyles from "./business-premium-diamond.module.css";
 const AUTO_SCROLL_MS = 4000;
 const packageLabels: Record<BusinessPackageTier, string> = { start: "Start", business: "Business", premium: "Premium" };
 
-type LocalPreview = {
+export type LocalPreview = {
   business: Ownership;
-  href: "/ownerships/birlik";
+  href: "/ownerships/birlik" | "/ownerships/tedu";
   title: string;
   subtitle: string;
 };
@@ -215,25 +215,24 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
 
 export function PremiumBusinessesCarousel({
   businesses: published,
-  preview,
+  previews,
 }: {
   businesses: Ownership[];
-  preview?: LocalPreview;
+  previews: LocalPreview[];
 }) {
   const businesses = useMemo(() => {
-    if (!preview) return published;
-    const list = [...published];
-    list.splice(1, 0, preview.business);
+    const list: { business: Ownership; preview?: LocalPreview }[] = published.map(business => ({ business }));
+    list.splice(1, 0, ...previews.map(preview => ({ business: preview.business, preview })));
     return list;
-  }, [published, preview]);
+  }, [published, previews]);
   const trackRef = useRef<HTMLDivElement>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
   const [start, setStart] = useState(0);
   const touching = useRef(false);
   const resumeAfter = useRef(0);
   const premiumPreviewId = process.env.NODE_ENV === "development"
-    && !businesses.some(business => activeBusinessTier(business) === "premium")
-    ? (businesses[1] ?? businesses[0])?.id
+    && !businesses.some(({ business }) => activeBusinessTier(business) === "premium")
+    ? (businesses[1] ?? businesses[0])?.business.id
     : undefined;
 
   const scroll = useCallback((direction: -1 | 1, automatic = false) => {
@@ -333,9 +332,8 @@ export function PremiumBusinessesCarousel({
           aria-label="Seçilmiş bizneslər"
           aria-roledescription="karusel"
         >
-          {orderedBusinesses.map((business, index) => (
-            <BusinessCard key={business.id} business={business} showcase
-              preview={business === preview?.business ? preview : undefined}
+          {orderedBusinesses.map(({ business, preview }, index) => (
+            <BusinessCard key={preview?.href ?? business.id} business={business} showcase preview={preview}
               premiumPreview={business.id === premiumPreviewId} priority={index < 4} />
           ))}
         </div>

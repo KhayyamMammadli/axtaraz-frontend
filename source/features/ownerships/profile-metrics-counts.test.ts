@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getOwnershipOffers } from "./api";
-import { businessViews, sumListingViews } from "./profile-metrics-counts";
+import { businessViews, publicViewCount, sumListingViews } from "./profile-metrics-counts";
 
 test("combined views respect official totals and distinguish a missing count from zero", () => {
   assert.deepEqual(businessViews(11, 20, 15), { views: 11, listingViews: 20, totalViews: 31 });
@@ -11,6 +11,17 @@ test("combined views respect official totals and distinguish a missing count fro
   assert.equal(businessViews(11, null, null).totalViews, null);
   assert.equal(businessViews(11, -1, 0.2).totalViews, null);
   assert.equal(businessViews(Number.MAX_SAFE_INTEGER, 10, 0).totalViews, null);
+});
+
+test("the profile displays a plain total or a marked lower bound, never a false total", () => {
+  assert.equal(publicViewCount(businessViews(11, 20, 15))?.text, "31");
+  assert.equal(publicViewCount(businessViews(11, null, 15))?.text, "26");
+  assert.equal(publicViewCount(businessViews(0, 0, 15))?.text, "0");
+  assert.equal(publicViewCount(businessViews(null, null, 315))?.text, "315+");
+  assert.equal(publicViewCount(businessViews(12, null, null))?.text, "12+");
+  assert.equal(publicViewCount(businessViews(null, null, null)), null);
+  assert.equal(publicViewCount(businessViews(null, null, 0)), null);
+  assert.equal(publicViewCount(businessViews(Number.MAX_SAFE_INTEGER, 1, null)), null);
 });
 
 const item = { id: 1, ownership_id: 9, view_count: 8, price: 10, title: "A", image: "", id_slug: "a" };

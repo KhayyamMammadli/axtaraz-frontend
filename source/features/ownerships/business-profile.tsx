@@ -8,6 +8,7 @@ import { FeaturedBadge } from "@/features/ownerships/featured-badge";
 
 import { CardRegistry } from "./card-registry";
 import { ProfileAnalytics } from "./profile-analytics";
+import { publicViewCount } from "./profile-metrics-counts";
 import { useProfileMetrics } from "./profile-metrics";
 import { SocialChannels } from "./social-channels";
 import { businessSocialLinks } from "./social-links";
@@ -123,17 +124,10 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
   const phoneHref = digits ? `tel:${phone.startsWith("+") || digits.startsWith("994") ? "+" : ""}${digits}` : "";
   const hiddenPhone = !phoneHref && business.has_phone === true && business.id > 0 && !draft && !sample;
   const metrics = useProfileMetrics(business, demoOwner, offers?.listingViews, draft || access.checking);
-  const viewCount = metrics.totalViews ?? metrics.views ?? metrics.listingViews;
-  const viewText = viewCount?.toLocaleString("az-AZ");
-  const viewLabel = metrics.totalViews !== null
-    ? `${viewText} ümumi baxış`
-    : `${metrics.views !== null ? "Profilə" : "Elanlara"} ${viewText} baxış`;
-  const viewBreakdown = metrics.totalViews !== null
-    ? `Profilə ${metrics.views?.toLocaleString("az-AZ")} · Elanlara ${metrics.listingViews?.toLocaleString("az-AZ")}`
-    : undefined;
+  const viewCount = publicViewCount(metrics);
   const [revealed, setRevealed] = useState<string[]>([]);
   function phoneAction(href: string, label = "Telefon", sticky = false) {
-    const shown = Boolean(draft && draftHome) || revealed.includes(href);
+    const shown = revealed.includes(href);
     const number = displayPhone(href.slice(4));
     const icon = <Phone size={18} aria-hidden="true"/>;
     const text = shown ? number : "Nömrəni göstər";
@@ -405,8 +399,10 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
             <h1>{business.title}</h1>
             {median && <p className={styles.slogan}>Tipik cavab müddəti · {median}</p>}
             {business.slogan?.trim() && <p className={styles.slogan}>{business.slogan}</p>}
-            {viewCount !== null && <p className={styles.views} title={viewBreakdown}><Eye size={15} aria-hidden="true"/>
-              {viewLabel}{metrics.local && " · bu brauzerdə"}
+            {viewCount && <p className={styles.views} title={viewCount.explanation}>
+              <Eye size={15} aria-hidden="true"/>
+              <span aria-hidden="true">{viewCount.text}</span>
+              <span className="sr-only">{viewCount.explanation}</span>
             </p>}
           </div>
           {showCards && <div className={styles.quickCards}>

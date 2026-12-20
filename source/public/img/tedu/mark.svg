@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 164" role="img" aria-label="TEDU.az">
+  <title>TEDU.az</title>
+  <defs>
+    <linearGradient id="tedu-left" x1="0" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#16D0FF"/>
+      <stop offset="0.48" stop-color="#068CFA"/>
+      <stop offset="1" stop-color="#2452E6"/>
+    </linearGradient>
+    <linearGradient id="tedu-right" x1="0" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#6D65FF"/>
+      <stop offset="0.45" stop-color="#4B43EE"/>
+      <stop offset="1" stop-color="#2C37D7"/>
+    </linearGradient>
+  </defs>
+  <path d="M22 17H64C73 17 79 23 79 32V141C79 146 76 147 72 144L53 127C50 124 48 121 48 116V80C48 71 42 65 33 65H22C11 65 5 58 5 47V34C5 24 12 17 22 17Z" fill="url(#tedu-left)"/>
+  <path d="M100 17H142C152 17 159 24 159 34V47C159 58 153 65 142 65H131C122 65 116 71 116 80V116C116 121 114 124 111 127L92 144C88 147 85 146 85 141V32C85 23 91 17 100 17Z" fill="url(#tedu-right)"/>
+</svg>
