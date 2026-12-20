@@ -1,3 +1,4 @@
+import { readExampleSelection, type ExampleParams } from "@/features/ownerships/business-landing-selection";
 import { profilePosts } from "@/features/ownerships/business-showcase";
 import { localSamplesEnabled } from "@/features/search/sample-access";
 import { AD_TYPE_VALUES } from "@/features/listings/ad-types";
@@ -8,7 +9,7 @@ import { BusinessProfile } from "@/features/ownerships/business-profile";
 
 export default async function BusinessPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ q?: string; page?: string; category_id?: string; ad_type?: string; preview?: string }>;
+  searchParams: Promise<ExampleParams & { q?: string; page?: string; category_id?: string; ad_type?: string; preview?: string }>;
 }) {
   const [{ id }, search] = await Promise.all([params, searchParams]);
   const business = await getOwnershipById(id);
@@ -40,5 +41,5 @@ export default async function BusinessPage({ params, searchParams }: {
       id, title, count: offers ? productCategoryIds.reduce((sum, key) => sum + (offers.categoryCounts.get(key) ?? 0), 0) : undefined,
     }));
   const preview = localSamplesEnabled() && search.preview === "biznes";
-  return <BusinessProfile key={business.id} business={business} preview={preview} posts={profilePosts(posts, business.id, offers?.contacts ?? [])} offers={offers} query={query} page={offers?.page ?? page} categories={menuCategories} categoryId={categoryId} adType={adType}/>;
+  return <BusinessProfile example={readExampleSelection(search)} key={business.id} business={business} preview={preview} posts={profilePosts(posts, business.id, offers?.contacts ?? [])} offers={offers} query={query} page={offers?.page ?? page} categories={menuCategories} categoryId={categoryId} adType={adType}/>;
 }

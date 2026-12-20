@@ -1,14 +1,14 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { previousPage } from "@/features/listings/previous-page";
 import editor from "@/components/editor-layout.module.css";
 import { loginLinkClick } from "@/features/auth/login-modal-store";
 import { useSession } from "@/features/auth/session";
-import { businessSelectionHref, planName, type BusinessSelection } from "./business-landing-selection";
+import { businessSelectionHref, exampleQuery, planName, presentationHref, type BusinessSelection } from "./business-landing-selection";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Columns3, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Columns3 } from "lucide-react";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { featureLabel, formatAzn, type BusinessPackage } from "@/features/payments/api";
 import { useBusinessPackages } from "@/features/payments/use-business-packages";
@@ -38,8 +38,7 @@ const steps = [
   ["Təsdiqə göndərmə", "Təsdiq"],
 ];
 
-function Intro({ children }: { children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+function Intro({ exampleHref }: { exampleHref: string }) {
   const router = useRouter();
   return <div className={styles.intro}>
     <div className={editor.heading}>
@@ -54,24 +53,10 @@ function Intro({ children }: { children: ReactNode }) {
     </div>
     <div className={styles.pitch}>
       <p>Ayrıca sayt qurmağa, domen almağa ehtiyac yoxdur. Biznesinizi təqdim edin, səhifənizi öz saytınız kimi idarə edin.</p>
-      <button className={styles.examplesLink} type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-        Biznes səhifələrinə bax <ArrowUpRight size={17} aria-hidden="true"/>
-      </button>
+      <Link className={styles.exampleLink} href={exampleHref} prefetch={false}>
+        Biznes nümunəsinə bax <ArrowRight size={17} aria-hidden="true"/>
+      </Link>
     </div>
-    <dialog className={styles.examples} ref={dialog} aria-labelledby="business-examples-title"
-      onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
-      <div>
-        <header>
-          <h2 id="business-examples-title">Biznes səhifələri</h2>
-          <button type="button" aria-label="Bağla" onClick={() => dialog.current?.close()}><X size={19}/></button>
-        </header>
-        {children}
-        <a className={styles.directory} href="/ownerships" target="_blank" rel="noopener">
-          Bütün bizneslərə bax <ArrowRight size={17} aria-hidden="true"/>
-          <span className="sr-only">Yeni vərəqdə açılır</span>
-        </a>
-      </div>
-    </dialog>
     <ol aria-label="Biznes yaratma mərhələləri">
       {steps.map(([full, short], index) => <li key={full} aria-current={index === 0 ? "step" : undefined}>
         <span>{index + 1}</span><span>{full}</span><span>{short}</span>
@@ -155,10 +140,10 @@ function Comparison({ plans, chosen }: { plans: BusinessPackage[]; chosen: Busin
   </div>;
 }
 
-export function BusinessLanding({ initialPlan, initialPeriod, children }: BusinessSelection & { children: ReactNode }) {
+export function BusinessLanding({ initialPlan, initialPeriod, initialComparing = false }: BusinessSelection & { initialComparing?: boolean }) {
   const { customer } = useSession();
   const { plans, loading, error, retry } = useBusinessPackages();
-  const [comparing, setComparing] = useState(false);
+  const [comparing, setComparing] = useState(initialComparing);
   const [days, setDays] = useState(initialPeriod);
   const [selection, setSelection] = useState(initialPlan);
   const periods = [...new Set(plans.flatMap(plan => plan.prices.map(price => price.days)))].sort((a, b) => a - b);
@@ -167,17 +152,19 @@ export function BusinessLanding({ initialPlan, initialPeriod, children }: Busine
   const chosen = available.find(plan => plan.slug === selection) ?? available[0];
   const price = planPrice(chosen, period);
   const next = chosen ? businessSelectionHref(chosen.slug, period, true) : "";
+  const current = { initialPlan: chosen?.slug ?? selection, initialPeriod: period ?? days, comparing };
+
   function select(slug: string, duration: number) {
     const plan = plans.find(item => item.slug === slug && planPrice(item, duration))
       ?? plans.find(item => planPrice(item, duration));
     if (!plan) return;
     setSelection(plan.slug);
     setDays(duration);
-    window.history.replaceState(null, "", businessSelectionHref(plan.slug, duration));
+    window.history.replaceState(null, "", presentationHref({ initialPlan: plan.slug, initialPeriod: duration, comparing }));
   }
 
   return <div className={editor.editor + " page-shell " + styles.page} data-business-editor data-business-landing>
-    <Intro>{children}</Intro>
+    <Intro exampleHref={"/own/aveo-academy?" + exampleQuery(current)}/>
     {loading ? <LoadingSpinner label="Paketlər yüklənir"/> : error ? <p className={styles.error} role="alert">
       {error} <button type="button" onClick={retry}>Yenidən cəhd et</button>
     </p> : !chosen || !price ? <p className={styles.error} role="status">Hazırda aktiv paket yoxdur.</p> : <>
@@ -186,7 +173,10 @@ export function BusinessLanding({ initialPlan, initialPeriod, children }: Busine
           {periods.map(value => <button type="button" key={value} aria-pressed={period === value} onClick={() => select(chosen.slug, value)}>{value} gün</button>)}
         </div>
         <button type="button" className={styles.compare} aria-expanded={comparing}
-          aria-controls={comparing ? "package-comparison" : undefined} onClick={() => setComparing(!comparing)}>
+          aria-controls={comparing ? "package-comparison" : undefined} onClick={() => {
+            setComparing(!comparing);
+            window.history.replaceState(null, "", presentationHref({ ...current, comparing: !comparing }));
+          }}>
           <Columns3 size={17}/>{comparing ? "Müqayisəni bağla" : "Paketləri müqayisə et"}<ChevronDown size={15}/>
         </button>
       </div>
@@ -219,7 +209,10 @@ export function BusinessLanding({ initialPlan, initialPeriod, children }: Busine
       {faqs.map(([question, answer]) => <details key={question}>
         <summary>{question}<ChevronDown size={18}/></summary><p>{answer}</p>
       </details>)}
-      <Link href="https://axtar.az/contact">Bizimlə əlaqə <ArrowRight size={16}/></Link>
+      <div className={styles.footerLinks}>
+        <Link href="/ownerships">Bütün bizneslərə bax <ArrowRight size={16}/></Link>
+        <Link href="https://axtar.az/contact">Bizimlə əlaqə <ArrowRight size={16}/></Link>
+      </div>
     </section>
   </div>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { exampleQuery, presentationHref, type ExampleSelection } from "./business-landing-selection";
 import { useHybridList } from "@/components/hybrid-list";
 import { useActiveOffers } from "./use-active-offers";
 import { useCardAccess } from "./use-card-access";
@@ -67,7 +68,8 @@ function webHref(value?: string | null) {
   }
 }
 
-export function BusinessProfile({ draft = false, draftHome, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
+export function BusinessProfile({ example, draft = false, draftHome, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
+  example?: ExampleSelection;
   draft?: boolean;
   draftHome?: React.ReactNode;
   ownerPreview?: boolean;
@@ -248,7 +250,7 @@ export function BusinessProfile({ draft = false, draftHome, ownerPreview, busine
   // Statistics belong to the private management toolbar, not the public menu.
   const sectionIds = sections.map(section => section.id).join(",") + (demoOwner && managing ? ",statistics" : "");
   const offersHref = (category?: number, type: AdType | null = adType ?? null, term = query) => {
-    const params = new URLSearchParams();
+    const params = example ? exampleQuery(example) : new URLSearchParams();
     if (sample) params.set("preview", "biznes");
     if (demoOwner) params.set("preview", "owner");
     if (term) params.set("q", term);
@@ -357,9 +359,15 @@ export function BusinessProfile({ draft = false, draftHome, ownerPreview, busine
           {artwork && <img className={styles.artwork} src={artwork} alt="" onError={() => imageFailed(artwork)}/>}
         </div>}
         <div className={styles.topbar}>
-          <Link href="/" aria-label="Axtar.az ana səhifəsinə qayıt" title="Ana səhifə">
-            <ChevronLeft size={24} aria-hidden="true"/>
-          </Link>
+          {example ? (
+            <Link className={styles.presentationBack} href={presentationHref(example)} replace>
+              <ChevronLeft size={20} aria-hidden="true"/> Biznes təqdimatına qayıt
+            </Link>
+          ) : (
+            <Link href="/" aria-label="Axtar.az ana səhifəsinə qayıt" title="Ana səhifə">
+              <ChevronLeft size={24} aria-hidden="true"/>
+            </Link>
+          )}
           <div>
             {artwork && <button className={styles.expandCover} type="button" aria-label="Üz qabığını böyüt" title="Üz qabığını böyüt" onClick={() => setPreview(artwork)}>
               <Expand size={20} aria-hidden="true"/>

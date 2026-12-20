@@ -4,6 +4,24 @@ import { businessPlanLook } from "./business-plans";
 export type BusinessSelection = { initialPlan: string; initialPeriod: number };
 export type PackageParams = { package?: string | string[]; period?: string | string[] };
 
+export type ExampleParams = PackageParams & { from?: string | string[]; compare?: string | string[] };
+export type ExampleSelection = BusinessSelection & { comparing: boolean };
+
+export function readExampleSelection(params: ExampleParams): ExampleSelection | undefined {
+  if (params.from !== "business-create") return;
+  return { ...readBusinessSelection(params), comparing: params.compare === "1" };
+}
+
+export function exampleQuery({ initialPlan, initialPeriod, comparing }: ExampleSelection) {
+  const params = new URLSearchParams({ from: "business-create", package: initialPlan, period: String(initialPeriod) });
+  if (comparing) params.set("compare", "1");
+  return params;
+}
+
+export function presentationHref({ initialPlan, initialPeriod, comparing }: ExampleSelection) {
+  return businessSelectionHref(initialPlan, initialPeriod) + (comparing ? "&compare=1" : "");
+}
+
 export function readBusinessSelection(params: PackageParams): BusinessSelection {
   const plan = params.package;
   const period = params.period;

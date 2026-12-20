@@ -28,6 +28,21 @@
   backdrop-filter: saturate(130%) blur(18px); box-shadow: inset 0 1px 0 #ffffff15, 0 2px 8px #00000012;
   transition: background .18s, transform .18s;
 }
+.topbar .presentationBack {
+  display: inline-flex;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  padding: 0 16px 0 10px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 550;
+  background: #161824b3;
+}
+.topbar .presentationBack svg { flex: none; }
+@media (max-width: 400px) {
+  .topbar .presentationBack { padding-inline: 6px 11px; font-size: 13px; line-height: 1.15; }
+}
 .topbar svg { stroke-width: 1.8; }
 .topbar :is(a, button):focus-visible { outline-color: white; }
 @media (hover: hover) {
