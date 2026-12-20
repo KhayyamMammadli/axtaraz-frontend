@@ -3,7 +3,7 @@
 import { FeaturedBadge } from "@/features/ownerships/featured-badge";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import {
   Pencil,
@@ -30,8 +30,16 @@ import diamondStyles from "./business-premium-diamond.module.css";
 const AUTO_SCROLL_MS = 4000;
 const packageLabels: Record<BusinessPackageTier, string> = { start: "Start", business: "Business", premium: "Premium" };
 
-export function BusinessCard({ business, onEdit, onDelete, showcase = false, premiumPreview = false, priority = false }: {
+type LocalPreview = {
   business: Ownership;
+  href: "/ownerships/birlik";
+  title: string;
+  subtitle: string;
+};
+
+export function BusinessCard({ business, preview, onEdit, onDelete, showcase = false, premiumPreview = false, priority = false }: {
+  business: Ownership;
+  preview?: LocalPreview;
   onEdit?: () => void;
   onDelete?: () => void;
   showcase?: boolean;
@@ -69,7 +77,8 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
   const packageTier = activeBusinessTier(business);
   const showPremiumMark = showcase && (packageTier === "premium" || premiumPreview);
   const premiumLabel = premiumPreview ? "Biznes Premium nişanı — nümunə" : "Biznes Premium";
-  const { saved, busy, toggle, href } = useBusinessFollow(business, avatarImage || coverImage);
+  const { saved, busy, toggle, href: publicHref } = useBusinessFollow(business, avatarImage || coverImage);
+  const href = preview?.href ?? publicHref;
 
   function openCard(event: MouseEvent<HTMLElement>) {
     if (event.target instanceof Element && event.target.closest("[data-card-info]")) {
@@ -82,7 +91,7 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
   }
 
   const address = business.address?.trim() || business.city?.title?.trim();
-  const category = business.category?.title?.trim() || "";
+  const category = preview?.subtitle ?? business.category?.title?.trim() ?? "";
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
   const followedLabel = showcase ? "İzlənilir" : "İzlənir";
@@ -91,10 +100,12 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
   const paymentLabel = !showcase ? "Ödəniş üsulları" : business.credit_available == null ? "Kredit barədə məlumat göstərilməyib" : business.credit_available ? "Kredit var" : "Kredit yoxdur";
   const title = (
     <div className="bcard-title">
-      <h3 title={business.title}>{business.title}</h3>
+      <h3 title={business.title}>{preview?.title ?? business.title}</h3>
     </div>
   );
-  const followButton = (
+  const followButton = preview ? (
+    <Link href={href} className="bcard-follow">Profilə bax <ArrowUpRight size={14} aria-hidden="true"/></Link>
+  ) : (
     <button
       type="button"
       className="bcard-follow"
@@ -108,7 +119,7 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
   );
 
   return (
-    <article id={premiumPreview ? "premium-biznes-numune" : undefined}
+    <article data-local-profile={preview?.href} id={premiumPreview ? "premium-biznes-numune" : undefined}
       className={`business-card bcard${showcase ? " bcard-featured" : ""}`}
       onClick={openCard}
       onKeyDown={event => {
@@ -144,7 +155,7 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
                 onError={() => setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage])} />
             ) : <span>{business.title.slice(0, 1)}</span>}
           </span>
-          {showcase && isFeaturedBusiness(business) && (
+          {showcase && (preview || isFeaturedBusiness(business)) && (
             <FeaturedBadge/>
           )}
         </div>
@@ -168,7 +179,10 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
           {hasActiveListings && <span className="bcard-listing-count">{activeListingCount} elan</span>}
         </p>
       </div>
-      <div data-card-info="" className="bcard-features" role="button" tabIndex={0} aria-expanded={details} aria-controls={detailId} aria-label="Ünvan, iş qrafiki və paket">
+      <div className="bcard-features" {...(preview ? { "aria-hidden": true } : {
+        "data-card-info": "", role: "button", tabIndex: 0, "aria-expanded": details, "aria-controls": detailId,
+        "aria-label": "Ünvan, iş qrafiki və paket",
+      })}>
         <span className="bcard-feature-address" role={address ? "img" : undefined}
           aria-label={address || undefined} aria-hidden={address ? undefined : true}>
           <MapPin size={17} aria-hidden="true" />
@@ -200,10 +214,18 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
 }
 
 export function PremiumBusinessesCarousel({
-  businesses,
+  businesses: published,
+  preview,
 }: {
   businesses: Ownership[];
+  preview?: LocalPreview;
 }) {
+  const businesses = useMemo(() => {
+    if (!preview) return published;
+    const list = [...published];
+    list.splice(1, 0, preview.business);
+    return list;
+  }, [published, preview]);
   const trackRef = useRef<HTMLDivElement>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
   const [start, setStart] = useState(0);
@@ -312,7 +334,9 @@ export function PremiumBusinessesCarousel({
           aria-roledescription="karusel"
         >
           {orderedBusinesses.map((business, index) => (
-            <BusinessCard key={business.id} business={business} showcase premiumPreview={business.id === premiumPreviewId} priority={index < 4} />
+            <BusinessCard key={business.id} business={business} showcase
+              preview={business === preview?.business ? preview : undefined}
+              premiumPreview={business.id === premiumPreviewId} priority={index < 4} />
           ))}
         </div>
         <button
