@@ -1,3 +1,4 @@
+import { servicesCategory } from "@/features/ownerships/business-cards";
 import type { Ownership } from "@/features/ownerships/api";
 
 // Public contact details and map pin from https://tedu.az/contact.
@@ -6,6 +7,7 @@ const phone = "+994706662211";
 export const teduCard = {
   id: 0,
   status: "draft",
+  category: servicesCategory,
   title: "TEDU.az",
   level: "premium",
   recommended: false,

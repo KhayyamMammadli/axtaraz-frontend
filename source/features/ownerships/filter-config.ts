@@ -13,14 +13,14 @@ const flagKeys = Object.keys(flags) as (keyof typeof flags)[];
 
 const sortLabels = { newest: "Ən yenilər", oldest: "Ən köhnələr" };
 
-function facetsOf(business: Ownership, preview?: LocalPreview): BusinessFacets {
+function facetsOf(business: Ownership): BusinessFacets {
   const days = scheduledDays(business);
   const daily = [1, 2, 3, 4, 5, 6, 7].every(day => {
     const rows = business.work_schedule?.days?.[day];
     return rows === undefined ? days.includes(day) : Array.isArray(rows) && rows.some(value => interval(value));
   });
   return {
-    category: preview?.categoryTitle ?? business.category?.title?.trim() ?? "", daily,
+    category: business.category?.title?.trim() ?? "", daily,
     delivery: business.delivery_available === true,
     credit: business.credit_available === true, discount: business.has_active_discount === true,
   };
@@ -67,7 +67,7 @@ export function businessDirectory(businesses: Ownership[], query: BusinessQuery,
   }
   // Only explicitly supplied local cards may bypass the active-only API list.
   const active = businessCards([...distinct.values()], previews).map(card => ({
-    ...card, facets: facetsOf(card.business, card.preview),
+    ...card, facets: facetsOf(card.business),
   }));
   const config = directoryConfig(active.map(row => row.facets), query);
   const selected: FilterValues = {};
@@ -78,11 +78,7 @@ export function businessDirectory(businesses: Ownership[], query: BusinessQuery,
     if (valid.length) selected[field.key] = field.multiple ? valid : valid.slice(0, 1);
   }
   const title = (Array.isArray(query.title) ? query.title[0] : query.title)?.trim() ?? "";
-  const ranked = title ? rankEntries(active, title, row => {
-    const entry = businessEntry(row.business);
-    if (row.preview) entry.fields += " " + row.preview.categoryTitle;
-    return entry;
-  }, "businesses") : [];
+  const ranked = title ? rankEntries(active, title, row => businessEntry(row.business), "businesses") : [];
   const searched = title ? ranked.map(hit => hit.item) : active;
   const scores = new Map(ranked.map(hit => [hit.item, hit.score]));
   const matched = searched.filter(row => matchesBusinessFilters(row.facets, selected));

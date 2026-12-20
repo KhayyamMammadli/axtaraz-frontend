@@ -85,7 +85,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
   }
 
   const address = business.address?.trim() || business.city?.title?.trim();
-  const category = preview?.categoryTitle ?? business.category?.title?.trim() ?? "";
+  const category = business.category?.title?.trim() ?? "";
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
   const followedLabel = showcase ? "İzlənilir" : "İzlənir";

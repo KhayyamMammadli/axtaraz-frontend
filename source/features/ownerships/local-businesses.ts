@@ -5,8 +5,8 @@ import type { Ownership } from "./api";
 import { unpublishedPreviews, type LocalPreview } from "./business-cards";
 
 const drafts: LocalPreview[] = [
-  { business: birlikCard, href: "/ownerships/birlik", title: "Birlik", categoryTitle: "Sahibkarlar Birliyi" },
-  { business: teduCard, href: "/ownerships/tedu", title: "TEDU.az", categoryTitle: "Təhsil platforması" },
+  { business: birlikCard, href: "/ownerships/birlik", title: "Birlik" },
+  { business: teduCard, href: "/ownerships/tedu", title: "TEDU.az" },
 ];
 
 export function localBusinessPreviews(businesses: Ownership[]) {

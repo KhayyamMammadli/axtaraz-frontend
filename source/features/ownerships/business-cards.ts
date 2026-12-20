@@ -1,11 +1,13 @@
 import type { Ownership } from "./api";
 import type { LocalProfile } from "./profile-card-data";
 
+// Category from the business creation form, shared by the local profiles.
+export const servicesCategory = { id: 4, title: "Xidmətlər" } as const;
+
 export type LocalPreview = {
   business: Ownership;
   href: `/ownerships/${LocalProfile}`;
   title: string;
-  categoryTitle: string;
 };
 
 export type BusinessCardEntry = { business: Ownership; preview?: LocalPreview };

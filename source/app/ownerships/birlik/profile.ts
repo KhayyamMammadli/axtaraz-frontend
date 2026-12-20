@@ -1,3 +1,4 @@
+import { servicesCategory } from "@/features/ownerships/business-cards";
 import type { Ownership } from "@/features/ownerships/api";
 import brand from "./brand.png";
 import symbol from "./symbol.png";
@@ -8,6 +9,7 @@ const workDays = ["1", "2", "3", "4", "5", "6"];
 export const birlikCard = {
   id: 0,
   status: "draft",
+  category: servicesCategory,
   title: "Birlik İş Adamları Cəmiyyəti",
   level: "premium",
   recommended: false,
@@ -24,7 +26,7 @@ const contactPhone = "+994559090903";
 
 export const profile: Ownership = {
   ...birlikCard,
-  slogan: "Sahibkarlar üçün işgüzar görüşlər, təlimlər və tərəfdaşlıq imkanları",
+  slogan: "Sahibkarlar üçün işgüzar görüşlər, biznesin inkişafına peşəkar dəstək və tərəfdaşlıq imkanları.",
   description: [
     "Məqsədimiz sahibkarların qarşılaşdığı problemlərə praktik həllər tapmaqla Azərbaycanda biznes mühitini yaxşılaşdırmaqdır.",
     "Birlik İş Adamları Cəmiyyətində tanışlıq ilk addımdır. Hər sahibkarla biznesini böyütmək üçün nəyə ehtiyacı olduğunu müzakirə edirik. Bəzən bu, etibarlı təchizatçı, bəzən də yeni bazara çıxmaq üçün yerli tərəfdaş olur.",

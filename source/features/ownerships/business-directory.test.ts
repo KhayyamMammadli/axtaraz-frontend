@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { unpublishedPreviews, type LocalPreview } from "./business-cards";
+import { servicesCategory, unpublishedPreviews, type LocalPreview } from "./business-cards";
 import type { Ownership } from "./api";
 import { businessDirectory, businessDirectoryHref, matchesBusinessFilters } from "./filter-config";
 import { businessDays, businessPhoneNumber, businessQuestionChannels } from "./business-contact";
@@ -69,20 +69,23 @@ test("About text stays searchable and an exact business name outranks an inciden
 
 test("local business cards keep distinct links and searchable categories without exposing API drafts", () => {
   const drafts: LocalPreview[] = [
-    { business: sample(0, "Birlik İş Adamları Cəmiyyəti", "", { status: "draft" }),
-      href: "/ownerships/birlik", title: "Birlik", categoryTitle: "Sahibkarlar Birliyi" },
-    { business: sample(0, "TEDU.az", "", { status: "draft" }),
-      href: "/ownerships/tedu", title: "TEDU.az", categoryTitle: "Təhsil platforması" },
+    { business: sample(0, "Birlik İş Adamları Cəmiyyəti", "", { status: "draft", category: servicesCategory }),
+      href: "/ownerships/birlik", title: "Birlik" },
+    { business: sample(0, "TEDU.az", "", { status: "draft", category: servicesCategory }),
+      href: "/ownerships/tedu", title: "TEDU.az" },
   ];
-  const source = [sample(6, "AveoAcademy", "Təhsil", { level: "premium" }), sample(7, "Gizli", "", { status: "draft" })];
+  const source = [sample(6, "AveoAcademy", "Təhsil", { level: "premium" }), sample(7, "Gizli", "", { status: "draft", category: servicesCategory })];
   assert.deepEqual(businessDirectory(source, {}).results.map(item => item.id), [6]);
   const { cards, facets } = businessDirectory(source, {}, drafts);
   assert.deepEqual(cards.map(item => item.preview?.href ?? item.business.id), [6, "/ownerships/birlik", "/ownerships/tedu"]);
   assert.equal(facets.length, 3);
+  for (const query of [{ category: "Xidmətlər" }, { title: "Xidmətlər" }]) {
+    const matches = businessDirectory(source, query, drafts);
+    assert.deepEqual(matches.cards.map(card => card.preview?.href), drafts.map(item => item.href));
+  }
   for (const preview of drafts) {
-    for (const query of [{ category: preview.categoryTitle }, { title: preview.title }, { title: preview.categoryTitle }]) {
-      assert.deepEqual(businessDirectory(source, query, drafts).cards.map(card => card.preview?.href), [preview.href]);
-    }
+    const matches = businessDirectory(source, { title: preview.title, category: "Xidmətlər" }, drafts);
+    assert.deepEqual(matches.cards.map(card => card.preview?.href), [preview.href]);
   }
   assert.deepEqual(unpublishedPreviews([sample(8, "TEDU.AZ", "")], drafts), [drafts[0]]);
   assert.deepEqual(unpublishedPreviews([sample(9, "Birlik", "", { subdomain: "birlik" })], drafts), [drafts[1]]);
