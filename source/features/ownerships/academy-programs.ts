@@ -1,7 +1,7 @@
+import { academyId } from "./business-cards";
 import type { Listing } from "@/features/listings/data";
 
 // Reviewed destinations only. Never accept a URL from a seller, a listing description or query params.
-const academyId = 6;
 const programs = new Map([
   ["218", "/programs/program-pmp/live-groups/b6018e9f-6c22-4341-913d-5e559758cbae"],
   ["217", "/self-study/psm1pspo1-self-study-d9a35f23be"],

@@ -11,7 +11,7 @@ export function BusinessResults({ items, scope }: { items: BusinessCardEntry[]; 
   return <>
     <div className="business-grid directory-business-grid bcard-grid">
       {items.slice(0, limit).map(({ business, preview }) => (
-        <BusinessCard key={preview?.href ?? business.id} business={business} preview={preview} showcase />
+        <BusinessCard key={preview?.profile ?? business.id} business={business} preview={preview} showcase />
       ))}
     </div>
     {controls}

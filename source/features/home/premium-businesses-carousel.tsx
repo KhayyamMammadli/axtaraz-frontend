@@ -1,6 +1,6 @@
 "use client";
 
-import { businessCards, type LocalPreview } from "@/features/ownerships/business-cards";
+import { businessCardIcons, businessCards, type LocalPreview } from "@/features/ownerships/business-cards";
 import { FeaturedBadge } from "@/features/ownerships/featured-badge";
 
 import Link from "next/link";
@@ -71,8 +71,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
   const packageTier = activeBusinessTier(business);
   const showPremiumMark = showcase && (packageTier === "premium" || premiumPreview);
   const premiumLabel = premiumPreview ? "Biznes Premium nişanı — nümunə" : "Biznes Premium";
-  const { saved, busy, toggle, href: publicHref } = useBusinessFollow(business, avatarImage || coverImage);
-  const href = preview?.href ?? publicHref;
+  const { saved, busy, toggle, href } = useBusinessFollow(business, avatarImage || coverImage, preview?.profile);
 
   function openCard(event: MouseEvent<HTMLElement>) {
     if (event.target instanceof Element && event.target.closest("[data-card-info]")) {
@@ -89,17 +88,16 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
   const followedLabel = showcase ? "İzlənilir" : "İzlənir";
+  const icons = businessCardIcons(business.id, preview?.profile);
   const PaymentIcon = showcase ? Percent : CreditCard;
   const deliveryLabel = business.delivery_available == null ? "Çatdırılma göstərilməyib" : business.delivery_available ? "Çatdırılma var" : "Çatdırılma yoxdur";
   const paymentLabel = !showcase ? "Ödəniş üsulları" : business.credit_available == null ? "Kredit barədə məlumat göstərilməyib" : business.credit_available ? "Kredit var" : "Kredit yoxdur";
   const title = (
     <div className="bcard-title">
-      <h3 title={business.title}>{preview?.title ?? business.title}</h3>
+      <h3 title={business.title}>{business.title}</h3>
     </div>
   );
-  const followButton = preview ? (
-    <Link href={href} className="bcard-follow">Profilə bax <ArrowUpRight size={14} aria-hidden="true"/></Link>
-  ) : (
+  const followButton = (
     <button
       type="button"
       className="bcard-follow"
@@ -113,7 +111,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
   );
 
   return (
-    <article data-local-profile={preview?.href} id={premiumPreview ? "premium-biznes-numune" : undefined}
+    <article data-local-profile={preview ? href : undefined} id={premiumPreview ? "premium-biznes-numune" : undefined}
       className={`business-card bcard${showcase ? " bcard-featured" : ""}`}
       onClick={openCard}
       onKeyDown={event => {
@@ -182,12 +180,12 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
           <MapPin size={17} aria-hidden="true" />
           {address && !details && <span className="bcard-address-tooltip" aria-hidden="true">{address}</span>}
         </span>
-        <span className="bcard-feature-delivery" title={deliveryLabel} aria-label={deliveryLabel}>
+        {icons.delivery && <span className="bcard-feature-delivery" title={deliveryLabel} aria-label={deliveryLabel}>
           <Truck size={17} aria-hidden="true" />
-        </span>
-        <span className="bcard-feature-payment" title={paymentLabel} aria-label={paymentLabel}>
+        </span>}
+        {icons.payment && <span className="bcard-feature-payment" title={paymentLabel} aria-label={paymentLabel}>
           <PaymentIcon size={17} aria-hidden="true" />
-        </span>
+        </span>}
         {showcase ? <BusinessHoursStatus business={business} /> : (
           <span className="bcard-hours-status" title="İş saatı göstərilməyib" aria-label="İş saatı göstərilməyib">
             <i aria-hidden="true" />
@@ -323,7 +321,7 @@ export function PremiumBusinessesCarousel({
           aria-roledescription="karusel"
         >
           {orderedBusinesses.map(({ business, preview }, index) => (
-            <BusinessCard key={preview?.href ?? business.id} business={business} showcase preview={preview}
+            <BusinessCard key={preview?.profile ?? business.id} business={business} showcase preview={preview}
               premiumPreview={business.id === premiumPreviewId} priority={index < 4} />
           ))}
         </div>

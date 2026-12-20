@@ -148,7 +148,7 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-category{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bcard-listing-count{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bcard-meta svg{flex:none;color:#8a92a0}
-.bcard-features{position:relative;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;margin:12px 14px 0;padding:9px 0;border-top:1px solid #f0f1f4;border-bottom:1px solid #f0f1f4;color:#8a92a0}
+.bcard-features{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;margin:12px 14px 0;padding:9px 0;border-top:1px solid #f0f1f4;border-bottom:1px solid #f0f1f4;color:#8a92a0}
 .bcard-info{padding:8px 12px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .bcard-info p{margin:4px 0}
 .bcard [data-card-info]{cursor:pointer}
@@ -200,10 +200,13 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-featured>.bcard-follow svg{width:13px;height:13px}
 .bcard-featured>.bcard-follow:is(:hover,[aria-pressed="true"]){background:#fff;color:var(--brand-text)}
 .bcard-featured>.bcard-follow:focus-visible{outline:2px solid #c42e44;outline-offset:-3px}
-.bcard-featured .bcard-meta{padding-top:8px;row-gap:4px}
-.bcard-featured .bcard-title{flex:0 0 100%;padding:0;text-align:center}
-.bcard-featured .bcard-title h3{min-height:0;font-size:17px}
-.bcard-featured .bcard-details{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px}
+.bcard-featured .bcard-meta{flex-flow:column nowrap;padding-top:8px;row-gap:4px}
+.bcard-featured .bcard-title{display:grid;align-items:center;flex:1 0 auto;padding:0;text-align:center}
+.bcard-featured .bcard-title h3{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  min-height:0;font-size:clamp(14px,8cqi,17px);white-space:normal;text-wrap:balance;overflow-wrap:anywhere;
+}
+.bcard-featured .bcard-details{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px}
 .bcard-featured .bcard-category{min-width:0;color:#4f5b6e;font-weight:400}
 .bcard-featured .bcard-listing-count{flex:none;color:#626d7d}
 .bcard-featured .bcard-features{position:relative;margin-bottom:0;padding-block:4px;border-bottom:0;color:#536074}
