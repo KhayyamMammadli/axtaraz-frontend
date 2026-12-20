@@ -33,6 +33,10 @@ export const profile: Ownership = {
   ].join("\n\n"),
   active_menu_links: ["about", "portfolio"],
   website: "https://www.birlikcemiyyeti.com",
+  socials: {
+    instagram: "https://www.instagram.com/birlikcemiyyeti/",
+    facebook: "https://facebook.com/birlik",
+  },
   mobile_number: contactPhone,
   whatsapp: contactPhone,
   email: "birlik@birlikcemiyyeti.com",

@@ -1,10 +1,14 @@
+import { ArrowRight } from "lucide-react";
 import { members } from "./members";
 import styles from "./birlik.module.css";
 
 export function Memberships() {
   return <section className={styles.memberships}>
-    <h2>Birliyə üzvlük</h2>
-    <p>Üzvlük haqqında məlumat üçün bizimlə əlaqə saxlayın.</p>
+    <div>
+      <h2>Birliyə üzvlük</h2>
+      <p>Biznesinizə uyğun üzvlük paketini seçmək üçün bizimlə əlaqə saxlayın.</p>
+    </div>
+    <a href="#business-contact">Əlaqə saxla <ArrowRight size={17} aria-hidden="true"/></a>
   </section>;
 }
 
