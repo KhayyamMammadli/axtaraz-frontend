@@ -49,10 +49,10 @@ function Intro({ exampleHref }: { exampleHref: string }) {
           router.back();
         }
       }}><ArrowLeft size={23}/></Link>
-      <h1>Axtar.az-da öz biznes səhifənizə sahib olun</h1>
+      <h1>Ayrıca sayt qurmağa və domen almağa ehtiyac yoxdur.</h1>
     </div>
     <div className={styles.pitch}>
-      <p>Ayrıca sayt qurmağa, domen almağa ehtiyac yoxdur. Biznesinizi təqdim edin, səhifənizi öz saytınız kimi idarə edin.</p>
+      <p>Biznes məlumatlarınızı yerləşdirin, səhifənizi öz saytınız kimi idarə edin.</p>
       <Link className={styles.exampleLink} href={exampleHref} prefetch={false}>
         Biznes nümunəsinə bax <ArrowRight size={17} aria-hidden="true"/>
       </Link>

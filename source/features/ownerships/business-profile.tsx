@@ -33,7 +33,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight, Check, Globe, Grid2X2, House,
-  ChartColumn, Pencil, ChevronLeft, Expand, Eye, Mail, MessageCircle, Phone, Plus, Share, X,
+  ChartColumn, Pencil, ChevronLeft, ChevronRight, Expand, Eye, Mail, MessageCircle, Phone, Plus, Share, X,
 } from "lucide-react";
 import type { AdType } from "@/features/listings/ad-types";
 import { ImageViewer } from "@/components/image-viewer";
@@ -360,7 +360,8 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
       onPreview={asGuest ? () => setNotice("Qonaq önbaxışında mesaj göndərilmir.") : undefined}/>
   );
 
-  return <div className={styles.screen} data-layout={profileTemplate(business.template).layout} data-business-profile>
+  const academyCover = !draft && Boolean(cover) && business.subdomain === "aveoacademy";
+  return <div className={styles.screen} data-split-cover={academyCover || undefined} data-layout={profileTemplate(business.template).layout} data-business-profile>
     {example && <div className={styles.presentationBar}>
       <Link href={presentationHref(example)} replace>
         <ChevronLeft size={19} aria-hidden="true"/>Biznes səhifəsi yaratmağa qayıt
@@ -371,6 +372,12 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
         {backdrop && <div className={styles.backdrop} data-cover={Boolean(cover)} aria-hidden="true">
           {!cover && <img className={styles.ambient} src={backdrop} alt="" onError={() => imageFailed(backdrop)}/>}
           {artwork && <img className={styles.artwork} src={artwork} alt="" onError={() => imageFailed(artwork)}/>}
+        </div>}
+        {academyCover && <div className={styles.coverIntro}>
+          <p>Peşəkar təlim proqramları</p>
+          {showOffers && <button type="button" onClick={() => selectSection("home")}>
+            Proqramlara bax <ChevronRight size={16} aria-hidden="true"/>
+          </button>}
         </div>}
         <div className={styles.topbar}>
           {!example && (

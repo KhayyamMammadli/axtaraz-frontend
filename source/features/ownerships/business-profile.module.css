@@ -339,7 +339,7 @@
 
 /* AveoAcademy supplies a 1330 × 865 photo rather than panoramic cover art. */
 .screen[data-split-cover] .cover {
-  --photo-height: clamp(272px, 27vw, 376px);
+  --photo-height: min(34vw, calc((var(--container-width) + 64px) * .34));
   width: min(100%, calc(var(--container-width) + 64px));
   height: calc(var(--photo-height) + 24px);
   margin-inline: auto;
@@ -359,13 +359,13 @@
   left: 7%;
   top: 50%;
   transform: translateY(-50%);
-  width: 34%;
+  width: 39%;
   color: white;
 }
 .coverIntro p {
   margin: 0 0 10px;
   max-width: 13ch;
-  font-size: clamp(29px, 3vw, 44px);
+  font-size: clamp(23px, 3vw, 44px);
   font-weight: 620;
   letter-spacing: -.035em;
   line-height: 1.12;
@@ -396,7 +396,7 @@
 }
 @media (max-width: 700px) {
   .screen[data-split-cover] .cover {
-    --photo-height: clamp(162px, 46vw, 224px);
+    --photo-height: min(65vw, 290px);
     height: calc(var(--photo-height) + 116px);
   }
   .screen[data-split-cover] .backdrop {
@@ -411,7 +411,7 @@
   .screen[data-split-cover] .logo { width: 54px; height: 54px; }
   .screen[data-split-cover] .topbar { position: relative; pointer-events: none; }
   .screen[data-split-cover] .topbar :is(a, button) { pointer-events: auto; }
-  .screen[data-split-cover] .expandCover {
+  .screen[data-split-cover] .topbar .expandCover {
     position: absolute;
     right: 0;
     top: calc(var(--photo-height) + 38px);
