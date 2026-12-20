@@ -80,6 +80,7 @@
 .facts dd, .mobileFacts dd { margin: 0; font-weight: 550; text-align: right; overflow-wrap: anywhere; }
 .membership { display: block; margin-top: 3px; }
 .contact { flex-wrap: wrap; }
+.contactError { flex: 1 0 100%; color: #b91c1c; font-size: 13px; line-height: 1.4; text-align: center; }
 .contact :is(a,button), .mobileContact :is(a,button) {
   display: flex; gap: 8px; align-items: center; border: 0;
   flex: 1 0 auto; justify-content: center; min-height: 46px; padding: 0 12px; background: var(--brand-logo);

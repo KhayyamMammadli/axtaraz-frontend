@@ -11,3 +11,5 @@ coverage
 .DS_Store
 .claude
 .next-root-owned
+# "Nömrəni göstər" crypto client with the salt, written by source/scripts/build-contact-core.mjs
+source/features/contact-reveal/core.generated.js

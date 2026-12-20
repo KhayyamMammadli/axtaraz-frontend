@@ -1,0 +1,47 @@
+.dialog {
+  width: min(360px, calc(100vw - 32px));
+  border: 0;
+  border-radius: 16px;
+  padding: 24px 20px 20px;
+  color: inherit;
+  background: #fff;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.2);
+  text-align: center;
+}
+
+.dialog::backdrop {
+  background: rgb(15 23 42 / 0.45);
+}
+
+.dialog h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.dialog p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.captcha {
+  display: flex;
+  justify-content: center;
+  min-height: 78px;
+  margin-bottom: 12px;
+}
+
+.error {
+  color: #b91c1c !important;
+}
+
+.close {
+  border: 0;
+  background: none;
+  color: #475569;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: underline;
+}

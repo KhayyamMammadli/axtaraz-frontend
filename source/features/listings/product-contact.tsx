@@ -80,6 +80,9 @@ export function SellerProfile({ seller, own = false, fallbackName }: { seller?: 
 export function ProductContact({
   phone,
   phoneHref,
+  available,
+  busy = false,
+  error = "",
   messageHref,
   mobile = false,
   revealed,
@@ -88,29 +91,35 @@ export function ProductContact({
 }: {
   phone: string;
   phoneHref: string;
+  /** There is a number, even when the api hides it until "Nömrəni göstər" (onReveal loads it) */
+  available: boolean;
+  busy?: boolean;
+  error?: string;
   messageHref: string;
   mobile?: boolean;
   revealed: boolean;
-  onReveal: () => void;
+  /** call: the mobile "Zəng et" button, which dials as soon as the number is loaded */
+  onReveal: (call: boolean) => void;
   onCall: () => void;
 }) {
   return (
     <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Satıcı ilə əlaqə">
-      {phoneHref && (mobile || revealed ? (
+      {available && (phoneHref && (mobile || revealed) ? (
         <a href={phoneHref} onClick={onCall} aria-label={mobile ? "Zəng et" : `Zəng et, ${phone}`}>
           <Phone size={18} />
           {mobile ? "Zəng et" : phone}
         </a>
       ) : (
-        <button type="button" onClick={onReveal}>
+        <button type="button" onClick={() => onReveal(mobile)} disabled={busy} aria-busy={busy}>
           <Phone size={18} />
-          Nömrəni göstər
+          {mobile ? "Zəng et" : "Nömrəni göstər"}
         </button>
       ))}
       <Link href={messageHref}>
         <MessageCircle size={18} />
         Mesaj yaz
       </Link>
+      {error && <small className={styles.contactError} role="alert">{error}</small>}
     </div>
   );
 }

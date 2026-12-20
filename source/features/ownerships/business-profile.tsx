@@ -21,6 +21,7 @@ import { BusinessSearch } from "./business-search";
 import { ShowcaseEditor } from "./showcase-editor";
 import { businessChatContacts, businessQuestionChannels, publicPhones, responseTime } from "./business-contact";
 import { BusinessMessage } from "./business-message";
+import { revealContact, telHref, type RevealedContacts } from "@/features/contact-reveal/reveal-contact";
 import { orderedSections, profileTemplate } from "./create-fields";
 import { profileTrust } from "./profile-trust";
 import { ProfileSections } from "./profile-sections";
@@ -47,6 +48,13 @@ function displayPhone(phone: string) {
   const digits = phone.replace(/\D/g, "");
   return digits.replace(/^(994|0)(\d{2})(\d{3})(\d{2})(\d{2})$/, (_, prefix, code, first, second, third) =>
     `${prefix === "994" ? "+994 " : "0"}${code} ${first} ${second} ${third}`);
+}
+
+const socialLabels = { instagram: "Instagram", tiktok: "TikTok", linkedin: "LinkedIn", facebook: "Facebook", x: "X", youtube: "YouTube" } as const;
+
+/** api social key -> the label SocialChannels shows (and the profile metrics count) */
+function socialLabel(key: string) {
+  return Object.hasOwn(socialLabels, key) ? socialLabels[key as keyof typeof socialLabels] : undefined;
 }
 
 function webHref(value?: string | null) {
@@ -97,9 +105,17 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
   const backdrop = artwork || avatar;
   const previewImages = [...new Set([...(artwork ? [artwork] : []), ...gallery])];
   const count = offers?.count ?? business.products_count ?? 0;
-  const phone = business.mobile_number?.trim() || "";
+  // The public api hides the number, the social accounts and WhatsApp: the owner gets the number from the account api,
+  // visitors get all of them at once from "göstər" (contacts/reveal: encrypted, a reCAPTCHA when someone opens too many)
+  const [revealedContacts, setRevealedContacts] = useState<RevealedContacts>();
+  const [phoneBusy, setPhoneBusy] = useState(false);
+  const [phoneError, setPhoneError] = useState("");
+  useEffect(() => { setRevealedContacts(undefined); setPhoneError(""); }, [business.id]);
+  const revealedPhone = revealedContacts?.phones[0]?.number ?? "";
+  const phone = business.mobile_number?.trim() || access.mobile || revealedPhone;
   const digits = phone.replace(/\D/g, "");
   const phoneHref = digits ? `tel:${phone.startsWith("+") || digits.startsWith("994") ? "+" : ""}${digits}` : "";
+  const hiddenPhone = !phoneHref && business.has_phone === true && business.id > 0 && !draft && !sample;
   const metrics = useProfileMetrics(business, demoOwner, offers?.listingViews, draft || access.checking);
   const viewCount = metrics.totalViews ?? metrics.views ?? metrics.listingViews;
   const viewText = viewCount?.toLocaleString("az-AZ");
@@ -124,14 +140,82 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
       : <button key={href} type="button" className={className} aria-label={label + " · Nömrəni göstər"}
           onClick={() => { setRevealed(current => [...current, href]); metrics.record("reveal"); }}>{content}</button>;
   }
-  const socials = businessSocialLinks(business.socials);
+  /** Loads the number, social accounts and WhatsApp of the business (one reveal opens all of them) */
+  async function loadContacts() {
+    if (revealedContacts) return revealedContacts;
+    if (phoneBusy) return;
+    setPhoneBusy(true);
+    setPhoneError("");
+    const result = await revealContact("ownership", business.id);
+    setPhoneBusy(false);
+    if ("error" in result) {
+      setPhoneError(result.error);
+      setNotice(result.error);
+      return;
+    }
+    setRevealedContacts(result);
+    if (result.phones[0]) setRevealed(current => [...current, telHref(result.phones[0])]);
+    return result;
+  }
+  async function loadPhone(call: boolean) {
+    const result = await loadContacts();
+    if (!result) return;
+    if (!result.phones[0]) return setPhoneError("Nömrə tapılmadı.");
+    const href = telHref(result.phones[0]);
+    metrics.record(call ? "click" : "reveal");
+    if (call && href) window.location.href = href;
+  }
+  /**
+   * A hidden social account / WhatsApp / Telegram: the tab is opened at the click (a popup opened after the answer
+   * would be blocked), the address is set once the contacts are loaded
+   */
+  async function openHidden(channel: string) {
+    const tab = window.open("", "_blank");
+    const result = await loadContacts();
+    const merged = result && { ...business, socials: { ...business.socials, ...result.socials }, whatsapp: result.whatsapp };
+    const href = !merged ? undefined
+      : channel === "whatsapp" || channel === "telegram"
+        ? businessQuestionChannels(merged).find(item => item.label.toLowerCase() === channel)?.href
+        : businessSocialLinks(merged.socials).find(item => item.label.toLowerCase() === channel)?.href;
+    if (!tab) {
+      if (href) window.location.href = href;
+      return;
+    }
+    if (!href) return tab.close();
+    tab.opener = null;
+    tab.location.href = href;
+    const label = channel === "whatsapp" || channel === "telegram" ? channel : socialLabel(channel);
+    if (label) metrics.record(label);
+  }
+  /** The main number: as before when it is known, otherwise a button that loads it */
+  function mainPhoneAction(sticky = false) {
+    if (phoneHref) return phoneAction(phoneHref, "Telefon", sticky);
+    if (!hiddenPhone) return null;
+    const icon = <Phone size={18} aria-hidden="true"/>;
+    if (sticky) return <button key="phone" type="button" disabled={phoneBusy} onClick={() => void loadPhone(true)}>{icon}Zəng et</button>;
+    return <button key="phone" type="button" className={styles.fact} disabled={phoneBusy} aria-busy={phoneBusy}
+      aria-label="Telefon · Nömrəni göstər" onClick={() => void loadPhone(false)}>
+      {icon}<span>Telefon<strong>{phoneError || "Nömrəni göstər"}</strong></span>
+    </button>;
+  }
+  // The owner's vizit card keeps the number the public profile no longer carries
+  const cardBusiness = access.mobile && !business.mobile_number ? { ...business, mobile_number: access.mobile } : business;
+  // After "göstər" the revealed accounts take the place of the hidden ones
+  const shownBusiness = revealedContacts
+    ? { ...business, socials: { ...business.socials, ...revealedContacts.socials }, whatsapp: revealedContacts.whatsapp }
+    : business;
+  const socials = businessSocialLinks(shownBusiness.socials);
+  const hiddenChannels = revealedContacts || draft || sample ? [] : (business.contact_channels ?? []);
+  const hiddenSocials = hiddenChannels.flatMap(channel => { const label = socialLabel(channel); return label ? [label] : []; });
+  const revealSocial = (label: string) => void openHidden(label.toLowerCase());
+  const hiddenQuestions = hiddenChannels.filter(channel => channel === "whatsapp" || channel === "telegram");
   const storefrontHref = webHref(business.website) ?? webHref(business.url);
   const siteName = storefrontHref && new URL(storefrontHref).hostname;
   const description = business.description?.replace(/<[^>]*>/g, "").trim();
   const showOffers = !draft && enabled("products") && Boolean(count || offers?.items.length || !offers || query || categoryId || adType);
   const contacts = businessChatContacts(business.id, offers?.contacts ?? []);
   const { cards, discounts } = useActiveOffers(offers);
-  const questions = businessQuestionChannels(business);
+  const questions = businessQuestionChannels(shownBusiness);
   const atHome = active === "home";
   const { limit, controls } = useHybridList({
     scope: JSON.stringify(["business", business.id, query, categoryId, adType]),
@@ -147,7 +231,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
   const showPortfolio = enabled("portfolio") && Boolean(portfolio.clients.length || portfolio.projects.length || letters.length);
   const phones = publicPhones(business);
   const median = responseTime(business.response_stats);
-  const showContact = Boolean(contacts.length || business.status === "active" || phones.length || phoneHref || business.address?.trim() || storefrontHref || socials.length || questions.length);
+  const showContact = Boolean(contacts.length || business.status === "active" || phones.length || phoneHref || hiddenPhone || business.address?.trim() || storefrontHref || socials.length || questions.length || hiddenChannels.length);
   const trust = profileTrust(business);
   const sections = orderedSections([
     { id: "home", label: "Ana səhifə" },
@@ -303,8 +387,8 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
             </p>}
           </div>
           {business.status === "active" && <div className={styles.quickCards}>
-            <ProfileCardButton business={business} mode="public" demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
-            <ProfileCardButton business={business} mode="qr" compactOnMobile demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
+            <ProfileCardButton business={cardBusiness} mode="public" demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
+            <ProfileCardButton business={cardBusiness} mode="qr" compactOnMobile demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
           </div>}
           {managing ? <div className={styles.manage}>
             <Link href={"/ownerships/create/details?edit=" + business.id}><Pencil size={16}/>Redaktə et</Link>
@@ -330,12 +414,12 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
         {active !== "contact" && <div className={styles.info}>
           <BusinessLocation business={business}/>
           <BusinessHours business={business}/>
-          {phoneHref && phoneAction(phoneHref)}
+          {mainPhoneAction()}
           {storefrontHref && <a className={styles.fact} href={storefrontHref} onClick={() => metrics.record("website")} target="_blank" rel="noopener noreferrer">
             <Globe size={18}/><span>Veb-sayt<strong>{siteName}<ArrowUpRight size={14}/></strong></span>
           </a>}
         </div>}
-        {active !== "contact" && <SocialChannels compact links={socials} onVisit={metrics.record}/>}
+        {active !== "contact" && <SocialChannels compact links={socials} hidden={hiddenSocials} onReveal={revealSocial} onVisit={metrics.record}/>}
       </div>
     </header>
 
@@ -427,36 +511,41 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
       {showContact && <section id="business-contact" className={styles.section} hidden={active !== "contact"}>
         <h2>Əlaqə</h2>
         <div className={styles.contacts}>
-          {phoneHref && phoneAction(phoneHref)}
+          {mainPhoneAction()}
           {phones.map(item => phoneAction("tel:" + item.number, item.label))}
           {questions.map(channel => <a key={channel.label} className={styles.fact} href={channel.href}
             onClick={() => metrics.record(channel.label === "WhatsApp" ? "whatsapp" : channel.label === "E-poçt" ? "email" : "telegram")}>
             {channel.label === "E-poçt" ? <Mail size={18}/> : <MessageCircle size={18}/>}
             <span>{channel.label}<strong>{channel.label === "WhatsApp" ? "WhatsApp-da aç" : channel.recipient}</strong></span>
           </a>)}
+          {hiddenQuestions.map(channel => <button key={channel} type="button" className={styles.fact} disabled={phoneBusy}
+            aria-label={(channel === "whatsapp" ? "WhatsApp" : "Telegram") + " · göstər"} onClick={() => void openHidden(channel)}>
+            <MessageCircle size={18}/>
+            <span>{channel === "whatsapp" ? "WhatsApp" : "Telegram"}<strong>{channel === "whatsapp" ? "WhatsApp-da aç" : "Telegram-da aç"}</strong></span>
+          </button>)}
           {storefrontHref && <a className={styles.fact} href={storefrontHref} onClick={() => metrics.record("website")} target="_blank" rel="noopener noreferrer">
             <Globe size={18}/><span>Veb-sayt<strong>{siteName}<ArrowUpRight size={14}/></strong></span>
           </a>}
           <BusinessLocation business={business}/>
           {active === "contact" && <BusinessHours business={business}/>}
         </div>
-        <SocialChannels links={socials} onVisit={metrics.record}/>
+        <SocialChannels links={socials} hidden={hiddenSocials} onReveal={revealSocial} onVisit={metrics.record}/>
         {active === "contact" && business.status === "active" && <div className={styles.cardEntry}>
           <div><h3>Biznesin vizit kartı</h3><p>PNG, PDF və telefon kontaktı</p></div>
-          <ProfileCardButton business={business} mode="public" demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
+          <ProfileCardButton business={cardBusiness} mode="public" demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
         </div>}
         {demoOwner && managing && active === "contact" && <div className={styles.localTools}>
           <div><h3>Biznes sahibi üçün</h3>
             <p>Yerli sınaq · yalnız bu brauzerdə</p>
           </div>
-          <ProfileCardButton business={business} editor demoOwner/>
+          <ProfileCardButton business={cardBusiness} editor demoOwner/>
           <CardRegistry/>
         </div>}
       </section>}
     </div>
 
-    {!managing && (messageAction || (phoneHref && active !== "contact")) && <div className={styles.mobileContact} aria-label="Bizneslə əlaqə">
-      {active !== "contact" && phoneHref && phoneAction(phoneHref, "Telefon", true)}
+    {!managing && (messageAction || ((phoneHref || hiddenPhone) && active !== "contact")) && <div className={styles.mobileContact} aria-label="Bizneslə əlaqə">
+      {active !== "contact" && mainPhoneAction(true)}
       {messageAction}
     </div>}
     {notice && <button className={styles.notice} onClick={() => setNotice("")}>{notice} <X size={15}/></button>}

@@ -32,6 +32,7 @@ import { LocationDialog } from "@/features/ownerships/business-location";
 import { PriceHistory } from "@/features/plus/price-history";
 import { ListingAmount } from "./listing-amount";
 import { recordListingContact } from "./contact-events";
+import { revealContact } from "@/features/contact-reveal/reveal-contact";
 import { ProductContact, SellerProfile } from "./product-contact";
 import { listingChatLink } from "./listing-contact";
 import { ListingReport } from "./product-detail-report";
@@ -287,7 +288,13 @@ export function ProductDetail({
       )}
     </button>
   );
-  const phone = listing.phone || "";
+  // The api hides the number: "Nömrəni göstər" loads it (encrypted, reCAPTCHA when someone opens too many)
+  const [revealedPhone, setRevealedPhone] = useState("");
+  const [phoneBusy, setPhoneBusy] = useState(false);
+  const [phoneError, setPhoneError] = useState("");
+  useEffect(() => { setRevealedPhone(""); setPhoneError(""); }, [listing.id]);
+  const phone = listing.phone || revealedPhone;
+  const hasPhone = Boolean(phone) || Boolean(listing.hasPhone && !draft && !sample && /^[1-9]\d*$/.test(listing.id));
   const digits = phone.replace(/\D/g, "");
   const phoneHref = digits
     ? `tel:+${digits.startsWith("994") ? digits : digits.startsWith("0") ? `994${digits.slice(1)}` : digits}`
@@ -315,10 +322,27 @@ export function ProductDetail({
     </div>
   ) : (
     <ProductContact phone={phone} phoneHref={phoneHref} messageHref={messageHref} mobile={mobile}
+      available={hasPhone} busy={phoneBusy} error={phoneError}
       revealed={phoneVisible}
-      onReveal={() => {
+      onReveal={async (call) => {
+        if (phoneBusy) return;
+        let shown = phone;
+        if (!shown) {
+          setPhoneBusy(true);
+          setPhoneError("");
+          const result = await revealContact("product", Number(listing.id));
+          setPhoneBusy(false);
+          if ("error" in result) return setPhoneError(result.error);
+          if (!result.phones[0]) return setPhoneError("Nömrə tapılmadı.");
+          shown = result.phones[0].display;
+          setRevealedPhone(shown);
+        }
         setPhoneVisible(true);
-        if (!draft) recordListingContact(listing.id, "phone_reveal");
+        if (!draft) recordListingContact(listing.id, call ? "call_click" : "phone_reveal");
+        if (call) {
+          const number = shown.replace(/\D/g, "");
+          window.location.href = `tel:+${number.startsWith("994") ? number : number.startsWith("0") ? `994${number.slice(1)}` : number}`;
+        }
       }}
       onCall={() => { if (!draft) recordListingContact(listing.id, "call_click"); }} />
   );
@@ -589,7 +613,7 @@ export function ProductDetail({
               <ListingPrice listing={listing} />
               {!draft && <PriceHistory listing={listing} sample={!!sample}/>}
               <PurchaseFacts listing={listing} />
-              {!own && phoneHref && listing.callSchedule && <ListingCallHours schedule={listing.callSchedule}/>}
+              {!own && hasPhone && listing.callSchedule && <ListingCallHours schedule={listing.callSchedule}/>}
               {actions()}
               {!sample && <SellerProfile key={listing.seller?.href} seller={listing.seller} own={own || draft}
                 fallbackName={listing.sellerName || "Elan sahibi"} />}

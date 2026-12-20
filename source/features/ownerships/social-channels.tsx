@@ -9,16 +9,36 @@ function TikTok() {
 }
 
 const icons = { Instagram, TikTok, Facebook, LinkedIn: Linkedin, YouTube: Youtube, X: null };
+type Label = keyof typeof icons;
 
-export function SocialChannels({ links, onVisit, compact }: { compact?: boolean; onVisit?: (network: keyof typeof icons) => void; links: ReturnType<typeof businessSocialLinks> }) {
-  if (!links.length) return null;
+/**
+ * links: accounts with their address. hidden: accounts the public api hides until "göstər" (contacts/reveal);
+ * they are buttons that call onReveal, which loads them and opens the account.
+ */
+export function SocialChannels({ links, hidden = [], onReveal, onVisit, compact }: {
+  compact?: boolean;
+  onVisit?: (network: Label) => void;
+  links: ReturnType<typeof businessSocialLinks>;
+  hidden?: Label[];
+  onReveal?: (network: Label) => void;
+}) {
+  const locked = onReveal ? hidden.filter(label => !links.some(link => link.label === label)) : [];
+  const count = links.length + locked.length;
+  if (!count) return null;
+  const content = (label: Label) => {
+    const Icon = icons[label];
+    return <>{Icon && <Icon size={19} aria-hidden="true"/>}{(!compact || count === 1 || !Icon) && label}{!compact && <ArrowUpRight size={15} aria-hidden="true"/>}</>;
+  };
   return <nav className={compact ? styles.quickSocials : styles.socialLinks} aria-label="Biznesin sosial şəbəkələri">
     {!compact && <h3>Sosial şəbəkələr</h3>}
-    <div>{links.map(({ label, href }) => {
-      const Icon = icons[label];
-      return <a key={label} aria-label={label} title={label} onClick={() => onVisit?.(label)} href={href} target="_blank" rel="noopener noreferrer">
-        {Icon && <Icon size={19} aria-hidden="true"/>}{(!compact || links.length === 1 || !Icon) && label}{!compact && <ArrowUpRight size={15} aria-hidden="true"/>}
-      </a>;
-    })}</div>
+    <div>
+      {links.map(({ label, href }) => <a key={label} aria-label={label} title={label} onClick={() => onVisit?.(label)} href={href} target="_blank" rel="noopener noreferrer">
+        {content(label)}
+      </a>)}
+      {locked.map(label => <a key={label} role="button" tabIndex={0} style={{ cursor: "pointer" }} aria-label={label + " · göstər"} title={label}
+        onClick={() => onReveal?.(label)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onReveal?.(label); } }}>
+        {content(label)}
+      </a>)}
+    </div>
   </nav>;
 }

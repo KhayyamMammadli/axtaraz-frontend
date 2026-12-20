@@ -40,6 +40,9 @@ export type Listing = {
   specs?: import("./product-detail-specs").ProductSpec[];
   address?: string;
   phone?: string;
+  /** The api hides the number ("Nömrəni göstər" asks contacts/reveal); these only say there is one */
+  hasPhone?: boolean;
+  phoneMask?: string;
   images?: string[];
   latitude?: number;
   longitude?: number;

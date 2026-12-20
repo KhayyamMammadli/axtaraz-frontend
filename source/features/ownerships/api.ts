@@ -22,6 +22,11 @@ export type Ownership = ProfileTrustFields & PortfolioFields & {
   slogan?: string | null;
   description?: string | null;
   mobile_number?: string | null;
+  /** The public api hides mobile_number: "Nömrəni göstər" asks contacts/reveal; these only say there is one */
+  has_phone?: boolean;
+  phone_mask?: string | null;
+  /** Social accounts / WhatsApp the business has; the api hides their values until "göstər" (contacts/reveal) */
+  contact_channels?: string[];
   subdomain?: string | null;
   url?: string | null;
   /** Own site of the business (`url` is its subdomain storefront) */

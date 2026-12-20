@@ -3,6 +3,10 @@ services:
     build:
       context: .
       dockerfile: Docker/node/Dockerfile
+      args:
+        # Must equal CONTACT_REVEAL_SALT of api.axtar.az. Read from ./.env (next to this file) or the shell;
+        # the build fails without it
+        CONTACT_REVEAL_SALT: ${CONTACT_REVEAL_SALT:-}
     image: axtaraz_frontend:node
     container_name: axtaraz_frontend
     restart: always

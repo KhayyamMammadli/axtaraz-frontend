@@ -307,6 +307,8 @@ async function loadProductBySlug(slug: string, token?: string, sellerId?: number
       ...(String(categoryId) === REGISTRATION_PLATES_CATEGORY ? { registrationPlate: plateFromListing(params) } : {}),
       ...(mobileNumber ? { mobileNumber } : {}),
       video: toVideo(payload.video), category: normalizeCatalogTitle(payload.category?.title || ""), phone, address: params.address || "",
+      hasPhone: Boolean(phone) || payload.has_phone === true,
+      ...(typeof payload.phone_mask === "string" && payload.phone_mask ? { phoneMask: payload.phone_mask } : {}),
       subway: params.subway?.title || "", views: Number.isSafeInteger(payload.view_count) && payload.view_count >= 0 ? payload.view_count : undefined,
       ...(params.latitude != null && params.longitude != null && String(params.latitude).trim() !== "" && String(params.longitude).trim() !== ""
         && (latitude !== 0 || longitude !== 0) && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : {}),
