@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/features/auth/session";
+import { searchSubscriptionsEnabled } from "./availability";
 import { validPrices, validSubscriptions } from "./tracking";
 
 const change = "axtar-tracking-change";
-function useRows<T>(name: string, validate: (value: unknown) => T[]) {
+function useRows<T>(name: string | null, validate: (value: unknown) => T[]) {
   const { customer, loading, error } = useSession();
-  const key = loading || error ? "" : "axtar." + name + ".v1." + (customer?.id ?? "guest");
+  const key = !name || loading || error ? "" : "axtar." + name + ".v1." + (customer?.id ?? "guest");
   const [state, set] = useState<{ key: string; rows: T[]; error?: string }>();
   const read = useCallback(() => validate(JSON.parse(localStorage.getItem(key) ?? "[]")), [key, validate]);
   useEffect(() => {
@@ -48,7 +49,7 @@ function useRows<T>(name: string, validate: (value: unknown) => T[]) {
 }
 
 export function useSubscriptions() {
-  const saved = useRows("subscriptions", validSubscriptions);
+  const saved = useRows(searchSubscriptionsEnabled ? "subscriptions" : null, validSubscriptions);
   const [now, setNow] = useState(0);
   const rows = saved.rows.filter(row => row.expiresAt === undefined || row.expiresAt > now);
   const end = rows.reduce((min, row) => Math.min(min, row.expiresAt ?? Infinity), Infinity);

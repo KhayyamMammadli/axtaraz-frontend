@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { EditFiltersButton } from "./subscription-editor";
 import Link from "next/link";
 import { Bell, Trash2 } from "lucide-react";
+import { searchSubscriptionsEnabled } from "./availability";
 import { frequencies } from "./tracking";
 import { usePrices, useSubscriptions } from "./use-tracking";
 import styles from "./plus.module.css";
@@ -23,8 +24,10 @@ export function SavedTracking() {
   }, [Boolean(count)]);
   if (!count) return null;
   return <details ref={details} id="subscriptions" className={styles.saved}>
-    <summary><Bell size={16}/>Axtarış və qiymət izləmə {unread ? <span className={styles.newMatches}>{unread} yeni</span> : "· " + count}</summary>
-    <p className={styles.hint}>Abunəlikləri idarə etmək və yenilikləri yoxlamaq üçün axtarışı və ya elanı açın.</p>
+    <summary><Bell size={16}/>{searchSubscriptionsEnabled ? "Axtarış və qiymət izləmə" : "Qiymət izləmə"} {unread ? <span className={styles.newMatches}>{unread} yeni</span> : "· " + count}</summary>
+    <p className={styles.hint}>{searchSubscriptionsEnabled
+      ? "Abunəlikləri idarə etmək və yenilikləri yoxlamaq üçün axtarışı və ya elanı açın."
+      : "Qiymət dəyişikliyinə baxmaq üçün elanı açın."}</p>
     {searches.rows.map(row => <div key={row.href}>
       <Link href={row.href} prefetch={false}>{row.label}
         <small>{row.paused ? "Dayandırılıb" : frequencies[row.frequency]}{row.unread.length > 0 && " · " + row.unread.length + " yeni"}</small>

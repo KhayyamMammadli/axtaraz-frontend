@@ -1,3 +1,4 @@
+import { searchSubscriptionsEnabled } from "@/features/plus/availability";
 import { nearWord } from "@/features/search/search-spelling";
 import { publicInventory } from "@/features/search/public-search";
 import { resolvePostLinks } from "@/features/posts/related-listings";
@@ -323,7 +324,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         <MobileNumberSearch applied={filters.mobileNumber} />
       </Suspense>}
   </>;
-  const subscription = result && (!filters.categoryId || category) ? {
+  const subscription = searchSubscriptionsEnabled && result && (!filters.categoryId || category) ? {
     href: "/full-search?" + previewParams,
     hits: items.map(({ id, slug, title }) => ({ id, slug, title })),
     partial: result.count > items.length,

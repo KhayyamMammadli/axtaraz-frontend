@@ -109,7 +109,7 @@ export function FavoritesPage({ localCatalog = [] }: { localCatalog?: Listing[] 
   return <div className={`page-shell-wide ${styles.page}`}>
     <h1 className={styles.title}>Seçilmişlər</h1>
     {!loading && <p className={styles.deviceNote}>Seçilmişlər bu brauzerdə saxlanır. Eyni brauzeri işlədən digər şəxslər də siyahını görə bilər.</p>}
-    {kind === "ownerships" && <p className={styles.deviceNote}>Biznesi izləmək onu seçilmişlərə əlavə edir. Yeni elanlar üçün bildiriş abunəsi açılmır.</p>}
+    {kind === "ownerships" && <p className={styles.deviceNote}>Biznesi izləmək onu seçilmişlərə əlavə edir.</p>}
     {deferred>0 && <p role="status">Siyahı doludur. Əvvəlki siyahıdan {deferred} elan yer açılana qədər bu brauzerdə ayrıca saxlanır.</p>}
     {skipped>0 && <p role="status">Əvvəlki siyahıda {skipped} elan artıq əlçatan deyil.</p>}
     <FollowedSellers />

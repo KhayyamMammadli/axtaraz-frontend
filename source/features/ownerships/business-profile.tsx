@@ -430,7 +430,7 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
               <Link href="/account/statistics"><ChartColumn size={17}/>Statistika</Link>}
           </div> : <div className={styles.actions}>
             {messageAction}
-            <button className={styles.follow} type="button" title={local ? "Yalnız bu brauzerdə" : asGuest ? "Qonaq önbaxışı" : "Seçilmiş bizneslər siyahısı · bildiriş abunəsi yaratmır"}
+            <button className={styles.follow} type="button" title={local ? "Yalnız bu brauzerdə" : asGuest ? "Qonaq önbaxışı" : "Seçilmiş bizneslər siyahısı"}
               disabled={followPending || access.checking} onClick={event => {
               if (asGuest) setNotice("Bu düymə müştərilər üçündür. Öz biznesinizi izləyə bilməzsiniz.");
               else if (local) {
