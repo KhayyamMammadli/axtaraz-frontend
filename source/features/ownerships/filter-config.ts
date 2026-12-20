@@ -3,6 +3,7 @@ import type { FilterValues } from "@/features/filters/filter-selection";
 import { businessEntry, rankEntries } from "@/features/search/universal-search";
 import { scheduledDays, interval } from "./business-schedule";
 import type { Ownership } from "./api";
+import { businessCards, type LocalPreview } from "./business-cards";
 import { isFeaturedBusiness } from "./featured-business";
 
 export type BusinessQuery = Record<string, string | string[] | undefined>;
@@ -12,14 +13,14 @@ const flagKeys = Object.keys(flags) as (keyof typeof flags)[];
 
 const sortLabels = { newest: "Ən yenilər", oldest: "Ən köhnələr" };
 
-function facetsOf(business: Ownership): BusinessFacets {
+function facetsOf(business: Ownership, preview?: LocalPreview): BusinessFacets {
   const days = scheduledDays(business);
   const daily = [1, 2, 3, 4, 5, 6, 7].every(day => {
     const rows = business.work_schedule?.days?.[day];
     return rows === undefined ? days.includes(day) : Array.isArray(rows) && rows.some(value => interval(value));
   });
   return {
-    category: business.category?.title?.trim() ?? "", daily,
+    category: preview?.categoryTitle ?? business.category?.title?.trim() ?? "", daily,
     delivery: business.delivery_available === true,
     credit: business.credit_available === true, discount: business.has_active_discount === true,
   };
@@ -57,14 +58,17 @@ export function businessDirectoryHref(title: string, values: FilterValues, page 
   return params.size ? `/ownerships?${params}` : "/ownerships";
 }
 
-export function businessDirectory(businesses: Ownership[], query: BusinessQuery) {
+export function businessDirectory(businesses: Ownership[], query: BusinessQuery, previews: LocalPreview[] = []) {
   const distinct = new Map<number, Ownership>();
   for (const item of businesses) {
     if (item.status !== "active") continue;
     const existing = distinct.get(item.id);
     if (!existing || (!isFeaturedBusiness(existing) && isFeaturedBusiness(item))) distinct.set(item.id, item);
   }
-  const active = Array.from(distinct.values(), business => ({ business, facets: facetsOf(business) }));
+  // Only explicitly supplied local cards may bypass the active-only API list.
+  const active = businessCards([...distinct.values()], previews).map(card => ({
+    ...card, facets: facetsOf(card.business, card.preview),
+  }));
   const config = directoryConfig(active.map(row => row.facets), query);
   const selected: FilterValues = {};
   for (const field of config.fields) {
@@ -74,24 +78,34 @@ export function businessDirectory(businesses: Ownership[], query: BusinessQuery)
     if (valid.length) selected[field.key] = field.multiple ? valid : valid.slice(0, 1);
   }
   const title = (Array.isArray(query.title) ? query.title[0] : query.title)?.trim() ?? "";
-  const ranked = title ? rankEntries(active, title, row => businessEntry(row.business), "businesses") : [];
+  const ranked = title ? rankEntries(active, title, row => {
+    const entry = businessEntry(row.business);
+    if (row.preview) entry.fields += " " + row.preview.categoryTitle;
+    return entry;
+  }, "businesses") : [];
   const searched = title ? ranked.map(hit => hit.item) : active;
-  const scores = new Map(ranked.map(hit => [hit.item.business.id, hit.score]));
-  const results = searched.filter(row => matchesBusinessFilters(row.facets, selected)).map(row => row.business);
+  const scores = new Map(ranked.map(hit => [hit.item, hit.score]));
+  const matched = searched.filter(row => matchesBusinessFilters(row.facets, selected));
   const sort = selected.sort?.[0];
-  results.sort((a, b) => {
-    const featured = Number(isFeaturedBusiness(b)) - Number(isFeaturedBusiness(a));
-    if (!sort) return (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0) || featured;
+  matched.sort((aRow, bRow) => {
+    const a = aRow.business;
+    const b = bRow.business;
+    if (!sort) {
+      const featured = Number(!!bRow.preview || isFeaturedBusiness(b)) - Number(!!aRow.preview || isFeaturedBusiness(a));
+      return (scores.get(bRow) ?? 0) - (scores.get(aRow) ?? 0) || featured;
+    }
     const left = Date.parse(a.created_at ?? "");
     const right = Date.parse(b.created_at ?? "");
     if (Number.isFinite(left) !== Number.isFinite(right)) return Number.isFinite(left) ? -1 : 1;
     const order = left - right || a.id - b.id;
     return sort === "oldest" ? order : -order;
   });
+  const cards = matched.map(({ business, preview }) => ({ business, preview }));
+  const results = cards.map(card => card.business);
   const pageSize = 24;
   const lastPage = Math.max(1, Math.ceil(results.length / pageSize));
   const requested = Number(query.page);
   const page = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, lastPage) : 1;
   const pageItems = results.slice((page - 1) * pageSize, page * pageSize);
-  return { config, selected, title, results, pageItems, page, lastPage, facets: searched.map(row => row.facets) };
+  return { config, selected, title, cards, results, pageItems, page, lastPage, facets: searched.map(row => row.facets) };
 }

@@ -24,7 +24,7 @@ const contactPhone = "+994559090903";
 
 export const profile: Ownership = {
   ...birlikCard,
-  slogan: "Sahibkarlar birliyi",
+  slogan: "Sahibkarlar üçün işgüzar görüşlər, təlimlər və tərəfdaşlıq imkanları",
   description: [
     "Məqsədimiz sahibkarların qarşılaşdığı problemlərə praktik həllər tapmaqla Azərbaycanda biznes mühitini yaxşılaşdırmaqdır.",
     "Birlik İş Adamları Cəmiyyətində tanışlıq ilk addımdır. Hər sahibkarla biznesini böyütmək üçün nəyə ehtiyacı olduğunu müzakirə edirik. Bəzən bu, etibarlı təchizatçı, bəzən də yeni bazara çıxmaq üçün yerli tərəfdaş olur.",

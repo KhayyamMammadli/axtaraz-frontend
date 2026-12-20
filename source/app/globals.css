@@ -161,6 +161,24 @@ body{font-family:"Axtar Geist",Arial,Helvetica,sans-serif}
 .bcard-follow[aria-pressed="true"]{background:#fff1f3;border-color:#fff1f3}
 .bcard-follow[aria-pressed="true"]:hover{background:#ffe3e7;color:var(--brand)}
 .bcard-follow:disabled{opacity:.6;cursor:default}
+/* Keep the complete wordmark visible in the shallow carousel cover. */
+.bcard[data-local-profile="/ownerships/birlik"] .bcard-cover img {
+  object-fit: contain;
+  background: #32376b;
+  padding: 4px 5% 8px clamp(65px, 33%, 84px);
+}
+.bcard[data-local-profile="/ownerships/birlik"] .bcard-avatar img {
+  object-fit: contain;
+  padding: 11%;
+  background: #32376b;
+}
+
+.bcard[data-local-profile="/ownerships/tedu"] .bcard-avatar img {
+  object-fit: contain;
+  padding: 13%;
+  background: white;
+}
+
 .bcard.bcard-featured{
   border-color:#e7dfe3!important;
   box-shadow:0 3px 10px #31232c0d!important;

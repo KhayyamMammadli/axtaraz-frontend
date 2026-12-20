@@ -1,5 +1,6 @@
 "use client";
 
+import { businessCards, type LocalPreview } from "@/features/ownerships/business-cards";
 import { FeaturedBadge } from "@/features/ownerships/featured-badge";
 
 import Link from "next/link";
@@ -29,13 +30,6 @@ import diamondStyles from "./business-premium-diamond.module.css";
 /** Pause between two automatic carousel steps */
 const AUTO_SCROLL_MS = 4000;
 const packageLabels: Record<BusinessPackageTier, string> = { start: "Start", business: "Business", premium: "Premium" };
-
-export type LocalPreview = {
-  business: Ownership;
-  href: "/ownerships/birlik" | "/ownerships/tedu";
-  title: string;
-  subtitle: string;
-};
 
 export function BusinessCard({ business, preview, onEdit, onDelete, showcase = false, premiumPreview = false, priority = false }: {
   business: Ownership;
@@ -91,7 +85,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
   }
 
   const address = business.address?.trim() || business.city?.title?.trim();
-  const category = preview?.subtitle ?? business.category?.title?.trim() ?? "";
+  const category = preview?.categoryTitle ?? business.category?.title?.trim() ?? "";
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
   const followedLabel = showcase ? "İzlənilir" : "İzlənir";
@@ -220,11 +214,7 @@ export function PremiumBusinessesCarousel({
   businesses: Ownership[];
   previews: LocalPreview[];
 }) {
-  const businesses = useMemo(() => {
-    const list: { business: Ownership; preview?: LocalPreview }[] = published.map(business => ({ business }));
-    list.splice(1, 0, ...previews.map(preview => ({ business: preview.business, preview })));
-    return list;
-  }, [published, previews]);
+  const businesses = useMemo(() => businessCards(published, previews), [published, previews]);
   const trackRef = useRef<HTMLDivElement>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
   const [start, setStart] = useState(0);

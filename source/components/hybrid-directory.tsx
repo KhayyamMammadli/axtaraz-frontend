@@ -1,16 +1,18 @@
 "use client";
 
 import { BusinessCard } from "@/features/home/premium-businesses-carousel";
-import type { Ownership } from "@/features/ownerships/api";
+import type { BusinessCardEntry } from "@/features/ownerships/business-cards";
 import type { BlogPost } from "@/features/posts/api";
 import { PostCard } from "@/features/posts/post-card";
 import { useHybridList } from "./hybrid-list";
 
-export function BusinessResults({ items, scope }: { items: Ownership[]; scope: string }) {
+export function BusinessResults({ items, scope }: { items: BusinessCardEntry[]; scope: string }) {
   const { limit, controls } = useHybridList({ scope, available: items.length, total: items.length, noun: "biznes" });
   return <>
     <div className="business-grid directory-business-grid bcard-grid">
-      {items.slice(0, limit).map(business => <BusinessCard key={business.id} business={business} showcase />)}
+      {items.slice(0, limit).map(({ business, preview }) => (
+        <BusinessCard key={preview?.href ?? business.id} business={business} preview={preview} showcase />
+      ))}
     </div>
     {controls}
   </>;

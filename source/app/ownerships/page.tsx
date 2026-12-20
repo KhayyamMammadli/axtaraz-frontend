@@ -6,6 +6,7 @@ import { LoginLink } from "@/features/auth/login-link";
 import Link from "next/link";
 import { BusinessDirectoryFilters } from "@/features/ownerships/business-directory-filters";
 import { BusinessResults } from "@/components/hybrid-directory";
+import { localBusinessPreviews } from "@/features/ownerships/local-businesses";
 import { getOwnerships } from "@/features/ownerships/api";
 import { businessDirectory, businessDirectoryHref, type BusinessQuery } from "@/features/ownerships/filter-config";
 
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 
 export default async function OwnershipsPage({ searchParams }: { searchParams: Promise<BusinessQuery> }) {
   const [all, query] = await Promise.all([getOwnerships(), searchParams]);
-  const { results, pageItems, page, lastPage, ...filters } = businessDirectory(all, query);
+  const { cards, results, pageItems, page, lastPage, ...filters } = businessDirectory(all, query, localBusinessPreviews(all));
 
   return (
     <div className="page-shell directory-page">
@@ -30,7 +31,7 @@ export default async function OwnershipsPage({ searchParams }: { searchParams: P
         {!results.length && <Link href="/ownerships">Bütün bizneslərə bax</Link>}
       </p>
       {results.length > 0 && !filters.selected.sort && <p><small>✓ Seçilmiş bizneslər əvvəl göstərilir. Premium paket də bu üstünlüyü verir.</small></p>}
-      <BusinessResults items={results} scope={businessDirectoryHref(filters.title, filters.selected, 1)} />
+      <BusinessResults items={cards} scope={businessDirectoryHref(filters.title, filters.selected, 1)} />
       <section className="business-promo">
         <span className="business-promo-icon" aria-hidden="true"><Check className="business-promo-glyph" size="1em" strokeWidth={3}/></span>
         <div>

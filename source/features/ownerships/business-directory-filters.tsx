@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { SearchFilterBar } from "@/features/filters/search-filters";
 import { businessDirectoryHref, matchesBusinessFilters, type businessDirectory } from "./filter-config";
 
-type Props = Omit<ReturnType<typeof businessDirectory>, "results" | "page" | "lastPage" | "pageItems"> & { count: number };
+type Props = Pick<ReturnType<typeof businessDirectory>, "title" | "selected" | "config" | "facets"> & { count: number };
 
 export function BusinessDirectoryFilters({ title, selected, config, count, facets }: Props) {
   const router = useRouter();

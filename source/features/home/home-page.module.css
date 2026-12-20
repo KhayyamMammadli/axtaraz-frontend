@@ -144,21 +144,3 @@
   .homePage :global(.bcard-featured .bcard-features) { margin-inline: 10px; padding-block: 3px; }
   .homePage :global(.bcard-featured > .bcard-follow) { height: 32px; }
 }
-
-/* Keep the complete wordmark visible in the shallow carousel cover. */
-.homePage :global([data-local-profile="/ownerships/birlik"] .bcard-cover img) {
-  object-fit: contain;
-  background: #32376b;
-  padding: 4px 5% 8px clamp(65px, 33%, 84px);
-}
-.homePage :global([data-local-profile="/ownerships/birlik"] .bcard-avatar img) {
-  object-fit: contain;
-  padding: 11%;
-  background: #32376b;
-}
-
-.homePage :global([data-local-profile="/ownerships/tedu"] .bcard-avatar img) {
-  object-fit: contain;
-  padding: 13%;
-  background: white;
-}
