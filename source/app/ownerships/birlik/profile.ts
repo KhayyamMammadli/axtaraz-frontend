@@ -13,12 +13,15 @@ export const birlikCard = {
 } satisfies Ownership;
 
 // An unpublished preview has no API identity, user permissions or paid subscription.
+const contactPhone = "+994559090903";
+
 export const profile: Ownership = {
   ...birlikCard,
   slogan: "Sahibkarlar üçün işgüzar görüşlər, təlimlər və tərəfdaşlıq imkanları",
   description: "Birlik İş Adamları Cəmiyyəti sahibkarları ofis ziyarətlərində, konfranslarda və biznes səfərlərində bir araya gətirir. Üzvlər Birlik Akademiyasının təlimlərinə qoşula, fərdi biznes məsləhəti ala və şirkətlərini tərəfdaşlara təqdim edə bilərlər.\n\nDörd illik üzvlük paketindən hər biri səsvermə hüququ, üzvlük sertifikatı və tərəfdaşlararası endirimlərdən istifadə imkanı verir. Görüşlərin sayı və tanıtım imkanları seçilən paketə görə dəyişir.",
   active_menu_links: ["about"],
   website: "https://www.birlikcemiyyeti.com",
-  mobile_number: "+994559090903",
+  mobile_number: contactPhone,
+  whatsapp: contactPhone,
   email: "birlik@birlikcemiyyeti.com",
 };

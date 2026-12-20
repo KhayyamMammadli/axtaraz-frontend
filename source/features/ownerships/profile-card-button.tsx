@@ -4,6 +4,7 @@ import { ContactRound, QrCode } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { Ownership } from "./api";
+import { isLocalProfile, type LocalProfile } from "./profile-card-data";
 import styles from "./profile-card.module.css";
 
 const ProfileCardDialog = dynamic(() => import("./profile-card-dialog").then(mod => mod.ProfileCardDialog), { ssr: false });
@@ -11,6 +12,7 @@ const ProfileCardDialog = dynamic(() => import("./profile-card-dialog").then(mod
 export type CardMode = "public" | "personal" | "qr";
 type Props = {
   business: Ownership;
+  localProfile?: LocalProfile;
   editor?: boolean;
   compactOnMobile?: boolean;
   className?: string;
@@ -19,9 +21,10 @@ type Props = {
   onDownload?: () => void;
 };
 
-export function ProfileCardButton({ business, editor, compactOnMobile, className, mode = editor ? "personal" : "qr", demoOwner, onDownload }: Props) {
+export function ProfileCardButton({ business, localProfile, editor, compactOnMobile, className, mode = editor ? "personal" : "qr", demoOwner, onDownload }: Props) {
   const [open, setOpen] = useState(false);
-  if (business.status !== "active" || !(business.id > 0)) return null;
+  const preview = mode !== "personal" && isLocalProfile(business, localProfile);
+  if (!preview && (business.status !== "active" || !(business.id > 0))) return null;
   const label = { personal: "Vizit kartı hazırla", public: "Vizit kartı", qr: "Profilin QR kodu" }[mode];
   return <>
     <button type="button" title={label} aria-label={label} aria-haspopup="dialog"
@@ -34,7 +37,7 @@ export function ProfileCardButton({ business, editor, compactOnMobile, className
         </>
       ) : label}
     </button>
-    {open && <ProfileCardDialog business={business} initialMode={mode} demoOwner={demoOwner}
+    {open && <ProfileCardDialog business={business} localProfile={localProfile} initialMode={mode} demoOwner={demoOwner}
       onDownload={onDownload} onClose={() => setOpen(false)}/>}
   </>;
 }

@@ -10,7 +10,7 @@ export const metadata = { title: "Birlik İş Adamları Cəmiyyəti", robots: { 
 export default function BirlikPage() {
   if (!localSamplesEnabled()) notFound();
   return <div className={styles.profile}>
-    <BusinessProfile draft business={profile} preview={false} posts={[]} offers={null} page={1} categories={[]} query=""
+    <BusinessProfile draft localProfile="birlik" business={profile} preview={false} posts={[]} offers={null} page={1} categories={[]} query=""
       draftHome={<Memberships/>}/>
   </div>;
 }

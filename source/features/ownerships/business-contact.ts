@@ -16,12 +16,17 @@ function telegramHandle(value?: string | null) {
   return match?.[1];
 }
 
+export function businessWhatsApp(number?: string | null) {
+  const phone = businessPhoneNumber(number ?? "");
+  if (phone) return { href: "https://wa.me/" + phone, label: "WhatsApp", recipient: "+" + phone };
+}
+
 /** A business ID is never a product ID or a conversation ID. Only offer that profile's published channels. */
 export function businessQuestionChannels(business: Pick<Ownership, "id" | "socials" | "whatsapp" | "email">) {
   const channels: { businessId: number; href: string; label: string; recipient: string }[] = [];
   if (!Number.isSafeInteger(business.id) || business.id < 1) return channels;
-  const whatsapp = businessPhoneNumber(business.whatsapp ?? "");
-  if (whatsapp) channels.push({ businessId: business.id, href: "https://wa.me/" + whatsapp, label: "WhatsApp", recipient: "+" + whatsapp });
+  const whatsapp = businessWhatsApp(business.whatsapp);
+  if (whatsapp) channels.push({ businessId: business.id, ...whatsapp });
   const email = business.email?.trim();
   if (email && /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(email)) {
     channels.push({ businessId: business.id, href: "mailto:" + email, label: "E-poçt", recipient: email });
