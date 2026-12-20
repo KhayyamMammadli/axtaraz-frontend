@@ -70,11 +70,12 @@ function webHref(value?: string | null) {
   }
 }
 
-export function BusinessProfile({ example, draft = false, localProfile, draftHome, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
+export function BusinessProfile({ example, draft = false, localProfile, draftHome, draftPortfolio, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
   example?: ExampleSelection;
   draft?: boolean;
   localProfile?: LocalProfile;
   draftHome?: React.ReactNode;
+  draftPortfolio?: React.ReactNode;
   ownerPreview?: boolean;
   preview: boolean;
   posts: BlogPost[];
@@ -233,7 +234,8 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
   const portfolio = publicPortfolio(business);
   const showAbout = enabled("about") && Boolean(description || publicTeam(business).length);
   const letters = enabled("portfolio") ? publicLetters(business.id, business.reference_letters) : [];
-  const showPortfolio = enabled("portfolio") && Boolean(portfolio.clients.length || portfolio.projects.length || letters.length);
+  const localPortfolio = local && draftPortfolio;
+  const showPortfolio = enabled("portfolio") && Boolean(localPortfolio || portfolio.clients.length || portfolio.projects.length || letters.length);
   const phones = publicPhones(business);
   const median = responseTime(business.response_stats);
   const showContact = Boolean(contacts.length || business.status === "active" || phones.length || phoneHref || hiddenPhone || business.address?.trim() || storefrontHref || socials.length || questions.length || hiddenChannels.length);
@@ -261,9 +263,10 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
     return `${profileHref}${params.size ? `?${params}` : ""}#business-offers`;
   };
 
-  // A section is a view of the same profile. Keep one browser entry for the visit.
+  // Embedded editor previews must not change the host page's hash or scroll position.
+  const embeddedDraft = draft && !local;
   useEffect(() => {
-    if (draft) return;
+    if (embeddedDraft) return;
     function syncSection() {
       const id = window.location.hash.replace(/^#business-/, "");
       const allowed = sectionIds.split(",");
@@ -277,10 +280,10 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
     syncSection();
     window.addEventListener("hashchange", syncSection);
     return () => window.removeEventListener("hashchange", syncSection);
-  }, [draft, business.id, sectionIds, query, adType, categoryId, access.checking]);
+  }, [embeddedDraft, business.id, sectionIds, query, adType, categoryId, access.checking]);
 
   function selectSection(id: string) {
-    if (draft) { setActive(id); return; }
+    if (embeddedDraft) { setActive(id); return; }
     setClientId(undefined);
     window.history.replaceState(null, "", `#business-${id}`);
     if (id === active) alignPanel();
@@ -301,11 +304,11 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
 
   // Wait for the selected view to mount, including direct #business-… links.
   useEffect(() => {
-    if (draft) return;
+    if (embeddedDraft) return;
     if (active === "home" && !["#business-home", "#business-offers"].includes(window.location.hash)) return;
     const frame = requestAnimationFrame(alignPanel);
     return () => cancelAnimationFrame(frame);
-  }, [draft, active, business.id, query, categoryId, adType]);
+  }, [embeddedDraft, active, business.id, query, categoryId, adType]);
 
   useEffect(() => {
     const link = menu.current?.querySelector<HTMLElement>("[aria-current]");
@@ -508,6 +511,7 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
       </section>}
       {showPortfolio && active === "portfolio" && <section id="business-portfolio" className={styles.section}>
         <h2>Portfolio {portfolio.projects.length > 0 && !clientId && <span>{portfolio.projects.length} layihə</span>}</h2>
+        {localPortfolio}
         <Projects portfolio={portfolio} clientId={clientId} onSelect={setClientId}
           onContact={showContact ? () => selectSection("contact") : undefined}/>
         {!clientId && <PortfolioClients portfolio={portfolio}/>}
