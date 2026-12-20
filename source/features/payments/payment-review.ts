@@ -60,6 +60,12 @@ export function checkedQuote(quote: PaymentQuote, purpose: string) {
     overlaps: Array.isArray(quote.overlapping_benefits)
       ? [...new Set(quote.overlapping_benefits.flatMap(item => typeof item === "string" && item.trim() ? [item.trim()] : []))] : [],
     blocked: quote.purchase_blocked === true,
+    // Discount of a promo code: shown only when the server sent all of it in its exact decimal form
+    promo: typeof quote.promo_code === "string" && quote.promo_code && Number.isSafeInteger(quote.discount_percent)
+      && typeof quote.original_amount_azn === "string" && /^\d+(?:\.\d{1,2})?$/.test(quote.original_amount_azn)
+      && typeof quote.discount_amount_azn === "string" && /^\d+(?:\.\d{1,2})?$/.test(quote.discount_amount_azn)
+      ? { code: quote.promo_code, percent: quote.discount_percent!, originalAzn: quote.original_amount_azn, discountAzn: quote.discount_amount_azn }
+      : undefined,
   };
 }
 

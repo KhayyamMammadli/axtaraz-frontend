@@ -8,7 +8,7 @@ import { Receipt } from "./receipt";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CircleAlert, CreditCard, LockKeyhole, ShieldCheck, X } from "lucide-react";
 import { LoadingSpinner } from "@/components/loading-spinner";
-import { confirmPayment, formatAzn, loadPayment, quotePayment, type PaymentRequest, type PaymentStart, type PaymentTransaction } from "./api";
+import { confirmPayment, formatAzn, loadPayment, PaymentRequestError, quotePayment, type PaymentRequest, type PaymentStart, type PaymentTransaction } from "./api";
 import { useSession } from "@/features/auth/session";
 import { beginPayment, paymentAttemptKey, unresolvedAttempt } from "./payment-attempt";
 import { checkedQuote, checkTransaction, extensionNotice, gatewayDestination, paymentPath, paymentTime } from "./payment-review";
@@ -17,7 +17,18 @@ import styles from "./payment-flow.module.css";
 /** What the warning modal shows before the server quote exists (a business awaiting confirmation) */
 export type PaymentPreview = { itemTitle: string; serviceTitle: string; days: number; amountAzn: string; notice: string | null };
 
-type Summary = PaymentPreview & { startsAt?: string; endsAt?: string; extends?: boolean; currentEndsAt?: string; remainingDays?: number; totalDays?: number; overlaps?: string[]; blocked?: boolean };
+type Promo = { code: string; percent: number; originalAzn: string; discountAzn: string };
+
+type Summary = PaymentPreview & { startsAt?: string; endsAt?: string; extends?: boolean; currentEndsAt?: string; remainingDays?: number; totalDays?: number; overlaps?: string[]; blocked?: boolean; promo?: Promo };
+
+/** Price without the code and the discount, as the server counted them */
+function PromoRows({ promo }: { promo?: Promo }) {
+  if (!promo) return null;
+  return <>
+    <div><dt>Qiymət</dt><dd className={styles.oldPrice}>{formatAzn(promo.originalAzn)} AZN</dd></div>
+    <div><dt>Promokod {promo.code}</dt><dd className={styles.discount}>−{formatAzn(promo.discountAzn)} AZN ({promo.percent}%)</dd></div>
+  </>;
+}
 
 type Stage = "notice" | "gateway" | "success";
 
@@ -71,6 +82,11 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
   const [uncertain, setUncertain] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [statusOnly, setStatusOnly] = useState(false);
+  /* Promo code: typed text, the code the quote was asked with, why the server refused it */
+  const [promoInput, setPromoInput] = useState("");
+  const [promoCode, setPromoCode] = useState("");
+  const [promoError, setPromoError] = useState("");
+  const target = request && promoCode ? { ...request, promo_code: promoCode } : request;
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -79,10 +95,11 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
     return () => { document.body.style.overflow = overflow; };
   }, []);
 
-  const requestKey = request ? JSON.stringify(request) : "";
+  const requestKey = target ? JSON.stringify(target) : "";
   const review = stage === "notice" && !preview && (!requestKey || requestKey !== quotedRequest) ? null : summary;
   const creatingBusiness = Boolean(prepare && preview && !prepared && !request);
-  const priceChanged = review && listedPrice && Number(listedPrice) !== Number(review.amountAzn);
+  // The listed price is the one without a promo code
+  const priceChanged = review && listedPrice && Number(listedPrice) !== Number(review.promo?.originalAzn ?? review.amountAzn);
   const destination = started?.gateway.mode === "redirect"
     ? gatewayDestination(started.gateway.url, window.location.origin) : null;
   const reviewingSelection = !!selection && stage === "notice";
@@ -96,7 +113,17 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
       if (controller.signal.aborted) return;
       setSummary(checkedQuote(quote, target.purpose));
       setQuotedRequest(requestKey);
-    }).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Ödəniş məlumatı yüklənmədi."); })
+    }).catch(reason => {
+      if (controller.signal.aborted) return;
+      const message = reason instanceof Error ? reason.message : "Ödəniş məlumatı yüklənmədi.";
+      // A refused promo code: its reason is shown under the field and the price is asked again without it
+      if (target.promo_code && reason instanceof PaymentRequestError && reason.status === 422) {
+        setPromoError(message);
+        setPromoCode("");
+        return;
+      }
+      setError(message);
+    })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [preview, requestKey, attempt]);
@@ -105,6 +132,19 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
     if (lock.current) return;
     if (paid) { finish(); return; }
     onClose(!!prepared);
+  }
+
+  /* The quote is asked again with the code (the effect above runs for the new request) */
+  function applyPromo() {
+    const code = promoInput.replace(/\s+/g, "").toUpperCase();
+    setPromoError("");
+    if (!code) return;
+    if (code.length > 40 || !/^[A-Z0-9_-]+$/.test(code)) { setPromoError("Promokod düzgün deyil"); return; }
+    setPromoCode(code);
+  }
+
+  function removePromo() {
+    setPromoCode(""); setPromoInput(""); setPromoError("");
   }
 
   function complete(transaction: PaymentTransaction) {
@@ -118,13 +158,14 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
     lock.current = true; setPending(true); setError("");
     let key = "";
     try {
-      const target = prepared ?? request ?? (prepare ? await prepare() : null);
-      if (!target) throw new Error("Ödəniş üçün məlumat çatışmır.");
-      if (!request) setPrepared(target);
-      const fallback = target.purpose === "business_package" || target.purpose === "business_chosen" ? "/account/businesses" : "/account/listings";
+      // The promo code goes with the request; the server checks it again when the payment starts
+      const paying = prepared ?? target ?? (prepare ? await prepare() : null);
+      if (!paying) throw new Error("Ödəniş üçün məlumat çatışmır.");
+      if (!request) setPrepared(paying);
+      const fallback = paying.purpose === "business_package" || paying.purpose === "business_chosen" ? "/account/businesses" : "/account/listings";
       const path = paymentPath(returnUrl || window.location.pathname + window.location.search, window.location.origin, fallback);
-      key = paymentAttemptKey(target, customer?.id ?? 0);
-      const { result, review: finalReview } = await beginPayment(target, path, key, reviewed);
+      key = paymentAttemptKey(paying, customer?.id ?? 0);
+      const { result, review: finalReview } = await beginPayment(paying, path, key, reviewed);
       setSummary(finalReview);
       if (result.transaction.status === "paid") {
         complete(result.transaction);
@@ -205,10 +246,24 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
           <div><dt>Qüvvədə qalma müddəti</dt><dd>{review.days} gün</dd></div>
           </>}
           <Period review={review} packageInfo={packageInfo}/>
+          <PromoRows promo={review.promo}/>
           <div className={styles.total}><dt>Ödəniləcək məbləğ</dt><dd>{amount}</dd></div>
         </dl>
         <p className={styles.hint}><CalendarClock size={14}/>Müddət ödəniş təsdiqləndiyi andan hesablanır{review.extends ? " və mövcud müddətin sonuna əlavə olunur" : ""}.</p>
       </> : null}
+      {request && !prepared && !review?.blocked && (review || promoError) && (review?.promo ? (
+        <div className={styles.promoApplied} role="status">
+          <span><b>{review.promo.code}</b> promokodu tətbiq edildi (−{review.promo.percent}%)</span>
+          <button type="button" onClick={removePromo} disabled={pending || loading}>Ləğv et</button>
+        </div>
+      ) : (
+        <form className={styles.promo} onSubmit={event => { event.preventDefault(); applyPromo(); }}>
+          <input value={promoInput} onChange={event => { setPromoInput(event.target.value); setPromoError(""); }}
+                 placeholder="Promokod" aria-label="Promokod" maxLength={40} autoComplete="off" disabled={pending || loading}/>
+          <button type="submit" disabled={pending || loading || !promoInput.trim()}>Tətbiq et</button>
+          {promoError && <p className={styles.promoError} role="alert">{promoError}</p>}
+        </form>
+      ))}
       {uncertain ? <div className={styles.error} role="alert">
         Əvvəlki sorğunun nəticəsi məlum deyil. <a href="/account/costs" target="_blank" rel="noreferrer">Xərcləri yoxla ↗</a>
         <label className={styles.retry}><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)}/>Ödənişin baş tutmadığını yoxladım</label>
@@ -232,6 +287,7 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
         <div><dt>Xidmət</dt><dd>{summary.serviceTitle} · {summary.days} gün</dd></div>
         <div><dt>Nə üçün</dt><dd>{summary.itemTitle}</dd></div>
         <Period review={summary} packageInfo={packageInfo}/>
+        <PromoRows promo={summary.promo}/>
         <div className={styles.total}><dt>Yekun məbləğ</dt><dd>{amount}</dd></div>
       </dl>
       {destination && <p className={styles.hint}><LockKeyhole size={14}/>Ödənişdən sonra Axtar.az-a qayıdacaqsınız. Statusu «Xərclər» bölməsində yoxlaya bilərsiniz.</p>}
@@ -261,6 +317,7 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
         {paid.starts_at && paid.ends_at && <div><dt>Qüvvədədir</dt><dd>{paymentTime(paid.starts_at)} — {paymentTime(paid.ends_at)}</dd></div>}
         {!paid.starts_at && paid.ends_at && <div><dt>Bitmə vaxtı</dt><dd>{paymentTime(paid.ends_at)}</dd></div>}
         {paid.paid_at && <div><dt>Ödəniş tarixi</dt><dd>{paymentTime(paid.paid_at)}</dd></div>}
+        {paid.promo_code && paid.discount_amount_azn && <div><dt>Promokod {paid.promo_code}</dt><dd className={styles.discount}>−{formatAzn(paid.discount_amount_azn)} AZN{paid.discount_percent ? ` (${paid.discount_percent}%)` : ""}</dd></div>}
         <div className={styles.total}><dt>Ödənildi</dt><dd>{formatAzn(paid.amount_azn)} {paid.currency}</dd></div>
       </dl>
       {extensionWarning && <p role="alert" className={styles.error}>{extensionWarning}</p>}

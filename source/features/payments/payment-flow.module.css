@@ -83,3 +83,15 @@
 .receipt button {color:var(--brand-logo);background:none;border:0;padding:10px 0;cursor:pointer;font-weight:500}
 
 .simulationNote { margin: 14px auto 0; padding: 0 16px; font-weight: 550; line-height: 1.5; font-size: 13px; text-align: center; color: #333b48; }
+
+/* Promo code of the warning modal */
+.promo { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; text-align: left; }
+.promo input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid #e3e6ea; border-radius: 10px; font-size: 14px; text-transform: uppercase; }
+.promo input:focus { outline: 2px solid var(--brand-blush); border-color: var(--brand-logo); }
+.promo button { height: 42px; padding: 0 16px; border: 1px solid var(--brand-logo); border-radius: 10px; background: #fff; color: var(--brand-logo); font-weight: 700; cursor: pointer; }
+.promo button:disabled { opacity: .5; cursor: default; }
+.promoError { flex-basis: 100%; margin: 0; color: #c81e3a; font-size: 12.5px; }
+.promoApplied { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #eaf9f0; color: #17784a; font-size: 13px; text-align: left; }
+.promoApplied button { border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.details .oldPrice { color: #7b8190; font-weight: 500; text-decoration: line-through; }
+.details .discount { color: #1fa862; }

@@ -1,10 +1,20 @@
 import { paymentPath } from "./payment-review";
 
 /** What is paid. Only ids: the amount, the days and the period always come from the server. */
-export type PaymentRequest =
+export type PaymentRequest = (
   | { purpose: "announcement_service"; product_id: number; item_type_id: number }
   | { purpose: "business_package"; ownership_id: number; package_id: number; days: number }
-  | { purpose: "business_chosen"; ownership_id: number; item_type_id: number };
+  | { purpose: "business_chosen"; ownership_id: number; item_type_id: number }
+) & {
+  /** Typed by the customer; the discount itself is read by the server from its database */
+  promo_code?: string;
+};
+
+/** Discount of a promo code as the server counted it (null fields without a code) */
+export type PromoDiscount = {
+  promo_code?: string | null; discount_percent?: number | null;
+  original_amount_azn?: string | null; discount_amount_azn?: string | null;
+};
 
 export type PaymentQuote = {
   purpose: string; item_title: string; service_title: string; keyword: string; days: number;
@@ -12,14 +22,14 @@ export type PaymentQuote = {
   starts_at: string; ends_at: string; extends: boolean;
   remaining_days?: number; current_ends_at?: string;
   overlapping_benefits?: string[]; purchase_blocked?: boolean;
-};
+} & PromoDiscount;
 
 export type PaymentTransaction = {
   transaction_id: string; payment_direction: string; status: string; purpose: string; keyword: string;
   item_title: string | null; service_title: string | null; days: number; amount: number; amount_azn: string;
   currency: string; reference: string | null; starts_at: string | null; ends_at: string | null;
   paid_at: string | null; return_url: string | null;
-};
+} & PromoDiscount;
 
 export type PaymentStart = { transaction: PaymentTransaction; quote: PaymentQuote; gateway: { mode: "modal" | "redirect" | "none"; url: string | null; token: string | null } };
 
