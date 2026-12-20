@@ -67,8 +67,9 @@ function webHref(value?: string | null) {
   }
 }
 
-export function BusinessProfile({ draft = false, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
+export function BusinessProfile({ draft = false, draftHome, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
   draft?: boolean;
+  draftHome?: React.ReactNode;
   ownerPreview?: boolean;
   preview: boolean;
   posts: BlogPost[];
@@ -127,7 +128,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
     : undefined;
   const [revealed, setRevealed] = useState<string[]>([]);
   function phoneAction(href: string, label = "Telefon", sticky = false) {
-    const shown = revealed.includes(href);
+    const shown = Boolean(draft && draftHome) || revealed.includes(href);
     const number = displayPhone(href.slice(4));
     const icon = <Phone size={18} aria-hidden="true"/>;
     const text = shown ? number : "Nömrəni göstər";
@@ -210,7 +211,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
   const revealSocial = (label: string) => void openHidden(label.toLowerCase());
   const hiddenQuestions = hiddenChannels.filter(channel => channel === "whatsapp" || channel === "telegram");
   const storefrontHref = webHref(business.website) ?? webHref(business.url);
-  const siteName = storefrontHref && new URL(storefrontHref).hostname;
+  const siteName = storefrontHref && new URL(storefrontHref).hostname.replace(/^www\./, "");
   const description = business.description?.replace(/<[^>]*>/g, "").trim();
   const showOffers = !draft && enabled("products") && Boolean(count || offers?.items.length || !offers || query || categoryId || adType);
   const contacts = businessChatContacts(business.id, offers?.contacts ?? []);
@@ -331,7 +332,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
   }, [notice]);
 
   async function share() {
-    const url = new URL(profileHref, window.location.origin).href;
+    const url = draft && draftHome ? window.location.href : new URL(profileHref, window.location.origin).href;
     try {
       if (navigator.share) await navigator.share({ title: business.title, text: business.title, url });
       else { await navigator.clipboard.writeText(url); setNotice("Keçid kopyalandı."); }
@@ -378,6 +379,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
             {isFeaturedBusiness(business) && <FeaturedBadge/>}
           </div>
           <div className={styles.intro}>
+            {draft && draftHome && <p className={styles.eyebrow}>Premium · Önbaxış</p>}
             {business.category?.title && <p className={styles.eyebrow}>{business.category.title}</p>}
             <h1>{business.title}</h1>
             {median && <p className={styles.slogan}>Tipik cavab müddəti · {median}</p>}
@@ -390,7 +392,9 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
             <ProfileCardButton business={cardBusiness} mode="public" demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
             <ProfileCardButton business={cardBusiness} mode="qr" compactOnMobile demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
           </div>}
-          {managing ? <div className={styles.manage}>
+          {draft && draftHome ? <div className={styles.actions}>
+            <button className={styles.follow} type="button" onClick={() => selectSection("contact")}>Əlaqə</button>
+          </div> : managing ? <div className={styles.manage}>
             <Link href={"/ownerships/create/details?edit=" + business.id}><Pencil size={16}/>Redaktə et</Link>
             <button type="button" onClick={() => {
               if (active === "statistics") window.history.replaceState(window.history.state, "", location.pathname + location.search);
@@ -439,6 +443,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
 
     <div id="business-home" ref={content} className={styles.content} data-panel={!atHome || undefined}>
       {sample && <p className={styles.previewNotice}>Yerli önizləmə · Nümunə kimi işarələnən məlumatlar biznesə aid deyil.</p>}
+      {draft && atHome && draftHome}
       {atHome && !showOffers && enabled("products") && <p className={styles.empty}>
         Bu biznesin hazırda aktiv elanı yoxdur.
         {showContact && <a href="#business-contact">Əlaqə məlumatları</a>}
@@ -470,7 +475,7 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
           {query && <span>{business.title} üzrə axtarış</span>}
           <Link replace href={offersHref(undefined, null, "")}>Filtrləri sıfırla</Link>
         </nav>}
-        {cards.length > 0 && <div className={`listing-grid feed-grid ${styles.offers}`}>{cards.slice(0, limit).map(item => <ListingCard key={item.id} listing={item}/>)}</div>}
+        {cards.length > 0 && <div className={`listing-grid feed-grid ${styles.offers}`}>{cards.slice(0, limit).map(item => <ListingCard key={item.id} listing={item} profileId={business.id}/>)}</div>}
         {controls}
         {!cards.length && <p className={styles.empty} role="status">
           {offers ? "Uyğun elan tapılmadı." : "Elanlar yüklənmədi."}
@@ -512,6 +517,9 @@ export function BusinessProfile({ draft = false, ownerPreview, business, offers,
         <h2>Əlaqə</h2>
         <div className={styles.contacts}>
           {mainPhoneAction()}
+          {draft && draftHome && business.email && <a className={styles.fact} href={"mailto:" + business.email}>
+            <Mail size={18}/><span>E-poçt<strong>{business.email}</strong></span>
+          </a>}
           {phones.map(item => phoneAction("tel:" + item.number, item.label))}
           {questions.map(channel => <a key={channel.label} className={styles.fact} href={channel.href}
             onClick={() => metrics.record(channel.label === "WhatsApp" ? "whatsapp" : channel.label === "E-poçt" ? "email" : "telegram")}>

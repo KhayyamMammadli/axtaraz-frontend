@@ -529,9 +529,6 @@ body:has([data-listing-editor])>.site-header .topbar{display:block}
 body:has([data-listing-editor])>.site-header .searchbar-wrap{display:none}
 body:has([data-listing-editor])>.site-header .compact-header{display:none}
 
-/* The business introduction includes its own brand navigation. */
-body:has([data-business-landing])>.site-header,body:has([data-business-landing])>.site-footer{display:none}
-
 /* Scroll the business editor header away before its side panels stick. */
 body:has([data-business-editor])>.site-header{position:relative;top:auto}
 body:has([data-business-editor])>.site-header .topbar{display:block}

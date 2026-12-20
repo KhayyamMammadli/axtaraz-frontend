@@ -23,7 +23,7 @@ export function ProfileSections({ active, preview, discounts, posts, trust, revi
     {(active === "discounts" || (home && preview && !discounts.length)) && (discounts.length > 0 || preview) && <section className={styles.section} id="business-discounts">
       <h2>Kampaniyalar {discounts.length > 0 && <span>{discounts.length}</span>}</h2>
       {discounts.length ? <div className={`listing-grid feed-grid ${styles.offers}`}>
-        {discounts.map(item => <ListingCard key={item.id} listing={item}/>)}
+        {discounts.map(item => <ListingCard key={item.id} listing={item} profileId={trust.id}/>)}
       </div> : <div className={styles.detailBlock}><Percent size={22}/><div><small>Nümunə kampaniya</small>
         <strong>Seçilmiş məhsullara 15% endirim</strong><p>Bu həftə sonunadək</p></div></div>}
     </section>}
