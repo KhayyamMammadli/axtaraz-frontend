@@ -1,14 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { ArrowUpRight, Eye, Heart, Phone } from "lucide-react";
 import { periodChange } from "@/features/account/report-values";
 import { validCount } from "./profile-metrics-counts";
-import { bakuDay, networkFields, ownerProfileStats, ownerMetrics, periodCounts, type Counts, type OwnerMetrics, type useProfileMetrics } from "./profile-metrics";
+import { ownerProfileStats, ownerMetrics, type OwnerMetrics } from "./profile-metrics";
 import styles from "./profile-analytics.module.css";
 
-const periods = [0, 7, 30, 90, 365];
-type Network = keyof typeof networkFields;
 
 const groups = [
   { title: "Görünürlük", icon: Eye, fields: [
@@ -33,16 +30,6 @@ const groups = [
 
 function fmt(value: unknown) {
   return validCount(value)?.toLocaleString("az-AZ") ?? "—";
-}
-
-function demoValues(counts: Counts, hasMessage: boolean): OwnerMetrics {
-  return {
-    profile_views: counts.views, profile_contact_visits: counts.contactVisits,
-    phone_reveals: counts.reveals, phone_clicks: counts.clicks, whatsapp_clicks: counts.whatsapp,
-    email_clicks: counts.emails, message_clicks: hasMessage ? counts.messages : undefined,
-    website_clicks: counts.website, qr_visits: counts.scans, social_clicks: counts.social,
-    card_downloads: counts.downloads, follow_clicks: counts.follows,
-  };
 }
 
 type ReportProps = {
@@ -94,34 +81,4 @@ export function BusinessAnalytics({ data, previous, networks }: ReportProps) {
       })}
     </div>
   </section>;
-}
-
-export function ProfileAnalytics({ metrics, name, networks, hasMessage }: {
-  metrics: ReturnType<typeof useProfileMetrics>; name: string; networks: Network[]; hasMessage: boolean;
-}) {
-  const [days, setDays] = useState(0);
-  if (!metrics.local || metrics.views === null) return null;
-  const today = bakuDay();
-  const { totals, previous, first } = periodCounts(metrics.history, days, today);
-  const counts = days ? totals : { ...metrics, views: metrics.views };
-  const partial = days > 0 && first > today - days + 1;
-  return <>
-    <div className={styles.header}>
-      <div>
-        <h3>{name}</h3>
-        <p>Yalnız bu brauzerdəki sınaq ziyarətləri. Sahibin baxışları sayılmır.</p>
-      </div>
-      <label>Dövr
-        <select value={days} onChange={event => setDays(Number(event.target.value))}>
-          {periods.map(value => <option key={value} value={value}>{value ? "Son " + value + " gün" : "Bütün dövr"}</option>)}
-        </select>
-      </label>
-    </div>
-    {days > 0 && <p className={styles.note}>{!Number.isFinite(first) ? "Hələ tarixli ziyarət yoxdur." :
-      partial ? "Gündəlik uçot " + new Date(first * 86400000).toLocaleDateString("az-AZ", { timeZone: "UTC" }) + " tarixindən başlayır." :
-      previous ? "Dəyişiklik əvvəlki " + days + " günlə müqayisəni göstərir." : "Əvvəlki dövrlə müqayisə üçün məlumat çatmır."}</p>}
-    {(!days || Number.isFinite(first)) && <BusinessAnalytics data={demoValues(counts, hasMessage)}
-      previous={days && previous ? demoValues(previous, hasMessage) : undefined}
-      networks={networks.map(name => ({ name, clicks: counts[networkFields[name]] }))}/>}
-  </>;
 }

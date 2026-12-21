@@ -29,12 +29,9 @@ async function checkOwnerAccess(id: number, scope: AbortSignal) {
   return { subdomain: record ? cardSubdomain(record) : undefined, mobile: mobile || undefined };
 }
 
-export function useCardAccess(business: Ownership, preview = false) {
+export function useCardAccess(business: Ownership) {
   const { customer, loading, error } = useSession();
   const active = business.status === "active";
-  // The browser-only owner demo belonged to the removed development profile: access comes from the account API
-  void preview;
-  const demo = false as boolean;
   const id = business.id;
   const user = customer?.id;
   const [grant, setGrant] = useState<Grant>();
@@ -52,12 +49,11 @@ export function useCardAccess(business: Ownership, preview = false) {
   }, [id, user, loading, error, active]);
   const current = active && !loading && !error && user && grant?.user === user && grant.id === id && !grant.signal.aborted
     ? grant : undefined;
-  const allowed = demo || current?.subdomain !== undefined;
-  const subdomain = demo ? cardSubdomain(business) : current?.subdomain ?? "";
+  const allowed = current?.subdomain !== undefined;
+  const subdomain = current?.subdomain ?? "";
   return {
-    demo, allowed, ownerId: allowed ? user : undefined,
+    allowed, ownerId: allowed ? user : undefined,
     async confirm(expectedDomain?: string) {
-      if (demo) return !expectedDomain || expectedDomain === subdomain;
       if (!current || !allowed || current.signal.aborted) return false;
       try {
         const fresh = await checkCardAccess(id, current.signal);

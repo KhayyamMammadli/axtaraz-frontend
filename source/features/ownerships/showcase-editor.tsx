@@ -11,15 +11,14 @@ type Choice = { id: string; title: string; href: string };
 type Props = {
   businessId: number;
   ownerId?: number;
-  demo: boolean;
   contacts: Contact[];
   published?: number[];
 };
 
 const limit = 4;
 
-export function showcaseChoices(businessId: number, contacts: Contact[], demo: boolean): Choice[] {
-  if (!Number.isSafeInteger(businessId) || businessId <= 0 || demo) return [];
+export function showcaseChoices(businessId: number, contacts: Contact[]): Choice[] {
+  if (!Number.isSafeInteger(businessId) || businessId <= 0) return [];
   const seen = new Set<number>();
   return contacts.flatMap(item => {
     if (item.ownerId !== businessId || !Number.isSafeInteger(item.id) || item.id <= 0 || seen.has(item.id) ||
@@ -65,10 +64,10 @@ export function showcaseSearch(entries: Choice[], query: string) {
   });
 }
 
-export function ShowcaseEditor({ businessId, ownerId, demo, contacts, published }: Props) {
+export function ShowcaseEditor({ businessId, ownerId, contacts, published }: Props) {
   const { customer, loading, error } = useSession();
-  const entries = useMemo(() => showcaseChoices(businessId, contacts, demo), [businessId, contacts, demo]);
-  if (loading || (!demo && (error || !ownerId || ownerId !== customer?.id))) return null;
+  const entries = useMemo(() => showcaseChoices(businessId, contacts), [businessId, contacts]);
+  if (loading || error || !ownerId || ownerId !== customer?.id) return null;
   const storageKey = showcaseKey(businessId, customer?.id);
   if (!storageKey || !entries.length) return null;
   return <OrderPreview key={storageKey} storageKey={storageKey} entries={entries} published={published}/>;

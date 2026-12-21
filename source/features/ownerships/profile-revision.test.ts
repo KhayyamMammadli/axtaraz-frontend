@@ -29,14 +29,11 @@ test("unchanged data, phone formatting and checkbox order are not changes", () =
 });
 
 test("edited profile validation blocks invalid contact fields and empty work weeks", () => {
-  assert.equal(revisionIssue(base, base, false), undefined);
+  assert.equal(revisionIssue(base, base), undefined);
   for (const [field, value] of Object.entries({ title:" ", slogan:"s".repeat(81), description:"", phone:"050abc", days:[],
     instagram:"https://example.com/other", telegram:"https://example.com/other" })) {
-    assert.equal(revisionIssue({ ...base, [field]: value }, base, false)?.[0], field);
+    assert.equal(revisionIssue({ ...base, [field]: value }, base)?.[0], field);
   }
-  const demo = { ...base, hours:"09:00–18:00", email:"mail@example.org" };
-  assert.equal(revisionIssue(demo, demo, true), undefined);
-  assert.equal(revisionIssue({ ...demo, site:"javascript:alert(1)" }, demo, true)?.[0], "site");
 });
 
 test("existing API receives the complete editable snapshot with no demo or image fields", () => {

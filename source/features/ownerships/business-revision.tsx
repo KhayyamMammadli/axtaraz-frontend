@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Camera, Clock3 } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { ArrowLeft, Clock3 } from "lucide-react";
 import { week } from "./business-schedule";
 import { useOwnershipFormOptions } from "./use-ownership-form-options";
-import { accountNetworks, demoNetworks, menuLabels, socialLabels, type Revision } from "./profile-revision";
+import { accountNetworks, menuLabels, socialLabels, type Revision } from "./profile-revision";
 import { useProfileEditor, type ProfileEditor } from "./use-profile-editor";
 import { useCardAccess } from "./use-card-access";
 import type { Ownership } from "./api";
@@ -38,39 +38,6 @@ function TextField({ editor, field, label, limit, rows, type = "text" }: Props &
   </label>;
 }
 
-function PictureField({ editor, field }: Props & { field: "logo" | "cover" }) {
-  const [loading, setLoading] = useState(false);
-  const name = field === "logo" ? "Loqonu dəyiş" : "Örtüyü dəyiş";
-  async function select(file: File) {
-    if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 1_500_000) {
-      editor.setError("JPG, PNG və ya WebP şəkli seçin. Maksimum ölçü 1,5 MB.");
-      return;
-    }
-    setLoading(true);
-    try {
-      const image = new Image();
-      const reader = new FileReader();
-      image.src = await new Promise<string>((resolve, reject) => {
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-      await image.decode();
-      editor.patch({ [field]: image.src });
-    } catch { editor.setError("Şəkil oxunmadı."); }
-    finally { setLoading(false); }
-  }
-  return <label className={form.upload} title={name}>
-    <Camera size={18}/>{name}
-    <input type="file" aria-label={name} disabled={loading || editor.busy} accept="image/png,image/jpeg,image/webp"
-      onChange={event => {
-        const file = event.target.files?.[0];
-        event.target.value = "";
-        if (file) void select(file);
-      }}/>
-  </label>;
-}
-
 function Choices({ editor, field, options }: Props & { field: "menu" | "days"; options: string[] }) {
   const draft = editor.state!.draft;
   return <div className={styles.options} id={"revision-" + field} tabIndex={-1}>
@@ -98,15 +65,14 @@ function RevisionDialog({ editor }: Props) {
     modal.showModal();
     return () => modal.close();
   }, []);
-  const { dialog, changes, demo, busy, error } = editor;
-  const discard = dialog === "discard", reset = dialog === "reset", receipt = dialog === "receipt";
-  const title = discard ? "Dəyişikliklər silinsin?" : reset ? "Sınaq sorğusu silinsin?" : receipt ? "Sorğunun detalları" : "Dəyişiklikləri yoxlayın";
+  const { dialog, changes, busy, error } = editor;
+  const discard = dialog === "discard", receipt = dialog === "receipt";
+  const title = discard ? "Dəyişikliklər silinsin?" : receipt ? "Sorğunun detalları" : "Dəyişiklikləri yoxlayın";
   return <dialog className={styles.dialog} ref={ref} aria-label={title}
     onCancel={event => { event.preventDefault(); editor.closeDialog(); }}>
     <h2>{title}</h2>
-    {!discard && !reset && <>
-      <p>{demo ? "Yerli sınaqdır. Sorğu adminə göndərilmir." :
-        "Yeni məlumatlar yalnız admin təsdiqindən sonra ictimai profildə görünəcək."}</p>
+    {!discard && <>
+      <p>Yeni məlumatlar yalnız admin təsdiqindən sonra ictimai profildə görünəcək.</p>
       {changes.map(change => <div className={styles.diff} key={change.field}>
         <strong>{change.label}</strong>
         {change.before.length > 100
@@ -121,14 +87,14 @@ function RevisionDialog({ editor }: Props) {
     <footer>
       <button type="button" disabled={busy} onClick={editor.closeDialog}>{receipt ? "Bağla" : "Geri"}</button>
       {!receipt && <button type="button" disabled={busy} className={styles.primary} onClick={editor.confirm}>
-        {busy ? "Gözləyin…" : discard || reset ? "Sil" : demo ? "Sınaq sorğusu yarat" : "Təsdiqə göndər"}
+        {busy ? "Gözləyin…" : discard ? "Sil" : "Təsdiqə göndər"}
       </button>}
     </footer>
   </dialog>;
 }
 
 function BusinessFields({ editor }: Props) {
-  const { demo, business, state, patch } = editor;
+  const { business, state, patch } = editor;
   const { draft, social } = state!;
   const text = (field: "title" | "slogan" | "description") => ({
     id: "revision-" + field, value: draft[field],
@@ -143,15 +109,13 @@ function BusinessFields({ editor }: Props) {
     <h3>Ümumi məlumatlar</h3>
     <BusinessTextFields name={text("title")} slogan={text("slogan")} about={text("description")}/>
     <h3>Biznes səhifəsinin bölmələri</h3>
-    {demo ? <Choices editor={editor} field="menu" options={["products", "about", "portfolio", "ratings"]}/>
-      : <AccountMenu editor={editor}/>}
+    <AccountMenu editor={editor}/>
     <h3>Vizual materiallar</h3>
     <div className={styles.images}>
       {(["logo", "cover"] as const).map(key => {
         const src = key === "logo" ? business.main_image_full || business.main_image : business.cover_image_full || business.cover_image;
         return <div key={key}>
           {src && <img src={src} alt={key === "logo" ? "Biznes loqosu" : "Örtük şəkli"}/>}
-          {demo && <PictureField editor={editor} field={key}/>}
         </div>;
       })}
     </div>
@@ -159,25 +123,19 @@ function BusinessFields({ editor }: Props) {
       <div key={i}><img src={src} alt={"Qalereya " + (i+1)}/></div>)}</div>}
     <h3>İş günləri</h3>
     <Choices editor={editor} field="days" options={week}/>
-    {demo && <TextField editor={editor} field="hours" label="İş saatları" limit={15}/>}
     <h3>Əlaqə məlumatları</h3>
     <TextField editor={editor} field="phone" label="İş telefonu" type="tel"/>
-    {demo && <>
-      <TextField editor={editor} field="email" label="E-poçt" type="email" limit={150}/>
-      <TextField editor={editor} field="address" label="Ünvan" limit={160}/>
-      <TextField editor={editor} field="site" label="Veb-sayt" type="url" limit={250}/>
-    </>}
     <h3>Sosial şəbəkələr</h3>
-    {social ? (demo ? demoNetworks : accountNetworks).map(field =>
+    {social ? accountNetworks.map(field =>
       <TextField key={field} field={field} editor={editor} label={socialLabels[field]} limit={350}/>)
       : <p>Paket üzrə redaktə icazəsi təsdiqlənməyib. Mövcud keçidlər saxlanacaq.</p>}
     <details className={styles.fixed}>
       <summary>Dəyişməyən məlumatlar</summary>
       <p>Şablon · {profileTemplate(business.template).title}</p>
       {business.subdomain && <p>Subdomen · {business.subdomain}</p>}
-      {!demo && <><p>{business.address}</p><p>{business.url}</p></>}
+      <p>{business.address}</p><p>{business.url}</p>
       <p>Kateqoriya, şəhər, şablon, subdomen və qalereya bu formada dəyişdirilmir.
-        {!demo && " Şəkillər, ünvan və sayt da olduğu kimi saxlanacaq."}</p>
+        {" Şəkillər, ünvan və sayt da olduğu kimi saxlanacaq."}</p>
     </details>
   </>;
 }
@@ -204,9 +162,9 @@ function ReviewForm({ editor }: Props) {
 }
 
 export function BusinessRevision({ business }: { business: Ownership }) {
-  const access = useCardAccess(business, business.id === -1);
+  const access = useCardAccess(business);
   const editor = useProfileEditor(business, access);
-  const { demo, submitted, editing, busy, error } = editor;
+  const { submitted, editing, busy, error } = editor;
   return <div className={`${form.page} ${styles.page} ${editorLayout.editor}`} data-business-editor>
     <div className="page-shell">
       <div className={editorLayout.heading}>
@@ -215,14 +173,12 @@ export function BusinessRevision({ business }: { business: Ownership }) {
       </div>
       {submitted ? <section className={form.panel + " " + styles.receipt}>
         <Clock3 size={25}/>
-        <h2 role="status">{demo ? "Sınaq sorğusu bu vərəqdə saxlanıldı" : "Sorğu göndərildi"}</h2>
-        <p>{demo ? "Adminə məlumat göndərilmədi." : "Dəyişikliklərin statusunu biznes kabinetində yoxlayın."}</p>
+        <h2 role="status">Sorğu göndərildi</h2>
+        <p>Dəyişikliklərin statusunu biznes kabinetində yoxlayın.</p>
         <button onClick={editor.cancel}>Biznesə qayıt</button>
         <button onClick={editor.receipt}>Sorğuya bax</button>
-        {demo && <button onClick={editor.reset}>Sınağı sıfırla</button>}
       </section> : editing ? <>
-        <p className={styles.note}>{demo ? "Sınaq rejimi · Dəyişikliklər yalnız bu vərəqdə saxlanır." :
-          "Məlumatları yoxlayıb təsdiqə göndərin. Yenidən paket seçməyə ehtiyac yoxdur."}</p>
+        <p className={styles.note}>Məlumatları yoxlayıb təsdiqə göndərin. Yenidən paket seçməyə ehtiyac yoxdur.</p>
         <ReviewForm editor={editor}/>
       </> : <div className={form.panel + " " + styles.receipt}>
         <p role="status">{error || (access.checking || busy || access.allowed ? "Biznes yüklənir…" :

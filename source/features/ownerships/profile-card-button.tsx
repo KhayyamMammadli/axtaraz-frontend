@@ -17,11 +17,10 @@ type Props = {
   compactOnMobile?: boolean;
   className?: string;
   mode?: CardMode;
-  demoOwner?: boolean;
   onDownload?: () => void;
 };
 
-export function ProfileCardButton({ business, localProfile, editor, compactOnMobile, className, mode = editor ? "personal" : "qr", demoOwner, onDownload }: Props) {
+export function ProfileCardButton({ business, localProfile, editor, compactOnMobile, className, mode = editor ? "personal" : "qr", onDownload }: Props) {
   const [open, setOpen] = useState(false);
   const preview = mode !== "personal" && isLocalProfile(business, localProfile);
   if (!preview && (business.status !== "active" || !(business.id > 0))) return null;
@@ -37,7 +36,7 @@ export function ProfileCardButton({ business, localProfile, editor, compactOnMob
         </>
       ) : label}
     </button>
-    {open && <ProfileCardDialog business={business} localProfile={localProfile} initialMode={mode} demoOwner={demoOwner}
+    {open && <ProfileCardDialog business={business} localProfile={localProfile} initialMode={mode}
       onDownload={onDownload} onClose={() => setOpen(false)}/>}
   </>;
 }

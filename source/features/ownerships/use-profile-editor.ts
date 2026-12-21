@@ -4,13 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Ownership } from "./api";
 import type { useCardAccess } from "./use-card-access";
-import { initialRevision, previewRevision, revisionChanges, revisionIssue, type Revision } from "./profile-revision";
+import { previewRevision, revisionChanges, revisionIssue, type Revision } from "./profile-revision";
 import { loadRevision, sendRevision } from "./profile-revision-api";
 
-const pendingKey = "axtar:demo:aveo-academy:review-v1";
 type Session = { base: Revision; draft: Revision; social: boolean; actor: string };
 type Stage = "view" | "edit" | "submitted";
-type Dialog = "discard" | "submit" | "receipt" | "reset";
+type Dialog = "discard" | "submit" | "receipt";
 
 function top() {
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -18,10 +17,9 @@ function top() {
 
 export function useProfileEditor(source: Ownership, access: ReturnType<typeof useCardAccess>) {
   const router = useRouter();
-  const demo = access.demo;
-  const back = demo ? "/ownerships/aveo-academy?preview=owner" : "/ownerships/" + source.id;
+  const back = "/ownerships/" + source.id;
   const [reload, setReload] = useState(0);
-  const actor = demo ? "demo" : access.allowed ? source.id + "/" + access.ownerId : "";
+  const actor = access.allowed ? source.id + "/" + access.ownerId : "";
   const [session, setSession] = useState<Session>();
   const [stage, setStage] = useState<Stage>("view");
   const [dialog, setDialog] = useState<Dialog>();
@@ -43,30 +41,17 @@ export function useProfileEditor(source: Ownership, access: ReturnType<typeof us
     setDialog(undefined);
     setError("");
     if (!actor) return;
-    if (!demo) {
-      const id = request.current;
-      setBusy(true);
-      void loadRevision(source).then(data => {
-        if (request.current !== id) return;
-        setSession({ ...data, draft: data.base, actor });
-        setStage("edit");
-      }).catch(reason => {
-        if (request.current === id) setError(reason instanceof Error ? reason.message : "Biznes yüklənmədi.");
-      }).finally(() => { if (request.current === id) setBusy(false); });
-      return () => { request.current++; };
-    }
-    const base = initialRevision(source);
-    setSession({ base, draft: base, social: true, actor });
-    setStage("edit");
-    try {
-      const raw = sessionStorage.getItem(pendingKey);
-      if (!raw) return;
-      const draft: Revision = JSON.parse(raw);
-      if (revisionIssue(draft, base, true) || !revisionChanges(base, draft).length) return;
-      setSession({ base, draft, social: true, actor });
-      setStage("submitted");
-    } catch { /* A missing or unreadable test receipt never changes the public page. */ }
-  }, [actor, demo, source, reload]);
+    const id = request.current;
+    setBusy(true);
+    void loadRevision(source).then(data => {
+      if (request.current !== id) return;
+      setSession({ ...data, draft: data.base, actor });
+      setStage("edit");
+    }).catch(reason => {
+      if (request.current === id) setError(reason instanceof Error ? reason.message : "Biznes yüklənmədi.");
+    }).finally(() => { if (request.current === id) setBusy(false); });
+    return () => { request.current++; };
+  }, [actor, source, reload]);
 
   useEffect(() => {
     if (!editing || !changes.length) return;
@@ -100,7 +85,7 @@ export function useProfileEditor(source: Ownership, access: ReturnType<typeof us
 
   function check() {
     if (!state) return false;
-    const issue = revisionIssue(state.draft, state.base, demo);
+    const issue = revisionIssue(state.draft, state.base);
     if (!issue) return true;
     setError(issue[1]);
     const field = document.getElementById("revision-" + issue[0]);
@@ -116,28 +101,23 @@ export function useProfileEditor(source: Ownership, access: ReturnType<typeof us
 
   function confirm() {
     if (!state || lock.current) return;
-    if (dialog === "reset" && demo) {
-      try { sessionStorage.removeItem(pendingKey); setReload(n => n + 1); }
-      catch { setError("Sınaq məlumatları silinmədi."); }
-    } else if (dialog === "discard") leave();
+    if (dialog === "discard") leave();
     else if (dialog === "submit" && !submitted && check()) {
       void run(async () => {
-        if (demo) sessionStorage.setItem(pendingKey, JSON.stringify(state.draft));
-        else await sendRevision(source, state.base, state.draft);
+        await sendRevision(source, state.base, state.draft);
         return () => { setDialog(undefined); setStage("submitted"); top(); };
       });
     }
   }
 
   return {
-    state, demo, editing, submitted, busy, error, dialog, changes,
+    state, editing, submitted, busy, error, dialog, changes,
     business: state ? previewRevision(source, state.draft) : source,
     patch, confirm, setError,
     retry: () => setReload(n => n + 1),
     receipt: () => setDialog("receipt"),
     review: () => { if (changes.length && check()) setDialog("submit"); },
     cancel: () => editing && changes.length ? setDialog("discard") : leave(),
-    reset: () => setDialog("reset"),
     closeDialog: () => { if (!busy) { setDialog(undefined); setError(""); } },
   };
 }

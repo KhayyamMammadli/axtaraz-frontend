@@ -24,7 +24,7 @@ export async function loadRevision(source: Ownership) {
 }
 
 export async function sendRevision(source: Ownership, base: Revision, draft: Revision) {
-  const issue = revisionIssue(draft, base, false);
+  const issue = revisionIssue(draft, base);
   if (issue) throw new Error(issue[1]);
   const fresh = await fetchEditable(source);
   if (JSON.stringify(updateBody(fresh.base)) !== JSON.stringify(updateBody(base))) {

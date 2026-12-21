@@ -6,8 +6,6 @@ import { useActiveOffers } from "./use-active-offers";
 import { useCardAccess } from "./use-card-access";
 import { FeaturedBadge } from "@/features/ownerships/featured-badge";
 
-import { CardRegistry } from "./card-registry";
-import { ProfileAnalytics } from "./profile-analytics";
 import { publicViewCount } from "./profile-metrics-counts";
 import { usePreviewViews, useProfileMetrics } from "./profile-metrics";
 import { SocialChannels } from "./social-channels";
@@ -16,7 +14,6 @@ import { isLocalProfile, type LocalProfile } from "./profile-card-data";
 import { ProfileCardButton } from "./profile-card-button";
 import { PortfolioClients, Projects } from "./portfolio-sections";
 import { publicPortfolio } from "./portfolio";
-import { LetterPreviewButton } from "./letter-preview-button";
 import { ReferenceLetters, publicLetters } from "./reference-letters";
 import { TeamSection } from "./team-section";
 import { publicTeam } from "./team-members";
@@ -71,14 +68,13 @@ function webHref(value?: string | null) {
   }
 }
 
-export function BusinessProfile({ example, draft = false, localProfile, customCover, homeContent, draftPortfolio, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
+export function BusinessProfile({ example, draft = false, localProfile, customCover, homeContent, draftPortfolio, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
   example?: ExampleSelection;
   draft?: boolean;
   localProfile?: LocalProfile;
   customCover?: { image: string; brand?: React.ReactNode; logo?: React.ReactNode; academy?: boolean };
   homeContent?: React.ReactNode;
   draftPortfolio?: React.ReactNode;
-  ownerPreview?: boolean;
   preview: boolean;
   posts: BlogPost[];
   business: Ownership;
@@ -89,8 +85,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   categoryId?: number;
   adType?: AdType;
 }) {
-  const access = useCardAccess(business, ownerPreview);
-  const demoOwner = access.demo;
+  const access = useCardAccess(business);
   const [guestView, setGuestView] = useState(false);
   const asGuest = access.allowed && guestView;
   const managing = !draft && access.allowed && !asGuest;
@@ -126,7 +121,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   const digits = phone.replace(/\D/g, "");
   const phoneHref = digits ? `tel:${phone.startsWith("+") || digits.startsWith("994") ? "+" : ""}${digits}` : "";
   const hiddenPhone = !phoneHref && business.has_phone === true && business.id > 0 && !draft && !sample;
-  const metrics = useProfileMetrics(business, demoOwner, offers?.listingViews, draft || access.checking);
+  const metrics = useProfileMetrics(business, offers?.listingViews);
   const local = draft && isLocalProfile(business, localProfile);
   const previewViews = usePreviewViews(local ? localProfile : undefined);
   const viewCount = previewViews ?? publicViewCount(metrics);
@@ -254,12 +249,10 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
     { id: "posts", label: "Bloqlar", visible: enabled("blog") && Boolean(posts.length || sample) },
     { id: "branches", label: "Filiallar", visible: sample || (enabled("branches") && trust.locations.length > 0) },
   ].filter(section => section.visible !== false));
-  // Statistics belong to the private management toolbar, not the public menu.
-  const sectionIds = sections.map(section => section.id).join(",") + (demoOwner && managing ? ",statistics" : "");
+  const sectionIds = sections.map(section => section.id).join(",");
   const offersHref = (category?: number, type: AdType | null = adType ?? null, term = query) => {
     const params = example ? exampleQuery(example) : new URLSearchParams();
     if (sample) params.set("preview", "biznes");
-    if (demoOwner) params.set("preview", "owner");
     if (term) params.set("q", term);
     if (type) params.set("ad_type", type);
     if (category) params.set("category_id", String(category));
@@ -276,7 +269,6 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
       const target = id === "gallery" && allowed.includes("portfolio") ? "portfolio" : id;
       const selected = allowed.includes(target) ? target : "home";
       setClientId(undefined);
-      if (id === "statistics" && access.checking) return;
       if (id && id !== selected && id !== "offers") window.history.replaceState(null, "", `#business-${selected}`);
       setActive(selected);
     }
@@ -423,17 +415,13 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
             </p>}
           </div>
           {showCards && <div className={styles.quickCards}>
-            <ProfileCardButton business={cardBusiness} localProfile={localProfile} mode="public" demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
-            <ProfileCardButton business={cardBusiness} localProfile={localProfile} mode="qr" compactOnMobile demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
+            <ProfileCardButton business={cardBusiness} localProfile={localProfile} mode="public" onDownload={() => metrics.record("download")}/>
+            <ProfileCardButton business={cardBusiness} localProfile={localProfile} mode="qr" compactOnMobile onDownload={() => metrics.record("download")}/>
           </div>}
           {managing ? <div className={styles.manage}>
             <Link href={"/ownerships/create/details?edit=" + business.id}><Pencil size={16}/>Redaktə et</Link>
-            <button type="button" onClick={() => {
-              if (active === "statistics") window.history.replaceState(window.history.state, "", location.pathname + location.search);
-              setGuestView(true);
-            }}><Eye size={16} aria-hidden="true"/>Qonaq kimi bax</button>
-            {demoOwner ? <button type="button" aria-pressed={active === "statistics"} onClick={() => selectSection("statistics")}><ChartColumn size={17}/>Statistika</button> :
-              <Link href="/account/statistics"><ChartColumn size={17}/>Statistika</Link>}
+            <button type="button" onClick={() => setGuestView(true)}><Eye size={16} aria-hidden="true"/>Qonaq kimi bax</button>
+            <Link href="/account/statistics"><ChartColumn size={17}/>Statistika</Link>
           </div> : <div className={styles.actions}>
             {messageAction}
             <button className={styles.follow} type="button" title={local ? "Yalnız bu brauzerdə" : asGuest ? "Qonaq önbaxışı" : "Seçilmiş bizneslər siyahısı"}
@@ -484,7 +472,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
           <BusinessSearch query={query} href={term => offersHref(categoryId, adType, term)}
             onSearch={() => setActive("home")}/>
         </div>
-        {managing && atHome && <ShowcaseEditor businessId={business.id} ownerId={access.ownerId} demo={demoOwner}
+        {managing && atHome && <ShowcaseEditor businessId={business.id} ownerId={access.ownerId}
           contacts={contacts} published={business.showcase_product_ids}/>}
         {((offers?.types.length ?? 0) > 1 || adType) && <nav className={styles.types} aria-label="Elan növü">
           <Link replace href={offersHref(categoryId, null)} aria-current={!adType ? "page" : undefined}>Hamısı</Link>
@@ -529,9 +517,6 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         <ReferenceLetters rows={clientId ? letters.filter(letter => portfolio.projects.some(
           project => project.clientId === clientId && letter.projectId === project.id,
         )) : letters}/>
-        {demoOwner && managing && !clientId && <div style={{ width: "fit-content", marginTop: 16 }}>
-          <LetterPreviewButton businessTitle={business.title}/>
-        </div>}
       </section>}
       {gallery.length > 0 && <section id="business-gallery" className={styles.section} hidden={!atHome && active !== "gallery" && !(active === "portfolio" && !clientId)}>
         <h2>Qalereya <span>{gallery.length}</span></h2>
@@ -540,11 +525,6 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
             <img src={image} alt={`${business.title} qalereyası · ${index + 1} / ${gallery.length}`} loading="lazy" onError={() => imageFailed(image)}/>
           </button>)}
         </div>
-      </section>}
-      {demoOwner && managing && active === "statistics" && <section id="business-statistics" className={styles.section}>
-        <h2>Profilin statistikası</h2>
-        <ProfileAnalytics metrics={metrics} name={business.title} networks={socials.map(link => link.label)}
-          hasMessage={business.status === "active" && business.id > 0}/>
       </section>}
       {showContact && <section id="business-contact" className={styles.section} hidden={active !== "contact"}>
         <h2>Əlaqə</h2>
@@ -573,14 +553,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         <SocialChannels links={socials} hidden={hiddenSocials} onReveal={revealSocial} onVisit={metrics.record}/>
         {active === "contact" && showCards && <div className={styles.cardEntry}>
           <div><h3>Biznesin vizit kartı</h3><p>PNG, PDF və telefon kontaktı</p></div>
-          <ProfileCardButton business={cardBusiness} localProfile={localProfile} mode="public" demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
-        </div>}
-        {demoOwner && managing && active === "contact" && <div className={styles.localTools}>
-          <div><h3>Biznes sahibi üçün</h3>
-            <p>Yerli sınaq · yalnız bu brauzerdə</p>
-          </div>
-          <ProfileCardButton business={cardBusiness} editor demoOwner/>
-          <CardRegistry/>
+          <ProfileCardButton business={cardBusiness} localProfile={localProfile} mode="public" onDownload={() => metrics.record("download")}/>
         </div>}
       </section>}
     </div>

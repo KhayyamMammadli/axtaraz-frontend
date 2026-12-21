@@ -5,16 +5,15 @@ import { showcaseChoices, showcaseKey, showcaseOrder, showcaseSearch, moveShowca
 const contacts = Array.from({length: 5}, (_, i) => ({
   id: i+1, ownerId: 21, title: "Təlim proqramı " + (i+1), slug: "elan-" + (i+1),
 }));
-const entries = showcaseChoices(21, contacts, false);
+const entries = showcaseChoices(21, contacts);
 
 test("F212 the editor accepts only usable active inventory links from the current owner", () => {
   const item = contacts[0];
   const options = showcaseChoices(21, [
     {...item,ownerId:7}, {...item,slug:"../owner"}, {...item,slug:"."}, {...item,id:0}, item, item,
-  ], false);
+  ]);
   assert.deepEqual(options, [{id:"1",title:item.title,href:"/ad/elan-1"}]);
-  assert.deepEqual(showcaseChoices(-1, contacts, false), []);
-  assert.deepEqual(showcaseChoices(21, contacts, true), []);
+  assert.deepEqual(showcaseChoices(-1, contacts), []);
 });
 
 test("F212 restore only unique live items, capped at four; drop closed items after refresh", () => {

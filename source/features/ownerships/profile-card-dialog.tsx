@@ -9,7 +9,6 @@ import { type LocalProfile, cardDestination, contactNumber, cardDomain, profileW
 import { cardPdf, drawCard, makeVCard, type CardData } from "./card-export";
 import { useCardAccess } from "./use-card-access";
 import type { CardMode } from "./profile-card-button";
-import { newCardId, registerCard } from "./card-registry";
 import styles from "./profile-card.module.css";
 
 function save(blob: Blob, fileName: string) {
@@ -40,7 +39,6 @@ type Props = {
   business: Ownership;
   localProfile?: LocalProfile;
   initialMode: CardMode;
-  demoOwner?: boolean;
   onDownload?: () => void;
   onClose: () => void;
 };
@@ -48,9 +46,9 @@ type Props = {
 const templates = { classic: "Klassik", graphite: "Müasir", blush: "Zərif" } as const;
 
 export function ProfileCardDialog(props: Props) {
-  const access = useCardAccess(props.business, props.demoOwner);
+  const access = useCardAccess(props.business);
   // Changing account or losing access must discard the previous employee's entire draft.
-  const actor = access.demo ? "demo" : access.ownerId ?? "guest";
+  const actor = access.ownerId ?? "guest";
   return <CardWorkspace key={props.business.id + "/" + actor} {...props} access={access}/>;
 }
 
@@ -67,14 +65,12 @@ function CardWorkspace({ business, localProfile, initialMode, access, onClose, o
   const [error, setError] = useState("");
   const [preview, setPreview] = useState("");
   const revision = useRef(0);
-  const [token, setToken] = useState(newCardId);
   const [personal, setPersonal] = useState(false);
   const [custom, setCustom] = useState("");
   const [domain, setDomain] = useState(profileWebsite(business.website ?? business.url) ? "website" : "none");
   const personalMode = mode === "personal";
   const locked = personalMode && !access.allowed;
   const editing = personalMode && access.allowed;
-  const individual = editing && access.demo;
   const destination = cardDestination(business, window.location.origin, localProfile);
   const sample = destination?.preview ?? true;
   const homepage = profileWebsite(business.website ?? business.url);
@@ -84,7 +80,7 @@ function CardWorkspace({ business, localProfile, initialMode, access, onClose, o
   });
   const website = !editing ? homepage : domain === "custom" ? cardDomain(custom)
     : domain === "subdomain" ? access.subdomain : domain === "website" ? homepage : "";
-  const url = (destination?.url ?? "") + (individual ? "?card=" + token : "?via=qr");
+  const url = (destination?.url ?? "") + "?via=qr";
   const card = useMemo<CardData>(() => ({
     business: business.title, logo: business.main_image_full || business.main_image || undefined,
     template, doubleSided, url, website,
@@ -153,10 +149,6 @@ function CardWorkspace({ business, localProfile, initialMode, access, onClose, o
         blob = await cardPdf(front, doubleSided ? await drawCard(card, svg, "back") : undefined);
       } else blob = await png(await drawCard(card, svg, side));
       if (version !== revision.current) return;
-      if (individual && !registerCard(token, card.name, card.role)) {
-        setToken(newCardId());
-        return setError("Kart qeydə alınmadı. Brauzerdə yaddaşa icazəni yoxlayıb yenidən cəhd edin.");
-      }
       save(blob, fileName);
       if (mode === "public") onDownload?.();
     } catch { setError("Faylı hazırlamaq mümkün olmadı. Yenidən cəhd edin."); }
@@ -167,7 +159,6 @@ function CardWorkspace({ business, localProfile, initialMode, access, onClose, o
     return <label className={key === "address" ? styles.full : undefined}>{label}<input type={type} name={key} required={key === "name" || key === "personalPhone"}
       maxLength={type === "tel" ? 24 : key === "address" ? 120 : 64}
       value={fields[key]} onChange={event => {
-        if (individual && (key === "name" || key === "role")) setToken(newCardId());
         setError(""); setFields({ ...fields, [key]: event.target.value });
       }}/></label>;
   }
@@ -247,7 +238,6 @@ function CardWorkspace({ business, localProfile, initialMode, access, onClose, o
           </label>}
           {field("address", "Ünvan")}
           <p className={styles.full}>Sayt kartda yazılır. QR kod Axtar.az profilini açır.</p>
-          {individual && <p className={styles.full}>Yükləyəndə ad, vəzifə və kart kodu yalnız bu brauzerdə saxlanır.</p>}
         </form>}
       </div>}
       {sample && <p className={styles.note}>Yerli sınaq · QR kod bu kompüterdə işləyir. Çap üçün canlı profili gözləyin.</p>}
