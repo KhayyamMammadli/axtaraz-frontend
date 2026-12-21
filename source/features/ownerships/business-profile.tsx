@@ -71,12 +71,12 @@ function webHref(value?: string | null) {
   }
 }
 
-export function BusinessProfile({ example, draft = false, localProfile, customCover, draftHome, draftPortfolio, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
+export function BusinessProfile({ example, draft = false, localProfile, customCover, homeContent, draftPortfolio, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
   example?: ExampleSelection;
   draft?: boolean;
   localProfile?: LocalProfile;
   customCover?: { image: string; brand: React.ReactNode };
-  draftHome?: React.ReactNode;
+  homeContent?: React.ReactNode;
   draftPortfolio?: React.ReactNode;
   ownerPreview?: boolean;
   preview: boolean;
@@ -345,7 +345,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   }, [notice]);
 
   async function share() {
-    const url = draft && draftHome ? window.location.href : new URL(profileHref, window.location.origin).href;
+    const url = draft && homeContent ? window.location.href : new URL(profileHref, window.location.origin).href;
     try {
       if (navigator.share) await navigator.share({ title: business.title, text: business.title, url });
       else { await navigator.clipboard.writeText(url); setNotice("Keçid kopyalandı."); }
@@ -411,7 +411,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
             {isFeaturedBusiness(business) && <FeaturedBadge/>}
           </div>
           <div className={styles.intro}>
-            {draft && draftHome && <p className={styles.eyebrow}>Premium · Önbaxış</p>}
+            {draft && homeContent && <p className={styles.eyebrow}>Premium · Önbaxış</p>}
             {business.category?.title && <p className={styles.eyebrow}>{business.category.title}</p>}
             <h1>{business.title}</h1>
             {median && <p className={styles.slogan}>Tipik cavab müddəti · {median}</p>}
@@ -478,8 +478,8 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
 
     <div id="business-home" ref={content} className={styles.content} data-panel={!atHome || undefined}>
       {sample && <p className={styles.previewNotice}>Yerli önizləmə · Nümunə kimi işarələnən məlumatlar biznesə aid deyil.</p>}
-      {draft && atHome && draftHome}
-      {atHome && !showOffers && enabled("products") && <p className={styles.empty}>
+      {atHome && homeContent}
+      {atHome && !homeContent && !showOffers && enabled("products") && <p className={styles.empty}>
         Bu biznesin hazırda aktiv elanı yoxdur.
         {showContact && <a href="#business-contact">Əlaqə məlumatları</a>}
       </p>}
@@ -553,7 +553,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         <h2>Əlaqə</h2>
         <div className={styles.contacts}>
           {mainPhoneAction()}
-          {draft && draftHome && business.email && <a className={styles.fact} href={"mailto:" + business.email}>
+          {draft && homeContent && business.email && <a className={styles.fact} href={"mailto:" + business.email}>
             <Mail size={18}/><span>E-poçt<strong>{business.email}</strong></span>
           </a>}
           {phones.map(item => phoneAction("tel:" + item.number, item.label))}

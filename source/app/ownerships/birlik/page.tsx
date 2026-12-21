@@ -12,6 +12,6 @@ export default function BirlikPage() {
   if (!localSamplesEnabled()) notFound();
   return <div className={styles.profile}>
     <BusinessProfile draft localProfile="birlik" business={profile} preview={false} posts={[]} offers={null} page={1} categories={[]} query=""
-      customCover={birlikCover} draftHome={<Memberships/>} draftPortfolio={<MemberPortfolio/>}/>
+      customCover={birlikCover} homeContent={<Memberships/>} draftPortfolio={<MemberPortfolio/>}/>
   </div>;
 }
