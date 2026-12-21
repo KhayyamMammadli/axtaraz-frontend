@@ -19,14 +19,16 @@ test("Each Birlik listing matches the published comparison and excludes unavaila
   assert.deepEqual(plans.map((_, i) => includedBenefits(i).find(entry => entry.title === "Ofis ziyarəti")?.value), [10, 30, 48, "Limitsiz"]);
 });
 
-test("Each membership is an offer with a distinct local ID, standard detail and no public price", () => {
+test("Each membership is an offer with a distinct local ID, the same 1 AZN price on the card and detail page", () => {
   assert.equal(new Set(membershipListings.map(item => item.slug)).size, 4);
   for (const card of membershipListings) {
     const detail = membershipDetails(card, { id: 7, title: "Birlik", status: "active", level: "premium", recommended: true });
     assert.ok(localProductId(card.id));
     assert.equal(card.adType, "offer");
-    assert.equal(card.price, detail.price);
-    assert.equal(detail.priceAmount, undefined);
+    assert.equal(card.price, "1 ₼");
+    assert.equal(card.priceAmount, 1);
+    assert.equal(detail.price, card.price);
+    assert.equal(detail.priceAmount, card.priceAmount);
     assert.equal(detail.seller?.href, "/ownerships/7");
     assert.doesNotMatch(detail.description ?? "", /₼|AZN/i);
   }

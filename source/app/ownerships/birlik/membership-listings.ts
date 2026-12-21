@@ -4,6 +4,7 @@ import { birlikId, servicesCategory } from "@/features/ownerships/business-cards
 import type { LocalOffer } from "@/features/ownerships/business-inventory";
 import { highlights, includedBenefits, plans } from "./plans";
 
+const displayPrice = 1;
 const business = { id: birlikId, name: "Birlik İş Adamları Cəmiyyəti", href: `/ownerships/${birlikId}`, featured: true };
 
 // The profile and Favorites use the same cards. Only the detail route needs the full data.
@@ -12,7 +13,8 @@ export const membershipListings: Listing[] = plans.map((_, index) => {
   const slug = `birlik-uzvluk-paketi-${number}`;
   return {
     id: slug, slug, business, adType: "offer", sellerType: "business",
-    category: "Xidmətlər", title: `Üzvlük paketi ${number}`, price: "Sorğu ilə",
+    category: "Xidmətlər", title: `Üzvlük paketi ${number}`,
+    price: `${displayPrice} ₼`, priceAmount: displayPrice, publishedAt: "2026-12-21T12:06:52+04:00",
     location: "Bakı", age: "", image: `/img/birlik/uzvluk-${number}.svg?v=2`,
   };
 });
@@ -36,7 +38,7 @@ export function membershipDetails(card: Listing, owner: Ownership): Listing {
       ...highlights.map(row => ({ label: row[0], value: String(row[index + 1]) }))],
     description: [
       `${business.name} · ${plans[index]}`,
-      "Üzvlük şərtlərini və qiyməti öyrənmək üçün Birliklə əlaqə saxlayın.",
+      "Üzvlük şərtləri barədə ətraflı məlumat üçün Birliklə əlaqə saxlayın.",
       "İllik üzvlüyə daxil olan xidmətlər",
       details.map(text => `• ${text}`).join("\n"),
     ].join("\n\n"),

@@ -29,3 +29,14 @@ test("finish the priority group before chronological continuation, even on dupli
   assert.equal(last.next, undefined);
   assert.equal(last.total, 4);
 });
+
+test("published business ads follow the selected group and keep their date order in latest", () => {
+  const dated = (id: number) => ({ id: String(id), slug: "ad-" + id, publishedAt: `2026-01-0${id}` } as Listing);
+  const latest = { ...feed([4, 1]), items: [dated(4), dated(1)] };
+  const ads = [dated(3), dated(2), dated(3)];
+  assert.deepEqual(ids(priorityFeed("latest", null, latest, ads).items), [4, 3, 2, 1]);
+  assert.deepEqual(ids(priorityFeed("premium", feed([5], 1, 2), latest, ads).items), [5]);
+  const all = priorityFeed("premium", feed([5]), latest, ads);
+  assert.deepEqual(ids(all.items), [5, 4, 3, 2, 1]);
+  assert.equal(all.total, 5);
+});

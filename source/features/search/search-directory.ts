@@ -22,7 +22,7 @@ async function listingDirectory(): Promise<ListingDirectory> {
     String(item.id), item.title, item.id_slug, Number(item.category_id ?? item.category?.id), String(listingPriceAmount(item) ?? ""),
     keywords(item.description, item.ownership?.title), item.image || "", parseAdType(item.ad_type), publicNumber(item),
   ]);
-  for (const item of frontendInventory()) {
+  for (const item of await frontendInventory()) {
     categoryTitles[Number(item.categoryId)] ??= item.categoryName;
     listings.push([item.id, item.title, item.slug, Number(item.categoryId), String(item.priceAmount ?? ""), keywords(item.description, item.business?.name), item.image, parseAdType(item.adType), item.mobileNumber]);
   }

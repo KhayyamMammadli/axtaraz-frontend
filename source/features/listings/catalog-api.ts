@@ -24,10 +24,17 @@ function clean(items: ApiCategory[]): CatalogCategory[] {
 // Keep one tree lookup per render; api.axtar.az owns the cache (flushed on every change of a category or an ad).
 export const getListingCatalog = cache(async () => {
   const tree = clean(await fetchCatalog());
-  if (process.env.NODE_ENV !== "development") return tree;
   const { frontendInventory } = await import("@/features/search/frontend-inventory");
-  const addSamples = (item: CatalogCategory) => ({ ...item, count: item.count + frontendInventory(String(item.id)).length });
-  return tree.map(root => ({ ...addSamples(root), children: root.children.map(addSamples) }));
+  const counts = new Map<number, number>();
+  for (const row of await frontendInventory()) {
+    for (const id of new Set([Number(row.categoryId), Number(row.parentId)])) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  }
+  function addLocalCounts(item: CatalogCategory): CatalogCategory {
+    return { ...item, count: item.count + (counts.get(item.id) ?? 0), children: item.children.map(addLocalCounts) };
+  }
+  return tree.map(addLocalCounts);
 });
 
 export async function getListingCategoryPath(id: string | undefined) {
