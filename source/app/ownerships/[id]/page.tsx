@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { getOfferCategories, getOwnershipById, getOwnershipOffers } from "@/features/ownerships/api";
 import { getPosts } from "@/features/posts/api";
 import { isBirlik, publicBusinessLocation } from "@/features/ownerships/business-contact";
+import { localBusinessOffers, type BusinessFilters } from "@/features/ownerships/business-inventory";
+import { membershipOffers } from "../birlik/membership-listings";
 import { Memberships } from "../birlik/memberships";
 import { isAcademy } from "@/features/ownerships/business-cards";
 import { academyCover } from "../aveo-academy/cover";
@@ -30,14 +32,19 @@ export default async function BusinessPage({ params, searchParams }: {
   const categoryId = Number.isSafeInteger(rawCategory) && rawCategory > 0 ? rawCategory : undefined;
   const showOffers = business.active_menu_links?.includes("products") !== false;
   const categoriesRequest = showOffers ? getOfferCategories().catch(() => []) : Promise.resolve([]);
+  const localOffers = birlik ? membershipOffers : [];
+  async function loadOffers() {
+    const filters: BusinessFilters = { page, query, adType };
+    if (categoryId) {
+      const categories = await categoriesRequest;
+      filters.categoryIds = categories.find(category => category.id === categoryId)?.productCategoryIds ?? [categoryId];
+    }
+    const fallback = () => localOffers.length ? localBusinessOffers(localOffers, filters) : null;
+    if (!showOffers) return fallback();
+    return getOwnershipOffers(business.id, filters, business.showcase_product_ids, localOffers).catch(fallback);
+  }
   const [offers, categories, posts] = await Promise.all([
-    showOffers
-      ? (categoryId
-        ? categoriesRequest.then(categories => getOwnershipOffers(business.id, {
-          page, query, adType, categoryIds: categories.find(category => category.id === categoryId)?.productCategoryIds ?? [categoryId],
-        }, business.showcase_product_ids))
-        : getOwnershipOffers(business.id, { page, query, adType }, business.showcase_product_ids)).catch(() => null)
-      : null,
+    loadOffers(),
     categoriesRequest,
     business.active_menu_links?.includes("blog") !== false
       ? getPosts().catch(() => []) : [],

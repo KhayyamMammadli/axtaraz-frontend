@@ -1,5 +1,6 @@
 import { localProductId } from "@/features/favorites/local-products";
-import { membershipDetails, membershipListings } from "./membership-listings";
+import { localBusinessOffers } from "@/features/ownerships/business-inventory";
+import { membershipDetails, membershipListings, membershipOffers } from "./membership-listings";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { benefits, highlights, includedBenefits, plans } from "./plans";
@@ -29,4 +30,13 @@ test("Each membership is an offer with a distinct local ID, standard detail and 
     assert.doesNotMatch(detail.description ?? "", /₼|AZN/i);
   }
   assert.equal(localProductId("birlik-uzvluk-paketi-5"), false);
+});
+
+test("profile search returns membership cards by number and included services", () => {
+  const search = (query: string) => localBusinessOffers(membershipOffers, { page: 1, query });
+  assert.deepEqual(search("paket 2").items, [membershipListings[1]]);
+  assert.deepEqual(search("TV-də iştirak").items, membershipListings.slice(1));
+  assert.equal(search("Üzvlük paketi 5").total, 0);
+  assert.deepEqual(search("").items, membershipListings);
+  assert.deepEqual(search("").contacts, []);
 });

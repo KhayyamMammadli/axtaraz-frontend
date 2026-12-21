@@ -5,7 +5,7 @@ import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { normalizeCatalogTitle } from "@/features/listings/catalog-title";
 import { toListings, type ListingProduct } from "@/features/listings/api";
 import { businessShowcase, hasEnded } from "./business-showcase";
-import { filterBusinessInventory, type BusinessFilters } from "./business-inventory";
+import { filterBusinessInventory, type BusinessFilters, type LocalOffer } from "./business-inventory";
 import type { ProfileTrustFields } from "./profile-trust";
 export { getOwnershipById } from "./public-ownership";
 export type Ownership = ProfileTrustFields & PortfolioFields & {
@@ -107,7 +107,7 @@ function descendantIds(category: OfferCategory): number[] {
   return [category.id, ...(category.children ?? []).flatMap(descendantIds)];
 }
 
-export async function getOwnershipOffers(id: number, filters: BusinessFilters, order?: number[]) {
+export async function getOwnershipOffers(id: number, filters: BusinessFilters, order?: number[], local: LocalOffer[] = []) {
   // This endpoint does not reliably filter by title, type or category. Reuse the same
   // cached inventory for every combination, and only enrich the visible page.
   const loadPage = (page: number) =>
@@ -137,12 +137,14 @@ export async function getOwnershipOffers(id: number, filters: BusinessFilters, o
     ? [{ id: item.id, ownerId: id, slug: item.id_slug, title: item.title, image: item.image, price: item.price }]
     : []);
   const { inventory, discounts } = businessShowcase(active, order, now);
-  const { items, ...summary } = filterBusinessInventory(inventory, filters);
+  const { items, ...summary } = filterBusinessInventory([...local, ...inventory], filters);
   // Enrich each card once even when a promoted listing is also on sale.
-  const unique = new Map([...items, ...discounts].map(item => [item.id, item]));
+  const productsOnPage = items.flatMap(item => "card" in item ? [] : [item]);
+  const unique = new Map([...productsOnPage, ...discounts].map(item => [item.id, item]));
   const listings = await toListings([...unique.values()]);
   const byId = new Map(listings.map(item => [item.id, item]));
-  const cards = (rows: ListingProduct[]) => rows.flatMap(item => {
+  const cards = (rows: (ListingProduct | LocalOffer)[]) => rows.flatMap(item => {
+    if ("card" in item) return [item.card];
     const card = byId.get(String(item.id));
     if (!card) return [];
     return [item.discount_ends_at ? { ...card, campaignEnd: Date.parse(item.discount_ends_at) } : card];

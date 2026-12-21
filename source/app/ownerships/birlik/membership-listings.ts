@@ -1,6 +1,7 @@
 import type { Listing } from "@/features/listings/data";
 import type { Ownership } from "@/features/ownerships/api";
-import { birlikId } from "@/features/ownerships/business-contact";
+import { birlikId, servicesCategory } from "@/features/ownerships/business-cards";
+import type { LocalOffer } from "@/features/ownerships/business-inventory";
 import { highlights, includedBenefits, plans } from "./plans";
 
 const business = { id: birlikId, name: "Birlik İş Adamları Cəmiyyəti", href: `/ownerships/${birlikId}`, featured: true };
@@ -15,6 +16,11 @@ export const membershipListings: Listing[] = plans.map((_, index) => {
     location: "Bakı", age: "", image: `/img/birlik/uzvluk-${number}.svg`,
   };
 });
+
+export const membershipOffers: LocalOffer[] = membershipListings.map((card, index) => ({
+  card, title: card.title, category: servicesCategory, ad_type: card.adType,
+  description: [plans[index], ...includedBenefits(index).map(item => item.title)].join(" "),
+}));
 
 export function membershipDetails(card: Listing, owner: Ownership): Listing {
   const index = membershipListings.findIndex(item => item.slug === card.slug);

@@ -115,7 +115,6 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   const artwork = cover || gallery[0];
   const backdrop = artwork || avatar;
   const previewImages = [...new Set([...(artwork ? [artwork] : []), ...gallery])];
-  const count = offers?.count ?? business.products_count ?? 0;
   // The public api hides the number, the social accounts and WhatsApp: the owner gets the number from the account api,
   // visitors get all of them at once from "göstər" (contacts/reveal: encrypted, a reCAPTCHA when someone opens too many)
   const [revealedContacts, setRevealedContacts] = useState<RevealedContacts>();
@@ -218,7 +217,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   const storefrontHref = webHref(business.website) ?? webHref(business.url);
   const siteName = storefrontHref && new URL(storefrontHref).hostname.replace(/^www\./, "");
   const description = business.description?.replace(/<[^>]*>/g, "").trim();
-  const showOffers = !draft && enabled("products") && Boolean(count || offers?.items.length || !offers || query || categoryId || adType);
+  const showOffers = Boolean(offers) || (!draft && enabled("products"));
   const contacts = businessChatContacts(business.id, offers?.contacts ?? []);
   const { cards, discounts } = useActiveOffers(offers);
   const showCards = local || business.status === "active";
@@ -479,11 +478,6 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
 
     <div id="business-home" ref={content} className={styles.content} data-panel={!atHome || undefined}>
       {sample && <p className={styles.previewNotice}>Yerli önizləmə · Nümunə kimi işarələnən məlumatlar biznesə aid deyil.</p>}
-      {atHome && homeContent}
-      {atHome && !homeContent && !showOffers && enabled("products") && <p className={styles.empty}>
-        Bu biznesin hazırda aktiv elanı yoxdur.
-        {showContact && <a href="#business-contact">Əlaqə məlumatları</a>}
-      </p>}
       {showOffers && <section id="business-offers" className={styles.section} hidden={!atHome}>
         <div className={styles.offersHead}>
           <h2 aria-live="polite">{offers ? `${offers.total} elan` : "Elanlar"}</h2>
@@ -514,9 +508,11 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         {cards.length > 0 && <div className={`listing-grid feed-grid ${styles.offers}`}>{cards.slice(0, limit).map(item => <ListingCard key={item.id} listing={item} profileId={business.id}/>)}</div>}
         {controls}
         {!cards.length && <p className={styles.empty} role="status">
-          {offers ? "Uyğun elan tapılmadı." : "Elanlar yüklənmədi."}
+          {!offers ? "Elanlar yüklənmədi." : offers.count ? "Uyğun elan tapılmadı." : "Bu biznesin hazırda aktiv elanı yoxdur."}
+          {offers?.count === 0 && showContact && <a href="#business-contact">Əlaqə məlumatları</a>}
         </p>}
       </section>}
+      {atHome && homeContent}
       <ProfileSections trust={trust} active={active} preview={sample} posts={enabled("blog") ? posts : []} discounts={discounts}
         reviewAccess={access.allowed ? "owner" : access.checking ? "checking" : access.failed ? "error" : "visitor"}/>
       {showAbout && <section id="business-about" className={styles.section} hidden={active !== "about"}>

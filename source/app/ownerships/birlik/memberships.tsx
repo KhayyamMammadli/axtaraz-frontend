@@ -2,18 +2,12 @@ import { ArrowRight, Check, Minus } from "lucide-react";
 import { members } from "./members";
 import styles from "./birlik.module.css";
 import { benefits, plans } from "./plans";
-import { ListingCard } from "@/features/listings/listing-card";
-import { membershipListings } from "./membership-listings";
 
 export function Memberships() {
   return <section className={styles.memberships}>
-    <h2>Üzvlük paketləri</h2>
-    <p>İştirak limitləri bir il üçün nəzərdə tutulub.</p>
-    <div className="listing-grid feed-grid">
-      {membershipListings.map(listing => <ListingCard key={listing.id} listing={listing}/>)}
-    </div>
     <details className={styles.comparison}>
       <summary>Paketləri müqayisə et</summary>
+      <p>İştirak limitləri bir il üçün nəzərdə tutulub.</p>
       <div className={styles.matrix} role="region" aria-label="Üzvlük imkanları" tabIndex={0}>
         <table aria-label="Üzvlük paketlərinin müqayisəsi">
           <thead><tr><th scope="col">İmkanlar ({benefits.length})</th>{plans.map(plan => <th key={plan} scope="col">{plan}</th>)}</tr></thead>
