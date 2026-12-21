@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { businessSchedule } from "./business-schedule";
-import { birlikAddress, mapSearchAddress, publicBusinessLocation, publicPhones, responseTime, subwayDistance, wazeDirections } from "./business-contact";
+import { birlikAddress, formatBusinessAddress, mapSearchAddress, publicBusinessLocation, publicPhones, responseTime, subwayDistance, wazeDirections } from "./business-contact";
 import { businessDirectory, businessDirectoryHref, matchesBusinessFilters } from "./filter-config";
 import { businessShowcase, profilePosts } from "./business-showcase";
 import { currentBalance, allowsSocialLinks } from "./business-plans";
@@ -152,6 +152,13 @@ test("Waze uses navigation for coordinates and search for a street address", () 
   const query = new URL(wazeDirections("Bakı, Mehdi Hüseyn küçəsi 1", false)).searchParams;
   assert.equal(query.get("q"), "Bakı, Mehdi Hüseyn küçəsi 1");
   assert.equal(query.has("ll"), false);
+});
+
+test("Business addresses follow the same spacing and keep all address components", () => {
+  assert.equal(formatBusinessAddress(" Bakı ,  Mehdi   Hüseyn küçəsi 1,\nblok B ,, 5-ci mərtəbə "), "Bakı, Mehdi Hüseyn küçəsi 1, blok B, 5-ci mərtəbə");
+  assert.equal(formatBusinessAddress(birlikAddress), birlikAddress);
+  assert.equal(formatBusinessAddress(null), "");
+  assert.equal(formatBusinessAddress(" , \n"), "");
 });
 
 test("Directions retain the building while omitting the indoor instructions", () => {

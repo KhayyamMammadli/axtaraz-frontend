@@ -21,6 +21,13 @@ export function publicBusinessLocation(business: Ownership): Ownership {
   };
 }
 
+export function formatBusinessAddress(address?: string | null) {
+  return (address ?? "").split(/[,\r\n]+/)
+    .map(part => part.trim().replace(/\s+/g, " "))
+    .filter(Boolean)
+    .join(", ");
+}
+
 // Keep indoor directions in the profile and clipboard, outside the map query.
 export function mapSearchAddress(address: string) {
   return address.split(/,\s*(?:blok\s+|mənzil\s+|\d+-[a-zıü]+\s+mərtəbə)/iu, 1)[0].trim() || address;

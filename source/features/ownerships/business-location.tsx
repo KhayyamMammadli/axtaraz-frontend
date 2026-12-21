@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, MapPin, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Copy, ExternalLink, MapPin, X } from "lucide-react";
 import type { Map as LeafletMap } from "leaflet";
-import { mapSearchAddress, publicBusinessLocation, subwayDistance, wazeDirections } from "./business-contact";
+import { formatBusinessAddress, mapSearchAddress, publicBusinessLocation, subwayDistance, wazeDirections } from "./business-contact";
 import type { Ownership } from "./api";
 import "leaflet/dist/leaflet.css";
 import styles from "./business-profile.module.css";
@@ -11,18 +12,30 @@ import styles from "./business-profile.module.css";
 export function BusinessLocation({ business }: { business: Ownership }) {
   const [open, setOpen] = useState(false);
   const location = publicBusinessLocation(business);
-  const address = location.address?.trim();
+  const address = formatBusinessAddress(location.address);
   if (!address) {
     const city = business.city?.title?.trim();
     return city ? <div className={styles.fact}><MapPin size={18}/><span>Şəhər<strong>{city}</strong></span></div> : null;
   }
 
   const station = subwayDistance(business);
-  const label = <><MapPin size={18}/><span>Ünvan<strong>{address}<ExternalLink size={14}/></strong>{station}</span></>;
 
   return <>
-    <button type="button" className={styles.fact} onClick={() => setOpen(true)}>{label}</button>
-    {open && <LocationDialog business={location} address={address} onClose={() => setOpen(false)}/>}
+    <button type="button" className={styles.fact} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <MapPin size={18} aria-hidden="true"/>
+      <span className={styles.addressField}>
+        Ünvan
+        <strong className={styles.addressLink}>
+          <span>{address}</span>
+          <ExternalLink size={14} aria-hidden="true"/>
+        </strong>
+        {station}
+      </span>
+    </button>
+    {open && createPortal(
+      <LocationDialog business={location} address={address} onClose={() => setOpen(false)}/>,
+      document.body,
+    )}
   </>;
 }
 export function LocationDialog({ business, address, onClose }: { business: Pick<Ownership, "title" | "latitude" | "longitude" | "lat" | "lng">; address: string; onClose: () => void }) {
@@ -68,8 +81,12 @@ export function LocationDialog({ business, address, onClose }: { business: Pick<
     return () => { cancelled = true; map?.remove(); document.body.style.overflow = previous; };
   }, [lat, lng, located]);
   return <dialog ref={dialog} className={styles.mapDialog} aria-labelledby="business-map-title" onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose(); } }}><header><div><h2 id="business-map-title">{business.title}</h2><p>{address}</p></div><button onClick={onClose} aria-label="Bağla"><X size={24}/></button></header>{located && <div ref={container} className={styles.locationMap}/>}
-    <button type="button" style={{padding: 16, color:"var(--brand-logo)"}} onClick={async () => {
+    <button type="button" className={styles.copyAddress} onClick={async () => {
       try { await navigator.clipboard.writeText(address); setCopyStatus("Ünvan kopyalandı"); }
       catch { setCopyStatus("Ünvanı yuxarıdakı mətndən seçib kopyalayın."); }
-    }}>Ünvanı kopyala</button><span role="status">{copyStatus}</span>{error && <p className={styles.mapStatus} role="status">{error}</p>}<footer className={styles.mapDirections}><a href={googleMapsUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/googlemaps/4285F4" alt="" width="23" height="23"/><span>Google Maps ilə get</span><ExternalLink size={15}/></a><a href={wazeUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/waze/33B5E5" alt="" width="25" height="25"/><span>{located ? "Waze ilə get" : "Waze-də axtar"}</span><ExternalLink size={15}/></a></footer></dialog>;
+    }}>
+      <Copy size={15} aria-hidden="true"/>Ünvanı kopyala
+    </button>
+    <span role="status" className={styles.copyStatus}>{copyStatus}</span>
+    {error && <p className={styles.mapStatus} role="status">{error}</p>}<footer className={styles.mapDirections}><a href={googleMapsUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/googlemaps/4285F4" alt="" width="23" height="23"/><span>Google Maps ilə get</span><ExternalLink size={15}/></a><a href={wazeUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/waze/33B5E5" alt="" width="25" height="25"/><span>{located ? "Waze ilə get" : "Waze-də axtar"}</span><ExternalLink size={15}/></a></footer></dialog>;
 }
