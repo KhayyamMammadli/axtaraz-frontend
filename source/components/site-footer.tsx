@@ -2,6 +2,7 @@
 import { siteContact, socialLinks } from "./site-contact";
 
 import styles from "./site-footer.module.css";
+import { SiteCredit } from "./site-credit";
 import { EcosystemLinks } from "./ecosystem-links";
 import { SearchMark } from "@/components/search-mark";
 import { useState } from "react";
@@ -116,10 +117,7 @@ export function SiteFooter() {
       </div>
 
       <div className="footer-bottom page-shell-wide">
-        <span>
-          © {new Date().getFullYear()} Axtar.az - created by{" "}
-          <a href="https://gentense.com/" target="_blank" rel="noopener noreferrer">gentense.com</a>
-        </span>
+        <SiteCredit />
       </div>
     </footer>
   );

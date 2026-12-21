@@ -4,6 +4,7 @@ import { postFilterKeys } from "@/features/posts/post-filter-url";
 import { historyKeyFor, rememberSearch } from "@/features/search/recent-searches";
 import { SearchSuggestions } from "./search-suggestions";
 import { EcosystemLinks } from "./ecosystem-links";
+import { SiteCredit, siteCreditMenuClass } from "./site-credit";
 import { SearchMark } from "@/components/search-mark";
 import { loginLinkClick } from "@/features/auth/login-modal-store";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -229,6 +230,7 @@ function InfoMenu({ close }: { close: () => void }) {
           </nav>
           <span className="info-language" lang="az"><span aria-hidden="true">🇦🇿</span> Azərbaycan dili</span>
         </div>
+        <p className={siteCreditMenuClass}><SiteCredit /></p>
       </div>
     </section>
   );
