@@ -177,6 +177,7 @@ export function ProductDetail({
   sample,
   listing,
   related,
+  profileContactId,
   ownerCustomerId,
   promotionAvailable = false,
   resumePromotion = false,
@@ -185,6 +186,7 @@ export function ProductDetail({
   draft?: boolean;
   sample?: { artwork: ReactNode };
   related: Listing[];
+  profileContactId?: number;
   ownerCustomerId?: number;
   promotionAvailable?: boolean;
   resumePromotion?: boolean;
@@ -294,12 +296,14 @@ export function ProductDetail({
   const [phoneError, setPhoneError] = useState("");
   useEffect(() => { setRevealedPhone(""); setPhoneError(""); }, [listing.id]);
   const phone = listing.phone || revealedPhone;
-  const hasPhone = Boolean(phone) || Boolean(listing.hasPhone && !draft && !sample && /^[1-9]\d*$/.test(listing.id));
+  const hasPhone = Boolean(phone) || Boolean(listing.hasPhone && !draft && !sample && (profileContactId || /^[1-9]\d*$/.test(listing.id)));
   const digits = phone.replace(/\D/g, "");
   const phoneHref = digits
     ? `tel:+${digits.startsWith("994") ? digits : digits.startsWith("0") ? `994${digits.slice(1)}` : digits}`
     : "";
-  const messageHref = listingChatLink(listing.id, listing.slug);
+  const messageHref = profileContactId
+    ? `/ownerships/${profileContactId}#business-contact`
+    : listingChatLink(listing.id, listing.slug);
   const specs = [
     { label: "Kateqoriya", value: listing.category },
     ...(listing.specs ?? []).filter(fact => listing.adType !== "offer" || !purchaseFacts.has(fact.label)),
@@ -321,7 +325,7 @@ export function ProductDetail({
       )}
     </div>
   ) : (
-    <ProductContact phone={phone} phoneHref={phoneHref} messageHref={messageHref} mobile={mobile}
+    <ProductContact phone={phone} phoneHref={phoneHref} messageHref={messageHref} messageLabel={profileContactId ? "Əlaqə saxla" : undefined} mobile={mobile}
       available={hasPhone} busy={phoneBusy} error={phoneError}
       revealed={phoneVisible}
       onReveal={async (call) => {
@@ -330,7 +334,9 @@ export function ProductDetail({
         if (!shown) {
           setPhoneBusy(true);
           setPhoneError("");
-          const result = await revealContact("product", Number(listing.id));
+          const result = profileContactId
+            ? await revealContact("ownership", profileContactId)
+            : await revealContact("product", Number(listing.id));
           setPhoneBusy(false);
           if ("error" in result) return setPhoneError(result.error);
           if (!result.phones[0]) return setPhoneError("Nömrə tapılmadı.");
@@ -495,7 +501,7 @@ export function ProductDetail({
                       Reklam alətləri
                     </button>
                   )}
-                  {!own && !sample && (
+                  {!own && !sample && !profileContactId && (
                     <button
                       onClick={() => {
                         setMenu(false);
@@ -587,7 +593,7 @@ export function ProductDetail({
             {/* Banner of the panel placement "announcement_inner" */}
             {sample ? (
               <div className={styles.stats}>Sınaq elanı · Əlaqə və ödəniş bağlıdır.</div>
-            ) : !draft && <>
+            ) : !draft && !profileContactId && <>
             <div className={styles.innerAd}><BannerSlot placement="announcement_inner" variant="inner" /></div>
             <div className={styles.stats}>
               <button type="button" className={styles.copyId} onClick={() => void copyText(listing.id)}

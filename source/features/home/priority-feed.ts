@@ -1,4 +1,5 @@
 import type { HomeFeed, FeedTab } from "./feed-api";
+import { mergePublishedListings } from "@/features/listings/merge-published";
 import type { Listing } from "@/features/listings/data";
 
 function unique(items: Listing[]) {
@@ -16,15 +17,15 @@ export function appendPage(current: HomeFeed | null, page: HomeFeed) {
 
 // A tab is a priority, not an exclusion. Never interleave the chronological
 // tail with a priority group whose next page is still outstanding.
-export function priorityFeed(tab: FeedTab, group: HomeFeed | null, latest: HomeFeed | null) {
+export function priorityFeed(tab: FeedTab, group: HomeFeed | null, latest: HomeFeed | null, local: Listing[] = []) {
   const priority = tab === "latest" ? null : group;
   const ready = tab === "latest" ? !!latest : !!priority;
   const morePriority = !!priority && priority.page < priority.lastPage;
   const first = priority ? priority.items : [];
-  const tail = ready && !morePriority && latest ? latest.items : [];
+  const tail = ready && !morePriority && latest ? mergePublishedListings(latest.items, local) : [];
   const items = unique([...first, ...tail]);
   const next = morePriority ? { tab, page: priority.page + 1 }
     : !latest || latest.page < latest.lastPage ? { tab: "latest" as const, page: (latest?.page ?? 0) + 1 } : undefined;
-  const total = next ? Math.max(latest?.total ?? 0, priority?.total ?? 0) : items.length;
+  const total = next ? Math.max(latest?.total ?? 0, priority?.total ?? 0) + local.length : items.length;
   return { items, next, total, ready, cursor: next ? (priority?.page ?? 0) + (latest?.page ?? 0) + 1 : undefined };
 }

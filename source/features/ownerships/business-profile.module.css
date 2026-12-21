@@ -12,7 +12,20 @@
 
 .cover { position: relative; isolation: isolate; height: clamp(260px, 22vw, 350px); background: var(--brand-blush); }
 .backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #10111d; }
-.backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.backdrop > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover[data-branded-cover] .backdrop {
+  display: grid; place-items: center; padding-bottom: 46px; background: #1c2048;
+}
+.cover[data-branded-cover] .artwork { object-position: 50% 45%; }
+@media (max-width: 700px) {
+  .cover[data-branded-cover] { height: clamp(205px, 52vw, 254px); }
+  .cover[data-branded-cover] .backdrop { padding: 28px 0 24px; }
+  .cover[data-branded-cover] .artwork {
+    object-position: center bottom;
+    object-fit: contain;
+    mask-image: linear-gradient(transparent max(0%, 100% - 33vw), #000 82%);
+  }
+}
 .backdrop .ambient { filter: blur(46px) saturate(1.15); transform: scale(1.15); opacity: .78; }
 .backdrop[data-cover="false"] .artwork {
   height: calc(100% - 38px);
@@ -90,6 +103,18 @@
   overflow-wrap: anywhere; margin-top: 2px;
 }
 .fact:hover strong, .contacts a:hover { color: var(--b-accent); }
+.addressField { min-width: 0; }
+.fact .addressLink { color: var(--b-accent); }
+.addressLink > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+.fact:is(:hover, :focus-visible) .addressLink > span { text-decoration-color: currentColor; }
 .hours[open] strong svg { transform: rotate(180deg); }
 .week { list-style: none; margin: 14px 0 0; padding: 0; max-width: 320px; font-size: 13px; }
 .week li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding: 5px; color: var(--b-muted); }
@@ -256,7 +281,16 @@
 }
 
 /* Map dialog, shared with the ad page. */
-.mapDialog{position:fixed;inset:0;width:min(1100px,calc(100vw - 36px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:0;background:#fff;border:1px solid #e3e8f0;border-radius:22px;overflow:hidden;overflow-y:auto;color:#253044;box-shadow:0 25px 80px #17203330}.mapDialog::backdrop{background:#17203399;backdrop-filter:blur(3px)}.mapDialog>header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 26px}.mapDialog h2{font-size:22px;margin:0 0 10px}.mapDialog header p{font-size:13px;line-height:1.6;color:#8590a2;margin:0}.mapDialog header button{display:grid;place-items:center;width:38px;height:38px;flex:none;border:0;border-radius:50%;background:#f4f5f8;color:#293548;cursor:pointer}.locationMap{height:min(65dvh,600px);width:100%;background:#eef1f5}.mapPin{background:none;border:0}.mapPin>span{display:block;width:30px;height:30px;background:#82bd39;border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 5px #17203355}.mapPin>span:after{content:"";position:absolute;inset:8px;border-radius:50%;background:white}.mapDialog :global(.leaflet-control-attribution){font-size:10px}
+.mapDialog{position:fixed;inset:0;width:min(1100px,calc(100vw - 36px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:0;background:#fff;border:1px solid #e3e8f0;border-radius:22px;overflow:hidden;overflow-y:auto;color:#253044;box-shadow:0 25px 80px #17203330}.mapDialog::backdrop{background:#17203399;backdrop-filter:blur(3px)}.mapDialog>header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:22px 20px 10px}.mapDialog h2{font-size:22px;margin:0 0 10px}.mapDialog header p{font-size:15px;line-height:1.55;color:#424a57;margin:0;overflow-wrap:anywhere}.mapDialog header button{display:grid;place-items:center;width:38px;height:38px;flex:none;border:0;border-radius:50%;background:#f4f5f8;color:#293548;cursor:pointer}.locationMap{height:min(65dvh,600px);width:100%;background:#eef1f5}.mapPin{background:none;border:0}.mapPin>span{display:block;width:30px;height:30px;background:#82bd39;border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 5px #17203355}.mapPin>span:after{content:"";position:absolute;inset:8px;border-radius:50%;background:white}.mapDialog :global(.leaflet-control-attribution){font-size:10px}
+.mapDialog:not(:has(.locationMap)) { max-width: 540px; }
+.copyAddress {
+  display: inline-flex; align-items: center; gap: 7px;
+  margin: 0 10px 8px; padding: 0 10px; min-height: 44px;
+  font: inherit; font-size: 14px; font-weight: 550;
+  color: var(--brand-logo); background: transparent; border: 0; border-radius: 12px; cursor: pointer;
+}
+.copyAddress:is(:hover, :focus-visible) { background: var(--soft); }
+.copyStatus:not(:empty) { display: block; margin: 0 20px 14px; font-size: 14px; }
 .mapDialog .locationMap{height:min(58dvh,540px)}
 .mapStatus{margin:0;padding:12px 18px;background:#f7f8fa;color:#536177;font-size:13px;line-height:1.45}
 .mapDirections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px 20px;background:#fff;border-top:1px solid #e7ebf2}
@@ -265,7 +299,7 @@
 .mapDirections a:last-child{background:#f1fbff;border-color:#cceefb}
 .mapDirections a:focus-visible{outline:2px solid #4285f4;outline-offset:2px}
 .mapDirections img,.mapDirections svg{flex:none}
-@media(max-width:640px){.mapDialog{width:calc(100vw - 20px);border-radius:17px}.mapDialog>header{padding:18px;gap:12px}.mapDialog h2{font-size:18px}.mapDialog header p{font-size:11px}.mapDialog .locationMap{height:48dvh}.mapDirections{gap:9px;padding:12px}.mapDirections a{font-size:11px;gap:7px;padding:10px 7px}.mapDirections a>svg{display:none}}
+@media(max-width:640px){.mapDialog{width:calc(100vw - 20px);border-radius:17px}.mapDialog>header{padding:18px 16px 8px;gap:12px}.mapDialog h2{font-size:18px}.mapDialog header p{font-size:14px}.mapDialog .locationMap{height:48dvh}.mapDirections{gap:9px;padding:12px}.mapDirections a{font-size:11px;gap:7px;padding:10px 7px}.mapDirections a>svg{display:none}}
 
 .clearSearch, .chatHeading button {
   border: 0; background: transparent; width: 36px; height: 36px; flex: none;
@@ -337,105 +371,41 @@
   align-content: start;
 }
 
-/* AveoAcademy supplies a 1330 × 865 photo rather than panoramic cover art. */
-.screen[data-split-cover] .cover {
-  --photo-height: min(34vw, calc((var(--container-width) + 64px) * .34));
-  width: min(100%, calc(var(--container-width) + 64px));
-  height: calc(var(--photo-height) + 24px);
-  margin-inline: auto;
-  background: linear-gradient(115deg, #10273f, #1d3c5e 80%);
+/* Use the shared profile dimensions. Only the art and caption are brand-specific. */
+.screen[data-academy-cover] .backdrop { background: linear-gradient(115deg, #02091b, #0b1b37); }
+.screen[data-academy-cover] .artwork {
+  object-fit: contain; object-position: 86% center; transform: translateY(-5%);
+  mask-image: linear-gradient(to right, transparent 28%, black 55%, black 89%, transparent 100%);
 }
-.screen[data-split-cover] .backdrop {
-  inset: 0 0 auto auto;
-  height: var(--photo-height);
-  aspect-ratio: 1330 / 865;
-  max-width: 58%;
-  background: transparent;
-  mask-image: linear-gradient(to right, transparent, black 12%);
-}
-.screen[data-split-cover] .artwork { object-fit: contain; object-position: right center; }
+.screen[data-academy-cover] .logo > img:first-child { object-fit: contain; background: white; padding: 6%; }
 .coverIntro {
-  position: absolute;
-  left: 7%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 39%;
-  color: white;
+  position: absolute; top: 48%; transform: translateY(-50%);
+  left: max(8%, calc((100% - var(--b-width)) / 2 + 80px));
+  color: white; pointer-events: none;
 }
 .coverIntro p {
-  margin: 0 0 10px;
-  max-width: 13ch;
-  font-size: clamp(23px, 3vw, 44px);
-  font-weight: 620;
-  letter-spacing: -.035em;
-  line-height: 1.12;
+  margin: 0 0 6px; font-size: clamp(32px, 4vw, 66px); font-weight: 600;
+  letter-spacing: -.045em; line-height: 1.08;
 }
+.coverIntro span { display: block; color: #ead1aa; font-size: clamp(15px, 1.45vw, 22px); }
 .coverIntro button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  min-height: 44px;
-  background: transparent;
-  color: white;
-  border: 0;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 540;
-  cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 7px; padding: 0;
+  min-height: 44px; background: transparent; color: white; border: 0;
+  font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; pointer-events: auto;
 }
 .coverIntro button:hover { text-decoration: underline; }
-.screen[data-split-cover] .profile { margin-top: -32px; box-shadow: 0 10px 28px #1720330c; }
-.screen[data-split-cover] .logo { background: white; border: 1px solid var(--b-line); }
-.screen[data-split-cover] .logo > img:first-child { object-fit: contain; padding: 6%; }
-.screen[data-split-cover] .info {
-  margin-inline: 0;
-  padding: 15px 28px;
-  background: #fafbfc;
-  border-radius: 0 0 23px 23px;
+@media (max-width: 960px) {
+  .coverIntro { left: 6%; top: 52%; }
 }
 @media (max-width: 700px) {
-  .screen[data-split-cover] .cover {
-    --photo-height: min(65vw, 290px);
-    height: calc(var(--photo-height) + 116px);
+  .screen[data-academy-cover] .artwork {
+    object-position: 100% 70%; transform: none;
+    mask-image: linear-gradient(to right, transparent 32%, black 56%);
   }
-  .screen[data-split-cover] .backdrop {
-    inset: auto 0 18px;
-    margin-inline: auto;
-    max-width: 100%;
-    mask-image: linear-gradient(transparent, black 9%);
-  }
-  .screen[data-split-cover] .profile { margin-top: -20px; }
-  .screen[data-split-cover] .info { padding: 12px 14px; border-radius: 0 0 19px 19px; }
-  .screen[data-split-cover] .identity { gap: 13px; }
-  .screen[data-split-cover] .logo { width: 54px; height: 54px; }
-  .screen[data-split-cover] .topbar { position: relative; pointer-events: none; }
-  .screen[data-split-cover] .topbar :is(a, button) { pointer-events: auto; }
-  .screen[data-split-cover] .topbar .expandCover {
-    position: absolute;
-    right: 0;
-    top: calc(var(--photo-height) + 38px);
-  }
-  .coverIntro {
-    left: 60px;
-    width: calc(100% - 120px);
-    top: 22px;
-    transform: none;
-    text-align: center;
-  }
-  .coverIntro p { font-size: clamp(16px, 5.1vw, 22px); max-width: none; margin: 0; }
-  .coverIntro button { font-size: 13px; }
-}
-@media (max-width: 359px) {
-  .screen[data-split-cover] .logo { width: 44px; height: 44px; }
-  .screen[data-split-cover] .identity { gap: 10px; }
-  .coverIntro { top: 10px; }
-}
-
-
-@media (max-width: 370px) {
-  .screen[data-split-cover] .coverIntro { top: 12px; }
-  .screen[data-split-cover] .coverIntro p { font-size: 16px; }
+  .coverIntro { left: 5%; top: 61%; }
+  .coverIntro p { font-size: clamp(19px, 5.25vw, 31px); }
+  .coverIntro span { font-size: clamp(11px, 2.7vw, 16px); }
+  .coverIntro button { margin-top: 0; font-size: 12px; }
 }
 
 .views { display: flex; align-items: center; gap: 5px; color: var(--b-muted); font-size: 13px; margin: 6px 0 0; }

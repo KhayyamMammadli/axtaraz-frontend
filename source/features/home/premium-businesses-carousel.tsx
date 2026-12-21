@@ -1,7 +1,9 @@
 "use client";
 
-import { businessCardIcons, businessCards, type LocalPreview } from "@/features/ownerships/business-cards";
-import { publicBusinessLocation } from "@/features/ownerships/business-contact";
+import { businessCardIcons, businessCards, isAcademy, type LocalPreview } from "@/features/ownerships/business-cards";
+import { AcademyCardCover } from "@/app/ownerships/aveo-academy/cover";
+import { BirlikCardCover, BirlikLogo } from "@/app/ownerships/birlik/cover";
+import { formatBusinessAddress, isBirlik, publicBusinessLocation } from "@/features/ownerships/business-contact";
 import { FeaturedBadge } from "@/features/ownerships/featured-badge";
 
 import Link from "next/link";
@@ -22,6 +24,7 @@ import {
 } from "lucide-react";
 import { useBusinessFollow } from "@/features/ownerships/use-business-follow";
 import type { Ownership } from "@/features/ownerships/api";
+import { businessListingCount } from "@/features/ownerships/business-listing-count";
 import { BusinessHours, BusinessHoursStatus } from "@/features/ownerships/business-hours";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
 import type { BusinessPackageTier } from "@/features/ownerships/business-plans";
@@ -42,6 +45,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
   /** The card is in the first screen (first cards of the home carousel): its cover loads at once */
   priority?: boolean;
 }) {
+  const birlik = preview?.profile === "birlik" || isBirlik(business);
   // A card cover is small (about 243x162): the min/ size of the storage, the full one only when there is no other
   const coverImage =
     business.cover_image ||
@@ -84,9 +88,9 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
     coverRef.current?.click();
   }
 
-  const address = publicBusinessLocation(business).address?.trim() || business.city?.title?.trim();
+  const address = formatBusinessAddress(publicBusinessLocation(business).address) || business.city?.title?.trim();
   const category = business.category?.title?.trim() ?? "";
-  const activeListingCount = business.products_count ?? 0;
+  const activeListingCount = businessListingCount(business, preview?.profile);
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
   const followedLabel = showcase ? "İzlənilir" : "İzlənir";
   const icons = businessCardIcons(business.id, preview?.profile, business.subdomain);
@@ -128,7 +132,9 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
       </div>}
       <Link href={href} ref={coverRef} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
         aria-describedby={(showcase ? showPremiumMark : packageTier) ? packageBadgeId : undefined}>
-        {coverImage ? (
+        {birlik ? <BirlikCardCover priority={priority}/> : isAcademy(business) ? (
+          <AcademyCardCover priority={priority}/>
+        ) : coverImage ? (
           <img src={coverImage} alt="" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async" />
         ) : (
           <span className="bcard-cover-placeholder" aria-hidden="true" />
@@ -143,7 +149,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
       <div className="bcard-head">
         <div className="bcard-avatar-wrap">
           <span className="bcard-avatar" aria-hidden="true">
-            {avatarImage ? (
+            {birlik ? <BirlikLogo/> : avatarImage ? (
               <img key={avatarImage} ref={avatarRef} src={avatarImage} alt="" loading="lazy"
                 onError={() => setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage])} />
             ) : <span>{business.title.slice(0, 1)}</span>}

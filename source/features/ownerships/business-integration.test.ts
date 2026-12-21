@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { businessSchedule } from "./business-schedule";
-import { mapSearchAddress, publicBusinessLocation, publicPhones, responseTime, subwayDistance, wazeDirections } from "./business-contact";
+import { birlikAddress, formatBusinessAddress, mapSearchAddress, publicBusinessLocation, publicPhones, responseTime, subwayDistance, wazeDirections } from "./business-contact";
 import { businessDirectory, businessDirectoryHref, matchesBusinessFilters } from "./filter-config";
 import { businessShowcase, profilePosts } from "./business-showcase";
 import { currentBalance, allowsSocialLinks } from "./business-plans";
@@ -154,8 +154,25 @@ test("Waze uses navigation for coordinates and search for a street address", () 
   assert.equal(query.has("ll"), false);
 });
 
+test("Business addresses follow the same spacing and keep all address components", () => {
+  assert.equal(formatBusinessAddress(" Bakı ,  Mehdi   Hüseyn küçəsi 1,\nblok B ,, 5-ci mərtəbə "), "Bakı, Mehdi Hüseyn küçəsi 1, blok B, 5-ci mərtəbə");
+  assert.equal(formatBusinessAddress(birlikAddress), birlikAddress);
+  assert.equal(formatBusinessAddress(null), "");
+  assert.equal(formatBusinessAddress(" , \n"), "");
+});
+
 test("Directions retain the building while omitting the indoor instructions", () => {
   const address = "Bakı, Əhməd Rəcəbli küçəsi 233, Çinar Park Biznes Mərkəzi, bina 6";
   assert.equal(mapSearchAddress(address + ", blok B, 5-ci mərtəbə"), address);
   assert.equal(mapSearchAddress(address), address);
+});
+
+test("Birlik uses the supplied contact address only when the API omits it", () => {
+  const birlik = { ...business, id: 7, subdomain: "birlik" };
+  assert.equal(publicBusinessLocation(birlik).address, birlikAddress);
+  for (const address of ["Yeni ünvan", null, ""]) {
+    assert.equal(publicBusinessLocation({ ...birlik, address }).address, address);
+  }
+  assert.equal(publicBusinessLocation({ ...birlik, id: 8 }).address, undefined);
+  assert.equal(publicBusinessLocation({ ...birlik, subdomain: "another" }).address, undefined);
 });

@@ -1,6 +1,7 @@
 import { completeInventory } from "./complete-inventory";
 import { cache } from "react";
 import { comparePrices, isJobCategory, priceMatchesRange } from "./price-range";
+import { mergePublishedListings } from "@/features/listings/merge-published";
 import { frontendInventory } from "./frontend-inventory";
 import { listingQuery, orderListingMatches, rankListings } from "./search-relevance";
 import { hasDiscoveryFilters, withoutDiscoveryFilters, matchesDiscovery } from "./discovery-filters";
@@ -143,8 +144,8 @@ function listingPages(signal?: AbortSignal, countOnly = false) {
 }
 
 /** Local rows are added only after the remote page totals have been validated. */
-function withFrontendInventory(items: Listing[], filters: SearchFilters, term = "") {
-  const localRows = frontendInventory(filters.categoryId, term).filter(item => {
+async function withFrontendInventory(items: Listing[], filters: SearchFilters, term = "") {
+  const localRows = (await frontendInventory(filters.categoryId, term)).filter(item => {
     if (!matchesPrice(item, filters)) return false;
     const value = (key: string) => item.formFieldValues?.[Number(key)];
     return Object.entries(filters.attrs ?? {}).every(([key, selected]) =>
@@ -156,7 +157,9 @@ function withFrontendInventory(items: Listing[], filters: SearchFilters, term = 
   });
   const sort = filters.sortBy;
   if (!localRows.length && sort !== "cheap" && sort !== "expensive") return items;
-  const all = sort === "newest" ? [...localRows, ...items] : [...items, ...localRows];
+  const merged = mergePublishedListings(items, localRows.filter(item => item.publishedAt));
+  const samples = localRows.filter(item => !item.publishedAt);
+  const all = sort === "newest" ? [...samples, ...merged] : [...merged, ...samples];
   if (sort === "cheap" || sort === "expensive") all.sort((a, b) => comparePrices(a.priceAmount, b.priceAmount, sort));
   else if (term && !filters.sortBy) return orderListingMatches(all, term);
   return all;
@@ -292,7 +295,7 @@ export async function getListingResults(
       ? await completeInventory(page => searchProducts(term, pageSize, filters, undefined, { page, signal, countOnly }), pageSize, signal)
       : await loadInventory(filters, pages);
     if (!inventory) throw new Error("Filtrlər üzrə tam nəticə hazırda yüklənmədi.");
-    const rows = term ? withFrontendInventory(inventory, filters, term) : inventory;
+    const rows = term ? await withFrontendInventory(inventory, filters, term) : inventory;
     result = { items: rows, total: rows.length };
   } else {
     const read: ReadPage = term
@@ -300,7 +303,7 @@ export async function getListingResults(
       : pages(filters, limit);
     const remote: ListingPage & { nextPage?: number } = countOnly ? await read(1)
       : await remotePrefix(read, Number.isSafeInteger(page) && page > 0 ? page : 1);
-    const rows = withFrontendInventory(remote.items, filters, term);
+    const rows = await withFrontendInventory(remote.items, filters, term);
     // Do not show a trailing block of local rows before requested server pages
     // can be merged. Otherwise the next page gets inserted above cards already seen.
     result = {

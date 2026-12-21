@@ -23,6 +23,7 @@ export type Listing = {
   oldPrice?: string;
   campaignEnd?: number;
   savings?: string;
+  publishedAt?: string;
   updatedDate?: string;
   descriptionFacts?: string[];
   location: string;

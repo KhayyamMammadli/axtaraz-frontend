@@ -1,6 +1,7 @@
 import { publicNumber } from "@/features/search/public-number";
 import { AD_TYPE_VALUES, parseAdType, type AdType } from "@/features/listings/ad-types";
 import { listingScorer } from "@/features/search/search-relevance";
+import type { Listing } from "@/features/listings/data";
 import type { ListingProduct } from "@/features/listings/api";
 
 // A route change appends a batch to the existing grid. The client controls
@@ -14,16 +15,26 @@ export type BusinessFilters = {
   adType?: AdType;
 };
 
+// Local offers have a real card and slug, but no API product ID or chat recipient.
+export type LocalOffer = Pick<ListingProduct, "title" | "description" | "category_id" | "category" | "status" | "ad_type"> & {
+  card: Listing;
+};
+
+export function localBusinessOffers(rows: LocalOffer[], filters: BusinessFilters) {
+  const { items, ...summary } = filterBusinessInventory(rows, filters);
+  return { ...summary, items: items.map(row => row.card), contacts: [], discounts: [], listingViews: null };
+}
+
 function searchable(value: string) {
   return value.toLocaleLowerCase("az").normalize("NFD").replace(/\p{M}/gu, "").replace(/ı/g, "i").replace(/ə/g, "e");
 }
 
 // Keep the navigation stable as the customer changes filters. Only the result count is scoped.
-export function filterBusinessInventory(products: ListingProduct[], { categoryIds, query, adType, page }: BusinessFilters) {
+export function filterBusinessInventory<T extends ListingProduct | LocalOffer>(products: T[], { categoryIds, query, adType, page }: BusinessFilters) {
   const allowed = categoryIds && new Set(categoryIds);
   const terms = searchable(query).split(/\s+/).filter(Boolean);
   const score = listingScorer(query);
-  const ranks = new Map<ListingProduct, number>();
+  const ranks = new Map<T, number>();
   const availableCategoryIds = new Set<number>();
   const types = new Set<AdType>();
   const categoryCounts = new Map<number, number>();
@@ -35,7 +46,9 @@ export function filterBusinessInventory(products: ListingProduct[], { categoryId
     const type = parseAdType(item.ad_type);
     types.add(type);
     const rank = terms.length ? score({
-      title: item.title, mobileNumber: publicNumber(item), categoryId: id, category: item.category?.title, adType: type, description: [item.description, item.id].join(" "),
+      title: item.title, categoryId: id, category: item.category?.title, adType: type,
+      mobileNumber: "card" in item ? undefined : publicNumber(item),
+      description: "card" in item ? item.description : [item.description, item.id].join(" "),
     }) : 0;
     if (terms.length && !rank) {
       const content = searchable([item.title, item.description].join(" "));

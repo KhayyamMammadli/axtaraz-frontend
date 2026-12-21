@@ -14,6 +14,7 @@ import { ListingCard } from "@/features/listings/listing-card";
 import type { Listing } from "@/features/listings/data";
 import { OwnershipCard } from "@/features/ownerships/ownership-card";
 import type { Ownership } from "@/features/ownerships/api";
+import { businessListingCount } from "@/features/ownerships/business-listing-count";
 import { PostCard } from "@/features/posts/post-card";
 import type { BlogPost } from "@/features/posts/api";
 import { useFavorites } from "./favorites-store";
@@ -142,7 +143,7 @@ export function FavoritesPage({ localCatalog = [] }: { localCatalog?: Listing[] 
         {(items as Listing[]).map(listing => <ListingCard key={listing.id} listing={listing} favoriteRemoval/>)}
       </div> : kind === "ownerships" ? <div className={`${styles.grid} business-grid`}>
         {(items as Ownership[]).map(business => <OwnershipCard key={business.id} favoriteRemoval ownership={{
-          id: String(business.id), name: business.title, count: String(business.products_count ?? 0),
+          id: String(business.id), name: business.title, count: String(businessListingCount(business)),
           image: business.cover_image || business.images?.[0] || business.main_image || "",
           avatar: business.main_image || business.main_image_full || undefined,
           subdomain: business.subdomain,

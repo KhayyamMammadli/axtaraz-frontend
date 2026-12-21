@@ -148,7 +148,7 @@ function toListing(product: ListingProduct, location: string, searchCategoryId?:
     oldPrice: before !== undefined ? formatPrice(before) : undefined,
     location,
     subwayId: Number.isSafeInteger(subwayId) && subwayId > 0 ? subwayId : undefined,
-    age: formatAge(product.started_at),
+    publishedAt: product.started_at, age: formatAge(product.started_at),
     image: product.image || product.images?.[0] || "",
     images: Array.isArray(product.images) ? product.images.filter((image) => typeof image === "string" && image) : undefined,
     level: product.level || "simple",

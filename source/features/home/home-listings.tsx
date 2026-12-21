@@ -11,6 +11,7 @@ import styles from "./home-listings.module.css";
 
 type HomeListingsProps = {
  initial: HomeFeed | null;
+ local: Listing[];
  newest: HomeFeed | null;
  initialTab: FeedTab;
  banner: ReactNode;
@@ -22,7 +23,7 @@ type HomeListingsProps = {
 type FeedPosition = { key: string; tab: FeedTab; group: HomeFeed | null; latest: HomeFeed | null; top: number; at: number };
 let previousFeed: FeedPosition | undefined;
 
-export function HomeListings({ initial, newest, initialTab, banner, numberPreview }: HomeListingsProps) {
+export function HomeListings({ initial, newest, local, initialTab, banner, numberPreview }: HomeListingsProps) {
  const [tab, setTab] = useState(initialTab);
  const [group, setGroup] = useState(initial);
  const [latest, setLatest] = useState(newest);
@@ -95,7 +96,7 @@ export function HomeListings({ initial, newest, initialTab, banner, numberPrevie
    if (!(next === "latest" && latest) && !(next === "premium" && initial)) void load(next, 1);
  }
 
- const { items, ready: loaded, next, total, cursor } = priorityFeed(tab, group, latest);
+ const { items, ready: loaded, next, total, cursor } = priorityFeed(tab, group, latest, local);
  function more() {
    if (next) void load(next.tab, next.page);
  }

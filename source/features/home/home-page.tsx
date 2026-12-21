@@ -17,6 +17,7 @@ import { PostCard } from "@/features/posts/post-card";
 import { HomeCategoryShortcuts } from "./home-category-shortcuts";
 import { homeCategories } from "./home-categories";
 import { getListingCatalog } from "@/features/listings/catalog-api";
+import { publishedBusinessListings } from "@/features/search/frontend-inventory";
 import { getNumberCardPreview } from "@/features/search/local-samples";
 import styles from "./home-page.module.css";
 
@@ -55,7 +56,7 @@ async function HomeContent({ showNumberPreview, latest }: HomeProps) {
     <>
       <PremiumBusinesses businesses={shuffled([...homeBusinesses.values()])} />
       <HomeListings key={latest ? "latest" : "premium"} initialTab={latest ? "latest" : "premium"}
-        initial={listings} newest={newest} numberPreview={showNumberPreview ? getNumberCardPreview() : undefined} banner={
+        initial={listings} newest={newest} local={publishedBusinessListings(directory)} numberPreview={showNumberPreview ? getNumberCardPreview() : undefined} banner={
       <section key="home-feed-promo" className="infinity-promo-banner">
         <div className="infinity-promo-banner__content">
           <h2>Axtar.az&apos;da elan yerləşdir, satışların artsın.</h2>

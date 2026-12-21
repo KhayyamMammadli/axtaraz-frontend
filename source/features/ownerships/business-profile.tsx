@@ -31,6 +31,7 @@ import { ProfileSections } from "./profile-sections";
 import type { BlogPost } from "@/features/posts/api";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowUpRight, Check, Globe, Grid2X2, House,
   ChartColumn, Pencil, ChevronLeft, ChevronRight, Expand, Eye, Mail, MessageCircle, Phone, Plus, Share, X,
@@ -70,11 +71,12 @@ function webHref(value?: string | null) {
   }
 }
 
-export function BusinessProfile({ example, draft = false, localProfile, draftHome, draftPortfolio, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
+export function BusinessProfile({ example, draft = false, localProfile, customCover, homeContent, draftPortfolio, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
   example?: ExampleSelection;
   draft?: boolean;
   localProfile?: LocalProfile;
-  draftHome?: React.ReactNode;
+  customCover?: { image: string; brand?: React.ReactNode; logo?: React.ReactNode; academy?: boolean };
+  homeContent?: React.ReactNode;
   draftPortfolio?: React.ReactNode;
   ownerPreview?: boolean;
   preview: boolean;
@@ -108,11 +110,11 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
   const gallery = enabled("gallery")
     ? [...new Set((business.images_full?.length ? business.images_full : business.images) || [])].filter(src => src && !failedImages.includes(src))
     : [];
-  const cover = [business.cover_image_full, business.cover_image].find(src => src && !failedImages.includes(src));
+  const cover = [customCover?.image, business.cover_image_full, business.cover_image].find(src => src && !failedImages.includes(src));
+  const coverBrand = customCover && cover === customCover.image ? customCover.brand : undefined;
   const artwork = cover || gallery[0];
   const backdrop = artwork || avatar;
   const previewImages = [...new Set([...(artwork ? [artwork] : []), ...gallery])];
-  const count = offers?.count ?? business.products_count ?? 0;
   // The public api hides the number, the social accounts and WhatsApp: the owner gets the number from the account api,
   // visitors get all of them at once from "göstər" (contacts/reveal: encrypted, a reCAPTCHA when someone opens too many)
   const [revealedContacts, setRevealedContacts] = useState<RevealedContacts>();
@@ -215,7 +217,7 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
   const storefrontHref = webHref(business.website) ?? webHref(business.url);
   const siteName = storefrontHref && new URL(storefrontHref).hostname.replace(/^www\./, "");
   const description = business.description?.replace(/<[^>]*>/g, "").trim();
-  const showOffers = !draft && enabled("products") && Boolean(count || offers?.items.length || !offers || query || categoryId || adType);
+  const showOffers = Boolean(offers) || (!draft && enabled("products"));
   const contacts = businessChatContacts(business.id, offers?.contacts ?? []);
   const { cards, discounts } = useActiveOffers(offers);
   const showCards = local || business.status === "active";
@@ -342,7 +344,7 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
   }, [notice]);
 
   async function share() {
-    const url = draft && draftHome ? window.location.href : new URL(profileHref, window.location.origin).href;
+    const url = draft && homeContent ? window.location.href : new URL(profileHref, window.location.origin).href;
     try {
       if (navigator.share) await navigator.share({ title: business.title, text: business.title, url });
       else { await navigator.clipboard.writeText(url); setNotice("Keçid kopyalandı."); }
@@ -361,21 +363,25 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
       onPreview={asGuest ? () => setNotice("Qonaq önbaxışında mesaj göndərilmir.") : undefined}/>
   );
 
-  const academyCover = !draft && Boolean(cover) && business.subdomain === "aveoacademy";
-  return <div className={styles.screen} data-split-cover={academyCover || undefined} data-layout={profileTemplate(business.template).layout} data-business-profile>
+  const academyCover = customCover?.academy && cover === customCover.image;
+  return <div className={styles.screen} data-academy-cover={academyCover || undefined} data-layout={profileTemplate(business.template).layout} data-business-profile>
     {example && <div className={styles.presentationBar}>
       <Link href={presentationHref(example)} replace>
         <ChevronLeft size={19} aria-hidden="true"/>Biznes səhifəsi yaratmağa qayıt
       </Link>
     </div>}
     <header>
-      <div className={styles.cover}>
+      <div className={styles.cover} data-branded-cover={coverBrand ? true : undefined}>
         {backdrop && <div className={styles.backdrop} data-cover={Boolean(cover)} aria-hidden="true">
           {!cover && <img className={styles.ambient} src={backdrop} alt="" onError={() => imageFailed(backdrop)}/>}
-          {artwork && <img className={styles.artwork} src={artwork} alt="" onError={() => imageFailed(artwork)}/>}
+          {artwork && (coverBrand || academyCover
+            ? <Image fill className={styles.artwork} src={artwork} alt="" sizes="100vw" loading="eager" onError={() => imageFailed(artwork)}/>
+            : <img className={styles.artwork} src={artwork} alt="" onError={() => imageFailed(artwork)}/>)}
+          {coverBrand}
         </div>}
         {academyCover && <div className={styles.coverIntro}>
-          <p>Peşəkar təlim proqramları</p>
+          <p>AveoAcademy</p>
+          <span>Peşəkar təlim proqramları</span>
           {showOffers && <button type="button" onClick={() => selectSection("home")}>
             Proqramlara bax <ChevronRight size={16} aria-hidden="true"/>
           </button>}
@@ -401,11 +407,11 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
         </div>}
         <div className={styles.identity}>
           <div className={styles.logo}>
-            {avatar ? <img src={avatar} alt={`${business.title} loqosu`} onError={() => imageFailed(avatar)}/> : <span>{business.title[0]}</span>}
+            {customCover?.logo ?? (avatar ? <img src={avatar} alt={`${business.title} loqosu`} onError={() => imageFailed(avatar)}/> : <span>{business.title[0]}</span>)}
             {isFeaturedBusiness(business) && <FeaturedBadge/>}
           </div>
           <div className={styles.intro}>
-            {draft && draftHome && <p className={styles.eyebrow}>Premium · Önbaxış</p>}
+            {draft && homeContent && <p className={styles.eyebrow}>Premium · Önbaxış</p>}
             {business.category?.title && <p className={styles.eyebrow}>{business.category.title}</p>}
             <h1>{business.title}</h1>
             {median && <p className={styles.slogan}>Tipik cavab müddəti · {median}</p>}
@@ -472,11 +478,6 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
 
     <div id="business-home" ref={content} className={styles.content} data-panel={!atHome || undefined}>
       {sample && <p className={styles.previewNotice}>Yerli önizləmə · Nümunə kimi işarələnən məlumatlar biznesə aid deyil.</p>}
-      {draft && atHome && draftHome}
-      {atHome && !showOffers && enabled("products") && <p className={styles.empty}>
-        Bu biznesin hazırda aktiv elanı yoxdur.
-        {showContact && <a href="#business-contact">Əlaqə məlumatları</a>}
-      </p>}
       {showOffers && <section id="business-offers" className={styles.section} hidden={!atHome}>
         <div className={styles.offersHead}>
           <h2 aria-live="polite">{offers ? `${offers.total} elan` : "Elanlar"}</h2>
@@ -507,9 +508,11 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
         {cards.length > 0 && <div className={`listing-grid feed-grid ${styles.offers}`}>{cards.slice(0, limit).map(item => <ListingCard key={item.id} listing={item} profileId={business.id}/>)}</div>}
         {controls}
         {!cards.length && <p className={styles.empty} role="status">
-          {offers ? "Uyğun elan tapılmadı." : "Elanlar yüklənmədi."}
+          {!offers ? "Elanlar yüklənmədi." : offers.count ? "Uyğun elan tapılmadı." : "Bu biznesin hazırda aktiv elanı yoxdur."}
+          {offers?.count === 0 && showContact && <a href="#business-contact">Əlaqə məlumatları</a>}
         </p>}
       </section>}
+      {atHome && homeContent}
       <ProfileSections trust={trust} active={active} preview={sample} posts={enabled("blog") ? posts : []} discounts={discounts}
         reviewAccess={access.allowed ? "owner" : access.checking ? "checking" : access.failed ? "error" : "visitor"}/>
       {showAbout && <section id="business-about" className={styles.section} hidden={active !== "about"}>
@@ -547,7 +550,7 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
         <h2>Əlaqə</h2>
         <div className={styles.contacts}>
           {mainPhoneAction()}
-          {draft && draftHome && business.email && <a className={styles.fact} href={"mailto:" + business.email}>
+          {draft && homeContent && business.email && <a className={styles.fact} href={"mailto:" + business.email}>
             <Mail size={18}/><span>E-poçt<strong>{business.email}</strong></span>
           </a>}
           {phones.map(item => phoneAction("tel:" + item.number, item.label))}
@@ -587,6 +590,6 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
       {messageAction}
     </div>}
     {notice && <button className={styles.notice} onClick={() => setNotice("")}>{notice} <X size={15}/></button>}
-    {preview && previewImages.includes(preview) && <ImageViewer title={business.title} images={previewImages.map((src, index) => ({ src, alt: src === cover ? `${business.title} · üz qabığı` : `${business.title} · şəkil ${index + 1} / ${previewImages.length}` }))} initialIndex={previewImages.indexOf(preview)} onClose={() => setPreview(null)}/>}
+    {preview && previewImages.includes(preview) && <ImageViewer title={business.title} images={previewImages.map((src, index) => ({ src, overlay: src === cover ? coverBrand : undefined, alt: src === cover ? `${business.title} · üz qabığı` : `${business.title} · şəkil ${index + 1} / ${previewImages.length}` }))} initialIndex={previewImages.indexOf(preview)} onClose={() => setPreview(null)}/>}
   </div>;
 }
