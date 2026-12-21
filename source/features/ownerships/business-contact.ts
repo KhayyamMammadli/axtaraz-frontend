@@ -1,5 +1,5 @@
 import type { Ownership } from "./api";
-import { academyId } from "./business-cards";
+import { isAcademy } from "./business-cards";
 
 export const birlikId = 7;
 export const birlikAddress = "Bakı, Əhməd Rəcəbli küçəsi 233, Çinar Park Biznes Mərkəzi, bina 6, blok B, 5-ci mərtəbə";
@@ -13,7 +13,7 @@ export function isBirlik(business: Pick<Ownership, "id" | "subdomain">) {
 export function publicBusinessLocation(business: Ownership): Ownership {
   if (business.address !== undefined) return business;
   if (isBirlik(business)) return { ...business, address: birlikAddress };
-  if (business.id !== academyId || business.subdomain !== "aveoacademy") return business;
+  if (!isAcademy(business)) return business;
   return {
     ...business,
     address: "Bakı, Mehdi Hüseyn küçəsi 1",

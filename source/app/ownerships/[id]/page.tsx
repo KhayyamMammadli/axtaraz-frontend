@@ -7,8 +7,8 @@ import { getOfferCategories, getOwnershipById, getOwnershipOffers } from "@/feat
 import { getPosts } from "@/features/posts/api";
 import { isBirlik, publicBusinessLocation } from "@/features/ownerships/business-contact";
 import { Memberships } from "../birlik/memberships";
-import { academyId } from "@/features/ownerships/business-cards";
-import academyBook from "../aveo-academy/book.png";
+import { isAcademy } from "@/features/ownerships/business-cards";
+import { academyCover } from "../aveo-academy/cover";
 import { birlikCover } from "../birlik/cover";
 import { BusinessProfile } from "@/features/ownerships/business-profile";
 
@@ -21,7 +21,7 @@ export default async function BusinessPage({ params, searchParams }: {
   if (!record) notFound();
   const birlik = isBirlik(record);
   const business = birlik ? publicBusinessLocation(record) : record;
-  const academy = business.id === academyId && business.subdomain === "aveoacademy";
+  const academy = isAcademy(business);
   const query = typeof search.q === "string" ? search.q.trim().slice(0, 200) : "";
   const pageNumber = Number(search.page);
   const page = Number.isSafeInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
@@ -49,7 +49,7 @@ export default async function BusinessPage({ params, searchParams }: {
       id, title, count: offers ? productCategoryIds.reduce((sum, key) => sum + (offers.categoryCounts.get(key) ?? 0), 0) : undefined,
     }));
   const preview = localSamplesEnabled() && search.preview === "biznes";
-  return <BusinessProfile customCover={birlik ? birlikCover : academy ? { image: academyBook.src, academy: true } : undefined}
+  return <BusinessProfile customCover={birlik ? birlikCover : academy ? academyCover : undefined}
     homeContent={birlik && !query && !categoryId && !adType && page === 1 ? <Memberships/> : undefined}
     example={readExampleSelection(search)} key={business.id} business={business} preview={preview} posts={profilePosts(posts, business.id, offers?.contacts ?? [])} offers={offers} query={query} page={offers?.page ?? page} categories={menuCategories} categoryId={categoryId} adType={adType}/>;
 }

@@ -6,6 +6,10 @@ export const servicesCategory = { id: 4, title: "Xidmətlər" } as const;
 
 export const academyId = 6;
 
+export function isAcademy(business: Pick<Ownership, "id" | "subdomain">) {
+  return business.id === academyId && business.subdomain === "aveoacademy";
+}
+
 export type LocalPreview = {
   business: Ownership;
   profile: LocalProfile;

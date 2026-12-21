@@ -1,0 +1,28 @@
+.cover {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+  overflow: hidden;
+  background: linear-gradient(150deg, #01091b 16%, #07162e 68%, #112443);
+}
+
+.cover > img {
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(transparent, black 16% 86%, transparent);
+}
+
+.cover > span {
+  position: absolute;
+  left: 5%;
+  top: 31%;
+  transform: translateY(-50%);
+  font-size: 6.2cqw;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+  color: white;
+}

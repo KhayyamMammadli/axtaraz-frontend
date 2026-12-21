@@ -1,6 +1,7 @@
 "use client";
 
-import { businessCardIcons, businessCards, type LocalPreview } from "@/features/ownerships/business-cards";
+import { businessCardIcons, businessCards, isAcademy, type LocalPreview } from "@/features/ownerships/business-cards";
+import { AcademyCardCover } from "@/app/ownerships/aveo-academy/cover";
 import { BirlikCardCover, BirlikLogo } from "@/app/ownerships/birlik/cover";
 import { formatBusinessAddress, isBirlik, publicBusinessLocation } from "@/features/ownerships/business-contact";
 import { FeaturedBadge } from "@/features/ownerships/featured-badge";
@@ -130,7 +131,9 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
       </div>}
       <Link href={href} ref={coverRef} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
         aria-describedby={(showcase ? showPremiumMark : packageTier) ? packageBadgeId : undefined}>
-        {birlik ? <BirlikCardCover priority={priority}/> : coverImage ? (
+        {birlik ? <BirlikCardCover priority={priority}/> : isAcademy(business) ? (
+          <AcademyCardCover priority={priority}/>
+        ) : coverImage ? (
           <img src={coverImage} alt="" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async" />
         ) : (
           <span className="bcard-cover-placeholder" aria-hidden="true" />

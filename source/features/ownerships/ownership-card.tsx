@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { MouseEvent } from "react";
 import { CreditCard, MapPin, Star, Trash2, Truck } from "lucide-react";
 
+import { AcademyCardCover } from "@/app/ownerships/aveo-academy/cover";
+import { academyId } from "./business-cards";
 import { BirlikCardCover, BirlikLogo } from "@/app/ownerships/birlik/cover";
 import { birlikId } from "./business-contact";
 import { useFavorite } from "@/features/favorites/favorites-store";
@@ -11,6 +13,7 @@ import { useFavorite } from "@/features/favorites/favorites-store";
 export type OwnershipCardData = { id: string; name: string; count: string; image: string; avatar?: string };
 
 export function OwnershipCard({ ownership, favoriteRemoval = false }: { ownership: OwnershipCardData; favoriteRemoval?: boolean }) {
+  const academy = ownership.id === String(academyId);
   const birlik = ownership.id === String(birlikId);
   const { saved, busy, toggle, remove } = useFavorite("ownerships", Number(ownership.id), { title: ownership.name, image: ownership.avatar || ownership.image, href: `/ownerships/${ownership.id}` });
   function openBusiness(event: MouseEvent<HTMLElement>) {
@@ -21,7 +24,7 @@ export function OwnershipCard({ ownership, favoriteRemoval = false }: { ownershi
   }
   return <article className="business-card" onClickCapture={openBusiness}>
     <Link className="business-cover" href={`/ownerships/${ownership.id}`} target="_blank" rel="noopener noreferrer" aria-label={ownership.name}>
-      {birlik ? <BirlikCardCover/> : ownership.image && <img src={ownership.image} alt={ownership.name} />}
+      {birlik ? <BirlikCardCover/> : academy ? <AcademyCardCover/> : ownership.image && <img src={ownership.image} alt={ownership.name} />}
     </Link>
     <div className="business-avatar">{birlik ? <BirlikLogo/> : ownership.avatar || ownership.image ? <img src={ownership.avatar || ownership.image} alt="" /> : ownership.name[0]}</div>
     <div className="business-toolbar">
