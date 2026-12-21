@@ -6,8 +6,7 @@ export const localProductsKey = "axtar.local-products.v1";
 
 export function localProductId(value: unknown): value is string {
   return typeof value === "string" && (
-    /^birlik-uzvluk-paketi-[1-4]$/.test(value) ||
-    (process.env.NODE_ENV === "development" && /^sample-\d+-\d+$/i.test(value))
+    process.env.NODE_ENV === "development" && /^sample-\d+-\d+$/i.test(value)
   );
 }
 
