@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, Cpu, GraduationCap } from "lucide-react";
+import { ArrowUpRight, BookOpen, GraduationCap } from "lucide-react";
 import styles from "./ecosystem-links.module.css";
 
 type Placement = "footer" | "mobile-menu";
@@ -6,7 +6,6 @@ type Placement = "footer" | "mobile-menu";
 const projects: { name: string; description: string; href: string; icon: typeof BookOpen; only?: Placement }[] = [
   { name: "TEDU.az", description: "Kurs və təlim axtar", href: "https://tedu.az/", icon: BookOpen },
   { name: "AveoAcademy", description: "Peşəkar təlimlər", href: "https://aveoacademy.az/", icon: GraduationCap },
-  { name: "Gentense.com", description: "Texnoloji həllər", href: "https://gentense.com/", icon: Cpu, only: "footer" },
 ];
 
 export function EcosystemLinks({ placement }: { placement: Placement }) {
