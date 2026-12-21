@@ -7,7 +7,7 @@ import { toListings, type ListingProduct } from "@/features/listings/api";
 import { businessShowcase, hasEnded } from "./business-showcase";
 import { filterBusinessInventory, type BusinessFilters, type LocalOffer } from "./business-inventory";
 import type { ProfileTrustFields } from "./profile-trust";
-export { getOwnershipById } from "./public-ownership";
+export { getOwnershipById, getOwnershipBySlug, getOwnershipBySubdomain, businessPublicHref } from "./public-ownership";
 export type Ownership = ProfileTrustFields & PortfolioFields & {
   id: number;
   status: string;
@@ -28,7 +28,12 @@ export type Ownership = ProfileTrustFields & PortfolioFields & {
   /** Social accounts / WhatsApp the business has; the api hides their values until "göstər" (contacts/reveal) */
   contact_channels?: string[];
   subdomain?: string | null;
+  /** Public address on the site: /own/{slug} */
+  slug?: string | null;
+  /** {subdomain}.axtar.az, only while the active package gives the subdomain */
   url?: string | null;
+  /** Where the business opens: `url`, otherwise https://axtar.az/own/{slug} */
+  public_url?: string | null;
   /** Own site of the business (`url` is its subdomain storefront) */
   website?: string | null;
   email?: string | null;

@@ -16,6 +16,7 @@ import { productSpecs } from "./product-detail-specs";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
 import { getOwnershipById } from "@/features/ownerships/public-ownership";
+import { businessPublicHref } from "@/features/ownerships/storefront";
 import { listings as fallbackListings, type Listing, type Offer, type OfferType } from "./data";
 import { parseAdType } from "./ad-types";
 import { getPublicPlaces } from "./places-api";
@@ -39,12 +40,12 @@ type ProductsResponse = {
 const PRODUCTS_API_URL = `${AXTAR_API_BASE_URL}products`;
 
 async function getListingBusinessDetails(ids: number[]) {
-  const details = new Map<number, { name: string; featured: boolean }>();
+  const details = new Map<number, { name: string; featured: boolean; href: string }>();
   const deadline = AbortSignal.timeout(3500);
   for (let start = 0; start < ids.length && !deadline.aborted; start += 8) {
     await Promise.all(ids.slice(start, start + 8).map(async id => {
       const business = await getOwnershipById(String(id), deadline).catch(() => null);
-      if (business) details.set(id, { name: business.title.trim(), featured: isFeaturedBusiness(business) });
+      if (business) details.set(id, { name: business.title.trim(), featured: isFeaturedBusiness(business), href: businessPublicHref(business) });
     }));
   }
   return details;
@@ -68,7 +69,7 @@ export async function toListings(products: ListingProduct[], { categoryId, count
     if (id !== undefined) {
       const business = businesses?.get(id);
       const name = business?.name || product.ownership?.title?.trim();
-      if (name) listing.business = { id, name, featured: business?.featured };
+      if (name) listing.business = { id, name, featured: business?.featured, href: business?.href };
       listing.sellerType = "business";
     } else if (product.ownership_id === null || (product.ownership_id === undefined && product.ownership === null)) {
       listing.sellerType = "individual";
@@ -146,6 +147,7 @@ async function loadProductBySlug(slug: string, token?: string, sellerId?: number
     id: owner.id, name: sellerName || "Elan sahibi",
     image: sellerImage ? new URL(sellerImage, AXTAR_API_BASE_URL).href : undefined,
     href: businessId ? `/ownerships/${owner.id}` : `/seller/${owner.id}?ad=${encodeURIComponent(slug)}`,
+    publicHref: business ? businessPublicHref(business) : undefined,
     memberSince: memberSince(businessId ? business?.created_at : owner.created_at),
     responseTime: responseTime(business?.response_stats ?? owner.response_stats),
     listingCount: businessId

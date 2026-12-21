@@ -9,7 +9,8 @@ export function isLocalProfile(business: CardIdentity, localProfile?: LocalProfi
     && business.id === 0 && business.status === "draft";
 }
 
-export function cardDestination(business: CardIdentity, origin: string, localProfile?: LocalProfile) {
+// A printed QR must outlive the package: it encodes /own/{slug} (that page sends to the subdomain while it is paid)
+export function cardDestination(business: CardIdentity & Partial<Pick<Ownership, "slug">>, origin: string, localProfile?: LocalProfile) {
   if (isLocalProfile(business, localProfile)) {
     const url = new URL("/ownerships/" + localProfile, origin);
     if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return;
@@ -18,7 +19,8 @@ export function cardDestination(business: CardIdentity, origin: string, localPro
   const slug = Number.isSafeInteger(business.id) && business.id > 0 ? String(business.id) : "";
   if (!slug || business.status !== "active") return;
   const preview = !["https://axtar.az", "https://www.axtar.az"].includes(origin);
-  const url = new URL("/ownerships/" + slug, preview ? origin : "https://axtar.az");
+  const path = business.slug && /^[a-z0-9-]{1,80}$/.test(business.slug) ? "/own/" + business.slug : "/ownerships/" + slug;
+  const url = new URL(path, preview ? origin : "https://axtar.az");
   return { url: url.href, preview };
 }
 

@@ -34,7 +34,7 @@ export function collectionItems(raw: string): CollectionItem[] {
     return saved.filter((entry): entry is CollectionItem =>
       entry && isFavoriteKind(entry.kind) && Number.isSafeInteger(entry.id) && entry.id>0 &&
       typeof entry.title==="string" && typeof entry.name==="string" && typeof entry.href==="string" &&
-      /^\/(ad|post|posts|ownerships)\/[^\\\x00-\x1f]+$/.test(entry.href)
+      /^\/(ad|post|posts|ownerships|own)\/[^\\\x00-\x1f]+$/.test(entry.href)
     ).slice(0,300);
   } catch { return []; }
 }

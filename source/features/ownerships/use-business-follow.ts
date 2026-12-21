@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { isLocalProfile, type LocalProfile } from "./profile-card-data";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import type { Ownership } from "./api";
+import { businessPath, businessPublicHref } from "./storefront";
 
 export function useBusinessFollow(business: Ownership, image?: string | null, localProfile?: LocalProfile) {
-  const href = "/ownerships/" + business.id;
-  const favorite = useFavorite("ownerships", business.id, { title: business.title, image, href });
+  const href = businessPublicHref(business);
+  const favorite = useFavorite("ownerships", business.id, { title: business.title, image, href: businessPath(business) });
   // A local prototype has no server ID. Never send it to the favorites API.
   const key = isLocalProfile(business, localProfile) ? "axtar.preview.follow." + localProfile : null;
   const [saved, setSaved] = useState(false);

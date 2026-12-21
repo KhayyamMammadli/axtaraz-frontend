@@ -51,7 +51,8 @@ export type Listing = {
   subwayId?: number;
   views?: number;
   sellerName?: string;
-  seller?: { id: number; name: string; image?: string; href: string; memberSince?: string; listingCount?: number; responseTime?: string };
+  /** `href` tells the kind of the seller (/ownerships/{id} = a business), `publicHref` is where a business opens */
+  seller?: { id: number; name: string; image?: string; href: string; publicHref?: string; memberSince?: string; listingCount?: number; responseTime?: string };
   /** The business (ownership) the ad belongs to: its name is shown under the title of the list card */
   business?: { id: number; name: string; featured?: boolean; href?: string };
   breadcrumb?: { id: number; title: string; slug?: string | null }[];

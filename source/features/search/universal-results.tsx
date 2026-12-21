@@ -6,6 +6,7 @@ import { BookOpen, ChevronRight, Store } from "lucide-react";
 import { useId, type KeyboardEvent, type ReactNode } from "react";
 import { BusinessResults, BlogResults } from "@/components/hybrid-directory";
 import type { Ownership } from "@/features/ownerships/api";
+import { businessPublicHref } from "@/features/ownerships/storefront";
 import { getPostCategory, getPostImage, type BlogPost } from "@/features/posts/api";
 import styles from "./universal-results.module.css";
 
@@ -27,7 +28,7 @@ type Preview = { title: string; href: string; image?: string | null; category?: 
 
 function previews(businesses: Ownership[], posts: BlogPost[], first: Props["first"]) {
   const profiles = businesses.slice(0, 2).map(item => ({
-    title: item.title, href: "/ownerships/" + item.id,
+    title: item.title, href: businessPublicHref(item),
     category: item.category?.title, image: item.main_image || item.main_image_full,
   }));
   const articles = posts.slice(0, 2).map(item => ({

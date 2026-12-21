@@ -48,7 +48,7 @@ export function SellerProfile({ seller, own = false, fallbackName }: { seller?: 
   const business = seller.href.startsWith("/ownerships/");
   return (
     <div className={styles.sellerProfile}>
-      <Link className={styles.sellerIdentity} href={seller.href} prefetch={false}>
+      <Link className={styles.sellerIdentity} href={seller.publicHref ?? seller.href} prefetch={false}>
         <span className={styles.avatar}>
           {business && seller.id === birlikId ? <BirlikLogo/> : src ? (
             <img
@@ -67,7 +67,7 @@ export function SellerProfile({ seller, own = false, fallbackName }: { seller?: 
       </Link>
       {!own && (business ? <FollowBusiness seller={seller} />
         : <FollowSeller seller={seller} className={styles.follow} />)}
-      <Link className={styles.sellerLink} href={seller.href} prefetch={false}>
+      <Link className={styles.sellerLink} href={seller.publicHref ?? seller.href} prefetch={false}>
         {seller.listingCount ? `Bütün elanlar (${seller.listingCount})` : business ? "Bütün elanlarına bax" : "Satıcının elanları"}
         <ArrowRight size={16} />
       </Link>

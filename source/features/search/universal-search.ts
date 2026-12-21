@@ -1,6 +1,7 @@
 import { plainArticle } from "@/features/posts/article-images";
 import { nearWord } from "./search-spelling";
 import type { Ownership } from "@/features/ownerships/api";
+import { businessPublicHref } from "@/features/ownerships/storefront";
 import { getPostAuthor, getPostCategory, postTags, type BlogPost } from "@/features/posts/api";
 import { listingQuery, searchWords } from "./search-relevance";
 
@@ -23,7 +24,7 @@ export function businessEntry(item: Ownership): SearchEntry {
     title: item.title,
     fields: [item.slogan, item.category?.title, item.subdomain, location].join(" "),
     body: item.description ?? "",
-    href: "/ownerships/" + encodeURIComponent(item.id),
+    href: businessPublicHref(item),
     detail: [item.category?.title, location].filter(Boolean).join(" · "),
     // A list thumbnail: the min/ size of the storage, the full one only when there is no other
     image: item.main_image || item.main_image_full || "",

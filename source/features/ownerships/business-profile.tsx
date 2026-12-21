@@ -40,6 +40,7 @@ import { isFeaturedBusiness } from "./featured-business";
 import { BusinessLocation } from "./business-location";
 import { BusinessHours } from "./business-hours";
 import type { getOwnershipOffers, Ownership } from "./api";
+import { businessPublicHref } from "./storefront";
 import { ListingCard } from "@/features/listings/listing-card";
 import styles from "./business-profile.module.css";
 
@@ -90,10 +91,13 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   const asGuest = access.allowed && guestView;
   const managing = !draft && access.allowed && !asGuest;
   useEffect(() => setGuestView(false), [business.id, access.ownerId]);
-  const { saved: following, busy: followPending, toggle: toggleFollowing, href: profileHref } = useBusinessFollow(
+  const { saved: following, busy: followPending, toggle: toggleFollowing, href: followHref } = useBusinessFollow(
     business, business.main_image_full || business.main_image || business.cover_image_full || business.cover_image,
     draft ? localProfile : undefined,
   );
+  // The page of a real business is its own address: / of {subdomain}.axtar.az or /own/{slug} (/ownerships/{id} only redirects)
+  const profileHref = !draft && business.slug ? (business.url ? "/" : "/own/" + encodeURIComponent(business.slug)) : followHref;
+  const publicHref = !draft && business.slug ? businessPublicHref(business) : profileHref;
   const [active, setActive] = useState("home");
   const menu = useRef<HTMLElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -336,7 +340,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   }, [notice]);
 
   async function share() {
-    const url = draft && homeContent ? window.location.href : new URL(profileHref, window.location.origin).href;
+    const url = draft && homeContent ? window.location.href : new URL(publicHref, window.location.origin).href;
     try {
       if (navigator.share) await navigator.share({ title: business.title, text: business.title, url });
       else { await navigator.clipboard.writeText(url); setNotice("Keçid kopyalandı."); }

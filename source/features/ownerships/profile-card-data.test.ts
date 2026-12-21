@@ -56,3 +56,9 @@ test("F235 F352 a subdomain requires a fresh, active premium assignment", () => 
   assert.equal(cardSubdomain({ ...record, package: { ...plan, title: "Start" } }), "");
   assert.equal(cardSubdomain({ ...record, subdomain: null }), "");
 });
+
+test("A business with a slug is printed with its own stable address /own/{slug}", () => {
+  const active = { id: 71, status: "active", slug: "aveo-academy" };
+  assert.deepEqual(cardDestination(active, "https://axtar.az"), { url: "https://axtar.az/own/aveo-academy", preview: false });
+  assert.deepEqual(cardDestination({ ...active, slug: "Bad Slug" }, "https://axtar.az"), { url: "https://axtar.az/ownerships/71", preview: false });
+});
