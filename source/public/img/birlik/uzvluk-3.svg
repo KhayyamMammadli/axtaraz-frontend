@@ -13,9 +13,9 @@
   </g>
   <circle cx="400" cy="400" r="238" fill="url(#navy)" stroke="url(#gold)" stroke-width="2"/>
   <g text-anchor="middle" fill="url(#gold)">
-    <text x="406" y="306" font-family="Arial,sans-serif" font-size="49" font-weight="bold" letter-spacing="10">BİRLİK</text>
-    <text x="400" y="564" font-family="Georgia,serif" font-size="148">03</text>
-    <path d="M317 342h166" stroke="#e1bb7a" stroke-width="2"/>
-    <path d="M400 332l10 10-10 10-10-10z"/>
+    <text x="406" y="326" font-family="Arial,sans-serif" font-size="52" font-weight="bold" letter-spacing="10">BİRLİK</text>
+    <text x="400" y="486" font-family="Georgia,serif" font-size="99">Paket 3</text>
+    <path d="M317 369h166" stroke="#e1bb7a" stroke-width="2"/>
+    <path d="M400 359l10 10-10 10-10-10z"/>
   </g>
 </svg>

@@ -13,7 +13,7 @@ export const membershipListings: Listing[] = plans.map((_, index) => {
   return {
     id: slug, slug, business, adType: "offer", sellerType: "business",
     category: "Xidmətlər", title: `Üzvlük paketi ${number}`, price: "Sorğu ilə",
-    location: "Bakı", age: "", image: `/img/birlik/uzvluk-${number}.svg`,
+    location: "Bakı", age: "", image: `/img/birlik/uzvluk-${number}.svg?v=2`,
   };
 });
 
