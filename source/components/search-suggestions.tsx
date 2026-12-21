@@ -172,7 +172,7 @@ export function SearchSuggestions({ id, query, categoryId, categoryTitle, search
     const timer = setTimeout(async () => {
       let data: Suggestions | null = null;
       try {
-        // The browser asks search.axtar.az itself (XHR visible in the network tab)
+        // The browser asks search.axtar.az for the hints and api.axtar.az for the ads itself (XHR visible in the network tab)
         data = await fetchSuggestions(word, controller.signal);
       } catch {
         // Category links and the full search remain available offline.

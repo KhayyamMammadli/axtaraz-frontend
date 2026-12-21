@@ -131,7 +131,7 @@ async function PhotoSearch({ token, term, context, match, locations, metros, fil
   }
 
   // The similar ads (score >= match, most similar first) go through the same filters as the word search:
-  // search.axtar.az keeps only these ids, filters / sorts them and gives the dynamic filters of them
+  // api.axtar.az keeps only these ids, filters / sorts them and gives the dynamic filters of them
   let items: PhotoMatch[] = result?.items.filter(item => photoPercent(item.score) >= match) ?? [];
   const originalCount = items.length;
   const withoutPhoto = context ? "/full-search?" + context : "/full-search";
@@ -284,8 +284,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   searchParamsString.delete("page");
   const matches = isGlobalQuery(term, searchParamsString) ? universalMatches(term) : undefined;
   const query = listingQuery(term).text;
-  // Typed words: the browser loads the ads and filters from search.axtar.az itself (visible XHR), the server only
-  // renders the frame. Filters search.axtar.az does not know yet still go through getListingResults below.
+  // Typed words: the browser loads the ads and filters from api.axtar.az itself (visible XHR), the server only
+  // renders the frame. Filters api.axtar.az does not know yet still go through getListingResults below.
   if (browserSearchable(term, filters, locations, metros)) {
     const [breadcrumbs, catalog, cityRows] = await Promise.allSettled([
       getHeadingPath(filters.categoryId), getCatalogFilters(filters.categoryId), getPublicPlaces("cities", 3000),

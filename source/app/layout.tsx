@@ -64,7 +64,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   // Addresses the browser calls directly (features/public-endpoints.ts)
   const endpoints = serverPublicEndpoints();
   return (
-    <html lang="az" data-scroll-behavior="smooth" data-api-url={endpoints.api} data-search-url={endpoints.search}>
+    <html lang="az" data-scroll-behavior="smooth" data-api-url={endpoints.api} data-search-url={endpoints.search} data-vision-url={endpoints.vision}>
       <body>
         {/* Top 3px loading line: first page load and every route change */}
         <RouteProgress />

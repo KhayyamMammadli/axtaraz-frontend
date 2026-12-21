@@ -184,10 +184,10 @@ async function filterListingInventory(
 }
 
 /**
- * A typed search the BROWSER can load from search.axtar.az by itself (features/search/browser-results.tsx): words with
- * the filters search.axtar.az understands (category, price, sort, attrs / ranges, one ad type). The site's own derived
+ * A typed search the BROWSER can load from api.axtar.az by itself (features/search/browser-results.tsx): words with
+ * the filters api.axtar.az understands (category, price, sort, attrs / ranges, one ad type). The site's own derived
  * filters (place / metro, seller type, discovery topics, property / transport / electronics / service forms, plates,
- * numbers) are not known to search.axtar.az yet: those pages still go through getListingResults on the server.
+ * numbers) are not known to api.axtar.az yet: those pages still go through getListingResults on the server.
  */
 export function browserSearchable(term: string, filters: SearchFilters, locations: string[], metros: string[]) {
   const query = listingQuery(term);

@@ -39,22 +39,42 @@ function wait(ms: number, signal: AbortSignal) {
   });
 }
 
+const unavailable = "Şəkil axtarışı hazırda işləmir. Yenidən cəhd et.";
+
+async function post(url: string, body: FormData, signal: AbortSignal) {
+  return fetch(url, { method: "POST", body, signal, headers: { Accept: "application/json" } }).catch(error => {
+    if (signal.aborted) throw error;
+    throw new Error(unavailable);
+  });
+}
+
+// POST vision.axtar.az/embed: the photo as 512 numbers; null in the answer: the photo could not be read
+async function photoVector(photo: Blob, signal: AbortSignal): Promise<number[]> {
+  const body = new FormData();
+  body.set("files", photo, "photo.jpg");
+  const response = await post(`${publicEndpoints().vision}embed`, body, signal);
+  if (!response.ok) throw new Error(unavailable);
+  const payload: { vectors?: (number[] | null)[] } | null = await response.json().catch(() => null);
+  const vector = payload?.vectors?.[0];
+  if (vector === null) throw new Error("Şəkil oxunmadı. Başqa bir şəkil seç.");
+  if (!Array.isArray(vector)) throw new Error(unavailable);
+  return vector;
+}
+
 // Sends the photo, keeps the scan animation for at least 1.2 s and gives back the token of the saved search
 export async function searchByPhoto(file: File, signal: AbortSignal, crop: Crop = fullCrop): Promise<string> {
   const request = (async () => {
+    const photo = await preparePhoto(file, crop);
+    // Two visible XHR of the browser, nothing passes through the Next.js server: vision.axtar.az turns the photo into
+    // a vector, api.axtar.az compares it with the ad photos (and keeps the photo for the results page).
+    const vector = await photoVector(photo, signal);
     const body = new FormData();
-    body.set("photo", await preparePhoto(file, crop), "photo.jpg");
-    // The browser sends the photo straight to api.axtar.az POST /photo-search (it asks vision.axtar.az for the vector
-    // and compares it with the ad photos): a visible XHR, the photo does not pass through the Next.js server.
-    const response = await fetch(`${publicEndpoints().api}photo-search`, {
-      method: "POST", body, signal, headers: { Accept: "application/json" },
-    }).catch(error => {
-      if (signal.aborted) throw error;
-      throw new Error("Şəkil axtarışı hazırda işləmir. Yenidən cəhd et.");
-    });
+    body.set("photo", photo, "photo.jpg");
+    body.set("vector", JSON.stringify(vector));
+    const response = await post(`${publicEndpoints().api}photo-search`, body, signal);
     if (!response.ok) {
       const error = await response.json().catch(() => null);
-      throw new Error(response.status === 422 && error?.message ? error.message : "Şəkil axtarışı hazırda işləmir. Yenidən cəhd et.");
+      throw new Error(response.status === 422 && error?.message ? error.message : unavailable);
     }
     const payload: { data?: { token?: unknown } } = await response.json();
     const token = payload?.data?.token;

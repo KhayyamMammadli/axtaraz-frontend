@@ -5,7 +5,7 @@ import type { Listing } from "./data";
 
 /**
  * GET {api}/listings/products: ads of /full-search WITHOUT typed words (category pages, filters only).
- * api.axtar.az takes the same filters as search.axtar.az /search/products; a typed search (title=) still goes to search.axtar.az.
+ * A typed search (title=) is searchProducts of features/search/api.ts, the same endpoint with q.
  */
 export async function listProducts(perPage = 60, filters: SearchFilters = {}, request: ProductRequest = {}): Promise<{ items: Listing[]; total: number; lastPage: number }> {
   const params = filterParams("", filters, true);

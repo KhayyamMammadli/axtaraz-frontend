@@ -1,5 +1,5 @@
 // Client-safe: one row of the product / search APIs -> a listing card. Used by the server (features/listings/api.ts)
-// and by the browser (search results loaded straight from search.axtar.az, features/search/browser-results.tsx).
+// and by the browser (search results loaded straight from api.axtar.az, features/search/browser-results.tsx).
 import { readServiceSlots } from "@/features/search/service-slots";
 import { serviceWindows } from "./listing-services";
 import { listingPriceAmount, salaryAmount, salaryFields, salaryPeriod, rewardFields, type ExtraFacts } from "./listing-facts";

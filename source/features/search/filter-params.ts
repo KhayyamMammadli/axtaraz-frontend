@@ -4,7 +4,7 @@ import type { SellerType } from "./seller-types";
 import type { PlateSearchFilter } from "@/features/listings/registration-plates";
 import type { MobileNumberQuery } from "@/features/listings/mobile-numbers";
 
-// Client-safe part of features/search/api.ts: the browser builds the same search.axtar.az query (browser-search.ts)
+// Client-safe part of features/search/api.ts: the browser builds the same api.axtar.az query (browser-search.ts)
 
 /**
  * Filters of the search page. Static: category, price, sort. Dynamic (category form fields of the shown ads):
@@ -26,7 +26,7 @@ export type SearchFilters = {
 
 export type ProductRequest = { page?: number; signal?: AbortSignal; countOnly?: boolean };
 
-/** One dynamic filter of GET {search}/search/filters */
+/** One dynamic filter of GET {api}/listings/filters */
 export type SearchFacet = { id: number; title: string; kind: "options" | "color" | "boolean" | "range"; options?: { value: string; label: string; count: number }[]; min?: number; max?: number };
 
 /** ids: only these ads, in this order (the photo search results, the most similar first) */

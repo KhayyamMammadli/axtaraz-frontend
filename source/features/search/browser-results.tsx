@@ -19,7 +19,7 @@ type Recovery = ComponentProps<typeof RelaxSearch>["options"];
 type State = { scope: string; items: Listing[]; total: number; page: number; lastPage: number; status: "loading" | "ready" | "failed" };
 
 /**
- * Results of a typed search, loaded by the BROWSER from search.axtar.az (/search/products + /search/filters are XHR
+ * Results of a typed search, loaded by the BROWSER from api.axtar.az (/listings/products + /listings/filters are XHR
  * calls of the visitor, not of the Next.js server). The server page only renders the frame (app/full-search/page.tsx).
  */
 export function BrowserSearchResults({ term, filters, scope, cities, filterBar, tools, emptyMessage, recovery, heading }: {

@@ -1,11 +1,14 @@
 "use client";
 import { useHybridList } from "@/components/hybrid-list";
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
+import { publicEndpoints } from "@/features/public-endpoints";
 import { ImageOff, X } from "lucide-react";
 import { ListingCard } from "@/features/listings/listing-card";
 import type { PhotoMatch } from "./search";
 import styles from "./photo-results.module.css";
 
+const noChanges = () => () => {};
 const percent = (score: number) => Math.round(Math.min(1, Math.max(0, score)) * 100);
 
 // /full-search?photo={token}: the usual full-search results, plus the searched photo above them
@@ -19,15 +22,15 @@ export function PhotoSearchResults({ token, keyword, match, items, originalCount
   originalCount: number;
   withoutPhoto: string;
 }) {
-
-
+  // The browser loads the photo from api.axtar.az itself; its address is known only in the browser
+  const api = useSyncExternalStore(noChanges, () => publicEndpoints().api, () => "");
   const { limit, controls } = useHybridList({
     scope: JSON.stringify([token, keyword, match, withoutPhoto]), available: items.length, total: items.length,
   });
   return <>
     <div className={styles.panel}>
       <div className={styles.chip}>
-        <img src={`/api/photo-search/${token}/photo`} alt="Axtarılan şəkil"/>
+        {api && <img src={`${api}photo-search/${token}/photo`} alt="Axtarılan şəkil"/>}
         <Link prefetch={false} href={withoutPhoto} className={styles.remove} aria-label="Şəkli axtarışdan çıxar" title="Şəkli çıxar"><X size={13}/></Link>
       </div>
       <p className={styles.summary} role="status">
