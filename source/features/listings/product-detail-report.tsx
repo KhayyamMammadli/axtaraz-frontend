@@ -56,7 +56,7 @@ export function ListingReport({ listing, ticket, onCreated, onBusy }: Props) {
     return (
       <>
         <p role="status">Elan №{listing.id} üzrə müraciətiniz qeydə alındı. İzləmə kodu <strong>№{ticket}</strong></p>
-        <Link className={styles.confirm} href={ticketLink(ticket)}>
+        <Link prefetch={false} className={styles.confirm} href={ticketLink(ticket)}>
           Müraciətə bax
         </Link>
       </>
@@ -82,7 +82,7 @@ export function ListingReport({ listing, ticket, onCreated, onBusy }: Props) {
           maxLength={Math.max(0, maxSupportText - context.length - 1)}
         />
       </label>
-      {error && <p role="alert">{error} <Link href="/messages?view=support">Müraciətlərim</Link></p>}
+      {error && <p role="alert">{error} <Link prefetch={false} href="/messages?view=support">Müraciətlərim</Link></p>}
       <button className={styles.confirm} disabled={sending || !reason}>
         {sending ? "Göndərilir…" : "Şikayəti göndər"}
       </button>

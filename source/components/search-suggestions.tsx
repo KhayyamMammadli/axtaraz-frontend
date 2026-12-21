@@ -14,6 +14,7 @@ import { useSearchDirectory } from "./search-directory";
 import { queryIntent } from "@/features/search/category-intent";
 import { listingQuery, listingScorer, searchWords, topSuggestions } from "@/features/search/search-relevance";
 import { SearchMark } from "./search-mark";
+import { fetchSuggestions } from "@/features/search/browser-search";
 import styles from "./search-discovery.module.css";
 
 type Suggestion = { id: number; title: string };
@@ -171,9 +172,8 @@ export function SearchSuggestions({ id, query, categoryId, categoryTitle, search
     const timer = setTimeout(async () => {
       let data: Suggestions | null = null;
       try {
-        const response = await fetch(`/api/search/suggestions?${new URLSearchParams({ q: word })}`,
-          { signal: controller.signal, cache: "no-store" });
-        if (response.ok) data = await response.json();
+        // The browser asks search.axtar.az itself (XHR visible in the network tab)
+        data = await fetchSuggestions(word, controller.signal);
       } catch {
         // Category links and the full search remain available offline.
       }

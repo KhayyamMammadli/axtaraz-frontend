@@ -22,8 +22,10 @@ test("socket credentials are limited to the signed-in account, channel and trust
     userId: "5", channel: "ChatMeta", channelId: "9", token: data.token,
   });
   assert.equal(socketUrl({ ...data, url: "wss://socket.example.test:9000/path" }, 5, user)?.searchParams.get("channel"), "User");
+  // The production api answers ws://message-server.axtar.az: always opened over wss
+  assert.equal(socketUrl({ ...data, url: "ws://message-server.axtar.az" }, 5, user)?.protocol, "wss:");
   for (const bad of [
-    "wss://message-server.axtar.az.example.test", "ws://message-server.axtar.az", "wss://user@message-server.axtar.az",
+    "wss://message-server.axtar.az.example.test", "ws://localhost:7024", "wss://user@message-server.axtar.az",
     "wss://socket.example.test:9001", "https://message-server.axtar.az", "wss://message-server.axtar.az/#fragment",
   ]) assert.equal(socketUrl({ ...data, url: bad }, 5, user), undefined);
   assert.equal(socketUrl(data, 6, user), undefined);

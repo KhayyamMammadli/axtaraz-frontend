@@ -147,7 +147,7 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
           <input type="checkbox" name="remember" onChange={()=>setRestore(null)}/>
           <span>30 gün yadda saxla</span>
         </label>
-        <Link href={authHref("/forgot-password", nextProp)} className={styles.forgot} onClick={() => { rememberRecoveryPhone(phone); onDone?.(); }}>
+        <Link prefetch={false} href={authHref("/forgot-password", nextProp)} className={styles.forgot} onClick={() => { rememberRecoveryPhone(phone); onDone?.(); }}>
           Şifrəni unutmusunuz?
         </Link>
       </div>
@@ -167,7 +167,7 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
 
       <div className={styles.register}>
         <span>Hələ də qeydiyyatdan keçməmisiniz?</span>
-        <Link href={authHref("/register", nextProp)} onClick={onDone}>Qeydiyyat</Link>
+        <Link prefetch={false} href={authHref("/register", nextProp)} onClick={onDone}>Qeydiyyat</Link>
       </div>
     </AuthForm>
   );

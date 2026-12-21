@@ -25,7 +25,7 @@ export default async function BuilderPage({ params }: { params: Promise<{ slug: 
     {page.tabs.length > 1 && <nav className="builder-tabs" aria-label={page.group?.title}>
       {page.tabs.map((tab) => {
         const Icon = icons[tab.slug] ?? FileText;
-        return <Link key={tab.slug} href={`/page/${tab.slug}`} className={tab.slug === page.slug ? "is-active" : ""} aria-current={tab.slug === page.slug ? "page" : undefined}><span><Icon size={21} /></span>{tab.title}<ChevronRight size={16} /></Link>;
+        return <Link prefetch={false} key={tab.slug} href={`/page/${tab.slug}`} className={tab.slug === page.slug ? "is-active" : ""} aria-current={tab.slug === page.slug ? "page" : undefined}><span><Icon size={21} /></span>{tab.title}<ChevronRight size={16} /></Link>;
       })}
     </nav>}
     <article className="builder-content"><PageLayers layers={page.layers} /></article>

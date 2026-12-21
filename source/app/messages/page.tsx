@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
     return <section className="container" role="alert">
       <h1>Elanın sahibini təsdiqləmək mümkün olmadı</h1>
       <p>Elan artıq aktiv olmaya və ya başqa biznesə aid ola bilər. Mesaj göndərilməyib.</p>
-      <Link href="/messages">Söhbətlərə qayıt</Link>
+      <Link prefetch={false} href="/messages">Söhbətlərə qayıt</Link>
     </section>;
   }
   const listing = detail?.listing;

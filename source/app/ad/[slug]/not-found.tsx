@@ -18,8 +18,8 @@ export default function ListingNotFound() {
       <p>Elan silinmiş və ya müddəti bitmiş ola bilər.</p>
       <nav aria-label="Axtarışa davam et">
         {recoveryDestinations(last).map(({ href, label }, index) =>
-          <p key={href}><Link href={href} className={index === 0 ? "button-primary" : undefined}>{label}</Link></p>)}
-        <Link href="/">Ana səhifəyə qayıt</Link>
+          <p key={href}><Link prefetch={false} href={href} className={index === 0 ? "button-primary" : undefined}>{label}</Link></p>)}
+        <Link prefetch={false} href="/">Ana səhifəyə qayıt</Link>
       </nav>
     </div>
   </section>;

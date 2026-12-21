@@ -16,11 +16,11 @@ export default async function ForgotPasswordPage({ searchParams }: AuthPageProps
     <section className={styles.screen} aria-label="Axtar.az şifrə bərpası">
       <div className={styles.layout}>
         <div className={styles.panel}>
-          <Link href={authHref("/login", next)} className={styles.backLink}>
+          <Link prefetch={false} href={authHref("/login", next)} className={styles.backLink}>
             <ArrowLeft aria-hidden="true" size={16} />
             Geri
           </Link>
-          <Link href="/" className={styles.logo} aria-label="Axtar.az ana səhifə">
+          <Link prefetch={false} href="/" className={styles.logo} aria-label="Axtar.az ana səhifə">
             <img src="/img/logo.svg" alt="axtar.az" />
           </Link>
           <h1>Şifrəmi unutmuşam</h1>
@@ -30,7 +30,7 @@ export default async function ForgotPasswordPage({ searchParams }: AuthPageProps
           <ForgotPasswordForm />
           <div className={styles.register}>
             <span>Hesabınız artıq mövcuddur?</span>
-            <Link href={authHref("/login", next)}>Giriş et</Link>
+            <Link prefetch={false} href={authHref("/login", next)}>Giriş et</Link>
           </div>
         </div>
         <div className={styles.illustration}>

@@ -109,7 +109,7 @@ export function FavoriteTray() {
           register={element => { if (element) slots.current.set(item.key, element); else slots.current.delete(item.key); }}
         />)}
       </ul>
-      <Link className={styles.all} href="/favorites" tabIndex={visible ? 0 : -1} onClick={closeTray}>Hamısına bax {total>8 ? "("+total+")" : ""}<ArrowRight size={16}/></Link>
+      <Link prefetch={false} className={styles.all} href="/favorites" tabIndex={visible ? 0 : -1} onClick={closeTray}>Hamısına bax {total>8 ? "("+total+")" : ""}<ArrowRight size={16}/></Link>
       <button className={styles.close} type="button" aria-label="Bağla" tabIndex={visible ? 0 : -1} onClick={dismissTray}><X size={16}/></button>
     </div>
     {ghost && <FlyingPicture key={ghost.key} image={ghost.image} from={ghost.from} to={ghost.to} onDone={() => setGhost(null)}/>}
@@ -121,7 +121,7 @@ type DOMRectLike = { left: number; top: number; width: number; height: number };
 function Slot({ item, fresh, delayed, tabbable, register }: { item: TrayItem; fresh: boolean; delayed: boolean; tabbable: boolean; register: (element: HTMLLIElement | null) => void }) {
   const Icon = KIND_ICON[item.kind];
   return <li ref={register} className={`${styles.slot} ${fresh ? styles.fresh : ""} ${delayed ? styles.afterFlight : ""}`} title={item.title}>
-    <Link href={item.href} className={styles.thumb} tabIndex={tabbable ? 0 : -1} aria-label={`${KIND_LABEL[item.kind]}: ${item.title}`}>
+    <Link prefetch={false} href={item.href} className={styles.thumb} tabIndex={tabbable ? 0 : -1} aria-label={`${KIND_LABEL[item.kind]}: ${item.title}`}>
       {item.image ? <img src={item.image} alt="" /> : <span>{item.title.slice(0, 1)}</span>}
     </Link>
     <span className={styles.kind} aria-hidden="true"><Icon size={10} fill={item.kind === "products" ? "currentColor" : "none"}/></span>

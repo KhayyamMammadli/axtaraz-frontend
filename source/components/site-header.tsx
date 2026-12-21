@@ -189,7 +189,7 @@ function SectionNavigation({ inMenu = false, onNavigate }: { inMenu?: boolean; o
   return (
     <nav className={inMenu ? "info-section-nav" : "main-nav"} aria-label="Əsas keçidlər">
       {sectionLinks.map(({ label, href, match, icon: Icon }) => (
-        <Link key={href} href={href} onClick={onNavigate}
+        <Link prefetch={false} key={href} href={href} onClick={onNavigate}
           aria-current={pathname === href ? "page" : match.test(pathname) ? "location" : undefined}>
           {inMenu && <Icon size={19} strokeWidth={1.75} aria-hidden="true" />}
           {label}
@@ -483,10 +483,10 @@ export function SiteHeader(){
   }, [pathname, hasScrollLinkedHeader, catalogOpen, mobileMenu]);
   return <><header ref={headerRef} className={`${(compact || isBusinessDirectory || isAuthRoute) && !isMessagesRoute ? "site-header is-compact" : "site-header"}${hasScrollLinkedHeader ? " scroll-linked-header" : ""}${hasStickyFilters ? " has-sticky-filters" : ""}${isMessagesRoute ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
     <div className="topbar" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="topbar-inner page-shell-wide">
-      <Link href="/" className="brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="axtar.az" width={191} height={40}/></Link>
+      <Link prefetch={false} href="/" className="brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="axtar.az" width={191} height={40}/></Link>
       <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={event => togglePanel(event.currentTarget, "menu")}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>
       <SectionNavigation />
-      <div className="account-actions"><><Link className="icon-button" href="/favorites" aria-label={favoriteLabel}><Heart size={21}/>{updateDot}{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</Link><Link className="icon-button" href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"}><MessageCircle size={20}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link><AccountMenu/></></div>
+      <div className="account-actions"><><Link prefetch={false} className="icon-button" href="/favorites" aria-label={favoriteLabel}><Heart size={21}/>{updateDot}{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</Link><Link prefetch={false} className="icon-button" href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"}><MessageCircle size={20}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link><AccountMenu/></></div>
     </div></div>
     <Suspense fallback={null}><SearchUrlSync setQuery={setQuery} setRegion={setRegion} setMetros={setMetros} setCategory={setCategory} setListingFilters={setListingFilters} setResultNavigation={setResultNavigation}/></Suspense>
     {mobileMenu && <InfoMenu close={() => setPanel(null)}/> }
@@ -496,7 +496,7 @@ export function SiteHeader(){
       <CreateMenu/>
     </div>{catalogOpen&&<CatalogPanel id="desktop-catalog" close={navigateFromCatalog}/>}</div>}
     <div className="compact-header page-shell-wide" inert={hasScrollLinkedHeader && desktopScrollLinked && !compact}>
-      <Link href="/" className="compact-brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="" width={191} height={40}/></Link>
+      <Link prefetch={false} href="/" className="compact-brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="" width={191} height={40}/></Link>
       {isBusinessDirectory && <SectionNavigation/>}
       {!pathname.startsWith("/messages")&&<><div className="compact-catalog-wrap">
       <button type="button" className={catalogOpen ? "compact-catalog is-open" : "compact-catalog"} aria-label={catalogLabel} aria-expanded={catalogOpen} aria-controls={catalogOpen ? "compact-catalog" : undefined} onClick={event => togglePanel(event.currentTarget, "catalog")} onKeyDown={catalogKeyboard}><CatalogIcon size={22} strokeWidth={1.8} aria-hidden="true"/></button>
@@ -505,17 +505,17 @@ export function SiteHeader(){
       <SearchForm onHome={resetHomeSearch} category={category} resultNavigation={resultNavigation} listingFilters={listingFilters} query={query} setQuery={setQuery} region={region} setRegion={setRegion} metros={metros} setMetros={setMetros} compact onSearchOpen={onSearchFocus}/></>}
       <button className="compact-menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={event => togglePanel(event.currentTarget, "menu")}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
       {!pathname.startsWith("/messages")&&<CreateMenu compact/>}
-      <Link className="compact-favorite" href="/favorites" aria-label={favoriteLabel}><Heart size={22}/>{updateDot}{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</Link>
-      <Link className="compact-message" href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"}><MessageCircle size={21}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>
+      <Link prefetch={false} className="compact-favorite" href="/favorites" aria-label={favoriteLabel}><Heart size={22}/>{updateDot}{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</Link>
+      <Link prefetch={false} className="compact-message" href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"}><MessageCircle size={21}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>
       <AccountMenu compact/>
     </div>
   </header><nav className="mobile-bottom-nav" aria-label="Mobil əsas keçidlər">
-    <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className={pathname === "/" ? "is-active" : ""}><Home size={25} strokeWidth={1.8}/><small>Ana səhifə</small></Link>
-    <Link href="/favorites" aria-label={favoriteLabel} aria-current={pathname.startsWith("/favorites") ? "page" : undefined} className={pathname.startsWith("/favorites") ? "is-active" : ""}><span className="mobile-favorite-symbol"><Heart size={25} strokeWidth={1.8}/>{updateDot}{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</span><small>Seçilmişlər</small></Link>
+    <Link prefetch={false} href="/" aria-current={pathname === "/" ? "page" : undefined} className={pathname === "/" ? "is-active" : ""}><Home size={25} strokeWidth={1.8}/><small>Ana səhifə</small></Link>
+    <Link prefetch={false} href="/favorites" aria-label={favoriteLabel} aria-current={pathname.startsWith("/favorites") ? "page" : undefined} className={pathname.startsWith("/favorites") ? "is-active" : ""}><span className="mobile-favorite-symbol"><Heart size={25} strokeWidth={1.8}/>{updateDot}{favoriteCount > 0 && <span aria-hidden="true" className="favorites-badge">{favoriteCount > 99 ? "99+" : favoriteCount}</span>}</span><small>Seçilmişlər</small></Link>
     <CreateMenu compact mobile/>
-    <Link href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"} aria-current={pathname.startsWith("/messages") ? "page" : undefined} className={pathname.startsWith("/messages") ? "is-active" : ""}><span className="mobile-favorite-symbol"><MessageCircle size={25} strokeWidth={1.8}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</span><small>Mesajlarım</small></Link>
+    <Link prefetch={false} href="/messages" aria-label={unreadCount ? "Mesajlar, " + unreadCount : "Mesajlar"} aria-current={pathname.startsWith("/messages") ? "page" : undefined} className={pathname.startsWith("/messages") ? "is-active" : ""}><span className="mobile-favorite-symbol"><MessageCircle size={25} strokeWidth={1.8}/>{unreadCount>0&&<span aria-hidden="true" className="favorites-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</span><small>Mesajlarım</small></Link>
     {!loggedIn && (sessionLoading || sessionError)
       ? <span className="mobile-account-placeholder" aria-busy={sessionLoading}><UserRound size={25} strokeWidth={1.8}/><small>Hesab</small></span>
-      : <Link href={loggedIn ? "/account/listings" : "/login"} onClick={loggedIn ? undefined : event => loginLinkClick(event, { next: "/account/listings" })} aria-current={pathname.startsWith("/account") || pathname === "/login" ? "page" : undefined} className={`${loggedIn ? "" : "mobile-login "}${pathname.startsWith("/account") || pathname === "/login" ? "is-active" : ""}`}><UserRound size={25} strokeWidth={1.8}/><small>{loggedIn ? "Kabinetim" : "Daxil ol"}</small></Link>}
+      : <Link prefetch={false} href={loggedIn ? "/account/listings" : "/login"} onClick={loggedIn ? undefined : event => loginLinkClick(event, { next: "/account/listings" })} aria-current={pathname.startsWith("/account") || pathname === "/login" ? "page" : undefined} className={`${loggedIn ? "" : "mobile-login "}${pathname.startsWith("/account") || pathname === "/login" ? "is-active" : ""}`}><UserRound size={25} strokeWidth={1.8}/><small>{loggedIn ? "Kabinetim" : "Daxil ol"}</small></Link>}
   </nav></>;
 }

@@ -130,7 +130,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
         {onEdit && <button type="button" onClick={onEdit} aria-label={`${business.title} — redaktə et`}><Pencil size={17}/></button>}
         {onDelete && <button type="button" onClick={onDelete} aria-label={`${business.title} — sil`}><Trash2 size={17}/></button>}
       </div>}
-      <Link href={href} ref={coverRef} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
+      <Link prefetch={false} href={href} ref={coverRef} className="bcard-cover" aria-label={`${business.title} biznes profilinə bax`}
         aria-describedby={(showcase ? showPremiumMark : packageTier) ? packageBadgeId : undefined}>
         {birlik ? <BirlikCardCover priority={priority}/> : isAcademy(business) ? (
           <AcademyCardCover priority={priority}/>
@@ -159,7 +159,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
           )}
         </div>
         {showPremiumMark && (
-          <Link href={href} id={packageBadgeId} className="bcard-premium-mark" title={premiumLabel} aria-label={business.title + " · " + premiumLabel}>
+          <Link prefetch={false} href={href} id={packageBadgeId} className="bcard-premium-mark" title={premiumLabel} aria-label={business.title + " · " + premiumLabel}>
             <span className={diamondStyles.diamond} aria-hidden="true">
               <span className={diamondStyles.turn}>
                 <span className={diamondStyles.stone}><span className={diamondStyles.facets} /></span>
@@ -301,7 +301,7 @@ export function PremiumBusinessesCarousel({
     <section className="business-section" aria-labelledby="premium-businesses-title">
       <div className="section-heading">
         <h2 id="premium-businesses-title">Seçilmiş bizneslər</h2>
-        <Link href="/ownerships">
+        <Link prefetch={false} href="/ownerships">
           Hamısı <ArrowUpRight size={18} aria-hidden="true" />
         </Link>
       </div>

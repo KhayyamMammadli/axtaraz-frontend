@@ -57,7 +57,7 @@ export function LoginModal() {
     <div className={styles.backdrop} onMouseDown={event => { if (event.target === event.currentTarget) dismiss(); }}>
       <div ref={card} className={styles.card} role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
         <button type="button" className={styles.close} onClick={dismiss} aria-label="Bağla"><X size={20}/></button>
-        <Link href="/" className={styles.logo} aria-label="Axtar.az ana səhifə" onClick={closeLoginModal}>
+        <Link prefetch={false} href="/" className={styles.logo} aria-label="Axtar.az ana səhifə" onClick={closeLoginModal}>
           <img src="/img/logo.svg" alt="axtar.az"/>
         </Link>
         <h2 id="login-modal-title">Xoş gəlmisiniz</h2>

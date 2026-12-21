@@ -24,7 +24,7 @@ export function OwnershipCard({ ownership, favoriteRemoval = false }: { ownershi
     }
   }
   return <article className="business-card" onClickCapture={openBusiness}>
-    <Link className="business-cover" href={`/ownerships/${ownership.id}`} target="_blank" rel="noopener noreferrer" aria-label={ownership.name}>
+    <Link prefetch={false} className="business-cover" href={`/ownerships/${ownership.id}`} target="_blank" rel="noopener noreferrer" aria-label={ownership.name}>
       {birlik ? <BirlikCardCover/> : academy ? <AcademyCardCover/> : ownership.image && <img src={ownership.image} alt={ownership.name} />}
     </Link>
     <div className="business-avatar">{birlik ? <BirlikLogo/> : ownership.avatar || ownership.image ? <img src={ownership.avatar || ownership.image} alt="" /> : ownership.name[0]}</div>
@@ -34,7 +34,7 @@ export function OwnershipCard({ ownership, favoriteRemoval = false }: { ownershi
         : <span className="business-star"><Star size={17} fill="currentColor" /></span>}
       <button className="outline-button" type="button" aria-pressed={saved} disabled={busy} onClick={event => void (favoriteRemoval ? remove() : toggle(event))}>{saved ? "İzlənir" : "İzlə"}</button>
     </div>
-    <div className="business-body"><h2><Link href={`/ownerships/${ownership.id}`} target="_blank" rel="noopener noreferrer">{ownership.name}</Link></h2><span className="business-count">{ownership.count} elan</span></div>
+    <div className="business-body"><h2><Link prefetch={false} href={`/ownerships/${ownership.id}`} target="_blank" rel="noopener noreferrer">{ownership.name}</Link></h2><span className="business-count">{ownership.count} elan</span></div>
     <div className="business-features">
       <span><MapPin size={18}/></span>
       {icons.delivery && <span><Truck size={18}/></span>}

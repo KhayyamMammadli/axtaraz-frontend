@@ -30,13 +30,13 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
     />}
     <div className="directory-summary" role="status">
       <span>Bloqlar{title ? " · “" + title + "”" : ""} · {results.length} nəticə</span>
-      <Link href="/posts/create">Bloq yaz</Link>
-      {Object.keys(selected).length > 0 && <Link href={postDirectoryHref(title, {})}>Filtrləri sil</Link>}
-      {title && <Link href={postDirectoryHref("", selected)}>Mətni sil</Link>}
+      <Link prefetch={false} href="/posts/create">Bloq yaz</Link>
+      {Object.keys(selected).length > 0 && <Link prefetch={false} href={postDirectoryHref(title, {})}>Filtrləri sil</Link>}
+      {title && <Link prefetch={false} href={postDirectoryHref("", selected)}>Mətni sil</Link>}
     </div>
     <BlogResults items={cards} scope={base} />
       {!results.length && <p role="status">{all.length
-        ? <>Uyğun bloq tapılmadı. <Link href="/posts">Bütün bloqlara bax</Link></>
+        ? <>Uyğun bloq tapılmadı. <Link prefetch={false} href="/posts">Bütün bloqlara bax</Link></>
         : "Hazırda göstəriləcək bloq yoxdur."}</p>}
   </div>;
 }

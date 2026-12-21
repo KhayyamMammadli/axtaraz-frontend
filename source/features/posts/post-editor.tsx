@@ -233,7 +233,7 @@ export function PostEditor() {
     return <ImagePicker title={isCover ? (cover ? "Üz qabığını dəyiş" : "Üz qabığı yüklə") : "Qalereya şəkilləri yüklə"}
       hint="JPG və ya PNG · hər biri 3 MB-dək" multiple={!isCover} onSelect={files => upload(files, isCover)} />;
   }
-  return <div className={`page-shell ${styles.page} ${editor.editor}`} data-post-editor><div className={editor.heading}><Link href="/posts" aria-label="Bloqlara qayıt"><ArrowLeft size={22}/></Link><h1>Yeni bloq yerləşdir</h1></div><div className={styles.layout}>
+  return <div className={`page-shell ${styles.page} ${editor.editor}`} data-post-editor><div className={editor.heading}><Link prefetch={false} href="/posts" aria-label="Bloqlara qayıt"><ArrowLeft size={22}/></Link><h1>Yeni bloq yerləşdir</h1></div><div className={styles.layout}>
     <form id="post-editor-form" className={`${styles.form} ${editor.form}`} onSubmit={submit} noValidate={!customer} inert={submitting || loading}><h2>Bloq məlumatları</h2>
       {!loading && !customer && <div className={styles.guest}>
         <p>Dərc etmək üçün hesabınıza daxil olun.</p>

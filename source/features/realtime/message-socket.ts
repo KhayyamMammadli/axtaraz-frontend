@@ -9,9 +9,22 @@ type SocketOptions = {
   onStatus?: (connected: boolean) => void;
 };
 
+const localHost = (host: string) => host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".localhost");
+
+/**
+ * api.axtar.az answers WS_URL of its .env: production had `ws://message-server.axtar.az` and the local one
+ * `ws://localhost:7024`, while this check accepted wss: only, so the socket was never opened. Now: message-server.axtar.az
+ * always over wss: (an https page may not open ws:), and plain ws: only for a local socket on a local page.
+ */
 function trustedEndpoint(url: URL) {
-  if (url.protocol !== "wss:" || url.username || url.password || url.hash) return false;
-  if (url.hostname === "message-server.axtar.az") return true;
+  if (url.username || url.password || url.hash) return false;
+  if (url.hostname === "message-server.axtar.az" && (url.protocol === "ws:" || url.protocol === "wss:")) {
+    url.protocol = "wss:";
+    return true;
+  }
+  if (url.protocol === "ws:" && localHost(url.hostname) && typeof window !== "undefined"
+    && window.location.protocol === "http:" && localHost(window.location.hostname)) return true;
+  if (url.protocol !== "wss:") return false;
   return (process.env.NEXT_PUBLIC_MESSAGE_SOCKET_ORIGINS ?? "").split(",").some(origin => {
     try { return new URL(origin.trim()).origin === url.origin; } catch { return false; }
   });

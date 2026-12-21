@@ -35,10 +35,10 @@ export function BusinessRemovalRequest({ business }: { business: Ownership }) {
     <button type="button" className={styles.removalLink} onClick={() => dialog.current?.showModal()}>Silmə üçün müraciət</button>
     <dialog ref={dialog} className={styles.removal} aria-labelledby={heading} onCancel={event => { if (busy) event.preventDefault(); }}>
       <h2 id={heading}>{business.title} · № {business.id}</h2>
-      {ticket ? <p role="status">Müraciət qəbul edildi. Biznes hələ silinməyib. <Link href={ticketLink(ticket)}>Müraciətə bax</Link></p> : <>
+      {ticket ? <p role="status">Müraciət qəbul edildi. Biznes hələ silinməyib. <Link prefetch={false} href={ticketLink(ticket)}>Müraciətə bax</Link></p> : <>
         <p>Biznesin daimi silinməsi üçün dəstəyə müraciət göndərə bilərsiniz. Müraciət biznesi və elanları silmir.</p>
         <p>Aktiv elanların və paket qalığının taleyini dəqiqləşdirdikdən sonra silinməni ayrıca təsdiqləyin.</p>
-        {error && <p role="alert">{error} <Link href="/messages?view=support">Müraciətləri yoxla</Link></p>}
+        {error && <p role="alert">{error} <Link prefetch={false} href="/messages?view=support">Müraciətləri yoxla</Link></p>}
       </>}
       <footer>
         <button type="button" disabled={busy} onClick={() => dialog.current?.close()}>{ticket ? "Bağla" : "İmtina et"}</button>

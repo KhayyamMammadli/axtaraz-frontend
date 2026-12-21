@@ -161,7 +161,7 @@ export function RegisterForm({ next }: { next?: string | null } = {}) {
       <AuthFeedback error={error} onDismiss={() => setError("")}/>
       <div className={styles.register}>
         <span>Hesabınız var?</span>
-        <Link href={authHref("/login", next)}>Daxil ol</Link>
+        <Link prefetch={false} href={authHref("/login", next)}>Daxil ol</Link>
       </div>
     </AuthForm>
   );

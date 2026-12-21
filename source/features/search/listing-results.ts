@@ -183,6 +183,23 @@ async function filterListingInventory(
   return { items: countOnly ? [] : matches, count: matches.length, inventory };
 }
 
+/**
+ * A typed search the BROWSER can load from search.axtar.az by itself (features/search/browser-results.tsx): words with
+ * the filters search.axtar.az understands (category, price, sort, attrs / ranges, one ad type). The site's own derived
+ * filters (place / metro, seller type, discovery topics, property / transport / electronics / service forms, plates,
+ * numbers) are not known to search.axtar.az yet: those pages still go through getListingResults on the server.
+ */
+export function browserSearchable(term: string, filters: SearchFilters, locations: string[], metros: string[]) {
+  const query = listingQuery(term);
+  if (!query.text || locations.length || metros.length) return false;
+  const adTypes = filters.adTypes ?? (query.type ? [query.type] : []);
+  const category = filters.categoryId;
+  return adTypes.length <= 1 && !filters.sellerType && !filters.audioType && !filters.registrationPlate && !filters.mobileNumber
+    && !hasDiscoveryFilters(filters) && !hasCatalogSelection(filters) && !selectedPropertyFilters(filters).length
+    && !getTransportFilterFields(category).length && !getElectronicsFilterFields(category).length && !getServiceFilterFields(category).length
+    && Number(filters.priceTo) !== 0 && !(isJobCategory(category) && (filters.priceFrom || filters.priceTo));
+}
+
 export async function getListingResults(
   term: string, filters: SearchFilters, locations: string[],
   { countOnly = false, metros = [], signal, page = 1 }: { countOnly?: boolean; metros?: string[]; signal?: AbortSignal; page?: number } = {},

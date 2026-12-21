@@ -51,7 +51,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       </button>
     </div>
   );
-  if (!loggedIn) return <Link className={compact ? "compact-login" : "login-button"} href="/login" onClick={loginLinkClick}>Daxil ol</Link>;
+  if (!loggedIn) return <Link prefetch={false} className={compact ? "compact-login" : "login-button"} href="/login" onClick={loginLinkClick}>Daxil ol</Link>;
   return <div className="account-menu" ref={container}>
     <button ref={trigger} className="account-trigger" aria-label="Hesab menyusu" aria-expanded={open} onClick={() => setOpen(value => !value)}>
       <span className="account-avatar"><ProfileAvatar src={customer?.logo} size={27}/></span><ChevronDown size={20} className={open ? "is-open" : ""}/>
@@ -59,7 +59,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
     {open && <div className="account-dropdown">
       <div className="account-identity"><span><ProfileAvatar src={customer?.logo} size={29}/></span><div><strong>{customer?.full_name}</strong><small>{customer?.email}</small></div></div>
       <nav aria-label="Hesab keçidləri">
-        {[{ title: "Məlumatlarım", href: "/account/profile", icon: UserRound }, { title: "Elanlarım", href: "/account/listings", icon: Megaphone }, { title: "Bizneslərim", href: "/account/businesses", icon: Store }, { title: "Bloqlarım", href: "/account/posts", icon: Rss }, { title: "Statistika", href: "/account/statistics", icon: ChartColumn }, { title: "Xərclərim", href: "/account/costs", icon: Wallet }].map(({ title, href, icon: Icon }) => <Link key={href} href={href} onClick={() => setOpen(false)}><span><Icon size={22}/></span>{title}<ChevronRight size={19}/></Link>)}
+        {[{ title: "Məlumatlarım", href: "/account/profile", icon: UserRound }, { title: "Elanlarım", href: "/account/listings", icon: Megaphone }, { title: "Bizneslərim", href: "/account/businesses", icon: Store }, { title: "Bloqlarım", href: "/account/posts", icon: Rss }, { title: "Statistika", href: "/account/statistics", icon: ChartColumn }, { title: "Xərclərim", href: "/account/costs", icon: Wallet }].map(({ title, href, icon: Icon }) => <Link prefetch={false} key={href} href={href} onClick={() => setOpen(false)}><span><Icon size={22}/></span>{title}<ChevronRight size={19}/></Link>)}
       </nav>
       <AccountLogout onDone={() => setOpen(false)} />
     </div>}

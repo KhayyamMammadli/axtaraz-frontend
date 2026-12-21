@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: AuthPageProps) {
     <section className={styles.screen} aria-label="Axtar.az hesabına daxil ol">
       <div className={styles.layout}>
         <div className={styles.panel}>
-          <Link href="/" className={styles.logo} aria-label="Axtar.az ana səhifə">
+          <Link prefetch={false} href="/" className={styles.logo} aria-label="Axtar.az ana səhifə">
             <img src="/img/logo.svg" alt="axtar.az" />
           </Link>
           <h1>Xoş gəlmisiniz</h1>

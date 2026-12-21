@@ -1,5 +1,6 @@
 import type { Listing } from "@/features/listings/data";
 import { cropPixels, fullCrop, type Crop } from "./crop";
+import { publicEndpoints } from "@/features/public-endpoints";
 
 const maxSide = 1280;
 const minScanMs = 1200;
@@ -43,14 +44,22 @@ export async function searchByPhoto(file: File, signal: AbortSignal, crop: Crop 
   const request = (async () => {
     const body = new FormData();
     body.set("photo", await preparePhoto(file, crop), "photo.jpg");
-    const response = await fetch("/api/photo-search", { method: "POST", body, signal });
+    // The browser sends the photo straight to api.axtar.az POST /photo-search (it asks vision.axtar.az for the vector
+    // and compares it with the ad photos): a visible XHR, the photo does not pass through the Next.js server.
+    const response = await fetch(`${publicEndpoints().api}photo-search`, {
+      method: "POST", body, signal, headers: { Accept: "application/json" },
+    }).catch(error => {
+      if (signal.aborted) throw error;
+      throw new Error("Şəkil axtarışı hazırda işləmir. Yenidən cəhd et.");
+    });
     if (!response.ok) {
       const error = await response.json().catch(() => null);
-      throw new Error(error?.message || "Şəkil axtarışı işləmədi. Yenidən cəhd et.");
+      throw new Error(response.status === 422 && error?.message ? error.message : "Şəkil axtarışı hazırda işləmir. Yenidən cəhd et.");
     }
-    const payload: { token?: string } = await response.json();
-    if (!payload.token) throw new Error("Şəkil axtarışı işləmədi. Yenidən cəhd et.");
-    return payload.token;
+    const payload: { data?: { token?: unknown } } = await response.json();
+    const token = payload?.data?.token;
+    if (typeof token !== "string" || !/^[a-f0-9]{32}$/.test(token)) throw new Error("Şəkil axtarışı işləmədi. Yenidən cəhd et.");
+    return token;
   })();
   const [token] = await Promise.all([request, wait(minScanMs, signal)]);
   return token;

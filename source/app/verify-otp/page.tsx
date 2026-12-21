@@ -11,11 +11,11 @@ export default async function VerifyOtpPage({ searchParams }: AuthPageProps) {
   return <section className={styles.screen} aria-label="Mobil nömrənin təsdiqi">
     <div className={styles.layout}>
       <div className={styles.panel}>
-        <Link href="/" className={styles.logo} aria-label="Axtar.az ana səhifə"><img src="/img/logo.svg" alt="axtar.az"/></Link>
+        <Link prefetch={false} href="/" className={styles.logo} aria-label="Axtar.az ana səhifə"><img src="/img/logo.svg" alt="axtar.az"/></Link>
         <h1>Nömrəni təsdiqlə</h1>
         <p className={styles.subtitle}>Mobil nömrənizə göndərilən altı rəqəmli kodu daxil edin.</p>
         <VerifyOtpStep/>
-        <div className={styles.register}><Link href={authHref("/login", next)}>Girişə qayıt</Link></div>
+        <div className={styles.register}><Link prefetch={false} href={authHref("/login", next)}>Girişə qayıt</Link></div>
       </div>
       <div className={styles.illustration}><img src="/images/login-ship.webp" alt="Qırmızı yelkənli gəmidə kapitan" className={styles.ship}/></div>
     </div>

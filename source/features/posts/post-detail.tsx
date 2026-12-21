@@ -60,13 +60,13 @@ export function PostDetail({ post, similar, draft = false }: { draft?: boolean; 
   }
   return <div className={`page-shell ${styles.page}`} data-post-detail>
     <nav className={styles.breadcrumb} aria-label="Səhifə yolu">
-      <Link href="/" className={styles.home}>Ana səhifə</Link>
-      <Link href="/posts"><ArrowLeft size={18} aria-hidden="true"/>Bloqlar</Link>
+      <Link prefetch={false} href="/" className={styles.home}>Ana səhifə</Link>
+      <Link prefetch={false} href="/posts"><ArrowLeft size={18} aria-hidden="true"/>Bloqlar</Link>
     </nav>
     <article>
       <header className={styles.title}>
         <div className={styles.topics}>
-          {category && <Link className={styles.category} href={postDirectoryHref("", { postCategory: [category] })}>{category}</Link>}
+          {category && <Link prefetch={false} className={styles.category} href={postDirectoryHref("", { postCategory: [category] })}>{category}</Link>}
           <div className={styles.actions}>{(draft || post.id > 0) && <button type="button" aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} aria-pressed={saved} disabled={favoritePending} onClick={event => void toggleFavorite(event)}><Heart size={20} fill={saved ? "currentColor" : "none"}/></button>}<button aria-label="Paylaş" onClick={share}><Share2 size={19}/></button></div>
         </div>
         <h1>{post.title}</h1>
@@ -74,7 +74,7 @@ export function PostDetail({ post, similar, draft = false }: { draft?: boolean; 
         <div className={styles.meta}>
           {author && <div className={styles.author}>
             {logo && <img src={logo} alt="" onError={event => { event.currentTarget.hidden = true; }}/>}
-            <strong>{byline ? <Link href={byline}>{author}</Link> : author}</strong>
+            <strong>{byline ? <Link prefetch={false} href={byline}>{author}</Link> : author}</strong>
           </div>}
           <div className={styles.stats}>
             {date && <time dateTime={post.created_at}>{date}</time>}
@@ -103,22 +103,22 @@ export function PostDetail({ post, similar, draft = false }: { draft?: boolean; 
           </button>)}
         </div>}
       </section>
-      {tags.length > 0 && <nav className={styles.tags} aria-label="Mövzular">{tags.map(tag => <Link key={tag} href={postDirectoryHref(tag, {})}>#{tag}</Link>)}</nav>}
+      {tags.length > 0 && <nav className={styles.tags} aria-label="Mövzular">{tags.map(tag => <Link prefetch={false} key={tag} href={postDirectoryHref(tag, {})}>#{tag}</Link>)}</nav>}
       {links.length > 0 && <section id="related-products" className={styles.productLinks}>
       <h2>Əlaqəli elanlar</h2>
-      {links.map(item => <Link key={item.id} onClick={event => recordListingClick(post.id, item.id, event)}
+      {links.map(item => <Link prefetch={false} key={item.id} onClick={event => recordListingClick(post.id, item.id, event)}
         onAuxClick={event => recordListingClick(post.id, item.id, event)} href={"/ad/" + encodeURIComponent(item.id_slug!)}>{item.title || "Elan № " + item.id}</Link>)}
       </section>}
-      {guide && <nav className={styles.productLinks} aria-label="Mövzu üzrə keçid"><Link href={guide.href}>{guide.label} →</Link></nav>}
+      {guide && <nav className={styles.productLinks} aria-label="Mövzu üzrə keçid"><Link prefetch={false} href={guide.href}>{guide.label} →</Link></nav>}
       {!draft && !links.length && !guide && <section id="related-products" className={styles.unavailableLinks}>
         <h2>Əlaqəli elanlar</h2>
         <p>Hazırda bu bloqa aid əlçatan elan yoxdur.</p>
-        {byline?.startsWith("/ownerships/") && <Link href={byline}>Biznesə bax</Link>}
-        <Link href="/full-search">Bütün elanlara bax</Link>
+        {byline?.startsWith("/ownerships/") && <Link prefetch={false} href={byline}>Biznesə bax</Link>}
+        <Link prefetch={false} href="/full-search">Bütün elanlara bax</Link>
       </section>}
       {!draft && <PostHelpfulness postId={post.id}/>}
     </article>
-    {stories.length>0 && <section className={styles.related}><div className={styles.heading}><h2>{matched.length ? "Oxşar mövzular" : "Digər bloqlar"}</h2><Link href="/posts">Hamısı<img src="/img/arrow-right.svg" alt=""/></Link></div><div className={styles.posts}>{stories.map(item=><PostCard key={item.id} post={item}/>)}</div></section>}
+    {stories.length>0 && <section className={styles.related}><div className={styles.heading}><h2>{matched.length ? "Oxşar mövzular" : "Digər bloqlar"}</h2><Link prefetch={false} href="/posts">Hamısı<img src="/img/arrow-right.svg" alt=""/></Link></div><div className={styles.posts}>{stories.map(item=><PostCard key={item.id} post={item}/>)}</div></section>}
     {preview !== null && <ImageViewer title={post.title} images={photos.map(src=>({src,alt:post.title}))} initialIndex={preview} onClose={() => { setPreview(null); requestAnimationFrame(() => opener.current?.focus({ preventScroll: true })); }}/>}
     {notice && <button className={styles.notice} onClick={()=>setNotice("")}>{notice}</button>}
   </div>;

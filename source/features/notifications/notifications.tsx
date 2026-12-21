@@ -286,7 +286,7 @@ export function NotificationThread({ sender, onBack }: { sender: NotificationSen
             <div className={`${chat.incomingBubble} ${styles.notification}`} style={{ "--sender-color": sender.color } as CSSProperties}>
               {item.title && <b>{item.title}</b>}
               {item.body && <span>{item.body}</span>}
-              {item.href && <Link href={item.href} className={styles.notificationLink}>{linkLabel(item.href)}</Link>}
+              {item.href && <Link prefetch={false} href={item.href} className={styles.notificationLink}>{linkLabel(item.href)}</Link>}
               <small>{formatWhen(item.when)}</small>
             </div>
           </div>

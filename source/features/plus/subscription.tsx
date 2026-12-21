@@ -144,7 +144,7 @@ export function Subscribe({ target, hits, partial }: Omit<ListingSubscription, "
       </fieldset>
       <p className={styles.hint}>Yeniliklər «Seçilmişlər»də görünür. Bu brauzerdə yalnız axtarış səhifəsi açıq olanda yoxlanır. «Dərhal» seçimi hər dəqiqə yoxlayır.{partial && " Yalnız yüklənmiş nəticələr müqayisə olunur."}</p>
       {(error || warning) && <p role="alert">{error || warning}</p>}
-      {message ? <div className={styles.note} role="status"><Check size={17}/>{message}<Link href="/favorites">Seçilmişlər</Link></div>
+      {message ? <div className={styles.note} role="status"><Check size={17}/>{message}<Link prefetch={false} href="/favorites">Seçilmişlər</Link></div>
         : <button type="button" disabled={!ready} className={styles.primary} onClick={save}>{row ? row.paused ? "Abunəliyi davam etdir" : "Yadda saxla" : "Abunə ol"}</button>}
       {row && <div className={styles.controls}>
         <button type="button" onClick={() => change(false)}>{row.paused ? <Play size={15}/> : <Pause size={15}/>}{row.paused ? "Davam et" : "Dayandır"}</button>

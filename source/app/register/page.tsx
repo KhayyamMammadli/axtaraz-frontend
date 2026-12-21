@@ -15,7 +15,7 @@ export default async function RegisterPage({ searchParams }: AuthPageProps) {
     <section className={`${styles.screen} ${styles.registerScreen}`} aria-label="Axtar.az qeydiyyat">
       <div className={styles.layout}>
         <div className={styles.panel}>
-          <Link href="/" className={styles.logo} aria-label="Axtar.az ana səhifə">
+          <Link prefetch={false} href="/" className={styles.logo} aria-label="Axtar.az ana səhifə">
             <img src="/img/logo.svg" alt="axtar.az" />
           </Link>
           <h1>Qeydiyyat</h1>

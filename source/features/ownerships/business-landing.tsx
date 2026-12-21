@@ -42,14 +42,14 @@ function Intro({ exampleHref }: { exampleHref: string }) {
   const router = useRouter();
   return <div className={styles.intro}>
     <div className={styles.nav}>
-      <Link className={styles.back} href="/ownerships" aria-label="Geri" onNavigate={event => {
+      <Link prefetch={false} className={styles.back} href="/ownerships" aria-label="Geri" onNavigate={event => {
         const previous = previousPage();
         if (previous && !previous.pathname.startsWith("/ownerships/create")) {
           event.preventDefault();
           router.back();
         }
       }}><ArrowLeft size={19}/></Link>
-      <Link className={styles.wordmark} href="/" aria-label="Ana səhifə"><img src="/img/logo.svg" alt="Axtar.az" width={100} height={24}/></Link>
+      <Link prefetch={false} className={styles.wordmark} href="/" aria-label="Ana səhifə"><img src="/img/logo.svg" alt="Axtar.az" width={100} height={24}/></Link>
       <ol aria-label="Biznes yaratma mərhələləri">
         {steps.map(([full, short], index) => <li key={full} aria-current={index === 0 ? "step" : undefined}>
           <span>{index + 1}</span><span>{full}</span><span>{short}</span>
@@ -198,7 +198,7 @@ export function BusinessLanding({ initialPlan, initialPeriod, initialComparing =
           <span>{planName(chosen)} · {period} gün</span>
         </div>
         <p>{customer ? "Növbəti addımda biznes məlumatlarını doldurun." : "Davam etmək üçün hesabınıza daxil olun. Seçiminiz saxlanacaq."}</p>
-        <Link href={next} onClick={event => { if (!customer) loginLinkClick(event, { next }); }}>
+        <Link prefetch={false} href={next} onClick={event => { if (!customer) loginLinkClick(event, { next }); }}>
           Davam et <ArrowRight size={18}/>
         </Link>
       </div>
@@ -209,8 +209,8 @@ export function BusinessLanding({ initialPlan, initialPeriod, initialComparing =
         <summary>{question}<ChevronDown size={18}/></summary><p>{answer}</p>
       </details>)}
       <div className={styles.footerLinks}>
-        <Link href="/ownerships">Bütün bizneslərə bax <ArrowRight size={16}/></Link>
-        <Link href="https://axtar.az/contact">Bizimlə əlaqə <ArrowRight size={16}/></Link>
+        <Link prefetch={false} href="/ownerships">Bütün bizneslərə bax <ArrowRight size={16}/></Link>
+        <Link prefetch={false} href="https://axtar.az/contact">Bizimlə əlaqə <ArrowRight size={16}/></Link>
       </div>
     </section>
   </div>;

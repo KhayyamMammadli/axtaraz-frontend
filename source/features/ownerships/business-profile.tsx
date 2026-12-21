@@ -358,7 +358,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   const academyCover = customCover?.academy && cover === customCover.image;
   return <div className={styles.screen} data-academy-cover={academyCover || undefined} data-layout={profileTemplate(business.template).layout} data-business-profile>
     {example && <div className={styles.presentationBar}>
-      <Link href={presentationHref(example)} replace>
+      <Link prefetch={false} href={presentationHref(example)} replace>
         <ChevronLeft size={19} aria-hidden="true"/>Biznes səhifəsi yaratmağa qayıt
       </Link>
     </div>}
@@ -380,7 +380,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         </div>}
         <div className={styles.topbar}>
           {!example && (
-            <Link href="/" aria-label="Axtar.az ana səhifəsinə qayıt" title="Ana səhifə">
+            <Link prefetch={false} href="/" aria-label="Axtar.az ana səhifəsinə qayıt" title="Ana səhifə">
               <ChevronLeft size={24} aria-hidden="true"/>
             </Link>
           )}
@@ -419,9 +419,9 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
             <ProfileCardButton business={cardBusiness} localProfile={localProfile} mode="qr" compactOnMobile onDownload={() => metrics.record("download")}/>
           </div>}
           {managing ? <div className={styles.manage}>
-            <Link href={"/ownerships/create/details?edit=" + business.id}><Pencil size={16}/>Redaktə et</Link>
+            <Link prefetch={false} href={"/ownerships/create/details?edit=" + business.id}><Pencil size={16}/>Redaktə et</Link>
             <button type="button" onClick={() => setGuestView(true)}><Eye size={16} aria-hidden="true"/>Qonaq kimi bax</button>
-            <Link href="/account/statistics"><ChartColumn size={17}/>Statistika</Link>
+            <Link prefetch={false} href="/account/statistics"><ChartColumn size={17}/>Statistika</Link>
           </div> : <div className={styles.actions}>
             {messageAction}
             <button className={styles.follow} type="button" title={local ? "Yalnız bu brauzerdə" : asGuest ? "Qonaq önbaxışı" : "Seçilmiş bizneslər siyahısı"}
@@ -475,12 +475,12 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         {managing && atHome && <ShowcaseEditor businessId={business.id} ownerId={access.ownerId}
           contacts={contacts} published={business.showcase_product_ids}/>}
         {((offers?.types.length ?? 0) > 1 || adType) && <nav className={styles.types} aria-label="Elan növü">
-          <Link replace href={offersHref(categoryId, null)} aria-current={!adType ? "page" : undefined}>Hamısı</Link>
-          {offers?.types.map(type => <Link key={type} replace href={offersHref(categoryId, type)}
+          <Link prefetch={false} replace href={offersHref(categoryId, null)} aria-current={!adType ? "page" : undefined}>Hamısı</Link>
+          {offers?.types.map(type => <Link prefetch={false} key={type} replace href={offersHref(categoryId, type)}
             aria-current={adType === type ? "page" : undefined}>{typeLabels[type]} ({offers?.typeCounts.get(type) ?? 0})</Link>)}
         </nav>}
         {(categories.length > 1 || categoryId) && <nav className={styles.categories} aria-label="Elan kateqoriyaları">
-          <Link replace href={offersHref()} aria-current={!categoryId ? "page" : undefined}>
+          <Link prefetch={false} replace href={offersHref()} aria-current={!categoryId ? "page" : undefined}>
             <Grid2X2 size={15} aria-hidden="true"/> {(offers?.types.length ?? 0) > 1 || adType ? "Bütün kateqoriyalar" : "Hamısı"}
           </Link>
           {categories.map(category => (
@@ -491,7 +491,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         </nav>}
         {(query || adType || categoryId) && <nav className={styles.categories} aria-label="Biznes axtarışı">
           {query && <span>{business.title} üzrə axtarış</span>}
-          <Link replace href={offersHref(undefined, null, "")}>Filtrləri sıfırla</Link>
+          <Link prefetch={false} replace href={offersHref(undefined, null, "")}>Filtrləri sıfırla</Link>
         </nav>}
         {cards.length > 0 && <div className={`listing-grid feed-grid ${styles.offers}`}>{cards.slice(0, limit).map(item => <ListingCard key={item.id} listing={item} profileId={business.id}/>)}</div>}
         {controls}

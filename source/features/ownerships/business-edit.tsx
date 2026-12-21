@@ -45,13 +45,13 @@ function Dashboard({ business, retry }: { business: Business; retry: () => void 
     <div className={`${styles.stat} ${listings?.remaining === 0 ? styles.statWarn : styles.statGood}`}>
       <span>Qalan elan sayı</span>
       <strong>{listings?.remaining ?? "—"}</strong>
-      {active && listings?.remaining === 0 && <Link href="/account/businesses">Paketi yenilə</Link>}
+      {active && listings?.remaining === 0 && <Link prefetch={false} href="/account/businesses">Paketi yenilə</Link>}
       {active && listings?.remaining == null && <button type="button" onClick={retry}>Qalığı yenidən yoxla</button>}
       {listings?.limit != null && <small>{listings.limit} − {listings.added}</small>}
     </div>
     {active
-      ? <div className={styles.dashboardNote}>Paketi dəyişəndə əvvəl əlavə edilmiş elanlar qalır və öz vaxtı bitəndə saytdan çıxır. Əvvəlki paketdən qalan elan sayı yeni paketin üzərinə əlavə olunmur: yeni paketin limitindən mövcud elanlar çıxılır. Paketi <Link href="/account/businesses">“Bizneslərim” bölməsindən</Link> dəyişə bilərsiniz.</div>
-      : <div className={styles.dashboardNote}>Paket aktiv deyil, ona görə elan limiti göstərilmir. Paketi <Link href="/account/businesses">“Bizneslərim” bölməsindən</Link> ödəyə və ya dəyişə bilərsiniz.</div>}
+      ? <div className={styles.dashboardNote}>Paketi dəyişəndə əvvəl əlavə edilmiş elanlar qalır və öz vaxtı bitəndə saytdan çıxır. Əvvəlki paketdən qalan elan sayı yeni paketin üzərinə əlavə olunmur: yeni paketin limitindən mövcud elanlar çıxılır. Paketi <Link prefetch={false} href="/account/businesses">“Bizneslərim” bölməsindən</Link> dəyişə bilərsiniz.</div>
+      : <div className={styles.dashboardNote}>Paket aktiv deyil, ona görə elan limiti göstərilmir. Paketi <Link prefetch={false} href="/account/businesses">“Bizneslərim” bölməsindən</Link> ödəyə və ya dəyişə bilərsiniz.</div>}
   </div>;
 }
 
@@ -151,12 +151,12 @@ export function BusinessEdit({ id }: { id: string }) {
 
   return <div className={styles.page} data-business-edit><div className="page-shell">
     <div className={styles.heading}>
-      <Link href="/account/businesses" aria-label="Bizneslərə qayıt"><ArrowLeft size={20}/></Link>
+      <Link prefetch={false} href="/account/businesses" aria-label="Bizneslərə qayıt"><ArrowLeft size={20}/></Link>
       <h1>Biznesi redaktə et{business && <small>{business.title}</small>}</h1>
     </div>
     {savedSection ? <div className={styles.panel} role="status">
       <p>Yeniliklər yoxlamaya göndərildi. İctimai profildə təsdiqdən sonra görünəcək.</p>
-      <Link href={`/ownerships/${id}#business-${savedSection}`}>Profildə bölməyə bax</Link> · <Link href="/account/businesses">Bizneslərim</Link>
+      <Link prefetch={false} href={`/ownerships/${id}#business-${savedSection}`}>Profildə bölməyə bax</Link> · <Link prefetch={false} href="/account/businesses">Bizneslərim</Link>
     </div> : loadError ? <p role="alert">{loadError} <button onClick={() => setAttempt(value => value + 1)}>Yenidən cəhd et</button></p> : !business ? <LoadingSpinner label="Biznes yüklənir" size="page"/> : <>
       <Dashboard business={business} retry={() => setAttempt(value => value + 1)}/>
       <form className={`${styles.panel} ${styles.form}`} onSubmit={submit}>
@@ -196,7 +196,7 @@ export function BusinessEdit({ id }: { id: string }) {
         <div className={styles.review}>Yadda saxladıqdan sonra dəyişikliklər yoxlamaya göndərilir və təsdiq olunana qədər biznes “Dəyişiklik yoxlanılır” statusunda olur. Köhnə və yeni məlumat idarəetmə panelində müqayisə olunur.</div>
         {error && <p className={styles.error} role="alert">{error}</p>}
         <div className={styles.actions}>
-          <Link href="/account/businesses">İmtina et</Link>
+          <Link prefetch={false} href="/account/businesses">İmtina et</Link>
           <button type="submit" disabled={saving || frozen || !options.data}>{saving ? "Saxlanılır…" : "Yadda saxla"}</button>
         </div>
       </form>

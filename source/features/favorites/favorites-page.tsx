@@ -137,7 +137,7 @@ export function FavoritesPage({ localCatalog = [] }: { localCatalog?: Listing[] 
     {current && (items.length === 0
       ? !current.error && showEmpty && <div className={styles.empty}>
           <p role="status">{visibleIds.size === 0 ? section.text : "Saxladığınız məzmun artıq əlçatan deyil."}</p>
-          <Link href={section.href} className={styles.browse}>{section.label}</Link>
+          <Link prefetch={false} href={section.href} className={styles.browse}>{section.label}</Link>
         </div>
       : kind === "products" ? <div className={`${styles.grid} listing-grid feed-grid`}>
         {(items as Listing[]).map(listing => <ListingCard key={listing.id} listing={listing} favoriteRemoval/>)}

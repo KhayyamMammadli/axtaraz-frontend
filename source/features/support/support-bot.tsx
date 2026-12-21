@@ -98,7 +98,7 @@ export function SupportBot({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </div>
-      {customer && <Link href="/messages?view=support" className={styles.botTickets} onClick={onClose}>Müraciətlərim</Link>}
+      {customer && <Link prefetch={false} href="/messages?view=support" className={styles.botTickets} onClick={onClose}>Müraciətlərim</Link>}
     </div>
   );
 }

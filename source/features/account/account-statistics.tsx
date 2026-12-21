@@ -192,7 +192,7 @@ export function AccountStatistics() {
 
     <div className={styles.cards}>{cards.map(({ label, value, hint, icon: Icon, color, href }) => {
       const body = <><span className={styles.cardIcon} style={{ color, background: `${color}14` }}><Icon size={20}/></span><span className={styles.cardLabel}>{label}</span><strong>{fmt(value)}</strong><small>{hint}</small></>;
-      return href ? <Link key={label} href={href} className={styles.card}>{body}</Link> : <div key={label} className={styles.card}>{body}</div>;
+      return href ? <Link prefetch={false} key={label} href={href} className={styles.card}>{body}</Link> : <div key={label} className={styles.card}>{body}</div>;
     })}</div>
 
     <section className={styles.box} aria-label="Aktivlik qrafiki">
@@ -217,7 +217,7 @@ export function AccountStatistics() {
     </section>
 
     {data.costs && <section className={`${styles.box} ${styles.costsBox}`} aria-label="Xərclər">
-      <div className={styles.boxHead}><h3>Xərclər</h3><Link href="/account/costs">Bütün xərclər</Link></div>
+      <div className={styles.boxHead}><h3>Xərclər</h3><Link prefetch={false} href="/account/costs">Bütün xərclər</Link></div>
       <div className={styles.miniStats}>
         <div><CalendarRange size={18}/><span>Son {data.period.days} gündə</span><strong>{formatAzn(data.costs.period)} AZN</strong></div>
         <div><Wallet size={18}/><span>Ümumi xərc</span><strong>{formatAzn(data.costs.total)} AZN</strong></div>
@@ -239,7 +239,7 @@ export function AccountStatistics() {
     </section>}
 
     <section className={styles.box} aria-label="Bizneslər">
-      <div className={styles.boxHead}><h3>Bizneslər</h3><Link href="/account/businesses">Bizneslərim</Link></div>
+      <div className={styles.boxHead}><h3>Bizneslər</h3><Link prefetch={false} href="/account/businesses">Bizneslərim</Link></div>
       {data.businesses.items.length ? <ul className={styles.list + " " + styles.businessStats}>{data.businesses.items.map(item => {
         const perActive = inquiriesPerActiveListing(item.inquiries, item.active_announcements);
         return <li key={item.id}>
@@ -255,7 +255,7 @@ export function AccountStatistics() {
           <BusinessAnalytics data={item} />
         </details>
       </li>;
-      })}</ul> : <p className={styles.empty}>Hələ biznes yoxdur. <Link href="/ownerships/create">Biznes yarat</Link></p>}
+      })}</ul> : <p className={styles.empty}>Hələ biznes yoxdur. <Link prefetch={false} href="/ownerships/create">Biznes yarat</Link></p>}
     </section>
 
     <div className={styles.twoCols}>
@@ -263,12 +263,12 @@ export function AccountStatistics() {
         <div className={styles.boxHead}><h3>Elanlar statusa görə</h3></div>
         <nav className={styles.links} aria-label="Status üzrə elanlar">
           {Object.entries(data.announcements.by_status).filter(([key, count]) => announcementStatuses[key] && count > 0).map(([key, count]) =>
-            <Link key={key} href={"/account/listings?status=" + key}>{announcementStatuses[key].label} · {fmt(count)}</Link>)}
+            <Link prefetch={false} key={key} href={"/account/listings?status=" + key}>{announcementStatuses[key].label} · {fmt(count)}</Link>)}
         </nav>
         <Donut caption="elan" center={data.announcements.total} parts={Object.entries(data.announcements.by_status).filter(([key, value]) => value > 0 || ["ACTIVE", "PENDING", "FINISHED"].includes(key)).map(([key, value]) => ({ label: announcementStatuses[key]?.label ?? key, value, color: announcementStatuses[key]?.color ?? "#9aa3b1" }))}/>
       </section>
       <section className={styles.box} aria-label="Mesajlar">
-        <div className={styles.boxHead}><h3>Mesajlar</h3><Link href="/messages">Mesajlara keç</Link></div>
+        <div className={styles.boxHead}><h3>Mesajlar</h3><Link prefetch={false} href="/messages">Mesajlara keç</Link></div>
         <div className={styles.miniStats}>
           <div><Inbox size={18}/><span>Gələn</span><strong>{fmt(data.messages.received)}</strong></div>
           <div><Send size={18}/><span>Göndərilən</span><strong>{fmt(data.messages.sent)}</strong></div>
@@ -295,12 +295,12 @@ export function AccountStatistics() {
     </div>
 
     <section className={styles.box} aria-label="Ən çox baxılan elanlar">
-      <div className={styles.boxHead}><h3>Ən çox baxılan elanlar</h3><Link href="/account/listings">Bütün elanlar</Link></div>
+      <div className={styles.boxHead}><h3>Ən çox baxılan elanlar</h3><Link prefetch={false} href="/account/listings">Bütün elanlar</Link></div>
       {data.announcements.top.length ? <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th scope="col">Elan</th><th scope="col">Status</th><th scope="col">Baxış</th><th scope="col">Seçilmiş</th><th scope="col">Yazışma</th><th scope="col">Yazışma / baxış</th>
         {showCalls && <><th scope="col">Zəng</th><th scope="col">Zəng / baxış</th></>}
         {showDays && <><th scope="col">Aktiv gün</th><th scope="col">Baxış / gün{data.announcements.top.some(item => validActiveDays(item.active_days, data.period.days) && Number.isFinite(item.peer_daily_views) && (item.peer_daily_views ?? 0) > 0) && " (oxşar elanlarla fərq)"}</th></>}</tr></thead><tbody>
         {data.announcements.top.map(item => { return <tr key={item.id}>
-          <td><Link href={`/ad/${item.id_slug}`} className={styles.identity}>{item.image ? <img src={item.image} alt="" loading="lazy"/> : <span className={styles.noImage}><Megaphone size={16}/></span>}<strong>{item.title}</strong>{item.level !== "simple" && <em>{levels[item.level] ?? item.level}</em>}</Link></td>
+          <td><Link prefetch={false} href={`/ad/${item.id_slug}`} className={styles.identity}>{item.image ? <img src={item.image} alt="" loading="lazy"/> : <span className={styles.noImage}><Megaphone size={16}/></span>}<strong>{item.title}</strong>{item.level !== "simple" && <em>{levels[item.level] ?? item.level}</em>}</Link></td>
           <td><StatusBadge status={item.status} map={announcementStatuses}/></td>
           <td><div className={styles.inlineBar}>{validCount(item.views) && item.views > 0 && <i style={{ width: `${item.views / topViews * 100}%` }}/>}<span>{countText(item.views)}</span></div></td>
           <td>{countText(item.favorites)}</td><td>{countText(item.discussions)}</td><td>{ratio(item.discussions, item.views, true)}</td>
@@ -308,11 +308,11 @@ export function AccountStatistics() {
           {showDays && <><td>{validCount(item.active_days) && item.active_days <= data.period.days ? fmt(item.active_days) : "—"}</td>
             <td>{dailyComparison(item.views, item.active_days, item.peer_daily_views, data.period.days)}</td></>}
         </tr>; })}
-      </tbody></table></div> : <p className={styles.empty}>Hələ elan yoxdur. <Link href="/ad/create">Elan yerləşdir</Link></p>}
+      </tbody></table></div> : <p className={styles.empty}>Hələ elan yoxdur. <Link prefetch={false} href="/ad/create">Elan yerləşdir</Link></p>}
     </section>
 
     <section className={styles.box} aria-label="Bloqlar">
-        <div className={styles.boxHead}><h3>Bloqlar</h3><Link href="/account/posts">Bloqlarım</Link></div>
+        <div className={styles.boxHead}><h3>Bloqlar</h3><Link prefetch={false} href="/account/posts">Bloqlarım</Link></div>
         {data.posts.total ? <>
           <Bars rows={Object.entries(data.posts.by_status).map(([key, value]) => ({ label: commonStatuses[key]?.label ?? key, value, color: commonStatuses[key]?.color }))}/>
           <h4 className={styles.subTitle}>Ən çox oxunan</h4>
@@ -324,7 +324,7 @@ export function AccountStatistics() {
               {validCount(item.contact_clicks) && <div><dt>Əlaqə</dt><dd>{fmt(item.contact_clicks)}</dd></div>}
               <div><dt>Baxış</dt><dd>{fmt(item.views)}</dd></div><div><dt>Seçilmiş</dt><dd>{fmt(item.favorites)}</dd></div></dl>
           </li>)}</ul>
-        </> : <p className={styles.empty}>Hələ bloq yoxdur. <Link href="/posts/create">Bloq yaz</Link></p>}
+        </> : <p className={styles.empty}>Hələ bloq yoxdur. <Link prefetch={false} href="/posts/create">Bloq yaz</Link></p>}
     </section>
   </div>;
 }

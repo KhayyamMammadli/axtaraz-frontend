@@ -58,7 +58,7 @@ export function PromotionListingPicker() {
   return <section className={`page-shell ${styles.page}`} aria-labelledby="promotion-picker-title">
     <header className={styles.heading}>
       <h1 id="promotion-picker-title">Aktiv elanı seç</h1>
-      <Link href="/account/listings">Elanlarım</Link>
+      <Link prefetch={false} href="/account/listings">Elanlarım</Link>
     </header>
     <input type="search" className={styles.query} placeholder="Elanın adı və ya nömrəsi" aria-label="Aktiv elan axtar"
       value={query} onChange={event => { setQuery(event.target.value); setPage(1); }}/>
@@ -88,7 +88,7 @@ export function PromotionListingPicker() {
       </nav>}
     </> : searching ? <p role="status">Uyğun aktiv elan tapılmadı.</p> : <div className={styles.empty}>
       <p>Aktiv elanınız yoxdur.</p>
-      <Link href="/ad/create">Elan yerləşdir <ArrowRight size={17} aria-hidden="true"/></Link>
+      <Link prefetch={false} href="/ad/create">Elan yerləşdir <ArrowRight size={17} aria-hidden="true"/></Link>
     </div>}
     {selected && <PromoteListingDialog listing={selected} onClose={() => setSelected(null)} onPaid={() => setAttempt(value => value + 1)}/>}
   </section>;

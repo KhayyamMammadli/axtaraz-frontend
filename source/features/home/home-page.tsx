@@ -60,7 +60,7 @@ async function HomeContent({ showNumberPreview, latest }: HomeProps) {
         <div className="infinity-promo-banner__content">
           <h2>Axtar.az&apos;da elan yerləşdir, satışların artsın.</h2>
           <p>Elanınızı yerləşdirin və daha çox insana çatdırın.</p>
-          <Link href="/ad/create" className="infinity-promo-banner__button">
+          <Link prefetch={false} href="/ad/create" className="infinity-promo-banner__button">
             <img src="/img/plus.svg" alt="" /> Yeni
           </Link>
         </div>
@@ -72,7 +72,7 @@ async function HomeContent({ showNumberPreview, latest }: HomeProps) {
       <section className="blog-section">
         <div className="section-heading blog-heading">
           <h2>Bloqlar</h2>
-          <Link href="/posts">Hamısı <ArrowUpRight size={18} aria-hidden="true" /></Link>
+          <Link prefetch={false} href="/posts">Hamısı <ArrowUpRight size={18} aria-hidden="true" /></Link>
         </div>
         {posts.length ? (
           <div className="blog-directory">

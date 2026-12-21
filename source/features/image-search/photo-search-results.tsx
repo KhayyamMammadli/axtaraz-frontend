@@ -28,7 +28,7 @@ export function PhotoSearchResults({ token, keyword, match, items, originalCount
     <div className={styles.panel}>
       <div className={styles.chip}>
         <img src={`/api/photo-search/${token}/photo`} alt="Axtarılan şəkil"/>
-        <Link href={withoutPhoto} className={styles.remove} aria-label="Şəkli axtarışdan çıxar" title="Şəkli çıxar"><X size={13}/></Link>
+        <Link prefetch={false} href={withoutPhoto} className={styles.remove} aria-label="Şəkli axtarışdan çıxar" title="Şəkli çıxar"><X size={13}/></Link>
       </div>
       <p className={styles.summary} role="status">
         <strong>Vizual oxşarlıq</strong>

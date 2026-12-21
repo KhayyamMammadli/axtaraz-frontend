@@ -81,7 +81,7 @@ function Simulation({ id }: { id: string }) {
       {error && !transaction && <div className={styles.error} role="alert">
         <p>{error}</p>
         {id && <><span className={styles.mono}>{id}</span><button type="button" disabled={busy} onClick={() => void run("check")}>{checking}</button></>}
-        <Link href="/account/listings">Kabinetə qayıt</Link>
+        <Link prefetch={false} href="/account/listings">Kabinetə qayıt</Link>
       </div>}
       {transaction && <>
         <div className={styles.amount}><small>Ödəniləcək məbləğ</small><strong>{formatAzn(transaction.amount_azn)} <span>{transaction.currency}</span></strong></div>

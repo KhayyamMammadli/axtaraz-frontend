@@ -60,11 +60,11 @@ export function SubscriptionEditor({ id, target, search, pending }: Props) {
   }
   if (finished) return <div className={styles.editNotice} role="status">
     <Check size={18}/><span>{finished === "update" ? "Abunəlik yeniləndi." : "Yeni abunəlik yaradıldı. Əvvəlki saxlanıldı."}</span>
-    <Link href={returnToList}>Seçilmişlərə bax</Link>
+    <Link prefetch={false} href={returnToList}>Seçilmişlərə bax</Link>
   </div>;
   if (!ready && !error) return null;
   return <section className={styles.editor} aria-label="Abunəlik filtrləri">
-    <header><strong>Filtrləri redaktə et</strong><Link href={returnToList}>Ləğv et</Link></header>
+    <header><strong>Filtrləri redaktə et</strong><Link prefetch={false} href={returnToList}>Ləğv et</Link></header>
     {!source ? <p role="alert">Abunəlik tapılmadı və ya müddəti bitib.</p> : <>
       <div className={styles.compare}>
         <div><small>{changed ? "Əvvəlki seçim" : "Mövcud seçim"}</small>{source.label}</div>

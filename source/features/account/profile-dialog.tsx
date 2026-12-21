@@ -72,6 +72,6 @@ export function ProfileDialog({ customer, onClose }: Props) {
       {submitted && !message && !Object.keys(errors).length && <p role="status">Yeniləmək istədiyiniz məlumatı dəyişin.</p>}
       <button className={styles.profileRequest} type="submit">Müraciətə bax</button>
     </form>
-    <Link className={styles.profileAction} href="/messages?view=support">Dəstəyə yaz</Link>
+    <Link prefetch={false} className={styles.profileAction} href="/messages?view=support">Dəstəyə yaz</Link>
   </dialog>;
 }

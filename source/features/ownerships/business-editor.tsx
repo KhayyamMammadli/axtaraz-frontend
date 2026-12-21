@@ -294,7 +294,7 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
       onSelect={files => upload(kind, files)} />;
   }
   const logo=pictures.logo[0]?.url,cover=pictures.cover[0]?.url;
-  return <div className={`${styles.page} ${editor.editor}`} data-business-editor><div className="page-shell"><div className={editor.heading}><Link href={businessSelectionHref(planId, period)} aria-label="Paketlərə qayıt"><ArrowLeft size={23}/></Link><h1>Yeni biznes yarat</h1></div>
+  return <div className={`${styles.page} ${editor.editor}`} data-business-editor><div className="page-shell"><div className={editor.heading}><Link prefetch={false} href={businessSelectionHref(planId, period)} aria-label="Paketlərə qayıt"><ArrowLeft size={23}/></Link><h1>Yeni biznes yarat</h1></div>
     {toast && <div className={styles.toast}><span role="alert">{toast.text}</span>
       <button type="button" aria-label="Bildirişi bağla" onClick={() => setToast(null)}><X size={18}/></button>
     </div>}

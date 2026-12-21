@@ -41,20 +41,20 @@ export function CreateMenu({ compact = false, mobile = false }: { compact?: bool
     {mobile && open && <nav className={`mobile-create-dropdown${adsOpen ? " mobile-create-types" : ""}`} aria-label={adsOpen ? "Elan növünü seçin" : "Yeni yarat"}>
       {adsOpen ? <>
         <button type="button" className="mobile-create-back" onClick={() => setAdsOpen(false)}><ArrowLeft size={20}/>Yeni elan</button>
-        {adTypes.map((item, index) => { const Icon = [Tag, SearchMark, CircleAlert][index]; return <Link key={item.type} className="mobile-create-type" href={`/ad/create?type=${item.type}`} onClick={() => { setOpen(false); setAdsOpen(false); }}><span className="mobile-create-icon">{item.type === AD_TYPES.WANTED ? <SearchMark size={24}/> : <Icon size={24} strokeWidth={1.7}/>}</span><span><strong>{item.label}</strong><small>{item.description}</small></span><ChevronRight size={19}/></Link>; })}
+        {adTypes.map((item, index) => { const Icon = [Tag, SearchMark, CircleAlert][index]; return <Link prefetch={false} key={item.type} className="mobile-create-type" href={`/ad/create?type=${item.type}`} onClick={() => { setOpen(false); setAdsOpen(false); }}><span className="mobile-create-icon">{item.type === AD_TYPES.WANTED ? <SearchMark size={24}/> : <Icon size={24} strokeWidth={1.7}/>}</span><span><strong>{item.label}</strong><small>{item.description}</small></span><ChevronRight size={19}/></Link>; })}
       </> : <>
         <button type="button" className="mobile-create-main-item" aria-expanded={adsOpen} onClick={() => setAdsOpen(true)}><span className="mobile-create-icon"><Megaphone size={24} strokeWidth={1.7}/></span><strong>Yeni elan</strong><ChevronRight size={19}/></button>
-        {[{ label: "Yeni biznes", href: "/ownerships/create", icon: Store }, { label: "Yeni bloq", href: "/posts/create", icon: Rss }].map(({ label, href, icon: Icon }) => <Link className="mobile-create-main-item" key={href} href={href} onClick={() => setOpen(false)}><span className="mobile-create-icon"><Icon size={24} strokeWidth={1.7}/></span><strong>{label}</strong><ChevronRight size={19}/></Link>)}
+        {[{ label: "Yeni biznes", href: "/ownerships/create", icon: Store }, { label: "Yeni bloq", href: "/posts/create", icon: Rss }].map(({ label, href, icon: Icon }) => <Link prefetch={false} className="mobile-create-main-item" key={href} href={href} onClick={() => setOpen(false)}><span className="mobile-create-icon"><Icon size={24} strokeWidth={1.7}/></span><strong>{label}</strong><ChevronRight size={19}/></Link>)}
       </>}
     </nav>}
     {!mobile && open && <nav className="create-dropdown" aria-label="Yeni yarat">
       <div className={`create-ad-group${adsOpen ? " is-open" : ""}`} onMouseEnter={() => setAdsOpen(true)} onMouseLeave={() => setAdsOpen(false)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setAdsOpen(false); }}>
         <button type="button" className="create-ad-trigger" aria-expanded={adsOpen} onFocus={() => setAdsOpen(true)} onClick={() => setAdsOpen(true)}><span className="create-item-icon" aria-hidden="true"><Megaphone size="1em" strokeWidth={2}/></span><span>Elan</span><ChevronRight size={17}/></button>
         {adsOpen && <div className="create-ad-submenu" aria-label="Elan növünü seçin">
-          {adTypes.map(item => <Link key={item.type} href={`/ad/create?type=${item.type}`} onClick={() => { setOpen(false); setAdsOpen(false); }}><span className="create-ad-icon" aria-hidden="true">{item.type === AD_TYPES.WANTED ? <SearchMark size={18}/> : item.icon && <item.icon size="1em" strokeWidth={2}/>}</span><span><strong>{item.label}</strong><small>{item.description}</small></span></Link>)}
+          {adTypes.map(item => <Link prefetch={false} key={item.type} href={`/ad/create?type=${item.type}`} onClick={() => { setOpen(false); setAdsOpen(false); }}><span className="create-ad-icon" aria-hidden="true">{item.type === AD_TYPES.WANTED ? <SearchMark size={18}/> : item.icon && <item.icon size="1em" strokeWidth={2}/>}</span><span><strong>{item.label}</strong><small>{item.description}</small></span></Link>)}
         </div>}
       </div>
-      {items.map(item => <Link key={item.label} href={item.href} onClick={() => setOpen(false)}><span className="create-item-icon" aria-hidden="true"><item.icon size="1em" strokeWidth={2}/></span><span>{item.label}</span><ChevronRight size={17}/></Link>)}
+      {items.map(item => <Link prefetch={false} key={item.label} href={item.href} onClick={() => setOpen(false)}><span className="create-item-icon" aria-hidden="true"><item.icon size="1em" strokeWidth={2}/></span><span>{item.label}</span><ChevronRight size={17}/></Link>)}
     </nav>}
   </div>;
 }

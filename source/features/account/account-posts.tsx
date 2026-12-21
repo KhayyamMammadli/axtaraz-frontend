@@ -16,7 +16,7 @@ const statuses: Record<string, string> = {
 
 function PostTitle({ post }: { post: AuthorPost }) {
   const href = publicPostLink(post);
-  return href ? <Link href={href}>{post.title}</Link> : <strong>{post.title}</strong>;
+  return href ? <Link prefetch={false} href={href}>{post.title}</Link> : <strong>{post.title}</strong>;
 }
 
 function PostList({ posts, listView }: { posts: AuthorPost[]; listView: boolean }) {
@@ -74,14 +74,14 @@ function AuthorDashboard({ customerId, listView }: { customerId: number; listVie
 
   return <div className={styles.businessPanel}>
     <div className={styles.businessHeading}><h2>Bloqlarım{posts ? " · " + posts.total : ""}</h2>
-      <Link href="/posts/create"><Plus size={17}/> Yeni bloq yarat</Link></div>
-    {draft && <Link href="/posts/create" className={management.note}>Qaralamaya davam et · {draft}</Link>}
+      <Link prefetch={false} href="/posts/create"><Plus size={17}/> Yeni bloq yarat</Link></div>
+    {draft && <Link prefetch={false} href="/posts/create" className={management.note}>Qaralamaya davam et · {draft}</Link>}
     {error ? <p role="alert" className={management.note}>{error} <button type="button" onClick={() => setAttempt(value => value + 1)}>Yenidən cəhd et</button></p>
       : !posts ? <LoadingSpinner label="Bloqlar yüklənir" size="page"/>
       : posts.total === 0 ? <div className={styles.empty}><Rss size={35}/><h2>Hələ bloq yoxdur</h2><p>İlk bloqunuzu yaradaraq başlayın.</p></div>
       : <>
         <p className={management.note}>{posts.items.length ? `Ən çox oxunan bloqlar · ${posts.items.length} yazı` : "Statistikada oxunma siyahısı hələ boşdur."}
-          {" "}Redaktə və silmə üçün <Link href="/messages?view=support&ticket=new">dəstəyə yazın</Link>.</p>
+          {" "}Redaktə və silmə üçün <Link prefetch={false} href="/messages?view=support&ticket=new">dəstəyə yazın</Link>.</p>
         {posts.items.length > 0 && <PostList listView={listView} posts={posts.items}/>}
       </>}
   </div>;

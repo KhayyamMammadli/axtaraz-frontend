@@ -88,7 +88,7 @@ function BusinessDashboard({ listView }: { listView: boolean }) {
   }
   return <div className={styles.businessPanel}>
     <div className={styles.businessHeading}>
-      <h2>Biznes siyahısı</h2><Link href="/ownerships/create"><Plus size={17}/> Yeni biznes</Link>
+      <h2>Biznes siyahısı</h2><Link prefetch={false} href="/ownerships/create"><Plus size={17}/> Yeni biznes</Link>
     </div>
     {loading ? <LoadingSpinner label="Bizneslər yüklənir" size="page"/> : loadError ? <p role="alert">{loadError} <button type="button" onClick={() => {
       setLoadError(""); setLoading(true); setAttempt(value => value + 1);
@@ -96,7 +96,7 @@ function BusinessDashboard({ listView }: { listView: boolean }) {
       <Store size={35}/><h2>Hələ biznes yoxdur</h2><p>İlk biznesinizi əlavə edərək başlayın.</p>
     </div> : <>
       <p className={management.note}>Gizlətmə yalnız bu siyahıya aiddir və səhifəni yeniləyənədək qüvvədədir.
-        {" "}Biznesi silmək üçün <Link href="/messages?view=support&ticket=new">dəstəyə yazın</Link>.</p>
+        {" "}Biznesi silmək üçün <Link prefetch={false} href="/messages?view=support&ticket=new">dəstəyə yazın</Link>.</p>
       {visible.length < businesses.length && <p className={management.note} role="status">
         {businesses.length-visible.length} biznes gizlədilib. <button type="button" onClick={()=>setHidden(new Set())}>Hamısını yenidən göstər</button>
       </p>}

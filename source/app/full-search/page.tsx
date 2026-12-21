@@ -18,7 +18,9 @@ import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/
 import { matchesDiscovery, withoutDiscoveryFilters } from "@/features/search/discovery-filters";
 import { topics, topicLinks } from "@/features/search/discovery-topics";
 import { catalogMatcher, hasCatalogSelection, withoutCatalogFilters } from "@/features/search/catalog-filters";
-import { getCatalogFilters, getElectronicsCatalog, getListingResults, getServiceCatalog, listingLocationMatcher, listingSearchContext, matchesPrice, searchContinuation } from "@/features/search/listing-results";
+import { browserSearchable, getCatalogFilters, getElectronicsCatalog, getListingResults, getServiceCatalog, listingLocationMatcher, listingSearchContext, matchesPrice, searchContinuation } from "@/features/search/listing-results";
+import { BrowserSearchResults } from "@/features/search/browser-results";
+import { getPublicPlaces } from "@/features/listings/places-api";
 import { electronicsInventory, withoutElectronicsFilters } from "@/features/search/electronics-filters";
 import { SERVICES_CATEGORY, serviceInventory, withoutServiceFilters } from "@/features/search/service-filters";
 import { propertyMatches, selectedPropertyFilters, withoutPropertyFilters } from "@/features/search/property-filter-values";
@@ -207,7 +209,7 @@ async function PhotoSearch({ token, term, context, match, locations, metros, fil
               : token === "invalid" ? "Şəkillə axtarış keçidi yanlışdır."
               : "Şəkillə axtarışın 24 saatlıq müddəti bitib."}</strong>
             {failed ? <RetrySearch /> : <ImageSearch categoryTitle={category?.title} searchFilters={context} triggerLabel="Şəkli yenidən yüklə" />}
-            <Link href={withoutPhoto}>Şəkilsiz axtar</Link>
+            <Link prefetch={false} href={withoutPhoto}>Şəkilsiz axtar</Link>
           </div>}
       </div>
     </div>
@@ -282,6 +284,41 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   searchParamsString.delete("page");
   const matches = isGlobalQuery(term, searchParamsString) ? universalMatches(term) : undefined;
   const query = listingQuery(term).text;
+  // Typed words: the browser loads the ads and filters from search.axtar.az itself (visible XHR), the server only
+  // renders the frame. Filters search.axtar.az does not know yet still go through getListingResults below.
+  if (browserSearchable(term, filters, locations, metros)) {
+    const [breadcrumbs, catalog, cityRows] = await Promise.allSettled([
+      getHeadingPath(filters.categoryId), getCatalogFilters(filters.categoryId), getPublicPlaces("cities", 3000),
+    ]);
+    const categoryPath = breadcrumbs.status === "fulfilled" ? breadcrumbs.value : [];
+    const current = searchCategory(categoryPath);
+    const category = current?.children.length ? { ...current, children: [...current.children, ...topicLinks(current.id)] } : current;
+    const categoryBack = categoryBackLink(categoryPath, params, filters);
+    const catalogFields = catalog.status === "fulfilled" ? catalog.value : [];
+    const cities = Object.fromEntries((cityRows.status === "fulfilled" ? cityRows.value : []).map(({ id, title }) => [id, title.trim()]));
+    const narrowed = Boolean(filters.adTypes?.length || filters.priceFrom || filters.priceTo || Object.keys(filters.attrs ?? {}).length || Object.keys(filters.ranges ?? {}).length);
+    const tools = <SearchContext term={term} current={searchParamsString} filters={filters} titles={[]} />;
+    const listings = <BrowserSearchResults key={scope} term={term} filters={filters} scope={scope} cities={cities}
+      filterBar={{
+        navigation: category && categoryNavigation(categoryBack, category, searchParamsString),
+        linkedTopicKeys: category?.children.flatMap(child => child.topicKey ? [child.topicKey] : []),
+        catalogFields, categoryTitle: category?.title,
+      }}
+      tools={category && tools}
+      heading={!category && !matches && <h1 className="sr-only">{`${term} elanları`}</h1>}
+      emptyMessage={narrowed ? "Bu filtrlərə uyğun elan tapılmadı." : "Elan tapılmadı"}
+      recovery={recoveryOptions(searchParamsString, catalogFields)} />;
+    return (
+      <div className="page-shell-wide search-page">
+        {category && <ListingCategoryScope id={category.id} title={category.title} back={categoryBack} />}
+        {!category && tools}
+        {matches && <h1 className="sr-only">“{term}” üzrə nəticələr</h1>}
+        {matches ? <Suspense fallback={listings}>
+          <CombinedSearch term={term} matches={matches}>{listings}</CombinedSearch>
+        </Suspense> : listings}
+      </div>
+    );
+  }
   const facetRequest = getResultFacets(query, filters).catch(error => {
     console.error("Search filters failed:", error);
     return null;

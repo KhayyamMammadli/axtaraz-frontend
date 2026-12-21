@@ -313,7 +313,7 @@ export function ProductDetail({
   const [phoneVisible, setPhoneVisible] = useState(false);
   const actions = (mobile = false) => sample ? null : own ? (
     <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Elanı idarə et">
-      <Link href={`/ad/create?type=${listing.adType || "offer"}&edit=${encodeURIComponent(listing.id)}`}>
+      <Link prefetch={false} href={`/ad/create?type=${listing.adType || "offer"}&edit=${encodeURIComponent(listing.id)}`}>
         <Pencil size={17} />
         Redaktə et
       </Link>
@@ -435,12 +435,12 @@ export function ProductDetail({
             </button>
           </div>
           <nav className={styles.breadcrumb} aria-label="Səhifə yolu">
-            <Link href="/">Ana səhifə</Link>
+            <Link prefetch={false} href="/">Ana səhifə</Link>
             <ChevronRight size={14} />
             {listing.breadcrumb?.length ? (
               listing.breadcrumb.map((item, index) => (
                 <span key={item.id}>
-                  <Link href={categoryHref(item)} onClick={event => {
+                  <Link prefetch={false} href={categoryHref(item)} onClick={event => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                     const source = previousPage();
                     if (source?.pathname !== "/full-search" || source.searchParams.get("category") !== String(item.id)) return;
@@ -451,7 +451,7 @@ export function ProductDetail({
                 </span>
               ))
             ) : (
-              <Link href="/full-search">{listing.category || "Elanlar"}</Link>
+              <Link prefetch={false} href="/full-search">{listing.category || "Elanlar"}</Link>
             )}
           </nav>
         </div>

@@ -30,7 +30,7 @@ export default async function OwnershipsPage({ searchParams }: { searchParams: P
       </div>
       <BusinessDirectoryFilters {...filters} count={results.length} />
       {!results.length ? (
-        <p className={styles.summary}>Uyğun biznes tapılmadı. <Link href="/ownerships">Bütün bizneslərə bax</Link></p>
+        <p className={styles.summary}>Uyğun biznes tapılmadı. <Link prefetch={false} href="/ownerships">Bütün bizneslərə bax</Link></p>
       ) : filters.selected.delivery?.length ? (
         <p className={styles.summary}>Yalnız çatdırılmanı açıq qeyd edən bizneslər göstərilir.</p>
       ) : null}

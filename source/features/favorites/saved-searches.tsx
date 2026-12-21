@@ -39,7 +39,7 @@ export function SavedSearches({owner}:{owner?: number}) {
     </form>
     {error && <p role="alert">{error}</p>}
     {links.map(link=><div key={link}>
-      <Link href={link}>{new URLSearchParams(link.split("?")[1]).get("title") || "Filtrlənmiş axtarış"} <small>{link.slice(13)}</small></Link>
+      <Link prefetch={false} href={link}>{new URLSearchParams(link.split("?")[1]).get("title") || "Filtrlənmiş axtarış"} <small>{link.slice(13)}</small></Link>
       <button type="button" onClick={()=>save(links.filter(item=>item!==link))}>Sil</button>
     </div>)}
   </details>;

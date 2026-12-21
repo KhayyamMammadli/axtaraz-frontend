@@ -361,7 +361,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   if (ownerChanged) return <div className={styles.page}>
     <section className={styles.panel} role="alert">
       <p>Hesab dəyişdi. Əvvəlki hesabın faylları bu elan üçün istifadə olunmayacaq.</p>
-      <Link href="/account/listings">Elanlarıma qayıt</Link>
+      <Link prefetch={false} href="/account/listings">Elanlarıma qayıt</Link>
     </section>
   </div>;
   return <div className={`${styles.page} ${editor.editor}`} data-listing-editor data-choosing={choosingCategory || undefined} data-short-number-form={shortMobileForm || undefined}><div className="page-shell">
@@ -369,7 +369,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       <span role="alert">{error}</span>
       <button type="button" aria-label="Bildirişi bağla" onClick={() => setError("")}><X size={18}/></button>
     </div>}
-    <div className={choosingCategory ? styles.pickerHeading : editor.heading} inert={mobileViewport && previewOpen}><Link href={initialListing ? "/account/listings" : "/"} aria-label="Geri qayıt"
+    <div className={choosingCategory ? styles.pickerHeading : editor.heading} inert={mobileViewport && previewOpen}><Link prefetch={false} href={initialListing ? "/account/listings" : "/"} aria-label="Geri qayıt"
       onClick={event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         if (submitting || (dirty.current && !window.confirm("Formadan çıxmaq istəyirsiniz? Saxlanmamış məlumatlar itəcək."))) event.preventDefault();
@@ -379,7 +379,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         <strong>{unconfirmed ? "Göndəriş təsdiqlənmədi" : savedDraft?.offline ? "Şəbəkə kəsiləndə qaralama saxlanılıb" : "Əvvəlki göndərişdən qaralama qalıb"}</strong>
         {!savedDraft?.offline && <p>Elan qeydə alınmış ola bilər. Təkrar göndərməzdən əvvəl elanlarınızı yoxlayın.</p>}
         <div>
-          <Link href="/account/listings" target="_blank" rel="noopener noreferrer">Elanlarım</Link>
+          <Link prefetch={false} href="/account/listings" target="_blank" rel="noopener noreferrer">Elanlarım</Link>
           {savedDraft && <button type="button" onClick={() => recoverDraft(true)}>Qaralamanı bərpa et</button>}
           <button type="button" onClick={() => recoverDraft(false)}>{savedDraft ? "Qaralamanı sil" : "Yoxladım, redaktəyə qayıt"}</button>
         </div>

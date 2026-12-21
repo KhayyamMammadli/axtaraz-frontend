@@ -7,6 +7,6 @@ export default function ProductError({ reset }: { reset: () => void }) {
     <h2>Elan məlumatları yüklənmədi</h2>
     <p>Bir az sonra yenidən cəhd edin.</p>
     <button type="button" className="button-primary" onClick={reset}>Yenidən cəhd et</button>
-    <p><Link href="/">Ana səhifəyə qayıt</Link></p>
+    <p><Link prefetch={false} href="/">Ana səhifəyə qayıt</Link></p>
   </section>;
 }

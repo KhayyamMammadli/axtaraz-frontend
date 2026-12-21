@@ -13,6 +13,7 @@ import { SupportButton } from "@/features/support/support-button";
 import { SideBanners } from "@/features/banners/side-banners";
 import { LoginModal } from "@/features/auth/login-modal";
 import { RouteProgress } from "@/components/route-progress";
+import { serverPublicEndpoints } from "@/features/public-endpoints";
 
 const siteUrl = "https://axtar.az";
 
@@ -60,8 +61,10 @@ const websiteSchema = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  // Addresses the browser calls directly (features/public-endpoints.ts)
+  const endpoints = serverPublicEndpoints();
   return (
-    <html lang="az" data-scroll-behavior="smooth">
+    <html lang="az" data-scroll-behavior="smooth" data-api-url={endpoints.api} data-search-url={endpoints.search}>
       <body>
         {/* Top 3px loading line: first page load and every route change */}
         <RouteProgress />

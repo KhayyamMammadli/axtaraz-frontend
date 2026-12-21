@@ -51,7 +51,7 @@ export function Collections({owner}:{owner?:number}){
     {!visible.length && <p>Favoritə əlavə edəndə kolleksiya seçin. Kolleksiyalar yalnız bu cihazda saxlanır.</p>}
     {failed && <p role="alert">Kolleksiyaları saxlamaq mümkün olmadı.</p>}
     {visible.map(item=><div key={item.kind+":"+item.id}>
-      <Link href={item.href}><b>{item.name}</b> · {item.title}</Link>
+      <Link prefetch={false} href={item.href}><b>{item.name}</b> · {item.title}</Link>
       <button type="button" onClick={()=>setFailed(!saveCollection(items.filter(row=>row!==item),owner))}>Kolleksiyadan çıxar</button>
     </div>)}
   </details>;

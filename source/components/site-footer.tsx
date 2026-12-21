@@ -48,7 +48,7 @@ export function SiteFooter() {
     <footer className={"site-footer " + styles.footer}>
       <div className="footer-inner page-shell-wide">
         <div className="footer-brand-col">
-          <Link href="/" className="brand footer-brand">
+          <Link prefetch={false} href="/" className="brand footer-brand">
             <img src="/img/logo.svg" alt="axtar.az" width={191} height={40} />
           </Link>
           <p>Elanlar, bizneslər və faydalı bloqlar bir ünvanda.</p>
@@ -82,11 +82,11 @@ export function SiteFooter() {
             {categories.loading && <span role="status">Kateqoriyalar yüklənir…</span>}
             {categories.error && <button type="button" onClick={categories.retry}>Kateqoriyaları yenidən yüklə</button>}
             {!categories.loading && !categories.error && !columns.length &&
-              <Link href={`/full-search?type=${activeType}`}>Bütün elanlar</Link>}
+              <Link prefetch={false} href={`/full-search?type=${activeType}`}>Bütün elanlar</Link>}
             {columns.map((column, index) => (
               <div key={index}>
                 {column.map((category) => (
-                  <Link key={category.value} href={`/full-search?${new URLSearchParams({ category: category.value, type: activeType })}`}>
+                  <Link prefetch={false} key={category.value} href={`/full-search?${new URLSearchParams({ category: category.value, type: activeType })}`}>
                     {category.label}
                   </Link>
                 ))}

@@ -115,7 +115,7 @@ export function AccountCosts() {
         <td className={styles.title}>{item.title || "—"}</td>
         <td>{item.days ? `${item.days} gün` : "—"}</td>
         <td className={styles.mono}>{/^[A-Za-z0-9]{10,64}$/.test(item.transaction_id)
-          ? <Link href={"/account/costs?payment=" + item.transaction_id} scroll={false}>{item.transaction_id}</Link>
+          ? <Link prefetch={false} href={"/account/costs?payment=" + item.transaction_id} scroll={false}>{item.transaction_id}</Link>
           : item.transaction_id}
           {item.refund_id && <div>Geri ödəniş № {item.refund_id}</div>}
           {item.original_transaction_id && <div>İlkin əməliyyat · <button type="button" onClick={() => {

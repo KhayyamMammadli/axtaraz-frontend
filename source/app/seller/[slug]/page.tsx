@@ -58,8 +58,8 @@ export default async function SellerPage({ params, searchParams }: Props) {
       <div className="listing-grid">{products.map(item => <ListingCard key={item.id} listing={item} />)}</div>
       {!products.length && <p>Bu səhifədə uyğun elan tapılmadı.</p>}
       {!products.length && term && <nav className={styles.actions} aria-label="Digər axtarış seçimləri">
-        <Link href={{ pathname: path, query: { ad: origin } }}>Sorğunu sil</Link>
-        <Link href={{ pathname: "/full-search", query: { title: term } }}>Bütün saytda axtar</Link>
+        <Link prefetch={false} href={{ pathname: path, query: { ad: origin } }}>Sorğunu sil</Link>
+        <Link prefetch={false} href={{ pathname: "/full-search", query: { title: term } }}>Bütün saytda axtar</Link>
       </nav>}
       <nav className={styles.actions} aria-label="Satıcının elan səhifələri">
         {page > 1 && <Link prefetch={false} href={pageHref(page - 1)}>Əvvəlki</Link>}
