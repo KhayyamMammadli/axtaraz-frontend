@@ -75,7 +75,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   example?: ExampleSelection;
   draft?: boolean;
   localProfile?: LocalProfile;
-  customCover?: { image: string; brand: React.ReactNode };
+  customCover?: { image: string; brand?: React.ReactNode; academy?: boolean };
   homeContent?: React.ReactNode;
   draftPortfolio?: React.ReactNode;
   ownerPreview?: boolean;
@@ -364,8 +364,8 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
       onPreview={asGuest ? () => setNotice("Qonaq önbaxışında mesaj göndərilmir.") : undefined}/>
   );
 
-  const academyCover = !draft && Boolean(cover) && business.subdomain === "aveoacademy";
-  return <div className={styles.screen} data-split-cover={academyCover || undefined} data-layout={profileTemplate(business.template).layout} data-business-profile>
+  const academyCover = customCover?.academy && cover === customCover.image;
+  return <div className={styles.screen} data-academy-cover={academyCover || undefined} data-layout={profileTemplate(business.template).layout} data-business-profile>
     {example && <div className={styles.presentationBar}>
       <Link href={presentationHref(example)} replace>
         <ChevronLeft size={19} aria-hidden="true"/>Biznes səhifəsi yaratmağa qayıt
@@ -375,13 +375,14 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
       <div className={styles.cover} data-branded-cover={coverBrand ? true : undefined}>
         {backdrop && <div className={styles.backdrop} data-cover={Boolean(cover)} aria-hidden="true">
           {!cover && <img className={styles.ambient} src={backdrop} alt="" onError={() => imageFailed(backdrop)}/>}
-          {artwork && (coverBrand
+          {artwork && (coverBrand || academyCover
             ? <Image fill className={styles.artwork} src={artwork} alt="" sizes="100vw" loading="eager" onError={() => imageFailed(artwork)}/>
             : <img className={styles.artwork} src={artwork} alt="" onError={() => imageFailed(artwork)}/>)}
           {coverBrand}
         </div>}
         {academyCover && <div className={styles.coverIntro}>
-          <p>Peşəkar təlim proqramları</p>
+          <p>AveoAcademy</p>
+          <span>Peşəkar təlim proqramları</span>
           {showOffers && <button type="button" onClick={() => selectSection("home")}>
             Proqramlara bax <ChevronRight size={16} aria-hidden="true"/>
           </button>}

@@ -34,7 +34,6 @@ function FollowBusiness({ seller }: { seller: Seller }) {
 
 export function SellerProfile({ seller, own = false, fallbackName }: { seller?: Seller; own?: boolean; fallbackName: string }) {
   const [index, setIndex] = useState(0);
-  const [loaded, setLoaded] = useState(false);
   if (!seller) {
     return <div className={styles.sellerProfile}>
       <div className={styles.sellerIdentity}>
@@ -49,17 +48,14 @@ export function SellerProfile({ seller, own = false, fallbackName }: { seller?: 
     <div className={styles.sellerProfile}>
       <Link className={styles.sellerIdentity} href={seller.href} prefetch={business ? null : false}>
         <span className={styles.avatar}>
-          {!loaded && <UserRound size={24} />}
-          {src && (
+          {src ? (
             <img
               key={src}
               src={src}
               alt=""
-              hidden={!loaded}
-              onLoad={() => setLoaded(true)}
-              onError={() => { setLoaded(false); setIndex((value) => value + 1); }}
+              onError={() => setIndex((value) => value + 1)}
             />
-          )}
+          ) : <UserRound size={24} />}
         </span>
         <span>
           <strong>{seller.name}</strong>
@@ -84,6 +80,7 @@ export function ProductContact({
   busy = false,
   error = "",
   messageHref,
+  messageLabel = "Mesaj yaz",
   mobile = false,
   revealed,
   onReveal,
@@ -96,6 +93,7 @@ export function ProductContact({
   busy?: boolean;
   error?: string;
   messageHref: string;
+  messageLabel?: string;
   mobile?: boolean;
   revealed: boolean;
   /** call: the mobile "Zəng et" button, which dials as soon as the number is loaded */
@@ -117,7 +115,7 @@ export function ProductContact({
       ))}
       <Link href={messageHref}>
         <MessageCircle size={18} />
-        Mesaj yaz
+        {messageLabel}
       </Link>
       {error && <small className={styles.contactError} role="alert">{error}</small>}
     </div>

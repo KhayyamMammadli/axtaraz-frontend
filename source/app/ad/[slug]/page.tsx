@@ -1,3 +1,6 @@
+import { membershipListings, membershipDetails } from "../../ownerships/birlik/membership-listings";
+import { getOwnershipById } from "@/features/ownerships/public-ownership";
+import { birlikId, isBirlik, publicBusinessLocation } from "@/features/ownerships/business-contact";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
@@ -9,6 +12,8 @@ import { ProductDetail } from "@/features/listings/product-detail";
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ promote?: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const plan = membershipListings.find(item => item.slug === slug);
+  if (plan) return { title: plan.title, robots: { index: false } };
   // Leave transient failures to the page boundary and its retry action.
   try {
     const detail = await getProductBySlug(slug);
@@ -31,6 +36,14 @@ async function ownerForListing(id: string, token: string) {
 
 export default async function ProductPage({ params, searchParams }: Props) {
   const [{ slug }, query, jar] = await Promise.all([params, searchParams, cookies()]);
+  const plan = membershipListings.find(item => item.slug === slug);
+  if (plan) {
+    const business = await getOwnershipById(String(birlikId));
+    if (!business || !isBirlik(business) || business.status !== "active") notFound();
+    const listing = membershipDetails(plan, publicBusinessLocation(business));
+    return <ProductDetail key={listing.id} listing={listing}
+      related={membershipListings.filter(item => item.id !== plan.id)} profileContactId={business.id}/>;
+  }
   const token = jar.get(sessionCookie)?.value;
   let detail = await getProductBySlug(slug);
   if (detail?.access === "removed") notFound();

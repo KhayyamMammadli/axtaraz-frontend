@@ -371,105 +371,41 @@
   align-content: start;
 }
 
-/* AveoAcademy supplies a 1330 × 865 photo rather than panoramic cover art. */
-.screen[data-split-cover] .cover {
-  --photo-height: min(34vw, calc((var(--container-width) + 64px) * .34));
-  width: min(100%, calc(var(--container-width) + 64px));
-  height: calc(var(--photo-height) + 24px);
-  margin-inline: auto;
-  background: linear-gradient(115deg, #10273f, #1d3c5e 80%);
+/* Use the shared profile dimensions. Only the art and caption are brand-specific. */
+.screen[data-academy-cover] .backdrop { background: linear-gradient(115deg, #02091b, #0b1b37); }
+.screen[data-academy-cover] .artwork {
+  object-fit: contain; object-position: 86% center; transform: translateY(-5%);
+  mask-image: linear-gradient(to right, transparent 28%, black 55%, black 89%, transparent 100%);
 }
-.screen[data-split-cover] .backdrop {
-  inset: 0 0 auto auto;
-  height: var(--photo-height);
-  aspect-ratio: 1330 / 865;
-  max-width: 58%;
-  background: transparent;
-  mask-image: linear-gradient(to right, transparent, black 12%);
-}
-.screen[data-split-cover] .artwork { object-fit: contain; object-position: right center; }
+.screen[data-academy-cover] .logo > img:first-child { object-fit: contain; background: white; padding: 6%; }
 .coverIntro {
-  position: absolute;
-  left: 7%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 39%;
-  color: white;
+  position: absolute; top: 48%; transform: translateY(-50%);
+  left: max(8%, calc((100% - var(--b-width)) / 2 + 80px));
+  color: white; pointer-events: none;
 }
 .coverIntro p {
-  margin: 0 0 10px;
-  max-width: 13ch;
-  font-size: clamp(23px, 3vw, 44px);
-  font-weight: 620;
-  letter-spacing: -.035em;
-  line-height: 1.12;
+  margin: 0 0 6px; font-size: clamp(32px, 4vw, 66px); font-weight: 600;
+  letter-spacing: -.045em; line-height: 1.08;
 }
+.coverIntro span { display: block; color: #ead1aa; font-size: clamp(15px, 1.45vw, 22px); }
 .coverIntro button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  min-height: 44px;
-  background: transparent;
-  color: white;
-  border: 0;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 540;
-  cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 7px; padding: 0;
+  min-height: 44px; background: transparent; color: white; border: 0;
+  font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; pointer-events: auto;
 }
 .coverIntro button:hover { text-decoration: underline; }
-.screen[data-split-cover] .profile { margin-top: -32px; box-shadow: 0 10px 28px #1720330c; }
-.screen[data-split-cover] .logo { background: white; border: 1px solid var(--b-line); }
-.screen[data-split-cover] .logo > img:first-child { object-fit: contain; padding: 6%; }
-.screen[data-split-cover] .info {
-  margin-inline: 0;
-  padding: 15px 28px;
-  background: #fafbfc;
-  border-radius: 0 0 23px 23px;
+@media (max-width: 960px) {
+  .coverIntro { left: 6%; top: 52%; }
 }
 @media (max-width: 700px) {
-  .screen[data-split-cover] .cover {
-    --photo-height: min(65vw, 290px);
-    height: calc(var(--photo-height) + 116px);
+  .screen[data-academy-cover] .artwork {
+    object-position: 100% 70%; transform: none;
+    mask-image: linear-gradient(to right, transparent 32%, black 56%);
   }
-  .screen[data-split-cover] .backdrop {
-    inset: auto 0 18px;
-    margin-inline: auto;
-    max-width: 100%;
-    mask-image: linear-gradient(transparent, black 9%);
-  }
-  .screen[data-split-cover] .profile { margin-top: -20px; }
-  .screen[data-split-cover] .info { padding: 12px 14px; border-radius: 0 0 19px 19px; }
-  .screen[data-split-cover] .identity { gap: 13px; }
-  .screen[data-split-cover] .logo { width: 54px; height: 54px; }
-  .screen[data-split-cover] .topbar { position: relative; pointer-events: none; }
-  .screen[data-split-cover] .topbar :is(a, button) { pointer-events: auto; }
-  .screen[data-split-cover] .topbar .expandCover {
-    position: absolute;
-    right: 0;
-    top: calc(var(--photo-height) + 38px);
-  }
-  .coverIntro {
-    left: 60px;
-    width: calc(100% - 120px);
-    top: 22px;
-    transform: none;
-    text-align: center;
-  }
-  .coverIntro p { font-size: clamp(16px, 5.1vw, 22px); max-width: none; margin: 0; }
-  .coverIntro button { font-size: 13px; }
-}
-@media (max-width: 359px) {
-  .screen[data-split-cover] .logo { width: 44px; height: 44px; }
-  .screen[data-split-cover] .identity { gap: 10px; }
-  .coverIntro { top: 10px; }
-}
-
-
-@media (max-width: 370px) {
-  .screen[data-split-cover] .coverIntro { top: 12px; }
-  .screen[data-split-cover] .coverIntro p { font-size: 16px; }
+  .coverIntro { left: 5%; top: 61%; }
+  .coverIntro p { font-size: clamp(19px, 5.25vw, 31px); }
+  .coverIntro span { font-size: clamp(11px, 2.7vw, 16px); }
+  .coverIntro button { margin-top: 0; font-size: 12px; }
 }
 
 .views { display: flex; align-items: center; gap: 5px; color: var(--b-muted); font-size: 13px; margin: 6px 0 0; }
