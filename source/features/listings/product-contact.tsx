@@ -5,6 +5,8 @@ import { useState } from "react";
 import { ArrowRight, Check, MessageCircle, Phone, Plus, UserRound } from "lucide-react";
 import { profileLogoSources } from "@/features/auth/types";
 import { FollowSeller } from "@/features/favorites/seller-controls";
+import { BirlikLogo } from "@/app/ownerships/birlik/cover";
+import { birlikId } from "@/features/ownerships/business-contact";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import type { Listing } from "./data";
 import styles from "./product-detail.module.css";
@@ -48,7 +50,7 @@ export function SellerProfile({ seller, own = false, fallbackName }: { seller?: 
     <div className={styles.sellerProfile}>
       <Link className={styles.sellerIdentity} href={seller.href} prefetch={business ? null : false}>
         <span className={styles.avatar}>
-          {src ? (
+          {business && seller.id === birlikId ? <BirlikLogo/> : src ? (
             <img
               key={src}
               src={src}

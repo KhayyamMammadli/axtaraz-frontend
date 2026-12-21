@@ -14,7 +14,18 @@
 @media (max-width: 700px) {
   .wordmark { font-size: clamp(31px, 9.4vw, 46px); }
 }
-.profile img[alt$="loqosu"] { background: var(--birlik); padding: 12%; object-fit: contain; }
+img.emblem { background: #32376b; padding: 12%; object-fit: contain; }
+.cardCover {
+  position: relative; display: grid; place-items: center;
+  width: 100%; height: 100%; container-type: inline-size;
+  background: #1c2048; isolation: isolate;
+}
+.cardCover > img { z-index: -1; object-fit: cover; object-position: center; }
+.cardCover > span {
+  padding-bottom: 4cqw; padding-left: 6cqw;
+  color: white; font-size: 10cqw; font-weight: 700; line-height: 1.1;
+  letter-spacing: .07em; text-shadow: 0 1px 5px #080c3059;
+}
 .memberships { --birlik: #32376b; min-width: 0; }
 .memberships h2 { margin: 0; font-size: clamp(21px, 2vw, 26px); letter-spacing: -.035em; font-weight: 620; }
 .memberships > p { margin: 6px 0 20px; color: #626b7b; font-size: 14px; }

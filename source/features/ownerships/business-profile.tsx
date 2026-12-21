@@ -75,7 +75,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   example?: ExampleSelection;
   draft?: boolean;
   localProfile?: LocalProfile;
-  customCover?: { image: string; brand?: React.ReactNode; academy?: boolean };
+  customCover?: { image: string; brand?: React.ReactNode; logo?: React.ReactNode; academy?: boolean };
   homeContent?: React.ReactNode;
   draftPortfolio?: React.ReactNode;
   ownerPreview?: boolean;
@@ -408,7 +408,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         </div>}
         <div className={styles.identity}>
           <div className={styles.logo}>
-            {avatar ? <img src={avatar} alt={`${business.title} loqosu`} onError={() => imageFailed(avatar)}/> : <span>{business.title[0]}</span>}
+            {customCover?.logo ?? (avatar ? <img src={avatar} alt={`${business.title} loqosu`} onError={() => imageFailed(avatar)}/> : <span>{business.title[0]}</span>)}
             {isFeaturedBusiness(business) && <FeaturedBadge/>}
           </div>
           <div className={styles.intro}>
