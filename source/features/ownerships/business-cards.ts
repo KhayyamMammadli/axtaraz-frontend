@@ -5,6 +5,9 @@ import type { LocalProfile } from "./profile-card-data";
 export const servicesCategory = { id: 4, title: "Xidmətlər" } as const;
 
 export const academyId = 6;
+export const birlikId = 7;
+const teduId = 8;
+const gentenseId = 9;
 
 export function isAcademy(business: Pick<Ownership, "id" | "subdomain">) {
   return business.id === academyId && business.subdomain === "aveoacademy";
@@ -18,9 +21,11 @@ export type LocalPreview = {
 export type BusinessCardEntry = { business: Ownership; preview?: LocalPreview };
 
 export function businessCardIcons(id: number, profile?: LocalProfile) {
+  const birlik = id === birlikId || profile === "birlik";
+  const tedu = id === teduId || profile === "tedu";
   return {
-    delivery: id !== academyId && profile !== "tedu" && profile !== "birlik",
-    payment: profile !== "birlik",
+    delivery: !birlik && !tedu && id !== academyId && id !== gentenseId,
+    payment: !birlik,
   };
 }
 

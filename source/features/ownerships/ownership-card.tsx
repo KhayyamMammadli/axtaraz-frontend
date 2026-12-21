@@ -5,17 +5,18 @@ import type { MouseEvent } from "react";
 import { CreditCard, MapPin, Star, Trash2, Truck } from "lucide-react";
 
 import { AcademyCardCover } from "@/app/ownerships/aveo-academy/cover";
-import { academyId } from "./business-cards";
+import { academyId, birlikId, businessCardIcons } from "./business-cards";
 import { BirlikCardCover, BirlikLogo } from "@/app/ownerships/birlik/cover";
-import { birlikId } from "./business-contact";
 import { useFavorite } from "@/features/favorites/favorites-store";
 
 export type OwnershipCardData = { id: string; name: string; count: string; image: string; avatar?: string };
 
 export function OwnershipCard({ ownership, favoriteRemoval = false }: { ownership: OwnershipCardData; favoriteRemoval?: boolean }) {
-  const academy = ownership.id === String(academyId);
-  const birlik = ownership.id === String(birlikId);
-  const { saved, busy, toggle, remove } = useFavorite("ownerships", Number(ownership.id), { title: ownership.name, image: ownership.avatar || ownership.image, href: `/ownerships/${ownership.id}` });
+  const id = Number(ownership.id);
+  const academy = id === academyId;
+  const birlik = id === birlikId;
+  const icons = businessCardIcons(id);
+  const { saved, busy, toggle, remove } = useFavorite("ownerships", id, { title: ownership.name, image: ownership.avatar || ownership.image, href: `/ownerships/${ownership.id}` });
   function openBusiness(event: MouseEvent<HTMLElement>) {
     const link = (event.target as Element).closest<HTMLAnchorElement>("a");
     if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -34,6 +35,11 @@ export function OwnershipCard({ ownership, favoriteRemoval = false }: { ownershi
       <button className="outline-button" type="button" aria-pressed={saved} disabled={busy} onClick={event => void (favoriteRemoval ? remove() : toggle(event))}>{saved ? "İzlənir" : "İzlə"}</button>
     </div>
     <div className="business-body"><h2><Link href={`/ownerships/${ownership.id}`} target="_blank" rel="noopener noreferrer">{ownership.name}</Link></h2><span className="business-count">{ownership.count} elan</span></div>
-    <div className="business-features"><span><MapPin size={18}/></span><span><Truck size={18}/></span><span><CreditCard size={18}/></span><span className="business-online" role="img" aria-label="Onlayn"/></div>
+    <div className="business-features">
+      <span><MapPin size={18}/></span>
+      {icons.delivery && <span><Truck size={18}/></span>}
+      {icons.payment && <span><CreditCard size={18}/></span>}
+      <span className="business-online" role="img" aria-label="Onlayn"/>
+    </div>
   </article>;
 }

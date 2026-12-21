@@ -1,7 +1,7 @@
 import type { Ownership } from "./api";
-import { isAcademy } from "./business-cards";
+import { birlikId, isAcademy } from "./business-cards";
 
-export const birlikId = 7;
+export { birlikId };
 export const birlikAddress = "Bakı, Əhməd Rəcəbli küçəsi 233, Çinar Park Biznes Mərkəzi, bina 6, blok B, 5-ci mərtəbə";
 
 export function isBirlik(business: Pick<Ownership, "id" | "subdomain">) {

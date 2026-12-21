@@ -94,6 +94,12 @@ test("local business cards keep distinct links and searchable categories without
 test("business cards show the configured services for each profile, even when both drafts have ID zero", () => {
   assert.deepEqual(businessCardIcons(0, "birlik"), { delivery: false, payment: false });
   assert.deepEqual(businessCardIcons(0, "tedu"), { delivery: false, payment: true });
+});
+
+test("published cards hide delivery for AveoAcademy, TEDU.az and Gentense, and both services for Birlik", () => {
   assert.deepEqual(businessCardIcons(6), { delivery: false, payment: true });
-  assert.deepEqual(businessCardIcons(7), { delivery: true, payment: true });
+  assert.deepEqual(businessCardIcons(7), { delivery: false, payment: false });
+  assert.deepEqual(businessCardIcons(8), { delivery: false, payment: true });
+  assert.deepEqual(businessCardIcons(9), { delivery: false, payment: true });
+  assert.deepEqual(businessCardIcons(1), { delivery: true, payment: true });
 });
