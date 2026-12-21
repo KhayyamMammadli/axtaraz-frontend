@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useBusinessFollow } from "@/features/ownerships/use-business-follow";
 import type { Ownership } from "@/features/ownerships/api";
+import { businessListingCount } from "@/features/ownerships/business-listing-count";
 import { BusinessHours, BusinessHoursStatus } from "@/features/ownerships/business-hours";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
 import type { BusinessPackageTier } from "@/features/ownerships/business-plans";
@@ -89,7 +90,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
 
   const address = formatBusinessAddress(publicBusinessLocation(business).address) || business.city?.title?.trim();
   const category = business.category?.title?.trim() ?? "";
-  const activeListingCount = business.products_count ?? 0;
+  const activeListingCount = businessListingCount(business, preview?.profile);
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
   const followedLabel = showcase ? "İzlənilir" : "İzlənir";
   const icons = businessCardIcons(business.id, preview?.profile);
