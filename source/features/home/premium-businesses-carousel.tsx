@@ -89,7 +89,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
   const followedLabel = showcase ? "İzlənilir" : "İzlənir";
-  const icons = businessCardIcons(business.id, preview?.profile);
+  const icons = businessCardIcons(business.id, preview?.profile, business.subdomain);
   const PaymentIcon = showcase ? Percent : CreditCard;
   const deliveryLabel = business.delivery_available == null ? "Çatdırılma göstərilməyib" : business.delivery_available ? "Çatdırılma var" : "Çatdırılma yoxdur";
   const paymentLabel = !showcase ? "Ödəniş üsulları" : business.credit_available == null ? "Kredit barədə məlumat göstərilməyib" : business.credit_available ? "Kredit var" : "Kredit yoxdur";

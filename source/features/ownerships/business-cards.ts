@@ -13,11 +13,25 @@ export type LocalPreview = {
 
 export type BusinessCardEntry = { business: Ownership; preview?: LocalPreview };
 
-export function businessCardIcons(id: number, profile?: LocalProfile) {
+/** Real businesses (by subdomain) that offer neither delivery nor credit/interest: their cards show no truck or percent icon */
+const noDeliveryNoCredit = new Set(["birlik", "gentense"]);
+
+export function businessCardIcons(id: number, profile?: LocalProfile, subdomain?: string | null) {
+  const plain = noDeliveryNoCredit.has(subdomain?.trim().toLowerCase() ?? "");
   return {
-    delivery: id !== academyId && profile !== "tedu" && profile !== "birlik",
-    payment: profile !== "birlik",
+    delivery: !plain && id !== academyId && profile !== "tedu" && profile !== "birlik",
+    payment: !plain && profile !== "birlik",
   };
+}
+
+/** A new random order on every call (Fisher–Yates), so the business lists come shuffled on every page load */
+export function shuffled<T>(items: readonly T[]): T[] {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[other]] = [copy[other], copy[index]];
+  }
+  return copy;
 }
 
 export function businessCards(published: Ownership[], previews: LocalPreview[] = []) {

@@ -12,6 +12,7 @@ import { getHomeFeed } from "./feed-api";
 import { HomeListings } from "./home-listings";
 import { getOwnerships } from "@/features/ownerships/api";
 import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
+import { shuffled } from "@/features/ownerships/business-cards";
 import { PostCard } from "@/features/posts/post-card";
 import { HomeCategoryShortcuts } from "./home-category-shortcuts";
 import { homeCategories } from "./home-categories";
@@ -52,7 +53,7 @@ async function HomeContent({ showNumberPreview, latest }: HomeProps) {
 
   return (
     <>
-      <PremiumBusinesses businesses={[...homeBusinesses.values()]} />
+      <PremiumBusinesses businesses={shuffled([...homeBusinesses.values()])} />
       <HomeListings key={latest ? "latest" : "premium"} initialTab={latest ? "latest" : "premium"}
         initial={listings} newest={newest} numberPreview={showNumberPreview ? getNumberCardPreview() : undefined} banner={
       <section key="home-feed-promo" className="infinity-promo-banner">

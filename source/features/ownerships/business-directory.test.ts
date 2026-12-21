@@ -96,4 +96,6 @@ test("business cards show the configured services for each profile, even when bo
   assert.deepEqual(businessCardIcons(0, "tedu"), { delivery: false, payment: true });
   assert.deepEqual(businessCardIcons(6), { delivery: false, payment: true });
   assert.deepEqual(businessCardIcons(7), { delivery: true, payment: true });
+  assert.deepEqual(businessCardIcons(7, undefined, "birlik"), { delivery: false, payment: false });
+  assert.deepEqual(businessCardIcons(9, undefined, "Gentense"), { delivery: false, payment: false });
 });

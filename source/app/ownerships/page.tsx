@@ -8,6 +8,7 @@ import { BusinessDirectoryFilters } from "@/features/ownerships/business-directo
 import { BusinessResults } from "@/components/hybrid-directory";
 import { localBusinessPreviews } from "@/features/ownerships/local-businesses";
 import { getOwnerships } from "@/features/ownerships/api";
+import { shuffled } from "@/features/ownerships/business-cards";
 import { businessDirectory, businessDirectoryHref, type BusinessQuery } from "@/features/ownerships/filter-config";
 
 export const metadata: Metadata = {
@@ -18,7 +19,8 @@ export const metadata: Metadata = {
 
 export default async function OwnershipsPage({ searchParams }: { searchParams: Promise<BusinessQuery> }) {
   const [all, query] = await Promise.all([getOwnerships(), searchParams]);
-  const { cards, results, pageItems, page, lastPage, ...filters } = businessDirectory(all, query, localBusinessPreviews(all));
+  // A new random order on every visit; the default sort is stable, so featured businesses still come first
+  const { cards, results, pageItems, page, lastPage, ...filters } = businessDirectory(shuffled(all), query, localBusinessPreviews(all));
 
   return (
     <div className="page-shell directory-page">

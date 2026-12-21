@@ -145,6 +145,7 @@ export function FavoritesPage({ localCatalog = [] }: { localCatalog?: Listing[] 
           id: String(business.id), name: business.title, count: String(business.products_count ?? 0),
           image: business.cover_image || business.images?.[0] || business.main_image || "",
           avatar: business.main_image || business.main_image_full || undefined,
+          subdomain: business.subdomain,
         }}/>)}
       </div> : <div className={`${styles.grid} ${styles.blogGrid}`}>
         {(items as BlogPost[]).map(post => <PostCard key={post.id} post={post} favoriteRemoval/>)}
