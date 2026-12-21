@@ -1,10 +1,19 @@
 .profile { --birlik: #32376b; }
-.profile [data-cover=true] {
-  background: radial-gradient(circle at 80% 40%, #f8b33d 0 5px, transparent 6px),
-    repeating-radial-gradient(circle at 85% 88%, transparent 0 46px, #ffffff0d 47px 48px),
-    var(--birlik);
+.wordmark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .32em;
+  font-size: clamp(48px, 5vw, 82px);
+  color: white;
+  pointer-events: none;
 }
-.profile [data-cover=true] img { object-fit: contain; padding: clamp(32px, 3.8vw, 68px) 0 clamp(74px, 6.5vw, 108px); }
+.wordmark > img { width: 1.44em; height: auto; }
+.wordmark div { font-weight: 730; line-height: 1; letter-spacing: .065em; }
+.wordmark span { display: block; font-size: .24em; margin-top: .55em; font-weight: 550; letter-spacing: .064em; }
+@media (max-width: 700px) {
+  .wordmark { font-size: clamp(31px, 9.4vw, 46px); }
+}
 .profile img[alt$="loqosu"] { background: var(--birlik); padding: 12%; object-fit: contain; }
 .memberships { min-width: 0; }
 .memberships h2 { margin: 0; font-size: clamp(21px, 2vw, 26px); letter-spacing: -.035em; font-weight: 620; }
@@ -23,7 +32,6 @@
 .matrix tbody tr:last-child > * { border-bottom: 0; }
 .matrix tbody tr:nth-child(odd) > * { background: #fafbfc; }
 @media (max-width: 620px) {
-  .profile [data-cover=true] img { padding: 45px 0; }
   .memberships p { font-size: 13px; }
   .matrix table { table-layout: fixed; min-width: 270px; font-size: clamp(11px, 3.1vw, 12px); }
   .matrix th, .matrix td { min-width: 0; padding: 12px 2px; overflow-wrap: anywhere; }

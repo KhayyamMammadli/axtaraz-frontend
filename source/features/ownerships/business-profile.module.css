@@ -12,7 +12,20 @@
 
 .cover { position: relative; isolation: isolate; height: clamp(260px, 22vw, 350px); background: var(--brand-blush); }
 .backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #10111d; }
-.backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.backdrop > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover[data-branded-cover] .backdrop {
+  display: grid; place-items: center; padding-bottom: 46px; background: #1c2048;
+}
+.cover[data-branded-cover] .artwork { object-position: 50% 45%; }
+@media (max-width: 700px) {
+  .cover[data-branded-cover] { height: clamp(205px, 52vw, 254px); }
+  .cover[data-branded-cover] .backdrop { padding: 28px 0 24px; }
+  .cover[data-branded-cover] .artwork {
+    object-position: center bottom;
+    object-fit: contain;
+    mask-image: linear-gradient(transparent max(0%, 100% - 33vw), #000 82%);
+  }
+}
 .backdrop .ambient { filter: blur(46px) saturate(1.15); transform: scale(1.15); opacity: .78; }
 .backdrop[data-cover="false"] .artwork {
   height: calc(100% - 38px);

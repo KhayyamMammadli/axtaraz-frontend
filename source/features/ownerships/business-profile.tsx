@@ -31,6 +31,7 @@ import { ProfileSections } from "./profile-sections";
 import type { BlogPost } from "@/features/posts/api";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowUpRight, Check, Globe, Grid2X2, House,
   ChartColumn, Pencil, ChevronLeft, ChevronRight, Expand, Eye, Mail, MessageCircle, Phone, Plus, Share, X,
@@ -70,10 +71,11 @@ function webHref(value?: string | null) {
   }
 }
 
-export function BusinessProfile({ example, draft = false, localProfile, draftHome, draftPortfolio, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
+export function BusinessProfile({ example, draft = false, localProfile, customCover, draftHome, draftPortfolio, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
   example?: ExampleSelection;
   draft?: boolean;
   localProfile?: LocalProfile;
+  customCover?: { image: string; brand: React.ReactNode };
   draftHome?: React.ReactNode;
   draftPortfolio?: React.ReactNode;
   ownerPreview?: boolean;
@@ -108,7 +110,8 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
   const gallery = enabled("gallery")
     ? [...new Set((business.images_full?.length ? business.images_full : business.images) || [])].filter(src => src && !failedImages.includes(src))
     : [];
-  const cover = [business.cover_image_full, business.cover_image].find(src => src && !failedImages.includes(src));
+  const cover = [customCover?.image, business.cover_image_full, business.cover_image].find(src => src && !failedImages.includes(src));
+  const coverBrand = customCover && cover === customCover.image ? customCover.brand : undefined;
   const artwork = cover || gallery[0];
   const backdrop = artwork || avatar;
   const previewImages = [...new Set([...(artwork ? [artwork] : []), ...gallery])];
@@ -369,10 +372,13 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
       </Link>
     </div>}
     <header>
-      <div className={styles.cover}>
+      <div className={styles.cover} data-branded-cover={coverBrand ? true : undefined}>
         {backdrop && <div className={styles.backdrop} data-cover={Boolean(cover)} aria-hidden="true">
           {!cover && <img className={styles.ambient} src={backdrop} alt="" onError={() => imageFailed(backdrop)}/>}
-          {artwork && <img className={styles.artwork} src={artwork} alt="" onError={() => imageFailed(artwork)}/>}
+          {artwork && (coverBrand
+            ? <Image fill className={styles.artwork} src={artwork} alt="" sizes="100vw" loading="eager" onError={() => imageFailed(artwork)}/>
+            : <img className={styles.artwork} src={artwork} alt="" onError={() => imageFailed(artwork)}/>)}
+          {coverBrand}
         </div>}
         {academyCover && <div className={styles.coverIntro}>
           <p>Peşəkar təlim proqramları</p>
@@ -587,6 +593,6 @@ export function BusinessProfile({ example, draft = false, localProfile, draftHom
       {messageAction}
     </div>}
     {notice && <button className={styles.notice} onClick={() => setNotice("")}>{notice} <X size={15}/></button>}
-    {preview && previewImages.includes(preview) && <ImageViewer title={business.title} images={previewImages.map((src, index) => ({ src, alt: src === cover ? `${business.title} · üz qabığı` : `${business.title} · şəkil ${index + 1} / ${previewImages.length}` }))} initialIndex={previewImages.indexOf(preview)} onClose={() => setPreview(null)}/>}
+    {preview && previewImages.includes(preview) && <ImageViewer title={business.title} images={previewImages.map((src, index) => ({ src, overlay: src === cover ? coverBrand : undefined, alt: src === cover ? `${business.title} · üz qabığı` : `${business.title} · şəkil ${index + 1} / ${previewImages.length}` }))} initialIndex={previewImages.indexOf(preview)} onClose={() => setPreview(null)}/>}
   </div>;
 }

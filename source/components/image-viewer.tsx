@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import { ChevronLeft, ChevronRight, Minus, Plus, RotateCcw, X } from "lucide-react";
 import styles from "./image-viewer.module.css";
 
-export type ViewerImage = { src: string; alt?: string };
+export type ViewerImage = { src: string; alt?: string; overlay?: React.ReactNode };
 type ImageViewerProps = { images: ViewerImage[]; title?: string; initialIndex?: number; onClose: () => void };
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -70,11 +70,15 @@ export function ImageViewer({ images, title = "Qalereya", initialIndex = 0, onCl
   }
   if (!images.length) return null;
   const image = images[index] ?? images[0];
+  const transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
   return <dialog ref={dialog} className={styles.viewer} onCancel={onClose} aria-label={`${title} — şəkil baxışı`}>
     <header className={styles.header}><div><h2>{title}</h2><span aria-live="polite">{index + 1} <i>/ {images.length}</i></span></div><div className={styles.controls}><button onClick={() => zoom(1 / 1.25)} disabled={view.scale <= 1} aria-label="Kiçilt"><Minus size={21}/></button><button onClick={reset} aria-label="Ölçünü sıfırla" title="Ölçünü sıfırla"><RotateCcw size={17}/><span>{Math.round(view.scale * 100)}%</span></button><button onClick={() => zoom(1.25)} disabled={view.scale >= 5} aria-label="Böyüt"><Plus size={21}/></button><button className={styles.close} onClick={onClose} aria-label="Bağla" autoFocus><X size={25}/></button></div></header>
     <div className={styles.stage}>
       {images.length > 1 && <button className={`${styles.arrow} ${styles.previous}`} onClick={() => move(-1)} aria-label="Əvvəlki şəkil"><ChevronLeft size={27}/></button>}
-      <div className={styles.canvas} style={{ cursor: view.scale > 1 ? "grab" : "default" }} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={event => pointerEnd(event)} onPointerCancel={event => pointerEnd(event, true)} onDoubleClick={() => view.scale > 1 ? reset() : zoom(2)} onWheel={event => zoom(event.deltaY < 0 ? 1.1 : 1 / 1.1)}><img src={image.src} alt={image.alt || title} draggable={false} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}/></div>
+      <div className={styles.canvas} style={{ cursor: view.scale > 1 ? "grab" : "default" }} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={event => pointerEnd(event)} onPointerCancel={event => pointerEnd(event, true)} onDoubleClick={() => view.scale > 1 ? reset() : zoom(2)} onWheel={event => zoom(event.deltaY < 0 ? 1.1 : 1 / 1.1)}>
+        <img src={image.src} alt={image.alt || title} draggable={false} style={{ transform }}/>
+        {image.overlay && <div className={styles.overlay} style={{ transform }}>{image.overlay}</div>}
+      </div>
       {images.length > 1 && <button className={`${styles.arrow} ${styles.next}`} onClick={() => move(1)} aria-label="Növbəti şəkil"><ChevronRight size={27}/></button>}
     </div>
     <footer className={styles.footer}><div className={styles.thumbnails}>{images.map((item, position) => <button key={`${item.src}-${position}`} data-thumbnail={position} className={position === index ? styles.selected : ""} onClick={() => select(position)} aria-label={`${position + 1}-ci şəkli göstər`} aria-pressed={position === index}><img src={item.src} alt="" draggable={false}/></button>)}</div><p>Şəkli dəyişmək üçün sürüşdürün · Böyütmək üçün iki barmaqdan istifadə edin</p></footer>

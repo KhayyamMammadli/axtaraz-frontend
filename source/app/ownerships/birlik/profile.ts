@@ -1,3 +1,4 @@
+import { birlikAddress } from "@/features/ownerships/business-contact";
 import { servicesCategory } from "@/features/ownerships/business-cards";
 import type { Ownership } from "@/features/ownerships/api";
 import brand from "./brand.png";
@@ -13,7 +14,7 @@ export const birlikCard = {
   title: "Birlik İş Adamları Cəmiyyəti",
   level: "premium",
   recommended: false,
-  address: "Bakı, Əhməd Rəcəbli küçəsi 233, Çinar Park Biznes Mərkəzi, bina 6, blok B, 5-ci mərtəbə",
+  address: birlikAddress,
   main_image: symbol.src,
   cover_image: brand.src,
   work_days: workDays,
