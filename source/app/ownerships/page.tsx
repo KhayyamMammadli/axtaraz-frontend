@@ -6,6 +6,7 @@ import { LoginLink } from "@/features/auth/login-link";
 import Link from "next/link";
 import { BusinessDirectoryFilters } from "@/features/ownerships/business-directory-filters";
 import { BusinessResults } from "@/components/hybrid-directory";
+import { localBusinessPreviews } from "@/features/ownerships/local-businesses";
 import { getOwnerships } from "@/features/ownerships/api";
 import { businessDirectory, businessDirectoryHref, type BusinessQuery } from "@/features/ownerships/filter-config";
 
@@ -17,20 +18,21 @@ export const metadata: Metadata = {
 
 export default async function OwnershipsPage({ searchParams }: { searchParams: Promise<BusinessQuery> }) {
   const [all, query] = await Promise.all([getOwnerships(), searchParams]);
-  const { results, pageItems, page, lastPage, ...filters } = businessDirectory(all, query);
+  const { cards, results, pageItems, page, lastPage, ...filters } = businessDirectory(all, query, localBusinessPreviews(all));
 
   return (
     <div className="page-shell directory-page">
-      <h1 className="sr-only">Bütün bizneslər</h1>
+      <div className={styles.heading}>
+        <h1>Bizneslər</h1>
+        <span role="status">{results.length}<span className="sr-only"> biznes</span></span>
+      </div>
       <BusinessDirectoryFilters {...filters} count={results.length} />
-      <p className={styles.summary} role="status">
-        {filters.title && <span>Bizneslər · “{filters.title}”</span>}
-        <strong>{results.length ? `${results.length} biznes` : "Uyğun biznes tapılmadı."}</strong>
-        {!!filters.selected.delivery?.length && <span>Yalnız çatdırılmanı açıq qeyd edən bizneslər göstərilir.</span>}
-        {!results.length && <Link href="/ownerships">Bütün bizneslərə bax</Link>}
-      </p>
-      {results.length > 0 && !filters.selected.sort && <p><small>✓ Seçilmiş bizneslər əvvəl göstərilir. Premium paket də bu üstünlüyü verir.</small></p>}
-      <BusinessResults items={results} scope={businessDirectoryHref(filters.title, filters.selected, 1)} />
+      {!results.length ? (
+        <p className={styles.summary}>Uyğun biznes tapılmadı. <Link href="/ownerships">Bütün bizneslərə bax</Link></p>
+      ) : filters.selected.delivery?.length ? (
+        <p className={styles.summary}>Yalnız çatdırılmanı açıq qeyd edən bizneslər göstərilir.</p>
+      ) : null}
+      <BusinessResults items={cards} scope={businessDirectoryHref(filters.title, filters.selected, 1)} />
       <section className="business-promo">
         <span className="business-promo-icon" aria-hidden="true"><Check className="business-promo-glyph" size="1em" strokeWidth={3}/></span>
         <div>

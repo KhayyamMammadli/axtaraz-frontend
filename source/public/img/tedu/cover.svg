@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 360" width="1440" height="360" role="img" aria-label="TEDU.az — Training + Education">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2=".4">
+      <stop stop-color="#b7eaff"/><stop offset=".42" stop-color="#f5fbff"/><stop offset=".62" stop-color="#f6f7ff"/><stop offset="1" stop-color="#c4c7ff"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1=".2" x2=".85" y2=".8">
+      <stop stop-color="#1653e4"/><stop offset=".55" stop-color="#008dff"/><stop offset="1" stop-color="#72ebff"/>
+    </linearGradient>
+    <linearGradient id="iris" x1="0" y1="1" x2=".9" y2=".2">
+      <stop stop-color="#a2bbff"/><stop offset=".54" stop-color="#605df4"/><stop offset="1" stop-color="#2631c3"/>
+    </linearGradient>
+    <path id="leaf" d="M-100-80C175-16 155 212 421 298Q642 370 671 450H-100Z"/>
+  </defs>
+  <rect width="1440" height="360" fill="url(#sky)"/>
+  <g fill="url(#sea)">
+    <use href="#leaf" transform="translate(185 -72)" opacity=".13"/>
+    <use href="#leaf" transform="translate(115 -42)" opacity=".33"/>
+    <use href="#leaf" transform="translate(52 -22)" opacity=".62"/>
+    <use href="#leaf"/>
+  </g>
+  <g transform="translate(1440) scale(-1 1)" fill="url(#iris)">
+    <use href="#leaf" transform="translate(185 -72)" opacity=".13"/>
+    <use href="#leaf" transform="translate(115 -42)" opacity=".33"/>
+    <use href="#leaf" transform="translate(52 -22)" opacity=".62"/>
+    <use href="#leaf"/>
+  </g>
+  <g fill="#101a3a" font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <text x="720" y="182" font-weight="bold" font-size="100" letter-spacing="-5">TEDU.az</text>
+    <text x="720" y="232" font-size="32" letter-spacing="1">Training + Education</text>
+  </g>
+</svg>

@@ -1,7 +1,20 @@
 import type { Ownership } from "./api";
 import { businessPhoneNumber } from "./business-contact";
 
-export function cardDestination(business: Pick<Ownership, "id" | "status">, origin: string) {
+export type LocalProfile = "birlik" | "tedu";
+type CardIdentity = Pick<Ownership, "id" | "status">;
+
+export function isLocalProfile(business: CardIdentity, localProfile?: LocalProfile) {
+  return process.env.NODE_ENV !== "production" && (localProfile === "birlik" || localProfile === "tedu")
+    && business.id === 0 && business.status === "draft";
+}
+
+export function cardDestination(business: CardIdentity, origin: string, localProfile?: LocalProfile) {
+  if (isLocalProfile(business, localProfile)) {
+    const url = new URL("/ownerships/" + localProfile, origin);
+    if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return;
+    return { url: url.href, preview: true };
+  }
   const slug = Number.isSafeInteger(business.id) && business.id > 0 ? String(business.id) : "";
   if (!slug || business.status !== "active") return;
   const preview = !["https://axtar.az", "https://www.axtar.az"].includes(origin);

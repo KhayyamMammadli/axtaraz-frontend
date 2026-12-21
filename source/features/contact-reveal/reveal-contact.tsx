@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { createContactCore, type ContactPhone, type RevealedContacts } from "./core.generated";
+import type { createContactCore, ContactPhone, RevealedContacts } from "./core.generated";
 import styles from "./reveal-contact.module.css";
 
 export type { ContactPhone, RevealedContacts };
@@ -16,7 +16,9 @@ type Grecaptcha = {
 let core: ReturnType<typeof createContactCore> | undefined;
 let script: Promise<Grecaptcha> | undefined;
 
-function contactCore() {
+// The generated browser module must not run while rendering a public profile on the server.
+async function contactCore() {
+  const { createContactCore } = await import("./core.generated");
   core ??= createContactCore(async (action, body) => {
     const response = await fetch(`/api/contact/${action}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store",
@@ -85,11 +87,12 @@ function askCaptcha(siteKey: string, message?: string) {
  */
 export async function revealContact(type: "product" | "ownership", id: number): Promise<RevealResult> {
   try {
-    let answer = await contactCore().reveal(type, id);
+    const client = await contactCore();
+    let answer = await client.reveal(type, id);
     for (let round = 0; answer.status === "captcha" && round < 3; round++) {
       const token = await askCaptcha(answer.siteKey, answer.message);
       if (!token) return { error: "Nömrəni görmək üçün robot olmadığınızı təsdiqləyin." };
-      answer = await contactCore().reveal(type, id, token);
+      answer = await client.reveal(type, id, token);
     }
     if (answer.status === "ok") return { phones: answer.phones, socials: answer.socials, whatsapp: answer.whatsapp };
     if (answer.status === "missing") return { error: answer.message || "Əlaqə məlumatı tapılmadı." };

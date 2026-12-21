@@ -12,6 +12,16 @@ test("A card always points to the public business, never the cabinet, personal d
   assert.equal(contactNumber("invalid"), "");
 });
 
+test("Only an explicit local profile preview can export a draft QR, never a public link", () => {
+  const draft = { id: 0, status: "draft" };
+  const origin = "http://127.0.0.1:3005";
+  assert.deepEqual(cardDestination(draft, origin, "birlik"), { url: origin + "/ownerships/birlik", preview: true });
+  assert.deepEqual(cardDestination(draft, origin, "tedu"), { url: origin + "/ownerships/tedu", preview: true });
+  assert.equal(cardDestination(draft, origin), undefined);
+  assert.equal(cardDestination(draft, "https://axtar.az", "birlik"), undefined);
+  assert.equal(cardDestination({ ...draft, id: 1 }, origin, "birlik"), undefined);
+});
+
 test("A custom website cannot replace the QR, mimic another Axtar business or contain credentials", () => {
   assert.equal(cardDomain("https://AveoAcademy.az/"), "aveoacademy.az");
   assert.equal(assignedDomain("aveoacademy"), "aveoacademy.axtar.az");

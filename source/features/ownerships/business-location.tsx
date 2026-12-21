@@ -3,22 +3,26 @@
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, MapPin, X } from "lucide-react";
 import type { Map as LeafletMap } from "leaflet";
-import { subwayDistance } from "./business-contact";
+import { mapSearchAddress, publicBusinessLocation, subwayDistance, wazeDirections } from "./business-contact";
 import type { Ownership } from "./api";
 import "leaflet/dist/leaflet.css";
 import styles from "./business-profile.module.css";
 
 export function BusinessLocation({ business }: { business: Ownership }) {
   const [open, setOpen] = useState(false);
-  const address = business.address?.trim();
-  if (!address) return null;
+  const location = publicBusinessLocation(business);
+  const address = location.address?.trim();
+  if (!address) {
+    const city = business.city?.title?.trim();
+    return city ? <div className={styles.fact}><MapPin size={18}/><span>Şəhər<strong>{city}</strong></span></div> : null;
+  }
 
   const station = subwayDistance(business);
   const label = <><MapPin size={18}/><span>Ünvan<strong>{address}<ExternalLink size={14}/></strong>{station}</span></>;
 
   return <>
     <button type="button" className={styles.fact} onClick={() => setOpen(true)}>{label}</button>
-    {open && <LocationDialog business={business} address={address} onClose={() => setOpen(false)}/>}
+    {open && <LocationDialog business={location} address={address} onClose={() => setOpen(false)}/>}
   </>;
 }
 export function LocationDialog({ business, address, onClose }: { business: Pick<Ownership, "title" | "latitude" | "longitude" | "lat" | "lng">; address: string; onClose: () => void }) {
@@ -31,9 +35,9 @@ export function LocationDialog({ business, address, onClose }: { business: Pick<
   const lat = rawLat === null || rawLat === undefined || rawLat === "" ? NaN : Number(rawLat);
   const lng = rawLng === null || rawLng === undefined || rawLng === "" ? NaN : Number(rawLng);
   const located = Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lng) && Math.abs(lng) <= 180;
-  const destination = located ? `${lat},${lng}` : address;
+  const destination = located ? `${lat},${lng}` : mapSearchAddress(address);
   const googleMapsUrl = `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination, travelmode: "driving" })}`;
-  const wazeUrl = `https://www.waze.com/ul?${new URLSearchParams({ ll: destination, navigate: "yes", utm_source: "axtar.az" })}`;
+  const wazeUrl = wazeDirections(destination, located);
   useEffect(() => {
     dialog.current?.showModal();
     const previous = document.body.style.overflow;
@@ -67,5 +71,5 @@ export function LocationDialog({ business, address, onClose }: { business: Pick<
     <button type="button" style={{padding: 16, color:"var(--brand-logo)"}} onClick={async () => {
       try { await navigator.clipboard.writeText(address); setCopyStatus("Ünvan kopyalandı"); }
       catch { setCopyStatus("Ünvanı yuxarıdakı mətndən seçib kopyalayın."); }
-    }}>Ünvanı kopyala</button><span role="status">{copyStatus}</span>{error && <p className={styles.mapStatus} role="status">{error}</p>}<footer className={styles.mapDirections}><a href={googleMapsUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/googlemaps/4285F4" alt="" width="23" height="23"/><span>Google Maps ilə get</span><ExternalLink size={15}/></a>{located && <a href={wazeUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/waze/33B5E5" alt="" width="25" height="25"/><span>Waze ilə get</span><ExternalLink size={15}/></a>}</footer></dialog>;
+    }}>Ünvanı kopyala</button><span role="status">{copyStatus}</span>{error && <p className={styles.mapStatus} role="status">{error}</p>}<footer className={styles.mapDirections}><a href={googleMapsUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/googlemaps/4285F4" alt="" width="23" height="23"/><span>Google Maps ilə get</span><ExternalLink size={15}/></a><a href={wazeUrl} target="_blank" rel="noopener noreferrer"><img src="https://cdn.simpleicons.org/waze/33B5E5" alt="" width="25" height="25"/><span>{located ? "Waze ilə get" : "Waze-də axtar"}</span><ExternalLink size={15}/></a></footer></dialog>;
 }

@@ -1,5 +1,6 @@
 .screen {
   --b-ink: var(--ink);
+  --return-height: 48px;
   --b-line: var(--line);
   --b-muted: #646b79;
   --b-accent: var(--brand-logo);
@@ -28,6 +29,19 @@
   backdrop-filter: saturate(130%) blur(18px); box-shadow: inset 0 1px 0 #ffffff15, 0 2px 8px #00000012;
   transition: background .18s, transform .18s;
 }
+.topbar > div { margin-left: auto; }
+.presentationBar {
+  position: fixed; inset: 0 0 auto; z-index: 31; background: #fffffff5;
+  backdrop-filter: blur(14px); box-shadow: inset 0 -1px var(--b-line);
+}
+.presentationBar a {
+  display: flex; align-items: center; gap: 5px; width: fit-content; height: var(--return-height);
+  margin-left: calc((100% - var(--b-width)) / 2); font-size: 14px; font-weight: 550;
+  color: var(--b-ink);
+}
+.presentationBar a:hover, .presentationBar svg { color: var(--b-accent); }
+.presentationBar + header { padding-top: var(--return-height); }
+.presentationBar ~ .tabs { top: var(--return-height); }
 .topbar svg { stroke-width: 1.8; }
 .topbar :is(a, button):focus-visible { outline-color: white; }
 @media (hover: hover) {
@@ -325,7 +339,7 @@
 
 /* AveoAcademy supplies a 1330 × 865 photo rather than panoramic cover art. */
 .screen[data-split-cover] .cover {
-  --photo-height: clamp(272px, 27vw, 376px);
+  --photo-height: min(34vw, calc((var(--container-width) + 64px) * .34));
   width: min(100%, calc(var(--container-width) + 64px));
   height: calc(var(--photo-height) + 24px);
   margin-inline: auto;
@@ -345,13 +359,13 @@
   left: 7%;
   top: 50%;
   transform: translateY(-50%);
-  width: 34%;
+  width: 39%;
   color: white;
 }
 .coverIntro p {
   margin: 0 0 10px;
   max-width: 13ch;
-  font-size: clamp(29px, 3vw, 44px);
+  font-size: clamp(23px, 3vw, 44px);
   font-weight: 620;
   letter-spacing: -.035em;
   line-height: 1.12;
@@ -382,7 +396,7 @@
 }
 @media (max-width: 700px) {
   .screen[data-split-cover] .cover {
-    --photo-height: clamp(162px, 46vw, 224px);
+    --photo-height: min(65vw, 290px);
     height: calc(var(--photo-height) + 116px);
   }
   .screen[data-split-cover] .backdrop {
@@ -397,7 +411,7 @@
   .screen[data-split-cover] .logo { width: 54px; height: 54px; }
   .screen[data-split-cover] .topbar { position: relative; pointer-events: none; }
   .screen[data-split-cover] .topbar :is(a, button) { pointer-events: auto; }
-  .screen[data-split-cover] .expandCover {
+  .screen[data-split-cover] .topbar .expandCover {
     position: absolute;
     right: 0;
     top: calc(var(--photo-height) + 38px);
@@ -593,5 +607,13 @@
 }
 
 .chatPanel p { margin:0; font-size:15px; line-height:1.55; color:var(--b-muted); }
-.chatPanel > button, .chatPanel > a { border:0; padding:12px 16px; border-radius:14px; background:var(--soft); text-align:center; font-size:15px; }
-.chatPanel > .contactLink { color:var(--brand-logo); background:var(--brand-blush); }
+.chatOption, .contactLink {
+  display: flex; align-items: center; gap: 12px; border: 1px solid var(--b-line); padding: 14px;
+  border-radius: 14px; background: white; text-align: left; font-size: 15px; font-weight: 550;
+}
+.chatOption span { flex: 1; }
+.chatOption small { display: block; color: var(--b-muted); margin-top: 3px; font-weight: 400; }
+.chatOption svg:first-child { color: var(--b-accent); }
+.chatOption svg:last-child { color: var(--b-muted); }
+.chatOption:hover { background: var(--soft); }
+.contactLink { color: var(--b-accent); background: var(--brand-blush); justify-content: center; border: 0; }

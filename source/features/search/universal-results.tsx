@@ -104,7 +104,7 @@ export function UniversalResults({ term, listingCount, businesses, posts, first,
 
     return <div className={styles.cards}>
       {active === "businesses"
-        ? <BusinessResults items={businesses ?? []} scope={"businesses:" + term} />
+        ? <BusinessResults items={(businesses ?? []).map(business => ({ business }))} scope={"businesses:" + term} />
         : <BlogResults items={posts ?? []} scope={"posts:" + term} />}
     </div>;
   }

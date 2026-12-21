@@ -1,4 +1,3 @@
-import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { cache } from "react";
 import { normalizeCatalogTitle } from "./catalog-title";
 import { findCategoryPath, flattenCategories, type CatalogCategory } from "./catalog-tree";

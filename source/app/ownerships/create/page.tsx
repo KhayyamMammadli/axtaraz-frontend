@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { BusinessLanding } from "@/features/ownerships/business-landing";
-import { readBusinessSelection, type PackageParams } from "@/features/ownerships/business-landing-selection";
+import { readBusinessSelection, type ExampleParams } from "@/features/ownerships/business-landing-selection";
 
-export const metadata: Metadata = { title: "Biznesinizi Axtar.az-da yaradın", description: "Biznes səhifənizi yaradın, məhsul və xidmətlərinizi nümayiş etdirin." };
-export default async function BusinessCreatePage({ searchParams }: { searchParams: Promise<PackageParams> }) {
-  return <BusinessLanding {...readBusinessSelection(await searchParams)}/>;
+export const metadata: Metadata = {
+  title: "Biznes səhifəsi yarat",
+  description: "Ayrıca sayt qurmadan, domen almadan biznes səhifənizə sahib olun və onu öz saytınız kimi idarə edin.",
+};
+
+export default async function BusinessCreatePage({ searchParams }: { searchParams: Promise<ExampleParams> }) {
+  const params = await searchParams;
+  return <BusinessLanding {...readBusinessSelection(params)} initialComparing={params.compare === "1"}/>;
 }

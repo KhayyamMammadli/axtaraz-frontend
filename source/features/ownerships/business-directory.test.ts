@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { businessCardIcons, servicesCategory, unpublishedPreviews, type LocalPreview } from "./business-cards";
 import type { Ownership } from "./api";
 import { businessDirectory, businessDirectoryHref, matchesBusinessFilters } from "./filter-config";
 import { businessDays, businessPhoneNumber, businessQuestionChannels } from "./business-contact";
@@ -64,4 +65,35 @@ test("About text stays searchable and an exact business name outranks an inciden
   ];
   assert.deepEqual(businessDirectory(directory, { title: "AveoAcademy" }).results.map(item => item.id), [11, 10]);
   assert.deepEqual(businessDirectory(directory, { title: "öyrənmə sistemi" }).results.map(item => item.id), [10]);
+});
+
+test("local business cards keep distinct links and searchable categories without exposing API drafts", () => {
+  const drafts: LocalPreview[] = [
+    { business: sample(0, "Birlik İş Adamları Cəmiyyəti", "", { status: "draft", category: servicesCategory }),
+      profile: "birlik" },
+    { business: sample(0, "TEDU.az", "", { status: "draft", category: servicesCategory }),
+      profile: "tedu" },
+  ];
+  const source = [sample(6, "AveoAcademy", "Təhsil", { level: "premium" }), sample(7, "Gizli", "", { status: "draft", category: servicesCategory })];
+  assert.deepEqual(businessDirectory(source, {}).results.map(item => item.id), [6]);
+  const { cards, facets } = businessDirectory(source, {}, drafts);
+  assert.deepEqual(cards.map(item => item.preview?.profile ?? item.business.id), [6, "birlik", "tedu"]);
+  assert.equal(facets.length, 3);
+  for (const query of [{ category: "Xidmətlər" }, { title: "Xidmətlər" }]) {
+    const matches = businessDirectory(source, query, drafts);
+    assert.deepEqual(matches.cards.map(card => card.preview?.profile), drafts.map(item => item.profile));
+  }
+  for (const preview of drafts) {
+    const matches = businessDirectory(source, { title: preview.business.title, category: "Xidmətlər" }, drafts);
+    assert.deepEqual(matches.cards.map(card => card.preview?.profile), [preview.profile]);
+  }
+  assert.deepEqual(unpublishedPreviews([sample(8, "TEDU.AZ", "")], drafts), [drafts[0]]);
+  assert.deepEqual(unpublishedPreviews([sample(9, "Birlik", "", { subdomain: "birlik" })], drafts), [drafts[1]]);
+});
+
+test("business cards show the configured services for each profile, even when both drafts have ID zero", () => {
+  assert.deepEqual(businessCardIcons(0, "birlik"), { delivery: false, payment: false });
+  assert.deepEqual(businessCardIcons(0, "tedu"), { delivery: false, payment: true });
+  assert.deepEqual(businessCardIcons(6), { delivery: false, payment: true });
+  assert.deepEqual(businessCardIcons(7), { delivery: true, payment: true });
 });

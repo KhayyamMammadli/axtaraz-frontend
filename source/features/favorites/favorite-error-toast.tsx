@@ -22,7 +22,7 @@ export function FavoriteErrorToast() {
   if (!error && !recent) return null;
   return <div className={styles.errorToast} data-error={!!error} onFocus={()=>setPaused(true)} onBlur={()=>setPaused(false)}>
     {error ? <span role="alert">{error.message}</span> : recent && <>
-      <span role="status">{recent.added ? recent.kind === "ownerships" ? "Biznes saxlanıldı. Bildiriş abunəsi açılmadı." : "Saxlanıldı" : "Favoritlərdən çıxarıldı"}</span>
+      <span role="status">{recent.added ? recent.kind === "ownerships" ? "Biznes saxlanıldı." : "Saxlanıldı" : "Favoritlərdən çıxarıldı"}</span>
       {recent.added && recent.kind==="posts" && <Link href="/favorites?kind=posts" onClick={dismiss}>Sonra oxu</Link>}
       {!loading && recent.added && <CollectionPicker owner={customer?.id} done={()=>{setPaused(false);dismiss();}}/>}
       <button type="button" onClick={()=>{setPaused(false);void undoFavorite(recent);}}>Geri al</button>

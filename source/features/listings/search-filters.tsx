@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { searchSubscriptionsEnabled } from "@/features/plus/availability";
 import { SubscriptionEditor } from "@/features/plus/subscription-editor";
 import { Subscribe, type ListingSubscription } from "@/features/plus/subscription";
 import { subscriptionTarget } from "@/features/plus/tracking";
@@ -115,8 +116,10 @@ export function ListingFilterBar({ resultCount = 0, facets: source = [], filters
     start(() => apply(...pruneDependentFilters(config.fields, next, initialRanges, types.field.key)));
   }
 
-  const target = subscription && subscriptionTarget(subscription.href, categoryTitle, filterDetails(initialValues, initialRanges));
-  const editId = searchParams.get("editSearch");
+  const target = searchSubscriptionsEnabled && subscription
+    ? subscriptionTarget(subscription.href, categoryTitle, filterDetails(initialValues, initialRanges))
+    : undefined;
+  const editId = searchSubscriptionsEnabled ? searchParams.get("editSearch") : null;
   const heading = <div className="listing-category-title">
     {navigation ? navigation.heading : <h2>Elanlar</h2>}
     {!editId && subscription && target && <Subscribe key={target.href} target={target} hits={subscription.hits} partial={subscription.partial} />}

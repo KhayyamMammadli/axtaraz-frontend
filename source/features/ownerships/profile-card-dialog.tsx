@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { ContactRound, Download, LockKeyhole, X } from "lucide-react";
 import type { Ownership } from "./api";
-import { cardDestination, contactNumber, cardDomain, profileWebsite } from "./profile-card-data";
+import { type LocalProfile, cardDestination, contactNumber, cardDomain, profileWebsite } from "./profile-card-data";
 import { cardPdf, drawCard, makeVCard, type CardData } from "./card-export";
 import { useCardAccess } from "./use-card-access";
 import type { CardMode } from "./profile-card-button";
@@ -38,6 +38,7 @@ async function qrPng(svg: string) {
 
 type Props = {
   business: Ownership;
+  localProfile?: LocalProfile;
   initialMode: CardMode;
   demoOwner?: boolean;
   onDownload?: () => void;
@@ -53,7 +54,7 @@ export function ProfileCardDialog(props: Props) {
   return <CardWorkspace key={props.business.id + "/" + actor} {...props} access={access}/>;
 }
 
-function CardWorkspace({ business, initialMode, access, onClose, onDownload }: Props & { access: ReturnType<typeof useCardAccess> }) {
+function CardWorkspace({ business, localProfile, initialMode, access, onClose, onDownload }: Props & { access: ReturnType<typeof useCardAccess> }) {
   const title = useId();
   const modal = useRef<HTMLDialogElement>(null);
   const qr = useRef<SVGSVGElement>(null);
@@ -74,7 +75,7 @@ function CardWorkspace({ business, initialMode, access, onClose, onDownload }: P
   const locked = personalMode && !access.allowed;
   const editing = personalMode && access.allowed;
   const individual = editing && access.demo;
-  const destination = cardDestination(business, window.location.origin);
+  const destination = cardDestination(business, window.location.origin, localProfile);
   const sample = destination?.preview ?? true;
   const homepage = profileWebsite(business.website ?? business.url);
   const [fields, setFields] = useState({

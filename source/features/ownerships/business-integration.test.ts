@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { businessSchedule } from "./business-schedule";
-import { publicPhones, responseTime, subwayDistance } from "./business-contact";
+import { mapSearchAddress, publicBusinessLocation, publicPhones, responseTime, subwayDistance, wazeDirections } from "./business-contact";
 import { businessDirectory, businessDirectoryHref, matchesBusinessFilters } from "./filter-config";
 import { businessShowcase, profilePosts } from "./business-showcase";
 import { currentBalance, allowsSocialLinks } from "./business-plans";
@@ -129,4 +129,33 @@ test("F238 distance follows the pin and disappears if location is unverified", (
 test("F354 a stale active status cannot extend an expired package", () => {
   const plan = { id: 2, features: [{ key: "social_links", value: "1" }] } as BusinessPackage;
   assert.equal(allowsSocialLinks({ id: 1, package: { id: 2, status: "active", ends_at: "2020-12-01T10:00:00+04:00" } }, [plan]), false);
+});
+
+test("Public map pin respects address edits, cleared values and profile identity", () => {
+  const academy = { ...business, id: 6, subdomain: "aveoacademy" };
+  const location = publicBusinessLocation(academy);
+  assert.equal(location.address, "Bakı, Mehdi Hüseyn küçəsi 1");
+  assert.equal(location.latitude, 40.35717134207949);
+  assert.equal(location.longitude, 49.82639231470553);
+  for (const address of ["Yeni ünvan", "", "  ", null]) {
+    const edited = { ...academy, address };
+    assert.equal(publicBusinessLocation(edited), edited);
+  }
+  assert.equal(publicBusinessLocation({ ...academy, id: 9 }).address, undefined);
+  assert.equal(publicBusinessLocation({ ...academy, subdomain: "another" }).address, undefined);
+});
+
+test("Waze uses navigation for coordinates and search for a street address", () => {
+  const pin = new URL(wazeDirections("40.35,49.82", true)).searchParams;
+  assert.equal(pin.get("ll"), "40.35,49.82");
+  assert.equal(pin.get("navigate"), "yes");
+  const query = new URL(wazeDirections("Bakı, Mehdi Hüseyn küçəsi 1", false)).searchParams;
+  assert.equal(query.get("q"), "Bakı, Mehdi Hüseyn küçəsi 1");
+  assert.equal(query.has("ll"), false);
+});
+
+test("Directions retain the building while omitting the indoor instructions", () => {
+  const address = "Bakı, Əhməd Rəcəbli küçəsi 233, Çinar Park Biznes Mərkəzi, bina 6";
+  assert.equal(mapSearchAddress(address + ", blok B, 5-ci mərtəbə"), address);
+  assert.equal(mapSearchAddress(address), address);
 });

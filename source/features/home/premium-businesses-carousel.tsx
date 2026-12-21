@@ -1,9 +1,11 @@
 "use client";
 
+import { businessCardIcons, businessCards, type LocalPreview } from "@/features/ownerships/business-cards";
+import { publicBusinessLocation } from "@/features/ownerships/business-contact";
 import { FeaturedBadge } from "@/features/ownerships/featured-badge";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import {
   Pencil,
@@ -30,8 +32,9 @@ import diamondStyles from "./business-premium-diamond.module.css";
 const AUTO_SCROLL_MS = 4000;
 const packageLabels: Record<BusinessPackageTier, string> = { start: "Start", business: "Business", premium: "Premium" };
 
-export function BusinessCard({ business, onEdit, onDelete, showcase = false, premiumPreview = false, priority = false }: {
+export function BusinessCard({ business, preview, onEdit, onDelete, showcase = false, premiumPreview = false, priority = false }: {
   business: Ownership;
+  preview?: LocalPreview;
   onEdit?: () => void;
   onDelete?: () => void;
   showcase?: boolean;
@@ -69,7 +72,7 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
   const packageTier = activeBusinessTier(business);
   const showPremiumMark = showcase && (packageTier === "premium" || premiumPreview);
   const premiumLabel = premiumPreview ? "Biznes Premium nişanı — nümunə" : "Biznes Premium";
-  const { saved, busy, toggle, href } = useBusinessFollow(business, avatarImage || coverImage);
+  const { saved, busy, toggle, href } = useBusinessFollow(business, avatarImage || coverImage, preview?.profile);
 
   function openCard(event: MouseEvent<HTMLElement>) {
     if (event.target instanceof Element && event.target.closest("[data-card-info]")) {
@@ -81,11 +84,12 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
     coverRef.current?.click();
   }
 
-  const address = business.address?.trim() || business.city?.title?.trim();
-  const category = business.category?.title?.trim() || "";
+  const address = publicBusinessLocation(business).address?.trim() || business.city?.title?.trim();
+  const category = business.category?.title?.trim() ?? "";
   const activeListingCount = business.products_count ?? 0;
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
   const followedLabel = showcase ? "İzlənilir" : "İzlənir";
+  const icons = businessCardIcons(business.id, preview?.profile);
   const PaymentIcon = showcase ? Percent : CreditCard;
   const deliveryLabel = business.delivery_available == null ? "Çatdırılma göstərilməyib" : business.delivery_available ? "Çatdırılma var" : "Çatdırılma yoxdur";
   const paymentLabel = !showcase ? "Ödəniş üsulları" : business.credit_available == null ? "Kredit barədə məlumat göstərilməyib" : business.credit_available ? "Kredit var" : "Kredit yoxdur";
@@ -108,7 +112,7 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
   );
 
   return (
-    <article id={premiumPreview ? "premium-biznes-numune" : undefined}
+    <article data-local-profile={preview ? href : undefined} id={premiumPreview ? "premium-biznes-numune" : undefined}
       className={`business-card bcard${showcase ? " bcard-featured" : ""}`}
       onClick={openCard}
       onKeyDown={event => {
@@ -144,7 +148,7 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
                 onError={() => setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage])} />
             ) : <span>{business.title.slice(0, 1)}</span>}
           </span>
-          {showcase && isFeaturedBusiness(business) && (
+          {showcase && (preview || isFeaturedBusiness(business)) && (
             <FeaturedBadge/>
           )}
         </div>
@@ -168,18 +172,21 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
           {hasActiveListings && <span className="bcard-listing-count">{activeListingCount} elan</span>}
         </p>
       </div>
-      <div data-card-info="" className="bcard-features" role="button" tabIndex={0} aria-expanded={details} aria-controls={detailId} aria-label="Ünvan, iş qrafiki və paket">
+      <div className="bcard-features" {...(preview ? { "aria-hidden": true } : {
+        "data-card-info": "", role: "button", tabIndex: 0, "aria-expanded": details, "aria-controls": detailId,
+        "aria-label": "Ünvan, iş qrafiki və paket",
+      })}>
         <span className="bcard-feature-address" role={address ? "img" : undefined}
           aria-label={address || undefined} aria-hidden={address ? undefined : true}>
           <MapPin size={17} aria-hidden="true" />
           {address && !details && <span className="bcard-address-tooltip" aria-hidden="true">{address}</span>}
         </span>
-        <span className="bcard-feature-delivery" title={deliveryLabel} aria-label={deliveryLabel}>
+        {icons.delivery && <span className="bcard-feature-delivery" title={deliveryLabel} aria-label={deliveryLabel}>
           <Truck size={17} aria-hidden="true" />
-        </span>
-        <span className="bcard-feature-payment" title={paymentLabel} aria-label={paymentLabel}>
+        </span>}
+        {icons.payment && <span className="bcard-feature-payment" title={paymentLabel} aria-label={paymentLabel}>
           <PaymentIcon size={17} aria-hidden="true" />
-        </span>
+        </span>}
         {showcase ? <BusinessHoursStatus business={business} /> : (
           <span className="bcard-hours-status" title="İş saatı göstərilməyib" aria-label="İş saatı göstərilməyib">
             <i aria-hidden="true" />
@@ -200,18 +207,21 @@ export function BusinessCard({ business, onEdit, onDelete, showcase = false, pre
 }
 
 export function PremiumBusinessesCarousel({
-  businesses,
+  businesses: published,
+  previews,
 }: {
   businesses: Ownership[];
+  previews: LocalPreview[];
 }) {
+  const businesses = useMemo(() => businessCards(published, previews), [published, previews]);
   const trackRef = useRef<HTMLDivElement>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
   const [start, setStart] = useState(0);
   const touching = useRef(false);
   const resumeAfter = useRef(0);
   const premiumPreviewId = process.env.NODE_ENV === "development"
-    && !businesses.some(business => activeBusinessTier(business) === "premium")
-    ? (businesses[1] ?? businesses[0])?.id
+    && !businesses.some(({ business }) => activeBusinessTier(business) === "premium")
+    ? (businesses[1] ?? businesses[0])?.business.id
     : undefined;
 
   const scroll = useCallback((direction: -1 | 1, automatic = false) => {
@@ -311,8 +321,9 @@ export function PremiumBusinessesCarousel({
           aria-label="Seçilmiş bizneslər"
           aria-roledescription="karusel"
         >
-          {orderedBusinesses.map((business, index) => (
-            <BusinessCard key={business.id} business={business} showcase premiumPreview={business.id === premiumPreviewId} priority={index < 4} />
+          {orderedBusinesses.map(({ business, preview }, index) => (
+            <BusinessCard key={preview?.profile ?? business.id} business={business} showcase preview={preview}
+              premiumPreview={business.id === premiumPreviewId} priority={index < 4} />
           ))}
         </div>
         <button
