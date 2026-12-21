@@ -19,7 +19,7 @@ export function DiscoveryTracker({ category }: { category?: string }) {
           if (link.closest("#home-category-shortcuts")) {
             const id = Number(new URL(link.href).searchParams.get("category"));
             if (id > 0) events.select(id);
-          } else if (/^\/ownerships\/[^/]+/.test(link.pathname)) events.first("first_business", Date.now());
+          } else if (/^\/(?:ownerships|own)\/[^/]+/.test(link.pathname)) events.first("first_business", Date.now());
           else if (/^\/(ad|sample-ad)\//.test(link.pathname)) events.first("first_listing", Date.now());
         } catch { /* Analytics must never interrupt a visit. */ }
       }

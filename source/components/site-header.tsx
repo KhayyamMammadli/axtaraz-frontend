@@ -35,7 +35,7 @@ const scopeInfo: Record<Scope, { action: string; prompt: string }> = {
   posts: { action: "/posts", prompt: "Bloq üzrə axtar" },
   ownerships: { action: "/ownerships", prompt: "Biznes üzrə axtar" },
 };
-const scopeFromPath = (path: string): Scope => path.startsWith("/posts") ? "posts" : path.startsWith("/ownerships") ? "ownerships" : "all";
+const scopeFromPath = (path: string): Scope => path.startsWith("/posts") ? "posts" : path.startsWith("/ownerships") || path.startsWith("/own/") ? "ownerships" : "all";
 const headerScrollStart = 12;
 const headerScrollTravel = 64;
 const filterDirectoryPath = /^\/(?:full-search|posts|ownerships)\/?$/;
@@ -180,7 +180,7 @@ function SearchForm({ query, setQuery, region, setRegion, metros, setMetros, cat
 }
 const sectionLinks = [
   { label: "Elanlar", href: "/full-search", match: /^\/(?:$|(?:full-search|category|photo-search|ad)(?:\/|$))/, icon: List },
-  { label: "Bizneslər", href: "/ownerships", match: /^\/ownerships(?:\/|$)/, icon: Store },
+  { label: "Bizneslər", href: "/ownerships", match: /^\/(?:ownerships(?:\/|$)|own\/)/, icon: Store },
   { label: "Bloqlar", href: "/posts", match: /^\/posts?(?:\/|$)/, icon: BookOpen },
 ];
 
@@ -335,7 +335,7 @@ export function SiteHeader(){
   const isMessagesRoute = pathname.startsWith("/messages");
   const hasStickyFilters = filterDirectoryPath.test(pathname);
   const isBusinessDirectory = pathname === "/ownerships" || pathname === "/ownerships/";
-  const hasScrollLinkedHeader = !isBusinessDirectory && !isAuthRoute && !isMessagesRoute && pathname !== "/ad/create" && pathname !== "/posts/create" && !pathname.startsWith("/ownerships/");
+  const hasScrollLinkedHeader = !isBusinessDirectory && !isAuthRoute && !isMessagesRoute && pathname !== "/ad/create" && pathname !== "/posts/create" && !pathname.startsWith("/ownerships/") && !pathname.startsWith("/own/");
   const compactRef=useRef(false);
   const headerRef=useRef<HTMLElement>(null);
   const CatalogIcon = catalogOpen ? X : LayoutGrid;

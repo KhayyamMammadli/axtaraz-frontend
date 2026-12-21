@@ -11,7 +11,7 @@ const MIN_WIDTH = 1700;
 const HEADER_GAP = 24;
 const TOP_GAP = 5;
 /** Pages that use the whole window or are about the account, and the inside of a business (its profile, create, edit; the business list keeps them) */
-const HIDDEN = [/^\/messages/, /^\/login/, /^\/register/, /^\/verify-otp/, /^\/forgot-password/, /^\/payments/, /^\/ownerships\/.+/, /^\/ad\/create/];
+const HIDDEN = [/^\/messages/, /^\/login/, /^\/register/, /^\/verify-otp/, /^\/forgot-password/, /^\/payments/, /^\/ownerships\/.+/, /^\/own\/.+/, /^\/ad\/create/];
 
 /** Web left / right banners (placements web_side_left, web_side_right): only on wide desktop windows */
 export function SideBanners() {
