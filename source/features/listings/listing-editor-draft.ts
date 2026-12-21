@@ -1,7 +1,8 @@
+import { binaryAttribute, binaryValue, numericAttribute } from "./editor-attributes";
 import { editorDefaults, editorKey, editorSelectedIndex, salaryPreview, scheduleValue, supportedEditorFields } from "./listing-editor-fields";
 import { salaryLabel } from "./listing-facts";
 import { isJobCategory } from "@/features/search/price-range";
-import { APARTMENTS_CATEGORY, APARTMENT_RENT_OPTION, APARTMENT_TRANSACTION_FIELD } from "@/features/search/property-filter-fields";
+import { getPropertyFilterFields, RENT_PERIOD_FIELD } from "@/features/search/property-filter-fields";
 import { emptyPlate, parsePastedPlate, plateFromListing, plateNumberText, REGISTRATION_PLATES_CATEGORY } from "./registration-plates";
 import { emptyMobileNumber, mobileNumberFromListing, mobileNumberText, MOBILE_NUMBER_FIELD, MOBILE_NUMBERS_CATEGORY, MOBILE_OPERATOR_FIELD, validMobileNumber } from "./mobile-numbers";
 import type { EditableListing, ListingFieldOption } from "./edit-api";
@@ -64,17 +65,20 @@ export function listingEditorValues(draft: EditorDraft, variant: AdType, categor
   const validPlate = plateCategory ? parsePastedPlate(plateNumberText(plateDraft)) : null;
   const mobileNumber = mobileNumberCategory && validMobileNumber(mobileNumberDraft) ? mobileNumberDraft : undefined;
   const generatedNumberText = validPlate ? plateNumberText(validPlate) : mobileNumber ? mobileNumberText(mobileNumber) : "";
-  const fieldOptions = supportedEditorFields(data.category, categoryFields);
-  const callField = fieldOptions.find(option => editorKey(data.category, option) === "call_schedule");
-  const periodField = !isLost ? fieldOptions.find(option => editorKey(data.category, option) === "salary_period") : undefined;
   /** Select: the stored value may be the option text (an existing ad), the form works with the option index */
   const selectedIndex = (option: ListingFieldOption) => {
     const value = fieldValues[option.id] ?? "";
     return editorSelectedIndex(data.category, option, value);
   };
-  const apartmentTransaction = fieldOptions.find(option => option.id === APARTMENT_TRANSACTION_FIELD);
-  const apartmentRental = data.category === APARTMENTS_CATEGORY
-    && apartmentTransaction !== undefined && selectedIndex(apartmentTransaction) === APARTMENT_RENT_OPTION;
+  // Follow the same transaction dependency as search, including saved option labels on edits.
+  const rentalRule = getPropertyFilterFields(data.category).find(field => field.kind === "rentPeriod")?.requires;
+  const transaction = rentalRule && categoryFields.find(option => option.id === rentalRule.id);
+  const propertyRental = !!transaction && selectedIndex(transaction) === rentalRule.value;
+  const fields = supportedEditorFields(data.category, categoryFields);
+  const fieldOptions = rentalRule && transaction && !propertyRental
+    ? fields.filter(option => option.id !== RENT_PERIOD_FIELD) : fields;
+  const callField = fieldOptions.find(option => editorKey(data.category, option) === "call_schedule");
+  const periodField = !isLost ? fieldOptions.find(option => editorKey(data.category, option) === "salary_period") : undefined;
   const checked = (option: ListingFieldOption) => ["1", "true", "on", "yes"].includes((fieldValues[option.id] ?? "").trim().toLowerCase());
   const operatorField = mobileNumberCategory ? fieldOptions.find(option => option.id === MOBILE_OPERATOR_FIELD) : undefined;
   const operatorName = operatorField?.options.find(option => option.index === selectedIndex(operatorField))?.value;
@@ -85,18 +89,19 @@ export function listingEditorValues(draft: EditorDraft, variant: AdType, categor
 
   function valueForField(option: ListingFieldOption) {
     if (mobileNumberCategory && option.id === MOBILE_NUMBER_FIELD) return generatedNumberText;
+    if (binaryAttribute(option)) return binaryValue(option, fieldValues[option.id]);
     if (option.type === "checkbox" && (editorKey(data.category, option) === "deed" || option.code === "condition")) return fieldValues[option.id] || "";
     if (option.type === "checkbox") return checked(option) ? "1" : "";
     if (option.options.length) return selectedIndex(option);
     const value = (fieldValues[option.id] ?? "").trim();
-    return editorKey(data.category, option) === "delivery_fee" ? value.replace(",", ".") : value;
+    return numericAttribute(option) || editorKey(data.category, option) === "delivery_fee" ? value.replace(",", ".") : value;
   }
   const periodValue = periodField && valueForField(periodField);
   const periodLabel = salaryLabel(periodField?.options.find(item => item.index === periodValue)?.value ?? periodValue);
   return {
     draft, variant, typeConfig, isLost, priceLabel, plateCategory, mobileNumberCategory, shortMobileForm,
     generatedCover, validPlate, mobileNumber, generatedNumberText, fieldOptions, callField, periodField,
-    selectedIndex, apartmentRental, checked, operatorField, listingTitle, editorFieldOptions,
+    selectedIndex, propertyRental, checked, operatorField, listingTitle, editorFieldOptions,
     requiredMobileOptions, optionalMobileOptions, valueForField, periodLabel,
   };
 }
@@ -187,6 +192,8 @@ export function listingPreview(editor: ListingEditorValues, {
     specs: editorFieldOptions.flatMap(option => {
       const value = valueForField(option);
       if (!value || option.code === "contact_number" || editorKey(data.category, option) === "call_schedule") return [];
+      const flag = binaryAttribute(option);
+      if (flag) return [{ label: flag.label, value: value === "1" ? flag.yes : flag.no }];
       const text = option.options.find(item => item.index === value)?.value ??
         (option.type === "checkbox" ? value === "1" ? "Bəli" : "Xeyr" : value);
       return [{ label: option.title, value: String(text) }];

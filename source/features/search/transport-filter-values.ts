@@ -305,10 +305,23 @@ function explicitRangeValue(item: TransportListing, field: TransportFilterField)
   }
 }
 
+// The legacy form accepts text for measurements. Only a unit appropriate
+// to this field may be stripped, and only when the whole value is one reading.
+function storedMeasurement(raw: string, kind: TransportFilterField["kind"]) {
+  if (kind === "year") return numberValue(raw.replace(/\s*(?:-?(?:ci|cu)\s*)?il$/iu, ""));
+  if (kind === "mileage") return numberValue(raw.replace(/\s*(?:km|kilometr)$/iu, ""));
+  if (kind === "engine") {
+    const litres = raw.match(/^(\d+(?:[.,]\d{1,3})?)\s*(?:litr|l)$/iu);
+    if (litres) return Math.round(Number(litres[1].replace(",", ".")) * 1000);
+    return numberValue(raw.replace(/\s*(?:sm\s*[³3]|cc)$/iu, ""));
+  }
+  return numberValue(raw);
+}
+
 function rangeValue(item: TransportListing, field: TransportFilterField) {
   const raw = typeof field.id === "number" ? item.formFieldValues?.[field.id]?.toString().trim() : undefined;
   if (raw) {
-    const value = numberValue(raw);
+    const value = storedMeasurement(raw, field.kind);
     if (field.kind === "year" && (value === undefined || !Number.isInteger(value) || value < 1900 || value > 2099)) return;
     if (field.kind === "engine" && (value === undefined || value < 25 || value > 30000)) return;
     return value;

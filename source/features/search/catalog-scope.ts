@@ -11,7 +11,7 @@ export function datingPrimaryFields(keys: readonly string[]) {
 export const ageLimits = { min: 18, max: 80 };
 
 export function usesCatalogForm(id?: string) {
-  // Personal goods, home, hobbies, children, pets and jobs. Lost items have their own fields.
+  // Dedicated editors for services, electronics and lost items own their own fields.
   return !!id && Object.hasOwn(formFields, id);
 }
 
@@ -21,7 +21,14 @@ export function isCatalogAttribute(id: string) {
 
 // Public form-elements/inputs IDs per leaf. Parsing runs before the asynchronous
 // facet response, so reject stale fields from another category even on shared URLs.
+// Only merchandise leaves use the generic condition and delivery checkboxes.
+// Other generic leaves (jobs, lost items, restaurants) receive the same
+// placeholders from the API even though they are not product categories.
+const generalGoods = new Set(["34", "36", "37", "38", "39", "40", "41", "42",
+  "43", "44", "45", "47", "49", "52", "53", "55"]);
 const formFields: Readonly<Record<string, readonly number[]>> = {
+  ...Object.fromEntries([...generalGoods].map(id => [id, [8, 9]])),
+  28: [7, 8, 9],
   111: [94, 95, 96, 65, 97, 98, 8, 9],
   112: [99, 46, 100, 8, 9],
   113: [101, 46, 102, 8, 9],
@@ -95,6 +102,6 @@ const unrelatedOsCategories = new Set(["6", "34", "8", "36", "9", "37"]);
 
 export function supportsIndexedFacet(categoryId: string | undefined, id: number, applied: boolean) {
   if (categoryId === LOST_ITEMS) return false;
-  if (usesCatalogForm(categoryId)) return hasCatalogField(categoryId, id);
+  if (categoryId && usesCatalogForm(categoryId) && !generalGoods.has(categoryId)) return hasCatalogField(categoryId, id);
   return applied || id !== 2 || !categoryId || !unrelatedOsCategories.has(categoryId);
 }

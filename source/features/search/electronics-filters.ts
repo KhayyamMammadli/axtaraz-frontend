@@ -4,7 +4,7 @@ import { AD_TYPES } from "@/features/listings/ad-types";
 import type { SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY } from "./audio-product-types";
 import { laptopGraphics, laptopProcessor, laptopProcessorLabel, laptopScreenSize } from "./laptop-specs";
-import { PHONE_CATEGORY, PHONE_STORAGE_FIELD, phoneCondition, phoneMemory, phoneModelName, publishedPhoneRam } from "./phone-specs";
+import { PHONE_CATEGORY, PHONE_STORAGE_FIELD, SIM_CARD_FIELD, TABLET_CATEGORY, noSim, phoneCondition, phoneMemory, phoneModelName, publishedPhoneRam } from "./phone-specs";
 import { MOBILE_NUMBERS_CATEGORY, MOBILE_OPERATOR_FIELD } from "@/features/listings/mobile-numbers";
 import { declaredDelivery, describedDelivery } from "./listing-delivery";
 import {
@@ -193,6 +193,17 @@ export const ELECTRONICS_ROOT_CATEGORY = "2";
 export const televisionFields = new Set(["el_screen", "el_panel", "el_resolution", "el_smart"]);
 
 const declared = (id: string, label: string, native: number): Field => ({ id, label, native, advanced: true, read: () => [] });
+// SIM is a free-text field in the phone and tablet forms. A numeric entry
+// here is a count, not a select-option ID.
+const simCard: Field = {
+  ...declared("el_sim", "SIM-kart", SIM_CARD_FIELD),
+  readNative: value => {
+    if (noSim.test(clean(value))) return ["Yoxdur"];
+    if (/^[12]$/.test(value)) return [value + " SIM"];
+    return /^\d+$/.test(value) ? [] : [value];
+  },
+};
+
 const connection: Field = {
   id: "el_connection", label: "Qoşulma", native: 47, advanced: true,
   read: audioConnection, readNative: nativeAudioConnection,
@@ -201,7 +212,7 @@ const model = (native: number, read: Field["read"]): Field => ({ id: "el_model",
 const electronicsFields: Record<string, readonly Field[]> = {
   [PHONE_CATEGORY]: [
     phoneBrand, phoneModel, storage("mobile", PHONE_STORAGE_FIELD), { ...ram, advanced: false }, phoneConditionField,
-    declared("el_color", "Rəng", 42), declared("el_sim", "SIM-kart", 44),
+    declared("el_color", "Rəng", 42), simCard,
   ],
   [LAPTOP_CATEGORY]: [
     brand(50), storage("computer"), { ...ram, advanced: false },
@@ -234,11 +245,17 @@ const electronicsFields: Record<string, readonly Field[]> = {
       readNative: value => watchSize({ title: /^\d+$/.test(value) ? `${value} mm` : value, description: "" }) },
     condition, declared("el_color", "Korpus rəngi", 64),
   ],
-  "78": [
+  [TABLET_CATEGORY]: [
     productType(66, [["Planşetlər", /\b(?:planset|ipad|tablet)\b/], ["Elektron kitablar", /\b(?:kindle|elektron kitab)\b/]]),
     brand(35), model(67, tabletModel), storage("mobile", 52), { ...ram, advanced: false },
-    { id: "el_connection", label: "Şəbəkə", read: tabletConnection },
-    condition, declared("el_color", "Rəng", 68), declared("el_sim", "SIM-kart", 44),
+    { id: "el_connection", label: "Şəbəkə", read: evidence => {
+      const labels = tabletConnection(evidence);
+      const sim = clean(String(evidence.item.formFieldValues?.[SIM_CARD_FIELD] ?? ""));
+      if (noSim.test(sim)) return labels.filter(label => label !== "Mobil şəbəkə");
+      if (/^(?:[12]|beli|var|(?:[12]|nano|mini|micro|e)?[- ]?sim)$/.test(sim) && !labels.includes("Mobil şəbəkə")) labels.push("Mobil şəbəkə");
+      return labels;
+    } },
+    condition, declared("el_color", "Rəng", 68), simCard,
   ],
   "67": [
     productType(48, [["Monitorlar və ekranlar", /\bmonitor\b/], ["Videokartlar", /\b(?:videokart|gpu)\b/], ["Prosessorlar (CPU)", /\b(?:prosessor|cpu)\b/]]),
@@ -308,23 +325,25 @@ export function electronicsInventory(filters: SearchFilters, catalog: readonly L
   const fields = getElectronicsFilterFields(filters.categoryId);
   const selected = fields.filter(field => filters.attrs?.[field.id]?.length);
   const isPhone = filters.categoryId === PHONE_CATEGORY;
+  const storageField = isPhone ? PHONE_STORAGE_FIELD : filters.categoryId === TABLET_CATEGORY ? 52 : undefined;
 
   function inspect(item: Device) {
     const evidence: Evidence = { item, title: clean(item.title), description: clean(item.description ?? "") };
     const phoneBrands = isPhone ? labelsFor(phoneBrand, evidence, catalog) : undefined;
     if (phoneBrands?.length === 1) evidence.phoneBrand = phoneBrands[0];
     const otherTvType = filters.categoryId === TV_CATEGORY && !labelsFor(tvType, evidence, catalog).some(label => slug(label) === "televizorlar");
-    const rawStorage = isPhone ? item.formFieldValues?.[PHONE_STORAGE_FIELD]?.toString().trim() : undefined;
-    const options = rawStorage ? catalog.find(field => field.id === PHONE_STORAGE_FIELD)?.options : undefined;
+    const rawStorage = storageField ? item.formFieldValues?.[storageField]?.toString().trim() : undefined;
+    const options = rawStorage ? catalog.find(field => field.id === storageField)?.options : undefined;
     const storage = options?.find(option => option.index === rawStorage)?.value ?? rawStorage;
-    const memory = isPhone ? phoneMemory(evidence.title, evidence.description, clean(storage ?? "")) : undefined;
+    // A tablet may store both values in the single capacity field (e.g. 8/128 GB).
+    const memory = isPhone || /[+/]/.test(storage ?? "") ? phoneMemory(evidence.title, evidence.description, clean(storage ?? "")) : undefined;
     const values = new Map(fields.map(field => {
       if (phoneBrands && field === phoneBrand) return [field.id, phoneBrands];
       if (memory && field.id === "el_storage") return [field.id, found(memory.storage)];
       if (memory && field.id === "el_ram") return [field.id, found(memory.ram)];
       return [field.id, televisionFields.has(field.id) && otherTvType ? [] : labelsFor(field, evidence, catalog)];
     }));
-    if (memory && !memory.hasRamEvidence && item.adType === "offer") {
+    if (isPhone && memory && !memory.hasRamEvidence && item.adType === "offer") {
       values.set("el_ram", found(publishedPhoneRam(values.get("el_brand")?.[0], values.get("el_model")?.[0], memory.storage)));
     }
     return values;

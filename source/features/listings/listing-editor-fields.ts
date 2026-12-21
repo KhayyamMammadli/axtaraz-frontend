@@ -1,3 +1,4 @@
+import { numericError } from "./editor-attributes";
 import { interval, overlappingDays, type Schedule } from "@/features/ownerships/business-schedule";
 import { normalizeCatalogText } from "@/features/search/catalog-option-matching";
 import { APARTMENTS_CATEGORY } from "@/features/search/property-filter-fields";
@@ -34,6 +35,9 @@ export function editorSelectedIndex(category: string, field: ListingFieldOption,
 // Both mutation proxies still require a number and cannot persist an empty negotiated salary.
 // A newly published checkbox must not submit a contradictory price with a stale draft flag.
 export function supportedEditorFields(category: string, options: ListingFieldOption[]) {
+  if (["31", "32", "46", "48", "51", "54"].includes(category)) {
+    return options.filter(field => field.required || (field.id !== 8 && field.id !== 9));
+  }
   return isJobCategory(category) ? options.filter(option => option.code !== "salary_negotiable") : options;
 }
 
@@ -103,6 +107,8 @@ export function editorProblem(category: string, options: ListingFieldOption[], v
   const selected = new Map<FieldKey, string>();
   for (const option of options) {
     const key = editorKey(category, option);
+    const error = numericError(option, values[option.id] ?? "");
+    if (error) return error;
     if (!key) continue;
     const value = values[option.id]?.trim();
     if (value) selected.set(key, option.options.find(item => item.index === value)?.value ?? value);

@@ -2,7 +2,7 @@ import { documentEvidence } from "./property-record";
 import { AD_TYPE_VALUES } from "@/features/listings/ad-types";
 import { clearIrrelevantFilters } from "./filter-relevance";
 import { discoveryFields } from "./discovery-filters";
-import { AGE_FIELD, ageLimits, DATING_CATEGORY, catalogFieldKey, hasCatalogField, LOST_ITEMS, usesCatalogForm } from "./catalog-scope";
+import { AGE_FIELD, ageLimits, DATING_CATEGORY, catalogFieldKey, supportsIndexedFacet, LOST_ITEMS, usesCatalogForm } from "./catalog-scope";
 import { lostItemFields } from "./lost-item-filters";
 import type { SearchFilters } from "./api";
 import { normalizeFilterNumber } from "./filter-number";
@@ -122,7 +122,7 @@ export function parseFilters(input: UrlParams): SearchFilters {
       const electronics = electronicsFields.find(field => field.id === attr[1]);
       const raw = [value].flat();
       const native = /^\d+$/.test(attr[1]);
-      if (native && catalog && !hasCatalogField(filters.categoryId, Number(attr[1]))) continue;
+      if (native && catalog && !supportsIndexedFacet(filters.categoryId, Number(attr[1]), true)) continue;
       if (native && (propertyFields.length || transportFields.length) && !field && !transport) continue;
       if (native && filters.categoryId === LOST_ITEMS) continue;
       if (/^(form|text)_/.test(attr[1]) && catalogFieldKey(filters.categoryId, Number(attr[1].split("_")[1])) !== attr[1]) continue;
@@ -174,7 +174,7 @@ export function parseFilters(input: UrlParams): SearchFilters {
       const field = propertyFields.find(field => String(field.id) === range[1]);
       const transport = transportFields.find(field => String(field.id) === range[1]);
       if (/^\d+$/.test(range[1])) {
-        if (catalog && !hasCatalogField(filters.categoryId, Number(range[1]))) continue;
+        if (catalog && !supportsIndexedFacet(filters.categoryId, Number(range[1]), true)) continue;
         if ((propertyFields.length || transportFields.length) && !field && !transport) continue;
         if (filters.categoryId === LOST_ITEMS) continue;
       }

@@ -1,3 +1,4 @@
+import { editorProblem } from "./listing-editor-fields";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ListingFieldOption } from "./edit-api";
@@ -80,4 +81,28 @@ test("a lost item's reward is separate from the price and is omitted when disabl
   const enabled = listingEditorValues({ ...draft, rewardEnabled: true }, "lost", []);
   assert.equal(listingPayload(enabled, { ...upload, reward: "25" }).reward_amount, 25);
   assert.equal(listingPreview(enabled, preview).price, "25 ₼ mükafat");
+});
+
+test("negative condition, delivery and remote choices survive preview, payload and untouched edits", () => {
+  for (const [id, category, no] of [[8, "57", "İşlənmiş"], [9, "111", "Yoxdur"], [144, "165", "Xeyr"]] as const) {
+    const options = [field(id, "", { type: "checkbox" })];
+    const draft = initialEditorDraft(options, undefined, category);
+    for (const [raw, answer] of [["", ""], ["1", "1"], ["0", "0"], [no, "0"]]) {
+      draft.fieldValues = { [id]: raw };
+      const editor = listingEditorValues(draft, "offer", options);
+      assert.deepEqual(listingPayload(editor, upload).fields, answer ? [{ field_id: id, value: answer }] : []);
+      if (answer === "0") assert.equal(listingPreview(editor, preview).specs?.[0].value, no);
+    }
+  }
+});
+
+test("area decimals normalize, out-of-range numbers are rejected, size labels remain valid", () => {
+  const fields = [field(78, "", { type: "field", min: 0, max: 100000 })];
+  const draft = initialEditorDraft(fields, undefined, "81");
+  draft.fieldValues = { 78: "4,5" };
+  assert.equal(listingPayload(listingEditorValues(draft, "offer", fields), upload).fields[0].value, "4.5");
+  for (const area of ["0", "1,", "500000", "abc"]) assert.ok(editorProblem("81", fields, { 78: area }));
+  const rooms = [field(73, "", { type: "field", min: 1, max: 20 })];
+  for (const count of ["1.5", "21", "0"]) assert.ok(editorProblem("79", rooms, { 73: count }));
+  assert.equal(editorProblem("111", [field(65, "", { type: "field" })], { 65: "XL" }), undefined);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { PublicPreview } from "@/components/public-preview";
 import { ProductDetail } from "./product-detail";
 import { editorDefaults, editorProblem } from "./listing-editor-fields";
@@ -10,6 +11,8 @@ import { useRouter } from "next/navigation";
 import { useBusinessOptions } from "@/features/ownerships/use-business-options";
 import { usePlaces } from "./use-places";
 import { CityMetroFields } from "./city-metro-fields";
+import { propertyLocationEditor } from "./property-location-editor";
+import { PropertyLocationFields } from "./property-location-fields";
 import { PlateNumberFields } from "./plate-number-fields";
 import { PlatePreview } from "./plate-preview";
 import { PlateLayoutControl } from "./plate-viewer";
@@ -37,6 +40,8 @@ import { ListingCategoryPicker } from "./listing-category-picker";
 import { ListingCategoryField } from "./listing-category-field";
 import { useListingDraft } from "./use-listing-draft";
 import { useListingPhotos } from "./use-listing-photos";
+
+const DescriptionPicker = dynamic(() => import("./description-picker").then(module => module.DescriptionPicker));
 
 /** A stable default: a new [] on every render would restart the loading of the category inputs */
 const NO_FIELD_OPTIONS: ListingFieldOption[] = [];
@@ -298,16 +303,30 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       <p id="listing-mobile-number-hint" className={styles.help}>Tam nömrəni yapışdıra bilərsiniz.</p>
     </fieldset>
   </div>;
+  const cityLabel = cities.options.find(city => city.value === data.city)?.label ?? "";
+  const placement = propertyLocationEditor(draft, fieldOptions, cityLabel);
+  const addressLocation = placement?.field ? undefined : placement;
+  const descriptionPicker = data.category && !fieldsLoading && !fieldError && (!isLost || ["48", "116"].includes(data.category))
+    ? <DescriptionPicker key={data.category} category={data.category} values={fieldValues}
+        variant={variant} nativeIds={fieldOptions.map(option => option.id)}
+        description={data.description} onChange={description => { dirty.current = true; updateData({ description }); }}/>
+    : null;
   const cityFields = {
     idPrefix: "listing", cities, city: data.city, metro: subway, cityRequired: true,
-    onCityChange: (value: string) => { setDraft(current => ({ ...current, data: { ...current.data, city: value }, subway: "" })); },
+    onCityChange: (value: string) => {
+      setDraft(current => {
+        const next = placement ? placement.write(current, placement.street) : current;
+        return { ...next, data: { ...next.data, city: value }, subway: "" };
+      });
+    },
     onMetroChange: (subway: string) => setDraft(current => ({ ...current, subway })),
   };
   const storeField = storeOptions.length > 1 || storesError || storesLoading ? <div><label htmlFor="listing-store">Biznes</label><CustomSelect id="listing-store" name="store" label="Biznes" value={data.store} onChange={value => updateData({ store: value })} disabled={storesLoading} options={storeOptions}/>{storesError && <p role="alert">{storesError} <button type="button" onClick={() => setStoresAttempt(value => value + 1)}>Yenidən cəhd et</button></p>}</div> : null;
   const videoField = !loggedIn ? (
     <button type="button" className={styles.guestVideo} onClick={openLogin}>Video əlavə etmək üçün daxil olun</button>
   ) : <VideoField value={videoValue} onChange={setVideoValue} disabled={submitting} listingId={initialListing?.id} savedVideoId={initialListing?.video?.id} premium={initialListing?.level === "premium"}/>;
-  const addressField = <AddressPicker address={data.address} coordinates={coordinates} required={false} onChange={(address, point) => {
+  const addressField = <AddressPicker address={addressLocation?.street ?? data.address} coordinates={coordinates} required={false} onChange={(street, point) => {
+    const address = addressLocation?.withStreet(street) ?? street;
     setDraft(current => ({ ...current, data: { ...current.data, address }, coordinates: point }));
   }}/>;
   const fieldsStatus = fieldsLoading ? <LoadingSpinner label="Xüsusiyyətlər yüklənir"/>
@@ -351,6 +370,18 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   </>;
 
   function renderCategoryField(option: ListingFieldOption) {
+    if (placement?.field === option) {
+      const hasPlace = Object.values(placement.selected).some(Boolean);
+      const required = option.required && !hasPlace;
+      const id = "listing-field-" + option.id;
+      return <label key={option.id} htmlFor={id}>Yerləşmə yeri {required ? <em>*</em> : <small>(istəyə bağlı)</small>}
+        <input id={id} required={required} maxLength={placement.streetLimit} placeholder="Küçə, bina və ya ərazi" value={placement.street}
+          onChange={event => {
+            const text = placement.withStreet(event.target.value);
+            setDraft(current => placement.write(current, text));
+          }} />
+      </label>;
+    }
     return <ListingCategoryField key={option.id} option={option} values={values}
       onScheduleChange={() => { dirty.current = true; }}
       onChange={value => setDraft(current => ({
@@ -414,6 +445,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
                 <label className={styles.full}>Qeyd
                   <textarea maxLength={200} placeholder="Nömrə haqqında əlavə məlumat" {...field("description")}/>
                 </label>
+                {descriptionPicker}
                 {optionalMobileOptions.map(renderCategoryField)}
                 {storeField}
                 <CityMetroFields {...cityFields} showCity={false} />
@@ -452,12 +484,22 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           </label>}
           {periodField && renderCategoryField(periodField)}
           <CityMetroFields {...cityFields} className={styles.location} />
+          {placement && !fieldsLoading && !fieldError && <PropertyLocationFields location={placement} onChange={text => {
+            const limit = placement.field?.max;
+            if (limit && limit > 0 && text.length > limit) {
+              setError("Yerləşmə yeri üçün mətn çox uzundur. Küçə və bina məlumatlarını qısaldın.");
+              return;
+            }
+            dirty.current = true;
+            setDraft(current => placement.write(current, text));
+          }} />}
           {storeField}
           {isLost && <>
             <label>İtmə vaxtı (Bakı vaxtı) <em>*</em><input required type="datetime-local" {...field("lostAt")}/></label>
             <label>Təxmini aralığın sonu (istəyə bağlı)<input type="datetime-local" {...field("approximateAt")}/></label>
           </>}
           <label className={styles.full}>{typeConfig.descriptionLabel} <em>*</em><div className={styles.textarea}><textarea required maxLength={200} placeholder="Ətraflı məlumat əlavə edin" {...field("description")}/><span>{data.description.length}/200</span></div></label>
+          {descriptionPicker}
         </div>
           {isLost && <div className={styles.reward}>
             <Gift className={styles.rewardIcon} size={44}/>
@@ -509,7 +551,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       <aside ref={previewRef} id="listing-mobile-preview" className={`${styles.preview} ${previewOpen ? styles.previewOpen : ""}`} role={mobileViewport ? "dialog" : undefined} aria-modal={mobileViewport && previewOpen ? true : undefined} aria-label="Elanın önbaxışı" inert={mobileViewport && !previewOpen}><header className={styles.mobilePreviewHeader}><button ref={previewBack} type="button" onClick={closePreview} aria-label="Redaktəyə qayıt"><ArrowLeft size={20}/></button><strong>Elanınız belə görünəcək</strong></header>
         <PublicPreview>
           <ProductDetail draft related={[]} listing={listingPreview(values, {
-            photos, categoryLabel, cityLabel: cities.options.find(city => city.value === data.city)?.label || "",
+            photos, categoryLabel, cityLabel,
             stations: stations.data, videoValue, contactPhone, ownerLogo, accountName, selectedStore,
             salaryNegotiable: initialListing?.salaryNegotiable,
           })}/>

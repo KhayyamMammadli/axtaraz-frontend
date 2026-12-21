@@ -36,7 +36,7 @@ const districts = propertyTerritories.map(([code, label, city, names]) => {
     settlements: [...names, ...(propertyNeighborhoods[code] ?? [])].map(name => ({
       id: settlementAliases[`${id}-${placeId(name)}`] ?? `${id}-${placeId(name)}`, name, districtId: id, city,
       pattern: placePattern(name, (districtPlaceNames.has(normalizePlace(name)) || ambiguousSettlementNames.includes(normalizePlace(name)))
-        ? String.raw` (?:q|qesebe\w*|kend\w*)` : locationEnding),
+        ? String.raw` (?:q|qesebe\w*|kend\w*|erazisi)` : locationEnding),
       alternate: name === "Səngəçal" ? placePattern("Sanqaçal", locationEnding) : undefined,
     })),
   };
@@ -144,7 +144,7 @@ export function propertyGeography(item: Listing): { district?: string; settlemen
     const scope = explicit?.id ?? inferredDistrict;
     const nearby = settlements.filter(place => (!scope || place.districtId === scope) && (place.pattern.test(text) || place.alternate?.test(text)));
     const specific = nearby.filter(place => !nearby.some(other =>
-      other !== place && normalizePlace(other.name).endsWith(` ${normalizePlace(place.name)}`)));
+      other.name.length > place.name.length && ` ${normalizePlace(other.name)} `.includes(` ${normalizePlace(place.name)} `)));
     const settlement = unambiguous(specific, city);
     if (settlement) return { district: settlement.districtId, settlement: settlement.id };
     if (!inferredDistrict) {

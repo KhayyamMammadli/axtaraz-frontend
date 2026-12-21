@@ -1,6 +1,7 @@
 import type { Listing } from "@/features/listings/data";
 import type { ListingFieldOption } from "@/features/listings/edit-api";
 import type { SearchFilters } from "./api";
+import { binaryAttribute } from "@/features/listings/editor-attributes";
 import { declaredDelivery, describedDelivery } from "./listing-delivery";
 import { lostItemFields, matchesLostItem } from "./lost-item-filters";
 import { matchesCatalogOption, normalizeCatalogText } from "./catalog-option-matching";
@@ -33,8 +34,9 @@ export function catalogFilters(categoryId: string, form: ListingFieldOption[]): 
       return [{ ...common, id: `text_${id}`, kind: "text", options: {} }];
     }
     if (type !== "select" && type !== "checkbox") return [];
+    const binary = binaryAttribute(field);
     const options = type === "checkbox"
-      ? id === 8 ? { "1": "Yeni", "0": "İşlənmiş" } : { "1": "Var", "0": "Yoxdur" }
+      ? { "1": binary?.yes ?? "Var", "0": binary?.no ?? "Yoxdur" }
       : Object.fromEntries(field.options.filter(option => !option.disabled).map(option => [option.index, option.value]));
     return Object.keys(options).length ? [{ ...common, id: `form_${id}`, kind: "choice", options }] : [];
   });
@@ -74,7 +76,7 @@ function matchesChoice(item: CatalogListing, field: CatalogFilter, selected: str
   if (id === 8 || id === 9 || id === 144) {
     if (raw) {
       const label = normalizeCatalogText(raw);
-      if (id === 8 && (label === "yeni" || label === "islenmis")) return selected.includes(label === "yeni" ? "1" : "0");
+      if (id === 8 && (label === "yeni" || label === "islenmis" || label === "surulmus")) return selected.includes(label === "yeni" ? "1" : "0");
     }
     const flag = raw ? declaredDelivery(raw) : booleanEvidence(id, item.title, item.description ?? "");
     return flag !== undefined && selected.includes(flag ? "1" : "0");

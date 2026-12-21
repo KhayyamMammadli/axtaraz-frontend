@@ -93,10 +93,12 @@ export async function getEditableListing(id: string, token: string): Promise<Edi
   const longitude = product.longitude == null ? NaN : Number(product.longitude);
   const coordinates = Number.isFinite(latitude) && Math.abs(latitude) <= 90 &&
     Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : null;
-  const fields: ListingField[] = Array.isArray(product.fields) ? product.fields.flatMap((field: { field_id?: number; value?: unknown }) =>
-    Number.isSafeInteger(field?.field_id) && (typeof field.value === "string" || typeof field.value === "number")
-      ? [{ field_id: Number(field.field_id), value: String(field.value) }]
-      : []) : [];
+  const fields: ListingField[] = Array.isArray(product.fields) ? product.fields.flatMap((field: { field_id?: number; value?: unknown }) => {
+    if (!Number.isSafeInteger(field?.field_id)) return [];
+    const id = Number(field.field_id);
+    const value = typeof field.value === "boolean" && [8, 9, 144].includes(id) ? Number(field.value) : field.value;
+    return typeof value === "string" || typeof value === "number" ? [{ field_id: id, value: String(value) }] : [];
+  }) : [];
 
   return {
     id: payload.id,
