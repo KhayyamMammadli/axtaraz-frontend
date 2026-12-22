@@ -4,6 +4,7 @@ import { SearchMark } from "@/components/search-mark";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, ImagePlus, RotateCcw, X } from "lucide-react";
+import { CameraButton } from "@/features/uploads/camera-button";
 import { searchByPhoto } from "./search";
 import { fullCrop, isFullCrop, type Crop } from "./crop";
 import { CropEditor } from "./crop-editor";
@@ -124,18 +125,20 @@ export function ImageSearch({ onOpen, triggerClassName = "", searchFilters, cate
           </label>}
           <div className={styles.cropActions}>
             <button type="button" className={styles.secondary} disabled={pending} onClick={() => input.current?.click()}><ImagePlus size={17}/> Başqa şəkil</button>
+            <CameraButton className={styles.secondary} disabled={pending} onPhoto={file => void select(file)}/>
             <button type="button" className={styles.secondary} disabled={pending || isFullCrop(crop)}
               onClick={() => setCrop(fullCrop)}><RotateCcw size={16}/> Bütün şəkil</button>
             <button type="button" className={styles.primary} disabled={pending || decoding} onClick={() => void runSearch()}>
               <SearchMark size={17}/> {isFullCrop(crop) ? "Şəkillə axtar" : "Seçilən hissəni axtar"}
             </button>
           </div>
-        </> : <button type="button" className={styles.upload} onClick={() => input.current?.click()}
+        </> : <><button type="button" className={styles.upload} onClick={() => input.current?.click()}
           onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; }}
           onDrop={event => { event.preventDefault(); select(event.dataTransfer.files[0]); }}>
           <ImagePlus size={26} aria-hidden="true"/>
           <span><strong>Şəkil seç</strong><small>və ya şəkli bura sürüklə · JPG, PNG, WebP · 20 MB-dək</small></span>
-        </button>}
+        </button>
+        <CameraButton className={styles.camera} disabled={decoding} onPhoto={file => void select(file)}/></>}
         {decoding && <p role="status" className={styles.tip}>Şəkil hazırlanır…</p>}
         {error && <p className={styles.error} role="alert">{error}</p>}
       </div>

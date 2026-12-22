@@ -2,6 +2,7 @@
 
 import { Fragment, useRef } from "react";
 import { ImagePlus, RefreshCw, X } from "lucide-react";
+import { CameraButton } from "@/features/uploads/camera-button";
 import { imageSlot, insertPhoto, maxPostImages } from "./article-images";
 import styles from "./article-editor.module.css";
 
@@ -23,9 +24,14 @@ export function ArticleEditor({ content, pictures, gallerySize, onChange, prepar
   const selection = useRef({ index: 0, cursor: 0, replace: false });
   const count = segments.length - 1;
 
-  function pick(index: number, replace = false) {
+  /** Remembers where the next photo goes */
+  function place(index: number, replace = false) {
     const field = inputs.current[index];
     selection.current = { index, replace, cursor: field?.selectionStart ?? segments[index].length };
+  }
+
+  function pick(index: number, replace = false) {
+    place(index, replace);
     picker.current?.click();
   }
 
@@ -79,9 +85,13 @@ export function ArticleEditor({ content, pictures, gallerySize, onChange, prepar
           segments[i] = event.target.value.replaceAll(imageSlot, "");
           onChange(segments.join(imageSlot), pictures);
         }}/>
-      <button type="button" className={styles.insert} disabled={count + gallerySize >= maxPostImages - 1} onClick={() => pick(i)}>
-        <ImagePlus size={17}/>Şəkil əlavə et
-      </button>
+      <div className={styles.actions}>
+        <button type="button" className={styles.insert} disabled={count + gallerySize >= maxPostImages - 1} onClick={() => pick(i)}>
+          <ImagePlus size={17}/>Şəkil əlavə et
+        </button>
+        <CameraButton className={styles.insert} disabled={count + gallerySize >= maxPostImages - 1}
+          onOpen={() => place(i)} onPhoto={add}/>
+      </div>
       {i < count && <div className={styles.slot}>
         {pictures[i] ? <img alt={pictures[i]?.name} src={pictures[i]?.url}/> : <p>Şəkli yenidən seçin</p>}
         <div>

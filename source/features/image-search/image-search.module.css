@@ -61,6 +61,24 @@
 .upload:hover { border-color: var(--brand-logo); background: var(--brand-blush); }
 .upload span { display: grid; gap: 4px; text-align: left; }
 .upload small { color: #667287; }
+.camera {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  border: 1px solid var(--brand-logo);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--brand-logo);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.camera:hover, .camera:focus-visible { background: var(--brand-blush); }
+.camera:disabled { opacity: .55; cursor: default; }
 .status, .error {
   display: flex;
   align-items: center;

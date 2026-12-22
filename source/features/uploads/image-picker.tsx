@@ -2,6 +2,7 @@
 
 import { ImagePlus } from "lucide-react";
 import { useId, useState, type Ref } from "react";
+import { CameraButton } from "./camera-button";
 import styles from "./image-picker.module.css";
 
 type ImagePickerProps = {
@@ -15,6 +16,11 @@ type ImagePickerProps = {
 export function ImagePicker({ title, hint, multiple, inputRef, onSelect }: ImagePickerProps) {
   const [dragging, setDragging] = useState(false);
   const hintId = useId();
+  function addPhoto(file: File) {
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    onSelect(transfer.files);
+  }
   return (
     <div className={styles.picker} data-dragging={dragging || undefined}
       onDragOver={event => {
@@ -31,8 +37,9 @@ export function ImagePicker({ title, hint, multiple, inputRef, onSelect }: Image
       <div>
         <strong>{title}</strong>
         <span id={hintId}>{hint}</span>
+        <CameraButton className={styles.camera} onPhoto={addPhoto} />
       </div>
-      <input type="file" ref={inputRef} accept="image/jpeg,image/png" multiple={multiple}
+      <input type="file" data-files ref={inputRef} accept="image/jpeg,image/png" multiple={multiple}
         aria-label={title} aria-describedby={hintId}
         onChange={event => {
           const input = event.currentTarget;

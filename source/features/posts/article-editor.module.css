@@ -10,6 +10,7 @@
 .editor button:hover { background: var(--brand-blush); }
 .editor button:focus-visible { outline: 2px solid var(--brand); }
 .editor .insert { background: var(--brand-blush); padding-inline: 13px; margin: 8px 0 2px; }
+.actions { display: flex; flex-wrap: wrap; column-gap: 8px; }
 .insert svg { color: var(--brand); }
 .slot { border: 1px solid var(--line); border-radius: 14px; padding: 8px; justify-content: space-between; flex-wrap: wrap; margin: 10px 0; }
 .slot img { width: min(42%, 158px); height: 92px; object-fit: contain; background: var(--soft); border-radius: 9px; }
