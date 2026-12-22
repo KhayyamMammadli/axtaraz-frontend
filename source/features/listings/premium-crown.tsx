@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import styles from "./premium-crown.module.css";
+import { useInViewMotion } from "./in-view-motion";
 
 const crownShape = "M3.2 7.6 8 11.2l4-5.6 4 5.6 4.8-3.6L19 16H5Z";
 
@@ -10,9 +11,10 @@ export function PremiumCrown() {
   const gradientId = `${id}-gold`;
   const clipId = `${id}-clip`;
   const gold = `url(#${gradientId})`;
+  const ref = useInViewMotion<HTMLSpanElement>();
 
   return (
-    <span className={styles.crown} aria-hidden="true">
+    <span ref={ref} className={styles.crown} aria-hidden="true">
       <svg viewBox="0 0 24 20" focusable="false">
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">

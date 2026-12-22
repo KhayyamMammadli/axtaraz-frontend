@@ -150,7 +150,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
         <div className="bcard-avatar-wrap">
           <span className="bcard-avatar" aria-hidden="true">
             {birlik ? <BirlikLogo/> : avatarImage ? (
-              <img key={avatarImage} ref={avatarRef} src={avatarImage} alt="" loading="lazy"
+              <img key={avatarImage} ref={avatarRef} src={avatarImage} alt="" width={68} height={68} loading="lazy"
                 onError={() => setFailedAvatarUrls(failed => failed.includes(avatarImage) ? failed : [...failed, avatarImage])} />
             ) : <span>{business.title.slice(0, 1)}</span>}
           </span>

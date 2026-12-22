@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import styles from "./vip-gem.module.css";
+import { useInViewMotion } from "./in-view-motion";
 
 const gemShape = "M6 3h12l4.5 6L12 21.5 1.5 9Z";
 
@@ -12,9 +13,10 @@ const gemShape = "M6 3h12l4.5 6L12 21.5 1.5 9Z";
 export function VipGem() {
   const id = useId();
   const clipId = `${id}-gem`;
+  const ref = useInViewMotion<SVGSVGElement>();
 
   return (
-    <svg className={styles.gem} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg ref={ref} className={styles.gem} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <defs>
         <clipPath id={clipId}>
           <path d={gemShape} />

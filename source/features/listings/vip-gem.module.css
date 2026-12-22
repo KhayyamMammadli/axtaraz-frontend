@@ -6,7 +6,8 @@
   filter: drop-shadow(0 0 2px #ffbc2966);
 }
 
-.shine {
+/* Only while on the screen (data-motion from in-view-motion.ts) */
+.gem[data-motion] .shine {
   animation: vip-shine 2.8s ease-in-out infinite;
 }
 
@@ -17,5 +18,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shine { animation: none; }
+  .gem[data-motion] .shine { animation: none; }
 }

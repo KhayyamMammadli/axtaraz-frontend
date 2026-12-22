@@ -3,10 +3,10 @@ export function GET() {
 > Azərbaycanda elan, biznes və bloq platforması.
 
 ## Əsas bölmələr
-- Ana səhifə: https://axtar.az/
-- Elan axtarışı: https://axtar.az/full-search
-- Bizneslər: https://axtar.az/ownerships
-- Bloqlar: https://axtar.az/posts
+- [Ana səhifə](https://axtar.az/): premium və son elanlar, seçilmiş bizneslər
+- [Elan axtarışı](https://axtar.az/full-search): kateqoriya, qiymət və yer üzrə axtarış
+- [Bizneslər](https://axtar.az/ownerships): biznes profilləri
+- [Bloqlar](https://axtar.az/posts): faydalı yazılar
 
 ## Dil və mövzu
 - Əsas dil: Azərbaycan dili (az)

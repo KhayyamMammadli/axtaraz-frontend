@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   devIndicators: false,
+  experimental: {
+    // CSS modules are grouped by the routes that use them. The default merged messages, filters and ad editor styles
+    // into chunks the home page also loads (PageSpeed: 60 KB unused, render-blocking CSS)
+    cssChunking: "graph",
+  },
   async headers() {
     return [{
       source: "/((?!api/|_next/).*)",

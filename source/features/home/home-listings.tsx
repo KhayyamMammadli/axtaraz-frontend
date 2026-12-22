@@ -114,7 +114,7 @@ export function HomeListings({ initial, newest, initialTab, banner, numberPrevie
   <FeedTabs active={tab} onChange={change}/>
   {preview && <p id="nomre-kartlari" className={styles.previewNote}>Qeydiyyat nişanı və mobil nömrə yerli sınaq kartlarıdır.</p>}
   {/* Banners of the panel placement "home_feed" after every N ads; the static promo banner while it has none */}
-  <ListingsWithBanners items={displayedItems.slice(0, limit)} previewIds={preview?.map(item => item.id)} placement="home_feed" gridClassName="listing-grid home-listings feed-grid" fallback={banner}/>
+  <ListingsWithBanners items={displayedItems.slice(0, limit)} previewIds={preview?.map(item => item.id)} placement="home_feed" gridClassName="listing-grid home-listings feed-grid" fallback={banner} priorityCount={2}/>
   {loaded&&!pending&&!displayedItems.length&&<p className="empty-state">Bu bölmədə hazırda elan yoxdur.</p>}
   {controls}
   {error && <div className={styles.more}>

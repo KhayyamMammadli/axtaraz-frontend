@@ -1,5 +1,5 @@
 .homePage :global(.section-heading) > a {
-  color: var(--brand-logo);
+  color: var(--brand-text);
 }
 
 .categorySection { padding-block-start: 8px; scroll-margin-top: var(--sticky-filter-offset, 72px); }
@@ -132,7 +132,7 @@
 .homePage :global(.bcard-featured .bcard-cover) { aspect-ratio: 2.8; }
 .homePage :global(.bcard-featured .bcard-head) { margin-top: -32px; }
 .homePage :global(.bcard-featured .bcard-meta) { padding-top: 5px; row-gap: 2px; }
-.homePage :global(.bcard-featured > .bcard-follow) { color: var(--brand-logo); font-size: 12px; }
+.homePage :global(.bcard-featured > .bcard-follow) { color: var(--brand-text); font-size: 12px; }
 @media (max-width: 640px) {
   .homePage :global(.business-section) { padding-top: 13px; }
   .homePage :global(.business-section > .section-heading) { margin-bottom: 9px; }
@@ -144,3 +144,6 @@
   .homePage :global(.bcard-featured .bcard-features) { margin-inline: 10px; padding-block: 3px; }
   .homePage :global(.bcard-featured > .bcard-follow) { height: 32px; }
 }
+
+/* Streamed feed placeholder: one screen high, so the footer stays below the fold until the feed arrives */
+.feedFallback { min-height: 100vh; margin: 0; }

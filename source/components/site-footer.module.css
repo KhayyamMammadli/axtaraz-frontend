@@ -1,4 +1,5 @@
-.footer { background: #fafafb; color: var(--ink); }
+/* --muted is darker here: the default one has only 3.7:1 contrast on this background (WCAG AA wants 4.5:1) */
+.footer { --muted: #626977; background: #fafafb; color: var(--ink); }
 .footer :global(.footer-inner.page-shell-wide) {
   grid-template-columns: minmax(230px, 23%) minmax(0, 1fr);
   gap: 30px clamp(26px, 4vw, 74px);
@@ -13,7 +14,7 @@
 .footer :global(.footer-contact) :is(a,b) { font-weight:500; overflow-wrap:anywhere; }
 .footer :global(.footer-type-tabs) { display:flex; gap:8px; border:none; flex-wrap:wrap; margin:0 0 24px; }
 .footer :global(.footer-type-tabs) button { border:none; padding:10px 16px; min-height:44px; border-radius:24px; font-weight:550; font-size:15px; gap:9px; }
-.footer :global(.footer-type-tabs) button:is(:hover,[aria-selected=true]) { background:var(--brand-blush); color:var(--brand-logo); }
+.footer :global(.footer-type-tabs) button:is(:hover,[aria-selected=true]) { background:var(--brand-blush); color:var(--brand-text); }
 .footer :global(.footer-type-tabs) svg { width:18px; height:18px; }
 .footer :global(.footer-categories) { gap:22px; }
 .footer :global(.footer-categories) > div { gap:8px; }

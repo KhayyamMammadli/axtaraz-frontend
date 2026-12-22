@@ -38,7 +38,9 @@ export async function HomePage(props: HomeProps) {
     <h1 className="sr-only">Axtar.az — elanlar, bizneslər və xidmətlər</h1>
     <DiscoveryTracker />
       <HomeCategoryShortcuts initial={categories} />
-    <Suspense fallback={<p role="status">Elanlar yüklənir…</p>}><HomeContent {...props}/></Suspense>
+    {/* The fallback holds a screen of height: without it the footer showed right under the categories and jumped
+        down when the streamed feed arrived (PageSpeed CLS 0.58 on desktop) */}
+    <Suspense fallback={<p role="status" className={styles.feedFallback}>Elanlar yüklənir…</p>}><HomeContent {...props}/></Suspense>
   </div>;
 }
 

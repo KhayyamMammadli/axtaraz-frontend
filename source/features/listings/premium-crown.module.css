@@ -12,8 +12,9 @@
   height: 100%;
   overflow: visible;
   filter: drop-shadow(0 0 3px #ffb300a6);
-  animation: crown-spin 3.6s cubic-bezier(.45,0,.25,1) infinite;
 }
+/* The loops run only while the crown is on the screen (data-motion from in-view-motion.ts) */
+.crown[data-motion] svg { animation: crown-spin 3.6s cubic-bezier(.45,0,.25,1) infinite; }
 
 .dot {
   fill: #e8590c;
@@ -22,11 +23,11 @@
   fill: #fff3c4;
   opacity: 0;
   filter: drop-shadow(0 0 2px #ff9d00);
-  animation: crown-dot 1.5s linear infinite;
 }
-.centerDot { animation-delay: .3s; }
-.lastDot { animation-delay: .6s; }
-.shine { animation: crown-shine 2.2s ease-in-out infinite; }
+.crown[data-motion] .glow { animation: crown-dot 1.5s linear infinite; }
+.crown[data-motion] .centerDot { animation-delay: .3s; }
+.crown[data-motion] .lastDot { animation-delay: .6s; }
+.crown[data-motion] .shine { animation: crown-shine 2.2s ease-in-out infinite; }
 
 @keyframes crown-spin {
   0% { transform: rotateY(0); }
@@ -42,5 +43,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .crown svg, .glow, .shine { animation: none; }
+  .crown[data-motion] svg, .crown[data-motion] .glow, .crown[data-motion] .shine { animation: none; }
 }

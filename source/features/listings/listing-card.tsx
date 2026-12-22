@@ -21,7 +21,9 @@ import type { PlateLayout } from "./registration-plates";
 import plateStyles from "./plate-preview.module.css";
 import searchStyles from "@/features/search/search-feedback.module.css";
 
-type ListingCardProps = { listing: Listing; profileId?: number; badges?: string[]; favoriteRemoval?: boolean; premiumBox?: boolean; onEdit?: () => void; onDelete?: () => void; onPromote?: () => void; preview?: { plateLayout?: PlateLayout } };
+type ListingCardProps = { listing: Listing; profileId?: number; badges?: string[]; favoriteRemoval?: boolean; premiumBox?: boolean; onEdit?: () => void; onDelete?: () => void; onPromote?: () => void; preview?: { plateLayout?: PlateLayout };
+  /** The card is in the first screen (first home feed cards): its photo is the LCP image, it loads at once */
+  priority?: boolean };
 
 /**
  * The silent 10 second preview of a premium ad's video, a loop over the photo. It plays only while the card is on the
@@ -36,7 +38,7 @@ function AutoplayPreview({ video }: { video: ListingVideo }) {
   return <video ref={ref} className="listing-video-preview" src={video.previewUrl} poster={video.posterUrl} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} />;
 }
 
-export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseAdType(listing.adType)].badge ? [AD_TYPE_CONFIG[parseAdType(listing.adType)].badge!] : [], favoriteRemoval = false, premiumBox = true, onEdit, onDelete, onPromote, preview: previewOptions }: ListingCardProps) {
+export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseAdType(listing.adType)].badge ? [AD_TYPE_CONFIG[parseAdType(listing.adType)].badge!] : [], favoriteRemoval = false, premiumBox = true, onEdit, onDelete, onPromote, preview: previewOptions, priority = false }: ListingCardProps) {
   const sample = process.env.NODE_ENV === "development" && /^sample-\d+-\d+$/.test(listing.slug);
   // Local samples use the standard detail page with browser-only favorites. Other previews remain non-interactive.
   const preview = sample ? undefined : previewOptions;
@@ -83,7 +85,7 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
   // Generated artwork uses the same media slot as an uploaded listing photo.
   const cover = numberArtwork ? <div className={plateStyles.listingVisual} data-mobile-number={mobileNumber && !plate || undefined}>{numberArtwork}</div>
     : sample ? <SampleArtwork categoryId={Number(listing.slug.split("-")[1])} />
-    : <img src={photos[photoIndex] || listing.image} alt={listing.title} loading="lazy" />;
+    : <img src={photos[photoIndex] || listing.image} alt={listing.title} width={350} height={304} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} />;
   return <article className={boxed ? "listing-card listing-card--premium" : levels.includes("vip") ? "listing-card listing-card--vip" : "listing-card"}>
     {!preview && <Link className="listing-hit-area" href={href} prefetch={false} tabIndex={-1} aria-hidden="true"
       target={target} rel="noopener noreferrer" onClick={openListing} />}
