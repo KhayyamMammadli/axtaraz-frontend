@@ -1,6 +1,6 @@
 "use client";
 
-import { useOtpLimit } from "./use-otp-limit";
+import { formatWait, useOtpLimit } from "./use-otp-limit";
 import { AuthForm } from "./auth-form";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -19,6 +19,9 @@ export function ForgotPasswordForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
+
+  // The reason of the limit is not true any more when the countdown ends
+  useEffect(() => { if (!limit.seconds) setError(""); }, [limit.seconds]);
 
   useEffect(() => {
     const previous = takeRecoveryPhone();
@@ -48,11 +51,11 @@ export function ForgotPasswordForm() {
     <label className={styles.field}><span>Mobil nömrə</span><span className={styles.inputWrap}>
       <Phone aria-hidden="true" size={19}/>
       <input type="tel" name="phone" autoComplete="tel-national" inputMode="tel" placeholder="(055) 000-00-00"
-        required disabled={pending} value={phone} pattern={mobileNumberPattern.source} onChange={event => { setPhone(formattedPhoneInput(event.currentTarget)); setError(""); }}/>
+        required disabled={pending} value={phone} pattern={mobileNumberPattern.source} onChange={event => { setPhone(formattedPhoneInput(event.currentTarget)); setError(""); limit.reset(); }}/>
     </span></label>
     <button className={styles.submit} type="submit" disabled={pending || limit.seconds > 0}>
-      {pending ? <LoadingSpinner size="inline" label="Kod göndərilir"/> : limit.seconds ? `Kod göndər (${limit.seconds} san.)` : "Kod göndər"}
+      {pending ? <LoadingSpinner size="inline" label="Kod göndərilir"/> : limit.seconds ? `Kod göndər (${formatWait(limit.seconds)})` : "Kod göndər"}
     </button>
-    <AuthFeedback error={error} onDismiss={() => setError("")}/>
+    <AuthFeedback error={error} wait={limit.seconds} onDismiss={() => setError("")}/>
   </AuthForm>;
 }

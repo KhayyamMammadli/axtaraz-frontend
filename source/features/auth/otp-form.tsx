@@ -1,6 +1,6 @@
 "use client";
 
-import { useOtpLimit } from "./use-otp-limit";
+import { formatWait, useOtpLimit } from "./use-otp-limit";
 import { AuthForm } from "./auth-form";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -41,6 +41,8 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
   const [pending, setPending] = useState<"verify" | "send" | null>(null);
   const [completed, setCompleted] = useState(false);
   const locked = useRef(false);
+  // The reason of the limit is not true any more when the countdown ends
+  useEffect(() => { if (!limit.seconds) setError(""); }, [limit.seconds]);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -70,7 +72,7 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
     if (mode !== "verify") return;
     setTarget(destinationName(loginDestination(new URLSearchParams(window.location.search).get("next"))) ?? "");
   }, [mode]);
-  const resendWait = Math.max(limit.seconds, Math.ceil((retryAt - now) / 1000));
+  const resendWait = Math.max(0, limit.seconds, Math.ceil((retryAt - now) / 1000));
   const remaining = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : null;
 
   useEffect(() => {
@@ -92,6 +94,8 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
     setError("");
     setMessage("");
     setDeadline(0);
+    setRetryAt(0);
+    limit.reset();
   }
 
   async function resend() {
@@ -170,7 +174,7 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
       <Phone size={19} aria-hidden="true"/>
       <input type="tel" autoComplete="tel-national" inputMode="tel" placeholder="(055) 000-00-00" required
         readOnly={readOnlyPhone} disabled={Boolean(pending)} value={phone} pattern={mobileNumberPattern.source}
-        onChange={event => { setPhone(formattedPhoneInput(event.currentTarget)); setDeadline(0); setError(""); setRetryAt(0); setCode(""); setMessage(""); }}/>
+        onChange={event => { setPhone(formattedPhoneInput(event.currentTarget)); setDeadline(0); setError(""); setRetryAt(0); setCode(""); setMessage(""); limit.reset(); }}/>
     </span></label>
     </>}
     <label className={styles.field}><span>SMS təsdiq kodu</span><span className={styles.inputWrap}>
@@ -207,10 +211,10 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
     </button>
     <div className={styles.otpActions}>
       <button type="button" disabled={Boolean(pending) || Boolean(resendWait) || !mobileNumberPattern.test(phone)} onClick={() => void resend()}>
-        {pending === "send" ? <LoadingSpinner label="Kod göndərilir" size="inline"/> : `${readOnlyPhone ? "Kodu yenidən göndər" : "Kod göndər"}${resendWait ? ` (${resendWait} san.)` : ""}`}
+        {pending === "send" ? <LoadingSpinner label="Kod göndərilir" size="inline"/> : `${readOnlyPhone ? "Kodu yenidən göndər" : "Kod göndər"}${resendWait ? ` (${formatWait(resendWait)})` : ""}`}
       </button>
       {readOnlyPhone && <button type="button" disabled={Boolean(pending)} onClick={editPhone}>Nömrəni dəyiş</button>}
     </div>
-    <AuthFeedback error={error} onDismiss={() => setError("")}/>
+    <AuthFeedback error={error} wait={limit.seconds} onDismiss={() => setError("")}/>
   </AuthForm>;
 }

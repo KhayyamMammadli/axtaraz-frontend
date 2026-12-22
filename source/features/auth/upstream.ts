@@ -16,13 +16,21 @@ export async function authRequest(path: string, data?: object, token?: string) {
   return { response, payload: await response.json().catch(() => null) };
 }
 
-export function authFailure(status: number, message: string, payload?: { message?: unknown; errors?: unknown; code?: unknown }) {
-  const validStatus = [400, 401, 403, 404, 409, 410, 422, 429].includes(status) ? status : status >= 200 && status < 300 ? 422 : 502;
+const waitSeconds = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value <= 86400 ? value : undefined;
+
+export function authFailure(status: number, message: string, payload?: { message?: unknown; errors?: unknown; code?: unknown; retry_after?: unknown }) {
+  // The API puts its machine code and the wait (seconds) next to the field errors: they are not texts for the visitor
+  const { code: errorCode, retry_after: errorWait, ...errors } = (payload?.errors && typeof payload.errors === "object" ? payload.errors : {}) as Record<string, unknown>;
+  const code = payload?.code ?? errorCode;
+  const retryAfter = waitSeconds(payload?.retry_after ?? errorWait);
+  // The API answers its refusals with HTTP 200: one with a wait is a limit (429)
+  const validStatus = [400, 401, 403, 404, 409, 410, 422, 429].includes(status) ? status : status >= 200 && status < 300 ? (retryAfter ? 429 : 422) : 502;
   return NextResponse.json({
     success: false,
     message: validStatus !== 502 && typeof payload?.message === "string" ? payload.message : message,
-    ...(validStatus !== 502 && payload?.errors && typeof payload.errors === "object" ? { errors: payload.errors } : {}),
-    ...(validStatus !== 502 && typeof payload?.code === "string" ? { code: payload.code } : {}),
+    ...(validStatus !== 502 && Object.keys(errors).length ? { errors } : {}),
+    ...(validStatus !== 502 && typeof code === "string" ? { code } : {}),
+    ...(validStatus !== 502 && retryAfter ? { retryAfter } : {}),
   }, { status: validStatus, headers: authHeaders });
 }
 
@@ -53,10 +61,9 @@ export function clearAuthSession(response: NextResponse) {
 export function otpPublicData(payload: { data?: { otp?: object; expires_in?: unknown; retry_after?: unknown }; otp?: object; expires_in?: unknown; retry_after?: unknown }) {
   const nested = payload?.data?.otp ?? payload?.otp ?? {};
   const otp = nested as { expires_in?: unknown; retry_after?: unknown; message?: unknown };
-  const seconds = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value <= 86400 ? value : undefined;
   return {
-    expiresIn: seconds(otp.expires_in ?? payload?.data?.expires_in ?? payload?.expires_in),
-    retryAfter: seconds(otp.retry_after ?? payload?.data?.retry_after ?? payload?.retry_after),
+    expiresIn: waitSeconds(otp.expires_in ?? payload?.data?.expires_in ?? payload?.expires_in),
+    retryAfter: waitSeconds(otp.retry_after ?? payload?.data?.retry_after ?? payload?.retry_after),
     otpMessage: typeof otp.message === "string" ? otp.message : undefined,
   };
 }
