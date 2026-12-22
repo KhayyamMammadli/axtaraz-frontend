@@ -1,4 +1,4 @@
-import { sumListingViews } from "./profile-metrics-counts";
+import { sumListingViews, validCount } from "./profile-metrics-counts";
 import type { PortfolioFields } from "./portfolio";
 import type { Schedule } from "./business-schedule";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
@@ -107,7 +107,7 @@ function descendantIds(category: OfferCategory): number[] {
   return [category.id, ...(category.children ?? []).flatMap(descendantIds)];
 }
 
-export async function getOwnershipOffers(id: number, filters: BusinessFilters, order?: number[], local: LocalOffer[] = []) {
+async function loadPublicInventory(id: number) {
   // This endpoint does not reliably filter by title, type or category. Reuse the same
   // cached inventory for every combination, and only enrich the visible page.
   const loadPage = (page: number) =>
@@ -124,6 +124,20 @@ export async function getOwnershipOffers(id: number, filters: BusinessFilters, o
       products.push(...result.data);
     }
   }
+  return { products, listingViews: sumListingViews(id, products, expected) };
+}
+
+// Profiles without a listing tab still need a count. Only the number goes to the client.
+export async function getOwnershipListingViews(business: Pick<Ownership, "id" | "products_count" | "products_views_sum">) {
+  const aggregate = validCount(business.products_views_sum);
+  if (aggregate !== null) return aggregate;
+  if (business.products_count === 0) return 0;
+  const { listingViews } = await loadPublicInventory(business.id);
+  return listingViews;
+}
+
+export async function getOwnershipOffers(id: number, filters: BusinessFilters, order?: number[], local: LocalOffer[] = []) {
+  const { products, listingViews } = await loadPublicInventory(id);
   // The listing is the only supported address for a new chat. Never infer a recipient
   // from an ownership ID or expose another seller's product in the contact picker.
   const now = Date.now();
@@ -149,7 +163,6 @@ export async function getOwnershipOffers(id: number, filters: BusinessFilters, o
     if (!card) return [];
     return [item.discount_ends_at ? { ...card, campaignEnd: Date.parse(item.discount_ends_at) } : card];
   });
-  const listingViews = sumListingViews(id, products, expected);
   return { ...summary, listingViews, items: cards(items), contacts, discounts: cards(discounts) };
 }
 

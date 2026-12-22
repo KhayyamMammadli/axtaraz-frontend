@@ -3,7 +3,7 @@ import { profilePosts } from "@/features/ownerships/business-showcase";
 import { localSamplesEnabled } from "@/features/search/sample-access";
 import { AD_TYPE_VALUES } from "@/features/listings/ad-types";
 import { notFound } from "next/navigation";
-import { getOfferCategories, getOwnershipById, getOwnershipOffers } from "@/features/ownerships/api";
+import { getOfferCategories, getOwnershipById, getOwnershipListingViews, getOwnershipOffers } from "@/features/ownerships/api";
 import { getPosts } from "@/features/posts/api";
 import { isBirlik, publicBusinessLocation } from "@/features/ownerships/business-contact";
 import { localBusinessOffers, type BusinessFilters } from "@/features/ownerships/business-inventory";
@@ -43,11 +43,12 @@ export default async function BusinessPage({ params, searchParams }: {
     if (!showOffers) return fallback();
     return getOwnershipOffers(business.id, filters, business.showcase_product_ids, localOffers).catch(fallback);
   }
-  const [offers, categories, posts] = await Promise.all([
+  const [offers, categories, posts, standaloneViews] = await Promise.all([
     loadOffers(),
     categoriesRequest,
     business.active_menu_links?.includes("blog") !== false
       ? getPosts().catch(() => []) : [],
+    showOffers ? null : getOwnershipListingViews(business).catch(() => null),
   ]);
   const available = offers?.availableCategoryIds;
   const menuCategories = categories
@@ -56,7 +57,7 @@ export default async function BusinessPage({ params, searchParams }: {
       id, title, count: offers ? productCategoryIds.reduce((sum, key) => sum + (offers.categoryCounts.get(key) ?? 0), 0) : undefined,
     }));
   const preview = localSamplesEnabled() && search.preview === "biznes";
-  return <BusinessProfile customCover={birlik ? birlikCover : academy ? academyCover : undefined}
+  return <BusinessProfile listingViews={standaloneViews} customCover={birlik ? birlikCover : academy ? academyCover : undefined}
     homeContent={birlik && !query && !categoryId && !adType && page === 1 ? <Memberships/> : undefined}
     example={readExampleSelection(search)} key={business.id} business={business} preview={preview} posts={profilePosts(posts, business.id, offers?.contacts ?? [])} offers={offers} query={query} page={offers?.page ?? page} categories={menuCategories} categoryId={categoryId} adType={adType}/>;
 }

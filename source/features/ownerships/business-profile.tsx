@@ -71,7 +71,7 @@ function webHref(value?: string | null) {
   }
 }
 
-export function BusinessProfile({ example, draft = false, localProfile, customCover, homeContent, draftPortfolio, ownerPreview, business, offers, query, page, categories, categoryId, adType, preview: sample, posts }: {
+export function BusinessProfile({ example, draft = false, localProfile, customCover, homeContent, draftPortfolio, ownerPreview, business, offers, listingViews, query, page, categories, categoryId, adType, preview: sample, posts }: {
   example?: ExampleSelection;
   draft?: boolean;
   localProfile?: LocalProfile;
@@ -83,6 +83,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   posts: BlogPost[];
   business: Ownership;
   offers: Awaited<ReturnType<typeof getOwnershipOffers>> | null;
+  listingViews?: number | null;
   query: string;
   page: number;
   categories: { id: number; title: string; count?: number }[];
@@ -126,10 +127,12 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   const digits = phone.replace(/\D/g, "");
   const phoneHref = digits ? `tel:${phone.startsWith("+") || digits.startsWith("994") ? "+" : ""}${digits}` : "";
   const hiddenPhone = !phoneHref && business.has_phone === true && business.id > 0 && !draft && !sample;
-  const metrics = useProfileMetrics(business, demoOwner, offers?.listingViews, draft || access.checking);
+  const metrics = useProfileMetrics(business, demoOwner, listingViews ?? offers?.listingViews, draft || access.checking);
   const local = draft && isLocalProfile(business, localProfile);
   const previewViews = usePreviewViews(local ? localProfile : undefined);
-  const viewCount = previewViews ?? publicViewCount(metrics);
+  const viewCount = previewViews ?? publicViewCount(metrics) ?? (
+    draft ? null : { text: "—", explanation: "Baxış sayı hazırda məlum deyil." }
+  );
   const [revealed, setRevealed] = useState<string[]>([]);
   function phoneAction(href: string, label = "Telefon", sticky = false) {
     const shown = revealed.includes(href);

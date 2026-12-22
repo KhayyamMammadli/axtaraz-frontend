@@ -46,7 +46,7 @@ export function publicViewCount({ views, listingViews, totalViews }: ReturnType<
   }
   if (views !== null && listingViews !== null) return null;
   const known = views ?? listingViews;
-  if (!known) return null;
+  if (known === null) return null;
   const source = views === null ? "Elanlara" : "Profilə";
   const missing = views === null ? "Profilin" : "Elanların";
   return {
