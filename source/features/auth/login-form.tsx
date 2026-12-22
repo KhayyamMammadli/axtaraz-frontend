@@ -14,6 +14,7 @@ import { AuthFeedback } from "./auth-feedback";
 import { AuthError } from "./client-api";
 import { rememberOtpChallenge } from "./otp-challenge";
 import { authHref, loginDestination } from "./login-destination";
+import { loginViewClick } from "./login-modal-store";
 import styles from "./login.module.css";
 
 /** `onDone` is set when the form lives in the login modal: after signing in the page stays (refreshed) unless `next` is given */
@@ -167,7 +168,7 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
 
       <div className={styles.register}>
         <span>Hələ də qeydiyyatdan keçməmisiniz?</span>
-        <Link prefetch={false} href={authHref("/register", nextProp)} onClick={onDone}>Qeydiyyat</Link>
+        <Link prefetch={false} href={authHref("/register", nextProp)} onClick={event => loginViewClick(event, "register", loginDestination(nextParam()))}>Qeydiyyat</Link>
       </div>
     </AuthForm>
   );

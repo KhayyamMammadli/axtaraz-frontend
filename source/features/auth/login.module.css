@@ -195,15 +195,6 @@
   text-decoration: none;
 }
 
-.registerScreen {
-  align-items: flex-start;
-  padding-top: 30px;
-}
-
-.registerScreen .layout {
-  min-height: 0;
-}
-
 .illustration {
   display: flex;
   align-items: center;
@@ -241,7 +232,6 @@
   .panel h1 { font-size: 29px; }
   .field { margin-bottom: 30px; }
   .options { font-size: 15px; }
-  .registerScreen { padding-top: 24px; }
 }
 
 @media (max-width: 760px) {
@@ -269,7 +259,6 @@
   .submit { min-height: 54px; font-size: 18px; }
   .register { margin-top: 12px; font-size: 14px; }
   .register a { padding: 6px 13px; }
-  .registerScreen { padding-top: 24px; }
   .illustration { min-height: 210px; }
   .ship { width: min(100%, 520px); max-height: 36svh; }
 }

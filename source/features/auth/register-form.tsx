@@ -9,13 +9,15 @@ import { LoadingSpinner } from "@/components/loading-spinner";
 import { postAuth } from "./client-api";
 import { AuthFeedback } from "./auth-feedback";
 import { authHref } from "./login-destination";
+import { loginViewClick } from "./login-modal-store";
 import { rememberOtpChallenge } from "./otp-challenge";
 import { Eye, EyeOff, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
 import { resetPasswordError } from "./reset-password-validation";
 import { formatMobileNumber, formattedPhoneInput, mobileNumberPattern } from "./phone";
 import styles from "./login.module.css";
 
-export function RegisterForm({ next }: { next?: string | null } = {}) {
+/** Lives in the login modal; `onDone` closes it before going to the number confirmation page */
+export function RegisterForm({ next, onDone }: { next?: string | null; onDone: () => void }) {
   const router = useRouter();
   const [details, setDetails] = useState(false);
   const [password, setPassword] = useState("");
@@ -56,7 +58,8 @@ export function RegisterForm({ next }: { next?: string | null } = {}) {
       const result = await postAuth("register", registration);
       form.reset();
       rememberOtpChallenge(registration.mobile_number, result);
-      router.replace(authHref("/verify-otp", next));
+      onDone();
+      router.push(authHref("/verify-otp", next));
     } catch (error) {
       setError(error instanceof Error ? error.message : "Qeydiyyat xidməti ilə əlaqə qurulmadı.");
     } finally {
@@ -161,7 +164,7 @@ export function RegisterForm({ next }: { next?: string | null } = {}) {
       <AuthFeedback error={error} onDismiss={() => setError("")}/>
       <div className={styles.register}>
         <span>Hesabınız var?</span>
-        <Link prefetch={false} href={authHref("/login", next)}>Daxil ol</Link>
+        <Link prefetch={false} href={authHref("/login", next)} onClick={event => loginViewClick(event, "login", next)}>Daxil ol</Link>
       </div>
     </AuthForm>
   );

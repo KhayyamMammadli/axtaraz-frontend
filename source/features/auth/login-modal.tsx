@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { destinationName } from "./login-destination";
 import { LoginForm } from "./login-form";
+import { RegisterForm } from "./register-form";
 import { closeLoginModal, useLoginModal } from "./login-modal-store";
 import { useSession } from "./session";
 import styles from "./login-modal.module.css";
 
 export function LoginModal() {
-  const { open, next, home } = useLoginModal();
+  const { open, view, next, home } = useLoginModal();
   const { customer } = useSession();
   const router = useRouter();
   const card = useRef<HTMLDivElement>(null);
@@ -49,7 +50,7 @@ export function LoginModal() {
     };
     document.addEventListener("keydown", key);
     return () => { document.body.style.overflow = overflow; document.removeEventListener("keydown", key); if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true }); };
-  }, [open, home, router]);
+  }, [open, view, home, router]);
 
   if (!open) return null;
   const destination = destinationName(next || window.location.pathname);
@@ -60,9 +61,9 @@ export function LoginModal() {
         <Link prefetch={false} href="/" className={styles.logo} aria-label="Axtar.az ana səhifə" onClick={closeLoginModal}>
           <img src="/img/logo.svg" alt="axtar.az"/>
         </Link>
-        <h2 id="login-modal-title">Xoş gəlmisiniz</h2>
-        <p className={styles.subtitle}>{destination ? `«${destination}» bölməsinə keçmək üçün daxil olun.` : "Davam etmək üçün hesabınıza daxil olun."}</p>
-        <LoginForm next={next} onDone={closeLoginModal}/>
+        <h2 id="login-modal-title">{view === "register" ? "Qeydiyyat" : "Xoş gəlmisiniz"}</h2>
+        <p className={styles.subtitle}>{view === "register" ? "Qeydiyyat üçün məlumatları daxil edin." : destination ? `«${destination}» bölməsinə keçmək üçün daxil olun.` : "Davam etmək üçün hesabınıza daxil olun."}</p>
+        {view === "register" ? <RegisterForm next={next} onDone={closeLoginModal}/> : <LoginForm next={next} onDone={closeLoginModal}/>}
       </div>
     </div>
   );
