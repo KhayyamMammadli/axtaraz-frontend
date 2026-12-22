@@ -78,8 +78,11 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
   const premiumLabel = premiumPreview ? "Biznes Premium nişanı — nümunə" : "Biznes Premium";
   const { saved, busy, toggle, href } = useBusinessFollow(business, avatarImage || coverImage, preview?.profile);
 
+  // Home page cards (showcase) have no info panel: a click anywhere but "İzlə" opens the business
+  const infoToggle = !preview && !showcase;
+
   function openCard(event: MouseEvent<HTMLElement>) {
-    if (event.target instanceof Element && event.target.closest("[data-card-info]")) {
+    if (infoToggle && event.target instanceof Element && event.target.closest("[data-card-info]")) {
       setDetails(value => !value);
       return;
     }
@@ -121,7 +124,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
       onClick={openCard}
       onKeyDown={event => {
         if (event.key === "Escape") setDetails(false);
-        if (event.target instanceof HTMLElement && event.target.matches("[data-card-info]") && ["Enter", " "].includes(event.key)) {
+        if (infoToggle && event.target instanceof HTMLElement && event.target.matches("[data-card-info]") && ["Enter", " "].includes(event.key)) {
           event.preventDefault();
           setDetails(value => !value);
         }
@@ -178,7 +181,7 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
           {hasActiveListings && <span className="bcard-listing-count">{activeListingCount} elan</span>}
         </p>
       </div>
-      <div className="bcard-features" {...(preview ? { "aria-hidden": true } : {
+      <div className="bcard-features" {...(!infoToggle ? (preview ? { "aria-hidden": true } : {}) : {
         "data-card-info": "", role: "button", tabIndex: 0, "aria-expanded": details, "aria-controls": detailId,
         "aria-label": "Ünvan, iş qrafiki və paket",
       })}>
@@ -199,14 +202,14 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
           </span>
         )}
       </div>
-      <div id={detailId} className="bcard-info" hidden={!details}>
+      {infoToggle && <div id={detailId} className="bcard-info" hidden={!details}>
         {details && <>
           <p>{address || "Ünvan göstərilməyib"}</p>
           <BusinessHours business={business} />
           {!business.work_schedule && !business.work_days?.length && !business.work_day_names?.length && <p>İş qrafiki göstərilməyib</p>}
           {packageTier && <p>{packageLabels[packageTier]} paketi{packageTier === "premium" && " · Seçilmişlərə daxildir"}</p>}
         </>}
-      </div>
+      </div>}
       {followButton}
     </article>
   );

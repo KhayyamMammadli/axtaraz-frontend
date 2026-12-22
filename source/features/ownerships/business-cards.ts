@@ -21,7 +21,7 @@ export type LocalPreview = {
 export type BusinessCardEntry = { business: Ownership; preview?: LocalPreview };
 
 /** Real businesses (by subdomain) that offer neither delivery nor credit/interest: their cards show no truck or percent icon */
-const noDeliveryNoCredit = new Set(["birlik", "gentense"]);
+const noDeliveryNoCredit = new Set(["birlik", "gentense", "aveoacademy"]);
 
 export function businessCardIcons(id: number, profile?: LocalProfile, subdomain?: string | null) {
   const plain = noDeliveryNoCredit.has(subdomain?.trim().toLowerCase() ?? "");
