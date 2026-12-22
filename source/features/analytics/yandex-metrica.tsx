@@ -15,13 +15,16 @@ function startCounter() {
   const queue: Ym = (...args) => { (queue.a ??= []).push(args); };
   queue.l = Date.now();
   window.ym = queue;
-  // defer: page views are sent by hand below, because the site changes pages without a reload
-  window.ym(METRICA_COUNTER_ID, "init", { defer: true, clickmap: true, trackLinks: true, accurateTrackBounce: true });
+  // The options of the code given by Metrica. init itself counts the first page
+  window.ym(METRICA_COUNTER_ID, "init", {
+    ssr: true, webvisor: true, clickmap: true, ecommerce: "dataLayer", referrer: document.referrer, url: window.location.href,
+    accurateTrackBounce: true, trackLinks: true,
+  });
 
   const load = () => window.setTimeout(() => {
     const script = document.createElement("script");
     script.async = true;
-    script.src = "https://mc.yandex.ru/metrika/tag.js";
+    script.src = `https://mc.yandex.ru/metrika/tag.js?id=${METRICA_COUNTER_ID}`;
     document.head.appendChild(script);
   }, 1000);
   // After the page itself has loaded, so the counter does not slow it down
@@ -39,8 +42,8 @@ export function YandexMetrica() {
     const previous = lastUrl;
     if (previous && new URL(previous).pathname === window.location.pathname) return;
     lastUrl = url;
-    startCounter();
-    if (!previous) { window.ym?.(METRICA_COUNTER_ID, "hit", url); return; }
+    if (!previous) { startCounter(); return; }
+    // The site changes pages without a reload: every next page is sent by hand
     // Next writes the new <title> a little after the page changes
     window.setTimeout(() => {
       const title = window.location.href === url ? document.title : undefined;
