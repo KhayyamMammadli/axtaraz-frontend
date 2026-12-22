@@ -5,19 +5,30 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { destinationName } from "./login-destination";
+import { ForgotPasswordForm } from "./forgot-password-form";
 import { LoginForm } from "./login-form";
 import { RegisterForm } from "./register-form";
-import { closeLoginModal, useLoginModal } from "./login-modal-store";
-import { useSession } from "./session";
+import { closeLoginModal, showLoginModalView, useLoginModal, type LoginModalView } from "./login-modal-store";
+import { refreshSession, useSession } from "./session";
 import styles from "./login-modal.module.css";
 
+const titles: Record<LoginModalView, string> = { login: "Xoş gəlmisiniz", register: "Qeydiyyat", forgot: "Şifrəmi unutmuşam" };
+
 export function LoginModal() {
-  const { open, view, next, home } = useLoginModal();
+  const { open, view, next, home, passwordReset } = useLoginModal();
   const { customer } = useSession();
   const router = useRouter();
   const card = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { if (open && customer) closeLoginModal(); }, [open, customer]);
+  // A signed in customer renews the password here too (the cabinet), every other form is done after signing in
+  useEffect(() => { if (open && customer && view !== "forgot") closeLoginModal(); }, [open, customer, view]);
+
+  /** The API ends every session of the customer with the old password, so the login form comes next */
+  async function finishReset() {
+    const signedIn = Boolean(customer);
+    if (signedIn) await refreshSession();
+    showLoginModalView("login", { passwordReset: true, home: home || signedIn });
+  }
 
   function dismiss() {
     closeLoginModal();
@@ -61,9 +72,11 @@ export function LoginModal() {
         <Link prefetch={false} href="/" className={styles.logo} aria-label="Axtar.az ana səhifə" onClick={closeLoginModal}>
           <img src="/img/logo.svg" alt="axtar.az"/>
         </Link>
-        <h2 id="login-modal-title">{view === "register" ? "Qeydiyyat" : "Xoş gəlmisiniz"}</h2>
-        <p className={styles.subtitle}>{view === "register" ? "Qeydiyyat üçün məlumatları daxil edin." : destination ? `«${destination}» bölməsinə keçmək üçün daxil olun.` : "Davam etmək üçün hesabınıza daxil olun."}</p>
-        {view === "register" ? <RegisterForm next={next} onDone={closeLoginModal}/> : <LoginForm next={next} onDone={closeLoginModal}/>}
+        <h2 id="login-modal-title">{titles[view]}</h2>
+        <p className={styles.subtitle}>{view === "register" ? "Qeydiyyat üçün məlumatları daxil edin." : view === "forgot" ? "Mobil nömrənizə 6 rəqəmli təsdiq kodu göndəriləcək." : destination ? `«${destination}» bölməsinə keçmək üçün daxil olun.` : "Davam etmək üçün hesabınıza daxil olun."}</p>
+        {view === "register" ? <RegisterForm next={next} onDone={closeLoginModal}/>
+          : view === "forgot" ? <ForgotPasswordForm next={next} showLogin={!customer} onReset={() => void finishReset()}/>
+          : <LoginForm next={next} passwordReset={passwordReset} onDone={closeLoginModal}/>}
       </div>
     </div>
   );

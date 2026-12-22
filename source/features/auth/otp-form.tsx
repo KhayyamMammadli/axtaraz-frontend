@@ -12,7 +12,7 @@ import { postAuth, type AuthResult } from "./client-api";
 import { formattedPhoneInput, maskMobileNumber, mobileNumberPattern } from "./phone";
 import { verifyRegistration } from "./session";
 import { clearOtpChallenge, rememberOtpChallenge } from "./otp-challenge";
-import { authHref, destinationName, loginDestination } from "./login-destination";
+import { destinationName, loginDestination } from "./login-destination";
 import { resetPasswordError } from "./reset-password-validation";
 import styles from "./login.module.css";
 
@@ -20,13 +20,15 @@ function codeDigits(value: string) {
   return value.replace(/[\s‐‑–-]/g, "");
 }
 
-export function OtpForm({ mode = "verify", initialPhone = "", initialResult, initialSentAt, onResend, onChangePhone }: {
+export function OtpForm({ mode = "verify", initialPhone = "", initialResult, initialSentAt, onResend, onChangePhone, onReset }: {
   mode?: "verify" | "reset";
   initialPhone?: string;
   initialResult?: AuthResult;
   initialSentAt?: number;
   onResend?: () => void;
   onChangePhone?: () => void;
+  /** `reset` mode: the password is renewed */
+  onReset?: () => void;
 }) {
   const router = useRouter();
   const limit = useOtpLimit();
@@ -154,7 +156,7 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
         });
         if (!active.current) return;
         setCompleted(true);
-        router.replace(authHref("/login?passwordReset=1", new URLSearchParams(window.location.search).get("next")));
+        onReset?.();
       }
     } catch (error) {
       setError(limit.handleError(error));
@@ -164,7 +166,7 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
     }
   }
 
-  if (completed) return <LoadingSpinner label={mode === "reset" ? "Giriş səhifəsi açılır" : "Kabinet açılır"}/>;
+  if (completed) return <LoadingSpinner label={mode === "reset" ? "Giriş forması açılır" : "Kabinet açılır"}/>;
 
   return <AuthForm ref={formRef} className={styles.form} onSubmit={submit} aria-busy={Boolean(pending)}>
     {target && <p className={styles.hint}>Təsdiqdən sonra «{target}» bölməsi açılacaq.</p>}

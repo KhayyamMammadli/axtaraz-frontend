@@ -50,11 +50,6 @@
   white-space: nowrap;
 }
 
-.forgotSubtitle {
-  white-space: normal;
-  margin-bottom: 36px;
-}
-
 .form { display: flex; flex-direction: column; }
 
 .field {
@@ -181,20 +176,6 @@
   text-decoration: none;
 }
 
-.backLink {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  margin: 0 0 16px;
-  padding: 8px 13px;
-  border-radius: 22px;
-  background: #f7f7f8;
-  color: #39404c;
-  font-size: 14px;
-  text-decoration: none;
-}
-
 .illustration {
   display: flex;
   align-items: center;
@@ -228,7 +209,6 @@
   }
   .logo { width: 175px; margin-bottom: 32px; }
   .subtitle { font-size: 17px; white-space: normal; }
-  .forgotSubtitle { margin-bottom: 30px; }
   .panel h1 { font-size: 29px; }
   .field { margin-bottom: 30px; }
   .options { font-size: 15px; }
@@ -248,7 +228,6 @@
   .logo { width: 150px; margin: 0 auto 24px; }
   .panel h1 { font-size: 27px; }
   .subtitle { margin-bottom: 23px; font-size: 16px; }
-  .forgotSubtitle { margin-bottom: 24px; }
   .field { gap: 6px; margin-bottom: 22px; font-size: 15px; }
   .inputWrap { min-height: 52px; border-radius: 13px; }
   .inputWrap input { height: 48px; font-size: 16px; }

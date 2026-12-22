@@ -18,12 +18,12 @@ import { loginViewClick } from "./login-modal-store";
 import styles from "./login.module.css";
 
 /** `onDone` is set when the form lives in the login modal: after signing in the page stays (refreshed) unless `next` is given */
-export function LoginForm({ next: nextProp, onDone }: { next?: string | null; onDone?: () => void } = {}) {
+export function LoginForm({ next: nextProp, onDone, passwordReset: resetDone = false }: { next?: string | null; onDone?: () => void; passwordReset?: boolean } = {}) {
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [passwordReset, setPasswordReset] = useState(false);
+  const [passwordReset, setPasswordReset] = useState(resetDone);
   const [phone, setPhone] = useState("");
   const [accountDeleted, setAccountDeleted] = useState(false);
   const [restore, setRestore] = useState<{ until?: string; password: string; remember: boolean } | null>(null);
@@ -148,7 +148,7 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
           <input type="checkbox" name="remember" onChange={()=>setRestore(null)}/>
           <span>30 gün yadda saxla</span>
         </label>
-        <Link prefetch={false} href={authHref("/forgot-password", nextProp)} className={styles.forgot} onClick={() => { rememberRecoveryPhone(phone); onDone?.(); }}>
+        <Link prefetch={false} href={authHref("/forgot-password", nextProp)} className={styles.forgot} onClick={event => { rememberRecoveryPhone(phone); loginViewClick(event, "forgot", loginDestination(nextParam())); }}>
           Şifrəni unutmusunuz?
         </Link>
       </div>

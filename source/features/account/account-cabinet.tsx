@@ -1,6 +1,6 @@
 "use client";
 
-import { openLoginModal } from "@/features/auth/login-modal-store";
+import { loginViewClick, openLoginModal } from "@/features/auth/login-modal-store";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useRef, useState } from "react";
@@ -223,7 +223,7 @@ function CustomerCabinet({section,initialCustomer,listingUpdated,listingCreated,
         <h2>{name}</h2><p className={styles.email}>{customer.email}</p>
         {(!customer.email || !customer.mobile_number) && <button type="button" className={styles.profileAction} onClick={() => setProfileOpen(true)}>Əlaqə məlumatını tamamla</button>}
         <button className={styles.profileAction} onClick={() => setProfileOpen(true)}>Şəxsi məlumatlar <ChevronRight size={16}/></button>
-        <Link prefetch={false} className={`${styles.profileAction} ${styles.passwordAction}`} href="/forgot-password" onClick={() => rememberRecoveryPhone(formatMobileNumber(customer.mobile_number))}>Şifrəni SMS ilə bərpa et <LockKeyhole size={16}/></Link>
+        <Link prefetch={false} className={`${styles.profileAction} ${styles.passwordAction}`} href="/forgot-password" onClick={event => { rememberRecoveryPhone(formatMobileNumber(customer.mobile_number)); loginViewClick(event, "forgot", window.location.pathname + window.location.search); }}>Şifrəni SMS ilə bərpa et <LockKeyhole size={16}/></Link>
         <button className={`${styles.profileAction} ${styles.dangerAction}`} onClick={() => setDeleteAccountOpen(true)}>Hesabı sil <Trash2 size={16}/></button>
         <div className={styles.profileDetails}><div><span>Telefon nömrəsi</span><strong>{customer.mobile_number || "Qeyd edilməyib"}</strong></div><div><span>E-poçt ünvanı</span><strong>{customer.email || "Qeyd edilməyib"}</strong></div><div><span>Qeydiyyat tarixi</span><strong>{formatPostDate(customer.created_at) || "Qeyd edilməyib"}</strong></div></div>
   </>;

@@ -4,15 +4,19 @@ import { formatWait, useOtpLimit } from "./use-otp-limit";
 import { AuthForm } from "./auth-form";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { Phone } from "lucide-react";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { AuthFeedback } from "./auth-feedback";
 import { formattedPhoneInput, mobileNumberPattern, takeRecoveryPhone } from "./phone";
 import { postAuth, type AuthResult } from "./client-api";
+import { authHref } from "./login-destination";
+import { loginViewClick } from "./login-modal-store";
 import { OtpForm } from "./otp-form";
 import styles from "./login.module.css";
 
-export function ForgotPasswordForm() {
+/** Lives in the login modal: number, then the SMS code with the new password; `onReset` runs when the password is renewed */
+export function ForgotPasswordForm({ next, showLogin, onReset }: { next?: string | null; showLogin: boolean; onReset: () => void }) {
   const limit = useOtpLimit();
   const [phone, setPhone] = useState("");
   const [challenge, setChallenge] = useState<AuthResult | null>(null);
@@ -45,7 +49,7 @@ export function ForgotPasswordForm() {
   }
 
   if (challenge) return <OtpForm mode="reset" initialPhone={phone} initialResult={challenge}
-    onChangePhone={() => setChallenge(null)}/>;
+    onChangePhone={() => setChallenge(null)} onReset={onReset}/>;
 
   return <AuthForm className={styles.form} onSubmit={submit} aria-busy={pending}>
     <label className={styles.field}><span>Mobil nömrə</span><span className={styles.inputWrap}>
@@ -57,5 +61,9 @@ export function ForgotPasswordForm() {
       {pending ? <LoadingSpinner size="inline" label="Kod göndərilir"/> : limit.seconds ? `Kod göndər (${formatWait(limit.seconds)})` : "Kod göndər"}
     </button>
     <AuthFeedback error={error} wait={limit.seconds} onDismiss={() => setError("")}/>
+    {showLogin && <div className={styles.register}>
+      <span>Şifrəniz yadınızdadır?</span>
+      <Link prefetch={false} href={authHref("/login", next)} onClick={event => loginViewClick(event, "login", next)}>Daxil ol</Link>
+    </div>}
   </AuthForm>;
 }
