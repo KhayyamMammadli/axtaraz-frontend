@@ -11,6 +11,7 @@ import { PaymentReturn } from "@/features/payments/payment-return";
 import { RealtimeBridge } from "@/features/realtime/realtime-bridge";
 import { SupportButton } from "@/features/support/support-button";
 import { SideBanners } from "@/features/banners/side-banners";
+import { YandexMetrica } from "@/features/analytics/yandex-metrica";
 import { LoginModal } from "@/features/auth/login-modal";
 import { RouteProgress } from "@/components/route-progress";
 import { serverPublicEndpoints } from "@/features/public-endpoints";
@@ -84,6 +85,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <RealtimeBridge />
         <SupportButton />
         <LoginModal />
+        {/* Page views for Yandex Metrica (axtar.az only, not localhost) */}
+        <YandexMetrica />
       </body>
     </html>
   );
