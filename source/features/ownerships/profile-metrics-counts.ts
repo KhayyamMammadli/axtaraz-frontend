@@ -2,6 +2,11 @@ export function validCount(value: unknown) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
+// Accept decimal strings only at the API boundary, never in local counters.
+export function apiCount(value: unknown) {
+  return validCount(typeof value === "string" && /^(0|[1-9]\d*)$/.test(value) ? Number(value) : value);
+}
+
 type ProductViews = {
   id: number;
   view_count?: number | null;
@@ -12,25 +17,25 @@ type ProductViews = {
 // Use the complete public inventory, before search, pagination, or showcase selection.
 // An overlapping page can repeat a product. An incomplete inventory is not a total.
 export function sumListingViews(ownerId: number, products: ProductViews[], expected?: number) {
-  if (validCount(expected) === null) return null;
+  if (apiCount(expected) === null) return null;
   const counts = new Map<number, number>();
   for (const item of products) {
     if (!Number.isSafeInteger(item.id) || item.id <= 0 ||
         Number(item.ownership_id ?? item.ownership?.id) !== ownerId ||
         (item.ownership && item.ownership.id !== ownerId)) return null;
-    const views = validCount(item.view_count);
+    const views = apiCount(item.view_count);
     if (views === null) return null;
     counts.set(item.id, Math.max(views, counts.get(item.id) ?? 0));
   }
-  if (counts.size !== expected) return null;
+  if (counts.size !== apiCount(expected)) return null;
   let total = 0;
   for (const views of counts.values()) total += views;
   return validCount(total);
 }
 
 export function businessViews(profile: unknown, aggregate: unknown, inventory: unknown) {
-  const views = validCount(profile);
-  const listingViews = validCount(aggregate) ?? validCount(inventory);
+  const views = apiCount(profile);
+  const listingViews = apiCount(aggregate) ?? apiCount(inventory);
   const totalViews = views === null || listingViews === null ? null : validCount(views + listingViews);
   return { views, listingViews, totalViews };
 }
@@ -41,7 +46,7 @@ export function publicViewCount({ views, listingViews, totalViews }: ReturnType<
   if (totalViews !== null && views !== null && listingViews !== null) {
     return {
       text: format(totalViews),
-      explanation: `${format(totalViews)} baxış · Profilə ${format(views)}, elanlara ${format(listingViews)}`,
+      explanation: `${format(totalViews)} baxış · Profil və elanlar üzrə cəmi`,
     };
   }
   if (views !== null && listingViews !== null) return null;

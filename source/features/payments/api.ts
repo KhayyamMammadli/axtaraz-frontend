@@ -1,3 +1,4 @@
+import { accountJson } from "@/features/auth/account-scope";
 import { paymentPath } from "./payment-review";
 
 /** What is paid. Only ids: the amount, the days and the period always come from the server. */
@@ -17,6 +18,7 @@ export type PromoDiscount = {
 };
 
 export type PaymentQuote = {
+  ad_credit?: import("./ad-credit").AdCredit | null;
   purpose: string; item_title: string; service_title: string; keyword: string; days: number;
   amount: number; amount_azn: string; currency: string; notice: string | null;
   starts_at: string; ends_at: string; extends: boolean;
@@ -55,10 +57,17 @@ export class PaymentRequestError extends Error {
   }
 }
 
-async function call<T>(url: string, init: RequestInit | undefined, fallback: string): Promise<T> {
+// Public price lists stay valid when the customer signs in or out.
+async function publicCatalog(url: string, init?: RequestInit) {
   const response = await fetch(url, { cache: "no-store", ...init });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || payload.success !== true) throw new PaymentRequestError(typeof payload.message === "string" && payload.message ? payload.message : fallback, response.status);
+  return { response, payload: await response.json().catch(() => null) };
+}
+
+async function call<T>(url: string, init: RequestInit | undefined, fallback: string): Promise<T> {
+  const { response, payload } = url.startsWith("/api/my/")
+    ? await accountJson(url, init)
+    : await publicCatalog(url, init);
+  if (!response.ok || payload?.success !== true) throw new PaymentRequestError(typeof payload?.message === "string" && payload.message ? payload.message : fallback, response.status);
   return payload.data as T;
 }
 

@@ -1,3 +1,4 @@
+import { brandingDeadline, type BrandingTerm } from "./listing-services";
 import { responseTime } from "@/features/ownerships/business-contact";
 import { callSchedule } from "./listing-editor-fields";
 import { listingAccess } from "./listing-recovery";
@@ -57,7 +58,7 @@ export type ListingProduct = PropertyFields & ExtraFacts & {
   ownership_id?: number | string | null;
   fields?: { field_id: number; value: string | number }[];
   params?: PropertyFields & ExtraFacts & { reward_enabled?: boolean | null; reward_amount?: number | string | null; service_slots?: unknown; fields?: ListingProduct["fields"]; address?: string | null };
-  ownership?: { id: number; title?: string | null } | null;
+  ownership?: { id: number; title?: string | null; package?: BrandingTerm | null } | null;
   video?: { poster_url?: string | null; preview_url?: string | null; url?: string | null; autoplay?: boolean } | null;
 };
 
@@ -175,12 +176,12 @@ function listingBusinessId(product: ListingProduct) {
 }
 
 async function getListingBusinessDetails(ids: number[]) {
-  const details = new Map<number, { name: string; featured: boolean }>();
+  const details = new Map<number, { name: string; featured: boolean; brandUntil?: number }>();
   const deadline = AbortSignal.timeout(3500);
   for (let start = 0; start < ids.length && !deadline.aborted; start += 8) {
     await Promise.all(ids.slice(start, start + 8).map(async id => {
       const business = await getOwnershipById(String(id), deadline).catch(() => null);
-      if (business) details.set(id, { name: business.title.trim(), featured: isFeaturedBusiness(business) });
+      if (business) details.set(id, { name: business.title.trim(), featured: isFeaturedBusiness(business), brandUntil: brandingDeadline(business.package) });
     }));
   }
   return details;
@@ -204,7 +205,8 @@ export async function toListings(products: ListingProduct[], { categoryId, count
     if (id !== undefined) {
       const business = businesses?.get(id);
       const name = business?.name || product.ownership?.title?.trim();
-      if (name) listing.business = { id, name, featured: business?.featured };
+      const brandUntil = business?.brandUntil ?? brandingDeadline(product.ownership?.package);
+      if (name) listing.business = { id, name, featured: business?.featured, ...(brandUntil !== undefined && { brandUntil }) };
       listing.sellerType = "business";
     } else if (product.ownership_id === null || (product.ownership_id === undefined && product.ownership === null)) {
       listing.sellerType = "individual";

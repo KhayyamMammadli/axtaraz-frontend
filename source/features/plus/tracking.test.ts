@@ -112,3 +112,13 @@ test("saved searches preserve combinations, including multi-select and ranges", 
   const car = subscriptionTarget("/full-search?category=57&a12=3841&a13=camry", "Avtomobillər", "Toyota · Camry");
   assert.equal(car?.label, "Avtomobillər · Toyota · Camry");
 });
+
+test("browser tracking rejects invalid dates, non-text frequencies and directory paths", () => {
+  const row = { href: "/ad/42", label: "Ev", watching: true, points: [{ at: since, amount: 100 }] };
+  assert.deepEqual(validPrices([row]), [row]);
+  for (const href of ["/ad/.", "/sample-ad/%2E.", "/ad/\u0000"]) {
+    assert.deepEqual(validPrices([{ ...row, href }]), []);
+  }
+  assert.deepEqual(validPrices([{ ...row, points: [{ at: Number.MAX_SAFE_INTEGER, amount: 20 }] }]), []);
+  assert.deepEqual(validSubscriptions([{ ...sub, frequency: { toString: null } }, { ...sub, since: Number.MAX_SAFE_INTEGER }]), []);
+});

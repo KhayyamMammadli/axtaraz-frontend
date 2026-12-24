@@ -3,10 +3,11 @@ import { recoveryOptions } from "./search-recovery";
 import { bestRecovery } from "./recovery-counts";
 import { test } from "node:test";
 import { orderedDrawerFields } from "@/features/filters/filter-selection";
+import { searchByPhoto } from "@/features/image-search/search";
 import { imageProblem, photoContext, retryPhotoCriterion } from "@/features/image-search/photo-options";
 import { discoveryFields, matchesDiscovery } from "./discovery-filters";
 import { electronicsInventory } from "./electronics-filters";
-import { filtersToQuery, parseFilters } from "./filter-url";
+import { filtersToQuery, parseFilters, searchParamsRecord } from "./filter-url";
 import { matchesLostItem } from "./lost-item-filters";
 import { placeMatch, metroLine } from "./place-search";
 import { numberMask, filterSummary } from "./result-summary";
@@ -14,6 +15,8 @@ import { wheelMeasurements } from "./wheel-measurements";
 
 test("F095/F101/F373: reject bad files and preserve the rest of a photo query", () => {
   assert.match(imageProblem({ type: "image/png", size: 0 }), /boş/);
+  assert.match(imageProblem({ type: "IMAGE/SVG+XML; charset=utf-8", size: 12 }), /JPG/);
+  assert.equal(imageProblem({ type: "image/jpeg", size: 12 }), "");
   assert.match(imageProblem({ type: "text/plain", size: 12 }), /JPG/);
   assert.match(imageProblem({ type: "image/png", size: 21 * 1024 * 1024 }), /20 MB/);
   const params = new URLSearchParams("photo=t&match=74&category=79&location=Baki&price_to=500&a69=3724&page=3");
@@ -135,4 +138,22 @@ test("F106/F107/F115: every discovery filter resets without losing category, sea
       assert.deepEqual(recoveryOptions(params), [], id + "/" + key);
     }
   }
+});
+
+test("Repeated filter keys preserve insertion order and never read inherited properties", () => {
+  const params = new URLSearchParams("title=JBL&__proto__=1&__proto__=2");
+  const values = Array.from({ length: 1000 }, (_, index) => String(index));
+  for (const value of values) params.append("a15", value);
+  const record = searchParamsRecord(params);
+  assert.equal(Object.getPrototypeOf(record), null);
+  assert.deepEqual(record.__proto__, ["1", "2"]);
+  assert.equal(record.title, "JBL");
+  assert.deepEqual(record.a15, values);
+});
+
+test("A cancelled photo search never starts decoding or uploading the file", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const photo = new File(["test"], "sample.jpg", { type: "image/jpeg" });
+  await assert.rejects(searchByPhoto(photo, controller.signal), { name: "AbortError" });
 });

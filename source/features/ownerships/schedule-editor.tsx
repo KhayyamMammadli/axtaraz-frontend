@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { bakuDate } from "./business-time";
 import { interval, week, type Schedule } from "./business-schedule";
 import styles from "./schedule-editor.module.css";
 
@@ -33,6 +34,10 @@ export function ScheduleEditor({ days, value, onChange }: Props) {
       <button type="button" disabled={!interval(range)} onClick={apply}>Hamısına tətbiq et ({days.length})</button>
       {previous && <button type="button" onClick={() => { onChange(previous); setPrevious(undefined); }}>Geri al</button>}
     </div>}
+    <SpecialDays value={value} change={exceptions => {
+      setPrevious(undefined);
+      onChange({ ...value, exceptions });
+    }}/>
     {week.map((name, index) => {
       const day = index + 1;
       if (!days.includes(day)) return null;
@@ -58,4 +63,43 @@ export function ScheduleEditor({ days, value, onChange }: Props) {
       </div>;
     })}
   </div>;
+}
+
+function SpecialDays({ value, change }: { value: Schedule; change: (exceptions: Record<string, string[]>) => void }) {
+  const [date, select] = useState("");
+  const [closed, setClosed] = useState(true);
+  const [start, setStart] = useState("10:00");
+  const [end, setEnd] = useState("15:00");
+  const range = start + "–" + end;
+  const entries = Object.entries(value.exceptions ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  return <details id="special-days" className={styles.preview}>
+    <summary>Bayram və xüsusi iş günləri{entries.length > 0 && " (" + entries.length + ")"}</summary>
+    <p>Seçdiyiniz tarixdə həftəlik qrafik əvəzinə bu qayda işləyəcək.</p>
+    <div className={styles.quick}>
+      <label>Xüsusi tarix<input type="date" min={bakuDate()} value={date} onChange={e => select(e.target.value)}/></label>
+      <label>İş rejimi<select value={closed ? "closed" : "open"} onChange={e => setClosed(e.target.value === "closed")}>
+        <option value="closed">İstirahət günü</option><option value="open">Fərqli saatlar</option>
+      </select></label>
+      {!closed && <>
+        <label>Açılış<input type="time" value={start} onChange={e => setStart(e.target.value)}/></label>
+        <label>Bağlanış<input type="time" value={end} onChange={e => setEnd(e.target.value)}/></label>
+      </>}
+      <button type="button" disabled={!date || date < bakuDate() || (!closed && !interval(range))} onClick={() => {
+        change({ ...value.exceptions, [date]: closed ? [] : [range] });
+        select("");
+      }}>{value.exceptions?.[date] ? "Günü yenilə" : "Günü əlavə et"}</button>
+    </div>
+    {!closed && !interval(range) && <small role="alert">Açılış və bağlanış saatlarını yoxlayın.</small>}
+    {!closed && start > end && <small>Bağlanış növbəti günə düşür.</small>}
+    <div className={styles.day} aria-live="polite">
+      {entries.map(([day, times]) => <div key={day}>
+        <span>{day.split("-").reverse().join(".")} · {times.join(", ") || "İstirahət"}</span>
+        <button type="button" aria-label={day + " üçün qaydanı sil"} onClick={() => {
+          const next = { ...value.exceptions };
+          delete next[day];
+          change(next);
+        }}>Sil</button>
+      </div>)}
+    </div>
+  </details>;
 }

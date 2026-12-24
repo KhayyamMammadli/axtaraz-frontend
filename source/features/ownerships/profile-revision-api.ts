@@ -20,7 +20,14 @@ export async function loadRevision(source: Ownership) {
   const { base, item } = await fetchEditable(source);
   const social = await loadBusinessPackages(AbortSignal.timeout(8000))
     .then(plans => allowsSocialLinks(item, plans)).catch(() => false);
-  return { base, social };
+  // The account response can contain a category name instead of the public category object.
+  const details: Ownership = {
+    ...source, package: item.package ?? source.package, subdomain: item.subdomain ?? source.subdomain,
+    template: item.template ?? source.template, work_schedule: item.work_schedule ?? source.work_schedule,
+    address: item.address ?? source.address, website: item.website ?? source.website,
+    email: item.email ?? source.email, whatsapp: item.whatsapp ?? source.whatsapp,
+  };
+  return { base, social, source: details };
 }
 
 export async function sendRevision(source: Ownership, base: Revision, draft: Revision) {

@@ -5,7 +5,7 @@ import { BAKU, propertyGeography, matchesPropertyLandmark, propertySettlementReg
 import type { Listing } from "./data";
 import type { ListingFieldOption } from "./edit-api";
 import { initialEditorDraft, listingEditorValues, listingPayload } from "./listing-editor-draft";
-import { propertyLocationEditor } from "./property-location-editor";
+import { changeListingCity, listingCityOptions, propertyLocationEditor } from "./property-location-editor";
 import { propertyDescriptionFields } from "./property-description";
 
 function field(id: number, choices: Record<string, string> = {}): ListingFieldOption {
@@ -94,4 +94,70 @@ test("every settlement in the search catalog can be selected and resolves to the
     const address = scoped.change("settlement", id);
     assert.equal(propertyGeography({ location: city, title: "", address } as Listing).settlement, id, id);
   }
+});
+
+test("a city change removes only dependent location data, even for inactive category fields", () => {
+  const draft = initialEditorDraft([], undefined, "79");
+  draft.data.city = "1";
+  draft.data.address = "Küçə 23";
+  draft.subway = "12";
+  draft.coordinates = { latitude: 40.42, longitude: 49.87 };
+  draft.fieldValues = { 69: "3722", 74: "Sabunçu rayonu", 79: "Köhnə ərazi", 143: "İş yeri" };
+  assert.equal(changeListingCity(draft, "1"), draft);
+  const moved = changeListingCity(draft, "2");
+  assert.deepEqual(moved.fieldValues, { 69: "3722" });
+  assert.equal(moved.coordinates, null);
+  assert.equal(moved.subway, "");
+  assert.equal(moved.data.address, "");
+  assert.equal(draft.data.address, "Küçə 23");
+});
+
+test("separate legacy area and street stay visible and survive editing the district", () => {
+  const fields = [field(74)];
+  const draft = changeListingCity(initialEditorDraft([], undefined, "79"), "1");
+  draft.subway = "12";
+  draft.data.address = "Küçə 23";
+  draft.fieldValues[74] = "Köhnə ərazi";
+  const place = propertyLocationEditor(draft, fields, "Bakı")!;
+  assert.equal(place.street, "Köhnə ərazi · Küçə 23");
+  const updated = place.write(draft, place.change("district", "d005"));
+  const payload = listingPayload(listingEditorValues(updated, "offer", fields), upload);
+  assert.equal(payload.address, place.street);
+  assert.match(String(payload.fields[0].value), /Sabunçu/);
+  assert.equal(payload.subway_id, 12);
+  assert.equal(propertyLocationEditor(updated, fields, "Bakı")!.street, place.street);
+});
+
+test("location-aware forms preserve one street with and without a separate area field", () => {
+  for (const [category, id] of [["165", 143], ["54", 0], ["48", 0], ["116", 0], ["79", 74]] as const) {
+    const fields = id ? [field(id)] : [];
+    let draft = changeListingCity(initialEditorDraft([], undefined, category), "1");
+    let place = propertyLocationEditor(draft, fields, "Bakı")!;
+    draft = place.write(draft, place.change("district", "d005"));
+    place = propertyLocationEditor(draft, fields, "Bakı")!;
+    const street = "Küçə 23";
+    draft = place.write(draft, place.withStreet(street), street);
+    const result = propertyLocationEditor(draft, fields, "Bakı")!;
+    assert.equal(result.street, street);
+    assert.equal(result.selected.district, "d005");
+    assert.equal(listingPayload(listingEditorValues(draft, "offer", fields), upload).fields.length, fields.length);
+  }
+});
+
+test("Abşeron settlements use the current Xırdalan fallback only while the API lacks the region", () => {
+  const cities = [{ label: "Xırdalan", value: "77" }];
+  const [city] = listingCityOptions("79", cities);
+  assert.equal(city.value, cities[0].value);
+  const draft = changeListingCity(initialEditorDraft([], undefined, "79"), city.value);
+  const place = propertyLocationEditor(draft, [field(74)], city.region ?? city.label)!;
+  for (const option of place.settlementOptions) {
+    const value = place.change("settlement", option.value);
+    const item: Listing = { id: "1", slug: "home", title: "", price: "", age: "", image: "",
+      location: "Xırdalan", formFieldValues: { 74: value } };
+    assert.equal(propertyGeography(item).settlement, option.value);
+  }
+  assert.ok(place.settlementOptions.some(option => option.label === "Masazır"));
+  const distinct = [...cities, { label: "Abşeron", value: "78" }];
+  assert.equal(listingCityOptions("79", distinct), distinct);
+  assert.equal(listingCityOptions("84", cities), cities);
 });

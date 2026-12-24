@@ -4,6 +4,7 @@ import type { Schedule } from "./business-schedule";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { normalizeCatalogTitle } from "@/features/listings/catalog-title";
 import { toListings, type ListingProduct } from "@/features/listings/api";
+import { courseGroups } from "./course-groups";
 import { businessShowcase, hasEnded } from "./business-showcase";
 import { filterBusinessInventory, type BusinessFilters, type LocalOffer } from "./business-inventory";
 import type { ProfileTrustFields } from "./profile-trust";
@@ -36,6 +37,8 @@ export type Ownership = ProfileTrustFields & PortfolioFields & {
   whatsapp?: string | null;
   template?: string | null;
   category_id?: number | null;
+  /** Approved activity IDs in primary-first order, when provided by the directory. */
+  activity_areas?: (number | string)[] | null;
   category?: { id: number; title: string } | null;
   active_menu_links?: string[];
   work_days?: string[];
@@ -152,18 +155,20 @@ export async function getOwnershipOffers(id: number, filters: BusinessFilters, o
     : []);
   const { inventory, discounts } = businessShowcase(active, order, now);
   const { items, ...summary } = filterBusinessInventory([...local, ...inventory], filters);
-  // Enrich each card once even when a promoted listing is also on sale.
-  const productsOnPage = items.flatMap(item => "card" in item ? [] : [item]);
-  const unique = new Map([...productsOnPage, ...discounts].map(item => [item.id, item]));
-  const listings = await toListings([...unique.values()]);
-  const byId = new Map(listings.map(item => [item.id, item]));
-  const cards = (rows: (ListingProduct | LocalOffer)[]) => rows.flatMap(item => {
-    if ("card" in item) return [item.card];
-    const card = byId.get(String(item.id));
-    if (!card) return [];
-    return [item.discount_ends_at ? { ...card, campaignEnd: Date.parse(item.discount_ends_at) } : card];
+  // The catalog and the home page share normalized cards, including order and campaign dates.
+  const listings = await toListings(inventory);
+  const catalog = inventory.map((item, index) => {
+    const card = listings[index];
+    return item.discount_ends_at ? { ...card, campaignEnd: Date.parse(item.discount_ends_at) } : card;
   });
-  return { ...summary, listingViews, items: cards(items), contacts, discounts: cards(discounts) };
+  const byId = new Map(catalog.map(item => [item.id, item]));
+  const cards = (rows: (ListingProduct | LocalOffer)[]) => rows.flatMap(item =>
+    "card" in item ? [item.card] : byId.get(String(item.id)) ?? []);
+  return {
+    ...summary, listingViews, items: cards(items), contacts, discounts: cards(discounts),
+    catalog: [...local.map(item => item.card), ...catalog],
+    groups: courseGroups(contacts, summary.courses), asOf: now,
+  };
 }
 
 export async function getOfferCategories() {

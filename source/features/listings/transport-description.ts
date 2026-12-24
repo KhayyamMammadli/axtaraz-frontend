@@ -1,4 +1,5 @@
 import { getTransportFilterFields } from "@/features/search/transport-filter-fields";
+import { isTyreProfile, isTyreWidth, normalizeBoltPattern, normalizeWheelSize } from "@/features/search/wheel-measurements";
 import type { DescriptionAttribute } from "./description-attributes";
 
 // Match the supported radial diameter interval (10–30", in half-inch steps).
@@ -8,7 +9,6 @@ const diameters = Object.fromEntries(Array.from({ length: 41 }, (_, index) => {
 }));
 
 // These optional lines stay visible to the seller and are parsed by transportMatches.
-// Keep title-only filters and measurements requiring a compound size out of this list.
 export function transportDescriptionFields(category: string, values: Record<number, string>): DescriptionAttribute[] {
   const fields = getTransportFilterFields(category);
   const result: DescriptionAttribute[] = [];
@@ -30,12 +30,31 @@ export function transportDescriptionFields(category: string, values: Record<numb
       continue;
     }
     if (field.kind === "wheelDiameter") add(diameters);
+    if (field.kind === "wheelSize" || field.kind === "rimBoltPattern") {
+      const input = field.kind === "wheelSize"
+        ? { placeholder: "205/55 R16 və ya 7J × 16", normalize: normalizeWheelSize }
+        : { placeholder: "5 × 114.3", normalize: normalizeBoltPattern };
+      result.push({ id, label, input, format: value => label + ": " + value });
+    }
+    if (field.kind === "tyreWidth" || field.kind === "tyreProfile") {
+      const width = field.kind === "tyreWidth";
+      const validate = width ? isTyreWidth : isTyreProfile;
+      result.push({
+        id, label, integer: true,
+        input: {
+          placeholder: width ? "105–405 mm" : "20–95%",
+          normalize: raw => validate(raw.trim()) ? raw.trim() : undefined,
+        },
+        format: value => label + ": " + value + (width ? " mm" : "%"),
+      });
+    }
     const options = field.options;
     if (!options) continue;
     switch (field.kind) {
       case "driveSystem":
         if (values[19] === "54987" || values[19] === "Tam") add(options);
         break;
+      case "wheelKind":
       case "accident":
       case "paint":
       case "credit":

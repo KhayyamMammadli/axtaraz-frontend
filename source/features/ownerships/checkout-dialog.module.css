@@ -1,0 +1,73 @@
+.dialog { --secondary: #626b7b; }
+@media(min-width: 601px) {
+  dialog.dialog { width: min(540px, calc(100% - 40px)); }
+}
+.body {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.body p, .body dd, .body h3 { margin: 0; }
+.note, .plan, .bill div, .options summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.note {
+  border-radius: 14px;
+  background: var(--soft);
+  padding: 12px 14px;
+  font-size: 13px;
+  gap: 12px;
+}
+.note svg { flex: none; color: var(--brand-logo); }
+.summary { margin: 18px 0 14px; }
+.summary h3 { font-size: 19px; font-weight: 650; letter-spacing: -.03em; }
+.plan { margin-top: 4px; justify-content: space-between; flex-wrap: wrap; }
+.plan strong { font-size: 14px; font-weight: 560; }
+.plan button {
+  color: var(--secondary);
+  font-weight: 500;
+  text-decoration: none;
+  min-height: 44px;
+  margin: -10px 0;
+}
+.bill { color: var(--secondary); font-variant-numeric: tabular-nums; margin: 12px 0; }
+.bill div { justify-content: space-between; padding: 3px 0; }
+.bill dd { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.credit, .error {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--brand-blush);
+  font-size: 13px;
+}
+.credit b { font-weight: 600; }
+.body .error { margin-top: 12px; }
+.error a { color: inherit; text-decoration: underline; }
+.options { margin-top: 6px; border-bottom: 1px solid var(--line); }
+.options summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 540;
+  min-height: 46px;
+  justify-content: space-between;
+}
+.options summary::-webkit-details-marker { display: none; }
+.options summary svg { color: var(--secondary); }
+.options[open] summary svg { transform: rotate(180deg); }
+.options button {
+  width: 100%;
+  background: var(--soft);
+  color: var(--ink);
+  padding: 8px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  font: inherit;
+}
+.body .disclaimer { color: var(--secondary); margin-top: 12px; font-size: 12px; }

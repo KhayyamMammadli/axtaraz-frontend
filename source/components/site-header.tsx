@@ -1,5 +1,5 @@
 "use client";
-import { socialLinks } from "./site-contact";
+import { SiteSocialLinks } from "./site-contact-details";
 import { postFilterKeys } from "@/features/posts/post-filter-url";
 import { historyKeyFor, rememberSearch } from "@/features/search/recent-searches";
 import { SearchSuggestions } from "./search-suggestions";
@@ -19,6 +19,7 @@ import { CatalogPanel } from "./catalog-panel";
 import { CreateMenu } from "./create-menu";
 import { RegionPicker } from "./region-picker";
 import { SiteInfoAccordion } from "./site-info-accordion";
+import { favoriteTotal } from "@/features/favorites/saved-lists";
 import { useFavorites } from "@/features/favorites/favorites-store";
 import { logoutFailure, useSession } from "@/features/auth/session";
 import { useListingCategoryScope, type CategoryBack } from "@/features/listings/category-scope";
@@ -220,13 +221,7 @@ function InfoMenu({ close }: { close: () => void }) {
           </div>
         )}
         <div className="info-menu-footer">
-          <nav className="info-socials" aria-label="Sosial şəbəkələr">
-            {socialLinks.map(({ name, href, image }) => (
-              <a key={name} href={href} target="_blank" rel="noreferrer" aria-label={name}>
-                <img src={`/img/${image ?? name}.svg`} alt="" width="19" height="19" />
-              </a>
-            ))}
-          </nav>
+          <SiteSocialLinks />
           <span className="info-language" lang="az"><span aria-hidden="true">🇦🇿</span> Azərbaycan dili</span>
         </div>
       </div>
@@ -313,8 +308,7 @@ export function SiteHeader(){
   const { customer, loading: sessionLoading, error: sessionError } = useSession();
   const loggedIn = !!customer;
   const unreadCount = useUnreadCount();
-  const { ids: favorites, localProducts } = useFavorites();
-  const favoriteCount = localProducts.length + favorites.products.length + favorites.ownerships.length + favorites.posts.length;
+  const favoriteCount = favoriteTotal(useFavorites());
   const hasUpdates = useSubscriptions().rows.some(row => !row.paused && row.unread.length > 0);
   const favoriteLabel = "Seçilmişlər" + (favoriteCount ? ", " + favoriteCount : "") + (hasUpdates ? ", axtarışda yeni elan var" : "");
   const updateDot = hasUpdates && <span aria-hidden="true" className="search-update-dot"/>;
@@ -331,7 +325,6 @@ export function SiteHeader(){
   const [desktopScrollLinked, setDesktopScrollLinked] = useState(false);
   const isAuthRoute = pathname === "/login" || pathname === "/register" || pathname === "/forgot-password" || pathname === "/verify-otp";
   const isMessagesRoute = pathname.startsWith("/messages");
-  const hasStickyFilters = filterDirectoryPath.test(pathname);
   const isBusinessDirectory = pathname === "/ownerships" || pathname === "/ownerships/";
   const hasScrollLinkedHeader = !isBusinessDirectory && !isAuthRoute && !isMessagesRoute && pathname !== "/ad/create" && pathname !== "/posts/create" && !pathname.startsWith("/ownerships/");
   const compactRef=useRef(false);
@@ -407,15 +400,20 @@ export function SiteHeader(){
   useEffect(() => { setPanel(null); }, [pathname]);
   useEffect(() => {
     setNavigationHidden(false);
+    const mobile = window.matchMedia("(max-width: 640px)");
     let previousY = window.scrollY;
     let distance = 0;
     const onScroll = () => {
       // Clamp rubber-band scrolling so reaching either edge does not reverse direction.
-      const y = Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
+      const limit = document.documentElement.scrollHeight - window.innerHeight;
+      const y = Math.max(0, Math.min(window.scrollY, limit));
       const delta = y - previousY;
       previousY = y;
+      if (!delta) return;
       const editingSearch = headerRef.current?.contains(document.activeElement) && document.activeElement?.matches("input, textarea, select");
-      if (!window.matchMedia("(max-width: 640px)").matches || y < 64 || catalogOpen || mobileMenu || editingSearch) {
+      // The mobile editor's fixed bar contains the only publish button.
+      const atPublish = limit - y < 8 && document.querySelector('[data-listing-editor] button[type="submit"][form="listing-editor-form"]');
+      if (!mobile.matches || y < 64 || catalogOpen || mobileMenu || editingSearch || atPublish) {
         distance = 0;
         setNavigationHidden(false);
         return;
@@ -424,8 +422,17 @@ export function SiteHeader(){
       if (distance > 10) setNavigationHidden(true);
       else if (distance < -10) setNavigationHidden(false);
     };
+    const reset = () => {
+      previousY = window.scrollY;
+      distance = 0;
+      setNavigationHidden(false);
+    };
+    mobile.addEventListener("change", reset);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      mobile.removeEventListener("change", reset);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [pathname, catalogOpen, mobileMenu]);
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 641px)");
@@ -479,7 +486,7 @@ export function SiteHeader(){
       document.removeEventListener("focusout", scheduleUpdate);
     };
   }, [pathname, hasScrollLinkedHeader, catalogOpen, mobileMenu]);
-  return <><header ref={headerRef} className={`${(compact || isBusinessDirectory || isAuthRoute) && !isMessagesRoute ? "site-header is-compact" : "site-header"}${hasScrollLinkedHeader ? " scroll-linked-header" : ""}${hasStickyFilters ? " has-sticky-filters" : ""}${isMessagesRoute ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
+  return <><header ref={headerRef} className={`${(compact || isBusinessDirectory || isAuthRoute) && !isMessagesRoute ? "site-header is-compact" : "site-header"}${hasScrollLinkedHeader ? " scroll-linked-header" : ""}${isMessagesRoute ? " messages-header" : ""}${mobileMenu ? " info-is-open" : ""}${navigationHidden ? " navigation-hidden" : ""}`}>
     <div className="topbar" inert={hasScrollLinkedHeader && desktopScrollLinked && compact}><div className="topbar-inner page-shell-wide">
       <Link href="/" className="brand" aria-label="Axtar.az — Ana səhifə" aria-current={pathname === "/" ? "page" : undefined}><img src="/img/logo.svg" alt="axtar.az" width={191} height={40}/></Link>
       <button className="icon-button menu-toggle" aria-label={mobileMenu ? "Menyunu bağla" : "Menyu"} aria-expanded={mobileMenu} aria-controls="site-info-menu" onClick={event => togglePanel(event.currentTarget, "menu")}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}</button>

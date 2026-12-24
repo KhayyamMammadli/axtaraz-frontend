@@ -7,13 +7,16 @@ import type { AdType } from "./ad-types";
 import { propertyDescriptionFields } from "./property-description";
 import { lostItemFields } from "@/features/search/lost-item-filters";
 import { transportDescriptionFields } from "./transport-description";
+import { electronicsDescriptionFields } from "./electronics-description";
 import { binaryValue } from "./editor-attributes";
 
-export type DescriptionAttribute = ReturnType<typeof propertyDescriptionFields>[number];
+export type DescriptionAttribute = ReturnType<typeof propertyDescriptionFields>[number] & {
+  input?: { placeholder: string; normalize: (raw: string) => string | undefined };
+};
 export const descriptionLimit = 200;
 
 export function descriptionAttributes(category: string, values: Record<number, string>, variant: AdType, nativeIds: number[]) {
-  const fields = propertyDescriptionFields(category, values, variant).filter(field => !nativeIds.includes(Number(field.id)));
+  const fields: DescriptionAttribute[] = propertyDescriptionFields(category, values, variant).filter(field => !nativeIds.includes(Number(field.id)));
   const add = (field: DescriptionAttribute) => {
     if (!fields.some(existing => existing.label === field.label)) fields.push(field);
   };
@@ -23,12 +26,7 @@ export function descriptionAttributes(category: string, values: Record<number, s
     }
   }
   if (variant === "offer") transportDescriptionFields(category, values).forEach(add);
-  if (["65", "69", "77", "78"].includes(category)) {
-    const sizes = [1, 2, 3, 4, 6, 8, 12, 16, 18, 24, 32, 48, 64, 96, 128]
-      .filter(size => size <= 32 || category === "69" || category === "77");
-    add({ id: "el_ram", label: "RAM", choices: Object.fromEntries(sizes.map(size => [size, size + " GB"])),
-      format: key => "RAM: " + key + " GB" });
-  }
+  electronicsDescriptionFields(category, values, nativeIds).forEach(add);
   for (const field of serviceEditorFields(category)) {
     if ((!field.offersOnly || variant === "offer") && Object.keys(field.choices).length) {
       add({ ...field, format: key => field.label + ": " + field.choices[key] });
@@ -48,7 +46,9 @@ export function descriptionAttributes(category: string, values: Record<number, s
     const requirement = filterRequirement(category, (field.measure ? "r" : "a") + "dx_" + field.id, keys);
     const parent = requirement && values[Number(requirement.key.slice(1))];
     if (requirement && parent && /^\d+$/.test(parent) && !requirement.values.includes(parent)) continue;
+    const choiceParent = parent && /^\d+$/.test(parent) ? parent : undefined;
     const choices = field.choices && Object.fromEntries(Object.entries(field.choices)
+      .filter(([key]) => !choiceParent || !requirement?.choices?.[key] || requirement.choices[key].includes(choiceParent))
       .filter(([key]) => !(noDelivery && delivery && key !== "pickup") && !(field.id === "topic" && key === "free"))
       .map(([key, [label]]) => [key, label]));
     if (choices && !Object.keys(choices).length) continue;
@@ -61,6 +61,7 @@ export function descriptionAttributes(category: string, values: Record<number, s
 
 export function appendAttribute(description: string, field: DescriptionAttribute, raw: string) {
   const value = field.choices ? Object.hasOwn(field.choices, raw) && raw
+    : field.input ? field.input.normalize(raw)
     : normalizeFilterNumber(raw, field.integer ? "integer" : "decimal");
   if (!value) return { error: "Dəyəri seçin və ya düzgün daxil edin." };
   if (["floor", "building_floors", "73", "seat_count"].includes(field.id)) {

@@ -133,6 +133,14 @@ export function propertyGeography(item: Listing): { district?: string; settlemen
   const structuredSettlement = canonicalRegion !== item.location
     ? unambiguous(settlements.filter(place => normalizePlace(place.name) === normalizePlace(item.location)), city)
     : undefined;
+  // For an Abşeron address posted through Xırdalan, prefer the explicit
+  // settlement selected in the form over the city fallback. Ignore free prose.
+  if (structuredSettlement && item.location === "Xırdalan") {
+    const names = [...propertyLocationFields.map(id => item.formFieldValues?.[id]), item.address]
+      .map(value => String(value ?? "").split(" · ")[0].match(/^(.+) (?:q\.|ərazisi)$/)?.[1]);
+    const selected = settlements.find(place => place.city === canonicalRegion && names.includes(place.name));
+    if (selected) return { district: selected.districtId, settlement: selected.id };
+  }
   if (structuredSettlement) return { district: structuredSettlement.districtId, settlement: structuredSettlement.id };
   let inferredDistrict: string | undefined;
   for (const value of propertyLocationSources(item)) {

@@ -1,31 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { UserRound, X } from "lucide-react";
 import { formatMobileNumber, formattedPhoneInput } from "@/features/auth/phone";
 import { saveDraft } from "@/features/messages/thread-drafts";
 import { profileLabels, profileRequest, type ProfileField, type ProfileValues } from "./profile-change";
+import { useAccountDialog } from "@/features/account/use-account-dialog";
 import styles from "./account-cabinet.module.css";
 
 type Props = { customer: ProfileValues & { id: number }; onClose: () => void };
 
 export function ProfileDialog({ customer, onClose }: Props) {
   const router = useRouter();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useAccountDialog();
   const [values, setValues] = useState<ProfileValues>(() => ({
     name: customer.name, last_name: customer.last_name, email: customer.email,
     mobile_number: formatMobileNumber(customer.mobile_number),
   }));
   const [submitted, setSubmitted] = useState(false);
   const { errors, contacts, message } = profileRequest(customer, values);
-  useEffect(() => {
-    dialog.current?.showModal();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previousOverflow; };
-  }, []);
   return <dialog ref={dialog} className={styles.profileDialog} onCancel={onClose}
     aria-labelledby="profile-dialog-title" aria-describedby="profile-dialog-note"
     onClick={event => {

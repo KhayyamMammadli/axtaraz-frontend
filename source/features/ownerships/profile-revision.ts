@@ -1,5 +1,5 @@
 import type { Ownership } from "./api";
-import { businessDays, businessPhoneNumber } from "./business-contact";
+import { businessDays, businessPhoneNumber, telegramHandle } from "./business-contact";
 import { interval, week } from "./business-schedule";
 import { socialLink } from "./social-links";
 import { businessMenuLabels } from "./create-fields";
@@ -62,7 +62,7 @@ function validSite(raw: string) {
 
 export function revisionIssue(value: Revision, base: Revision, demo: boolean): [keyof Revision, string] | undefined {
   for (const [key, limit] of [["title", 100], ["slogan", 80], ["description", 1000]] as const) {
-    if (!value[key].trim() || value[key].length > limit) return [key, labels[key] + " üçün 1–" + limit + " simvol daxil edin."];
+    if (!value[key].trim() || (value[key] !== base[key] && value[key].length > limit)) return [key, labels[key] + " üçün 1–" + limit + " simvol daxil edin."];
   }
   if (!businessPhoneNumber(value.phone)) return ["phone", "Azərbaycan telefon nömrəsini tam daxil edin."];
   if (!businessDays(value.days).length) return ["days", "Ən azı bir iş günü seçin."];
@@ -73,7 +73,7 @@ export function revisionIssue(value: Revision, base: Revision, demo: boolean): [
   }
   for (const key of demo ? demoNetworks : accountNetworks) {
     if (base[key] === value[key] || !value[key].trim()) continue;
-    if (key === "telegram" ? !/^(?:https:\/\/t\.me\/|@)?[a-zA-Z][a-zA-Z0-9_]{3,31}\/?$/.test(value[key].trim())
+    if (key === "telegram" ? !telegramHandle(value[key].trim())
       : !socialLink(key, value[key])) return [key, socialLabels[key] + " hesabını və ya profil keçidini yoxlayın."];
   }
 }

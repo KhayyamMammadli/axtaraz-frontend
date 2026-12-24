@@ -1,3 +1,4 @@
+import { offersSubdomain } from "./subdomain-policy";
 import type { BusinessPackage } from "@/features/payments/api";
 
 export type BusinessPackageTier = "start" | "business" | "premium";
@@ -25,13 +26,15 @@ export function planPrice(plan: BusinessPackage | undefined, days: number) {
 }
 
 export function enabledFeatures(plan: BusinessPackage) {
-  return plan.features.filter(feature => feature.value_type !== "boolean" || feature.value === "1");
+  return plan.features.filter(feature =>
+    (feature.key !== "subdomain" || offersSubdomain(plan.slug || plan.level)) &&
+    (feature.value_type !== "boolean" || feature.value === "1"));
 }
 
 // Some responses include the full parent feature list with inherited=false.
 // A changed limit or a different support level still counts as a difference.
 export function includesBenefit(plan: BusinessPackage, feature: Feature) {
-  return plan.features.some(item => item.key === feature.key && item.value === feature.value);
+  return enabledFeatures(plan).some(item => item.key === feature.key && item.value === feature.value);
 }
 
 export function planDifferences(plan: BusinessPackage, parent?: BusinessPackage) {

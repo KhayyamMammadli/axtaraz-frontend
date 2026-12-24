@@ -5,8 +5,10 @@ import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { ContactRound, Download, LockKeyhole, X } from "lucide-react";
 import type { Ownership } from "./api";
-import { type LocalProfile, cardDestination, contactNumber, cardDomain, profileWebsite } from "./profile-card-data";
+import { type LocalProfile, cardDestination, contactNumber, profileWebsite } from "./profile-card-data";
 import { cardPdf, drawCard, makeVCard, type CardData } from "./card-export";
+import { businessWebsite } from "./subdomain-policy";
+import { profilePath } from "./trial-page";
 import { useCardAccess } from "./use-card-access";
 import type { CardMode } from "./profile-card-button";
 import { newCardId, registerCard } from "./card-registry";
@@ -38,6 +40,7 @@ async function qrPng(svg: string) {
 
 type Props = {
   business: Ownership;
+  trialId?: string;
   localProfile?: LocalProfile;
   initialMode: CardMode;
   demoOwner?: boolean;
@@ -54,7 +57,7 @@ export function ProfileCardDialog(props: Props) {
   return <CardWorkspace key={props.business.id + "/" + actor} {...props} access={access}/>;
 }
 
-function CardWorkspace({ business, localProfile, initialMode, access, onClose, onDownload }: Props & { access: ReturnType<typeof useCardAccess> }) {
+function CardWorkspace({ trialId, business, localProfile, initialMode, access, onClose, onDownload }: Props & { access: ReturnType<typeof useCardAccess> }) {
   const title = useId();
   const modal = useRef<HTMLDialogElement>(null);
   const qr = useRef<SVGSVGElement>(null);
@@ -69,21 +72,20 @@ function CardWorkspace({ business, localProfile, initialMode, access, onClose, o
   const revision = useRef(0);
   const [token, setToken] = useState(newCardId);
   const [personal, setPersonal] = useState(false);
-  const [custom, setCustom] = useState("");
-  const [domain, setDomain] = useState(profileWebsite(business.website ?? business.url) ? "website" : "none");
+  const [domain, setDomain] = useState(profileWebsite(businessWebsite(business)) ? "website" : "none");
   const personalMode = mode === "personal";
-  const locked = personalMode && !access.allowed;
-  const editing = personalMode && access.allowed;
+  const ownerTrial = !!trialId && business.id === 0 && initialMode === "personal";
+  const locked = personalMode && !access.allowed && !ownerTrial;
+  const editing = personalMode && (access.allowed || ownerTrial);
   const individual = editing && access.demo;
-  const destination = cardDestination(business, window.location.origin, localProfile);
+  const destination = trialId && business.id === 0 ? { url: location.origin + profilePath(trialId), preview: true } : cardDestination(business, window.location.origin, localProfile);
   const sample = destination?.preview ?? true;
-  const homepage = profileWebsite(business.website ?? business.url);
+  const homepage = profileWebsite(businessWebsite(business));
   const [fields, setFields] = useState({
     name: "", role: "", personalPhone: "", phone: contactNumber(business.mobile_number),
     email: business.email ?? "", address: business.address ?? "",
   });
-  const website = !editing ? homepage : domain === "custom" ? cardDomain(custom)
-    : domain === "subdomain" ? access.subdomain : domain === "website" ? homepage : "";
+  const website = !editing ? homepage : domain === "subdomain" ? access.subdomain : domain === "website" ? homepage : "";
   const url = (destination?.url ?? "") + (individual ? "?card=" + token : "?via=qr");
   const card = useMemo<CardData>(() => ({
     business: business.title, logo: business.main_image_full || business.main_image || undefined,
@@ -129,12 +131,11 @@ function CardWorkspace({ business, localProfile, initialMode, access, onClose, o
     if (editing && personal && !card.personalPhone) return setError("Şəxsi telefonu yoxlayın.");
     if (editing && personal && card.personalPhone === card.phone) return setError("Telefon nömrələri eynidir. Şəxsi nömrəni dəyişin və ya seçimi söndürün.");
     if (editing && domain === "subdomain" && !website) return setError("Premium subdomen artıq aktiv deyil. Başqa seçim edin.");
-    if (editing && domain === "custom" && !website) return setError("Yalnız domeni daxil edin. Məsələn, aveoacademy.az");
     const version = revision.current;
     setBusy(true);
     setError("");
     try {
-      if (editing && !await access.confirm(domain === "subdomain" ? website : undefined)) {
+      if (editing && !ownerTrial && !await access.confirm(domain === "subdomain" ? website : undefined)) {
         setError("Kart üçün icazə və ya subdomen dəyişib. Məlumatları yenidən yoxlayın.");
         return;
       }
@@ -184,14 +185,14 @@ function CardWorkspace({ business, localProfile, initialMode, access, onClose, o
             if (option === mode) return;
             setMode(option); setError(""); setPreview(""); setBack(false);
           }}>
-            {option === "personal" && !access.allowed && <LockKeyhole size={14} aria-hidden="true"/>}
+            {option === "personal" && !access.allowed && !ownerTrial && <LockKeyhole size={14} aria-hidden="true"/>}
             {{public: "Biznes", personal: "Korporativ", qr: "QR kod"}[option]}
           </button>)}
       </div>
       <div hidden={mode !== "qr"} className={styles.code}>
         <QRCodeSVG ref={qr} value={card.url} size={208} level="M" marginSize={4} title={business.title} fgColor="#16191f"/>
         <strong>{business.title}</strong>
-        <p>Kodu oxutduqda Axtar.az-da biznes profili açılır.</p>
+        {!sample && <p>Kodu oxutduqda Axtar.az-da biznes profili açılır.</p>}
       </div>
       {mode !== "qr" && <div className={styles.workspace}>
         <div className={styles.design}>
@@ -236,21 +237,18 @@ function CardWorkspace({ business, localProfile, initialMode, access, onClose, o
           <label className={styles.full}>Kartdakı sayt
             <select value={domain} onChange={event => {setDomain(event.target.value); setError("");}}>
               {homepage && <option value="website">{homepage}</option>}
-              {access.subdomain && <option value="subdomain">{access.subdomain} · Premium</option>}
-              <option value="custom">Öz domenimi yazım</option>
+              {access.subdomain && access.subdomain !== homepage && <option value="subdomain">{access.subdomain}</option>}
               <option value="none">Göstərmə</option>
             </select>
           </label>
-          {domain === "custom" && <label className={styles.full}>Biznesin domeni
-            <input inputMode="url" value={custom} required maxLength={253} placeholder="aveoacademy.az"
-              onChange={event => {setCustom(event.target.value); setError("");}}/>
-          </label>}
           {field("address", "Ünvan")}
           <p className={styles.full}>Sayt kartda yazılır. QR kod Axtar.az profilini açır.</p>
           {individual && <p className={styles.full}>Yükləyəndə ad, vəzifə və kart kodu yalnız bu brauzerdə saxlanır.</p>}
         </form>}
       </div>}
-      {sample && <p className={styles.note}>Yerli sınaq · QR kod bu kompüterdə işləyir. Çap üçün canlı profili gözləyin.</p>}
+      {sample && <p className={styles.note}>{trialId
+        ? "Sınaq profilinin QR kodu yalnız bu brauzerdə və bu hesabda işləyir. Çap üçün profilin dərcini gözləyin."
+        : "Yerli sınaq · QR kod bu cihazda işləyir. Çap üçün canlı profili gözləyin."}</p>}
       {error && <p role="alert">{error}</p>}
       {!locked && <div className={styles.downloads}>
         <button type="button" disabled={busy} onClick={() => download("png")}><Download size={16}/> PNG</button>

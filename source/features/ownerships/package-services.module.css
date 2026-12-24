@@ -1,0 +1,141 @@
+@media (min-width: 601px) {
+  dialog.dialog { width: min(580px, calc(100% - 40px)); }
+}
+
+.services, .benefits {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+
+.services { container-type: inline-size; padding: 2px 0 16px; }
+.services[data-compact=true] { font-size: 13px; }
+.services p, .benefits p { margin: 8px 0; color: var(--secondary); }
+.services b, .benefits b { color: var(--ink); font-weight: 590; }
+.metrics, .section {
+  margin-top: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: white;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  font-size: 12px;
+  text-align: center;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.metrics div { padding: 12px 3px; text-wrap: balance; }
+.metrics div + div { border-left: 1px solid var(--line); }
+.metrics strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--ink);
+  letter-spacing: -.025em;
+  margin-bottom: 2px;
+}
+.saving, .delta, .setup, .guide p { font-size: 13px; }
+.services .saving, .services .delta {
+  background: var(--brand-blush);
+  color: var(--ink);
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.guide { border-bottom: 1px solid var(--line); }
+.guide:first-of-type { margin-top: 6px; }
+.breakdown { margin: 0; border-radius: 12px; background: var(--soft); padding: 10px 12px; font-size: 13px; }
+.breakdown div, .total, .tools, .total button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.breakdown div + div { margin-top: 5px; }
+.breakdown dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.tools { margin-top: 8px; }
+.services h3 { font-size: 17px; letter-spacing: -.025em; font-weight: 640; margin: 8px 0; }
+.section h4 {
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 11px 14px;
+  margin: 0;
+  background: #f6f7f9;
+  font-weight: 600;
+}
+.section ul { list-style: none; padding: 0; margin: 0; }
+.section li + li, .section h4 + ul { border-top: 1px solid var(--line); }
+.tools + .section, .delta + .section { margin-top: 4px; }
+
+.guide summary, .explain summary, .benefits summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  cursor: pointer;
+  min-height: 46px;
+  font-weight: 550;
+}
+.guide summary::-webkit-details-marker, .explain summary::-webkit-details-marker, .benefits summary::-webkit-details-marker { display: none; }
+.guide summary svg, .explain summary svg, .benefits summary svg { flex: none; margin-left: auto; color: var(--secondary); }
+.guide[open] > summary svg, .explain[open] > summary svg, .benefits details[open] > summary svg { transform: rotate(180deg); }
+.explain > summary { padding: 10px 14px; min-height: 60px; }
+.explain > summary small { display: block; margin-top: 2px; color: var(--secondary); font-size: 12px; font-weight: 420; }
+.explain[open] > summary { background: var(--brand-blush); }
+.explain[open] > summary .number { background: white; }
+.explain > .benefits { padding: 0 14px; font-size: 13px; }
+.benefits .feature { border-top: 1px solid var(--line); padding: 0; }
+.feature > summary { padding-block: 8px; }
+.benefits p b { display: block; margin-bottom: 2px; }
+.benefits .moreInfo { border: 0; padding: 0 0 4px; }
+.benefits .moreInfo > summary { color: var(--ink); font-size: 13px; min-height: 44px; gap: 5px; }
+.moreInfo > summary svg { margin-left: 0; }
+.number {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 25px;
+  height: 25px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #545e70;
+}
+.feature[open] .number { background: var(--brand-blush); color: var(--ink); }
+.total strong { font-size: 22px; font-weight: 650; letter-spacing: -.03em; }
+.total span { font-size: 12px; display: block; color: var(--secondary); margin-bottom: 2px; }
+div.total > button {
+  background: var(--brand-logo);
+  color: white;
+  border: 0;
+  padding: 0 20px;
+  min-height: 46px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  flex: none;
+}
+
+@container (max-width: 360px) {
+  .metrics { font-size: 11px; line-height: 1.35; }
+  .metrics strong { font-size: 18px; }
+  .section h4, .explain > summary { padding-inline: 10px; }
+  .explain > .benefits { padding-inline: 10px; }
+  .guide summary, .explain summary { gap: 7px; }
+}
+
+@media (hover: hover) {
+  .explain:not([open]) > summary:hover { background: var(--soft); }
+  .guide summary:hover svg, .feature summary:hover svg { color: var(--brand-logo); }
+}
+button.included { display:inline-flex; align-items:center; gap:2px; vertical-align:middle; background:none; border:none; color:var(--ink); font-weight:550; font-size:13px; padding:0; min-height:36px; margin:-7px 0; cursor:pointer; text-decoration:underline; text-underline-offset:3px; text-decoration-color:#abb2bf; }
+button.included:hover { color:var(--brand-text); }
+.includedList { padding-top:4px; text-align:left; }
+.includedList > p { font-size:14px; line-height:1.45; margin:8px 0; color:#616a7a; }

@@ -35,7 +35,7 @@ export function editorSelectedIndex(category: string, field: ListingFieldOption,
 // Both mutation proxies still require a number and cannot persist an empty negotiated salary.
 // A newly published checkbox must not submit a contradictory price with a stale draft flag.
 export function supportedEditorFields(category: string, options: ListingFieldOption[]) {
-  if (["31", "32", "46", "48", "51", "54"].includes(category)) {
+  if (["31", "46", "48", "51", "54"].includes(category)) {
     return options.filter(field => field.required || (field.id !== 8 && field.id !== 9));
   }
   return isJobCategory(category) ? options.filter(option => option.code !== "salary_negotiable") : options;

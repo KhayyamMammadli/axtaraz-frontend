@@ -46,7 +46,10 @@ function internalHref(data: unknown) {
   const ticketId = validTicketId(data && typeof data === "object" && "ticket_id" in data ? data.ticket_id : null);
   if (ticketId) return ticketLink(ticketId);
   const url = data && typeof data === "object" && "url" in data ? data.url : null;
-  return typeof url === "string" && /^\/(?!\/)/.test(url) && !url.includes("\\") ? url : null;
+  if (typeof url !== "string" || !url.startsWith("/") || /[\\\u0000-\u001f\u007f]/.test(url) || url.startsWith("//")) return null;
+  // Dot segments can turn a site-relative path into a protocol-relative link.
+  const path = new URL(url, "https://axtar.az");
+  return path.pathname.startsWith("//") ? null : url;
 }
 
 /** One notification of GET my/notifications/senders/{sender} and of the `system-notification` websocket event */

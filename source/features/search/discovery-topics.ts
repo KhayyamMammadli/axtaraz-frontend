@@ -1,3 +1,5 @@
+import { categoryChildren } from "@/features/listings/catalog-tree";
+import { postingTopics } from "@/features/listings/catalog-additions";
 import { discoveryDetails } from "./discovery-details";
 import type { CatalogCategory } from "@/features/listings/catalog-tree";
 import { normalizeCatalogText } from "./catalog-option-matching";
@@ -21,10 +23,17 @@ function includeDetails([root, category, key, title, pattern]: Topic): Topic {
   return [root, category, key, title, new RegExp([pattern.source, ...sources].join("|"))];
 }
 
+const additions: Record<string, RegExp> = {
+  drones: /\b(?:dron|drone|kvadrokopter|mavic)\w*\b/,
+  campers: /\b(?:karavan|avtoev|tekerli ev|kemper|kamper|avtokemper|motorhome)\w*\b/,
+  "e-scooters": /\b(?:elektrik(?:li)? (?:samokat|skuter)|elektro ?(?:samokat|skuter))\w*\b/,
+  "e-bikes": /\b(?:elektrik(?:li)? velosiped|elektro ?velosiped|e bike)\w*\b/,
+};
+
 const definitions: Topic[] = [
   [3, 79, "rooms", "Otaq kirayəsi", /\b(?:kiraye(?:ye)? otaq|otaq (?:kiraye|yoldasi|verilir)|otaq ucun kiraye|bir otaq kiraye|otaq axtariram)\w*\b/],
   [3, 82, "commercial", "Kommersiya obyektləri", /\b(?:anbar|emalatxana|restoran|kafe|otel|hostel|istehsalat|butov bina)\w*\b/],
-  [2, 2, "phone-cases", "Telefon aksesuarları", /\b(?:kabro|power ?bank|telefon (?:qabi|uzu|aksesuari|tutacagi|ucun tripod)|qoruyucu suse|sarj cihazi|stilus|stabilizator|magsafe qabi)\w*\b/],
+  [2, 2, "phone-cases", "Telefon aksesuarları", /\b(?:kabro|power ?bank|adapter|telefon (?:qabi|uzu|aksesuari|tutacagi|ucun tripod)|qoruyucu suse|sarj cihazi|stilus|stabilizator|magsafe qabi)\w*\b/],
   [2, 2, "phone-parts", "Telefon ehtiyat hissələri", /\b(?:iphone|samsung|xiaomi|telefon|redmi)\b.{0,40}\b(?:ekrani|ana platasi|akkumulyatoru|batareyasi|displeyi|ehtiyat hissesi)\b/],
   [2, 74, "office", "Ofis texnikası", /\b(?:kagiz dograyan|sreder|laminator|printer|skaner|suretcoxaldan)\w*\b/],
   [1, 56, "parts", "Avtomobilin sistemləri", /\b(?:muherrik|isiqlandirma|fara|kuzov|asqi|eylec|elektrik|soyutma|radiator|amortizator|bufer|bamper|starter|generator|transmissiya)\w*\b/],
@@ -58,6 +67,11 @@ const definitions: Topic[] = [
   [0, 0, "free", "Pulsuz verilən əşyalar", /\b(?:pulsuz (?:verirem|verilir|goturun|paylayiram)|hediyye (?:edirem|verirem)|temennasiz|temennasiz verilir)\b/],
 ];
 
+for (const item of postingTopics) {
+  const pattern = additions[item.key];
+  if (pattern) definitions.push([item.id === 29 ? 1 : 2, item.id, item.key, item.title, pattern]);
+}
+
 export const topics = definitions.map(includeDetails);
 
 export function topicHref(topic: Topic) {
@@ -78,12 +92,10 @@ export function topicLinks(root: number): CatalogCategory[] {
 export function withTopicLinks(roots: CatalogCategory[]) {
   return [...roots.map(root => {
     const shortcuts = topicLinks(root.id);
-    if (!shortcuts.length) return root;
-    const common = root.children.filter(item => item.title === "Ümumi");
-    const named = root.children.filter(item => item.title !== "Ümumi");
+    const named = categoryChildren(root.children);
     const primary = [1, 2, 3].includes(root.id) ? shortcuts : [];
-    return { ...root, children: [...named.slice(0, 2), ...primary, ...named.slice(2),
-      ...shortcuts.filter(item => !primary.includes(item)), ...common] };
+    return { ...root, children: categoryChildren([...named.slice(0, 2), ...primary, ...named.slice(2),
+      ...shortcuts.filter(item => !primary.includes(item))]) };
   }), ...topicLinks(0)];
 }
 

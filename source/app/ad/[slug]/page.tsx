@@ -56,7 +56,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const canPromote = ownerCustomerId !== undefined && active && !listing.inactive;
   return (
     <>
-      {detail.access === "public" && !listing.inactive && <FeedViewTracker productId={Number(listing.id)} />}
+      {detail.access === "public" && !listing.inactive && <FeedViewTracker productId={Number(listing.id)} categoryId={listing.categoryId} />}
       <ProductDetail
         key={listing.id}
         listing={listing}

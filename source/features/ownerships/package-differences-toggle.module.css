@@ -1,0 +1,28 @@
+.toggle { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 13px; cursor: pointer; min-height: 44px; }
+.toggle input {
+  appearance: none;
+  width: 40px;
+  height: 24px;
+  border: 0;
+  padding: 3px;
+  margin: 0;
+  border-radius: 16px;
+  background: #dce0e7;
+  cursor: pointer;
+}
+.toggle input::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 4px #17203838;
+}
+.toggle input:checked { background: var(--brand-logo); }
+.toggle input:checked::before { transform: translateX(16px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .toggle input { transition: background .16s ease; }
+  .toggle input::before { transition: transform .16s ease; }
+}

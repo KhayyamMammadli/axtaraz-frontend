@@ -1,0 +1,15 @@
+.hero { display:grid; gap:10px; padding:18px; border-radius:18px; background:var(--brand-blush); }
+.hero strong { font-size:17px; letter-spacing:-.02em; }
+.form { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+.pair { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:9px; }
+.pair label, .form label { min-width:0; }
+.form input[type=date],.form input[type=time] { appearance:none; }
+.day { font-size:14px; margin:0 0 9px; font-weight:600; }
+button.slot { width:100%; display:grid; grid-template-columns:65px 1fr auto; text-align:left; gap:12px; background:white; border:1px solid var(--line); padding:14px 10px; border-radius:16px; }
+button.slot:disabled { opacity:.64; }
+button.slot:not(:disabled):hover { border-color:var(--brand-logo); }
+.hour { display:grid; place-items:center; background:var(--soft); border-radius:12px; padding:10px 0; font-size:17px; font-variant-numeric:tabular-nums; }
+.hour small { font-size:12px; }
+.counter { display:flex; gap:10px; align-items:center; }
+.counter button { min-width:44px; font-size:18px; }
+@media(max-width:360px) { .pair { grid-template-columns:minmax(0,1fr); } }

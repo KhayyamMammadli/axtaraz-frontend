@@ -6,7 +6,7 @@ import { membershipOffers } from "./membership-listings";
 import { profile } from "./profile";
 import { birlikCover } from "./cover";
 import styles from "./birlik.module.css";
-import { MemberPortfolio, Memberships } from "./memberships";
+import { MemberPortfolio } from "./memberships";
 
 export const metadata = { title: "Birlik İş Adamları Cəmiyyəti", robots: { index: false, follow: false } };
 
@@ -17,6 +17,6 @@ export default async function BirlikPage({ searchParams }: { searchParams: Promi
   const offers = localBusinessOffers(membershipOffers, { page: 1, query });
   return <div className={styles.profile}>
     <BusinessProfile draft localProfile="birlik" business={profile} preview={false} posts={[]} offers={offers} page={1} categories={[]} query={query}
-      customCover={birlikCover} homeContent={!query && <Memberships/>} draftPortfolio={<MemberPortfolio/>}/>
+      customCover={birlikCover} draftPortfolio={<MemberPortfolio/>}/>
   </div>;
 }

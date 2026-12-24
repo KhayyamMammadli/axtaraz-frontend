@@ -1,3 +1,4 @@
+import { hasPostingTopics } from "./catalog-additions";
 import { AD_TYPE_VALUES } from "@/features/listings/ad-types";
 import { clearIrrelevantFilters } from "@/features/search/filter-relevance";
 import type { FilterRanges } from "@/features/filters/filter-panel";
@@ -82,6 +83,8 @@ export function listingFilterQuery(appliedFilters: SearchFilters, searchParams: 
       const max = range.max.trim() || undefined;
       if (field && (min || max)) next.ranges[field] = { min, max };
     }
+  } else if (hasPostingTopics(Number(next.categoryId))) {
+    next.attrs = { dx_topic: ["other"] };
   }
 
   const current = new URLSearchParams(searchParams);

@@ -17,14 +17,14 @@ export function useListingDraft({
   customerId?: number;
   ownerChanged: boolean;
   submitting: boolean;
-  submitLock: React.RefObject<boolean>;
+  submitLock: React.RefObject<AbortController | null>;
   setNotice: (message: string) => void;
 }) {
   const [draft, setDraft] = useState(() => initialEditorDraft(initialFieldOptions, initialListing, initialCategory));
   const requestId = useRef<string | undefined>(undefined);
   const returnPath = "/ad/create?type=" + variant + (initialCategory ? "&category=" + initialCategory : "");
   const guestToken = useRef<string | undefined>(undefined);
-  const draftKey = customerId !== undefined ? listingDraftKey(customerId, variant, initialListing?.id, initialCategory) : "";
+  const draftKey = !ownerChanged && customerId !== undefined ? listingDraftKey(customerId, variant, initialListing?.id, initialCategory) : "";
   const [savedDraft, setSavedDraft] = useState<ListingDraft | null>(null);
   const [unconfirmed, setUnconfirmed] = useState(false);
   const recoveryRef = useRef<HTMLElement>(null);

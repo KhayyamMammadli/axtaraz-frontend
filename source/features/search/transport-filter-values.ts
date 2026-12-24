@@ -6,7 +6,7 @@ import {
   getTransportFilterFields, PARTS_PRODUCT_FIELD, TRANSPORT_CARS_CATEGORY, WHEELS_PRODUCT_OPTION,
   type TransportFilterField, type TransportFilterId, type TransportOptionCatalog,
 } from "./transport-filter-fields";
-import { isTyreProfile, isTyreWidth, isWheelDiameter, rimBoltPatternOption, rimBoltPatterns, wheelMeasurements, wheelSizeOption, type WheelSize } from "./wheel-measurements";
+import { isTyreProfile, isTyreWidth, isWheelDiameter, rimBoltPatternOption, rimBoltPatterns, wheelMeasurements, wheelSizeOption, type WheelMeasurement } from "./wheel-measurements";
 
 type TransportListing = Pick<Listing, "title" | "description" | "adType" | "formFieldValues">;
 type Bounds = { min?: string; max?: string };
@@ -510,7 +510,13 @@ function tyreSeason(title: string, details: string) {
   ]);
 }
 
-function wheelKind(title: string, sizes: readonly WheelSize[]) {
+function wheelKind(title: string, description: string, measurements: readonly WheelMeasurement[], fields: readonly TransportFilterField[]) {
+  const field = fields.find(item => item.kind === "wheelKind");
+  if (field?.options) {
+    const lines = description.split("\n").map(line => line.trim());
+    const choice = Object.entries(field.options).find(([, name]) => lines.includes(field.label + ": " + name));
+    if (choice) return choice[0];
+  }
   const text = words(title);
   if (/\b(?:disk|teker) (?:qapag|qapaq|kalpak)\w*\b/.test(text)) return "cover";
   if (/\b(?:disk|teker|sin) (?:bolt|ventil|sensor|qayka|zencir|domkrat|baski sensor)\w*\b/.test(text)) return "accessory";
@@ -519,7 +525,7 @@ function wheelKind(title: string, sizes: readonly WheelSize[]) {
   const tyre = /\b(?:sin(?:ler\w*|i|li)?|reifen|tyres?|tires?)\b/.test(text);
   if ((rim && tyre) || /\bteker(?:ler\w*|i)?\b/.test(text)) return "wheel";
   if (rim) return "rim";
-  if (tyre || sizes.some(size => size.tyre)) return "tyre";
+  if (tyre || measurements.some(size => size.tyre)) return "tyre";
 }
 
 function wheelProfile(item: TransportListing, categoryId: string, fields: readonly TransportFilterField[]) {
@@ -527,11 +533,16 @@ function wheelProfile(item: TransportListing, categoryId: string, fields: readon
   if (!product || choiceValue(item, product, categoryId, fields)?.value !== WHEELS_PRODUCT_OPTION) return undefined;
   const title = cleanText(item.title);
   const description = cleanText(item.description ?? "");
-  const measurements = wheelMeasurements(`${title} ${description}`);
-  return { ...measurements, kind: wheelKind(title, measurements.sizes), boltPatterns: rimBoltPatterns(title, description), season: tyreSeason(title, description) };
+  const dimensions = wheelMeasurements(`${title}\n${description}`);
+  return {
+    ...dimensions,
+    kind: wheelKind(title, description, dimensions.measurements, fields),
+    boltPatterns: rimBoltPatterns(title, description),
+    season: tyreSeason(title, description),
+  };
 }
 
-function measurementValue(size: WheelSize, field: TransportFilterField) {
+function measurementValue(size: WheelMeasurement, field: TransportFilterField) {
   switch (field.kind) {
     case "wheelSize": return size.value;
     case "tyreWidth": return size.tyre?.width;
@@ -546,7 +557,7 @@ function wheelOptions(field: TransportFilterField, profile: ReturnType<typeof wh
   if (field.kind === "wheelDiameter") return profile.diameters.map(value => ({ value, label: `${value}″` }));
   if (field.kind === "rimBoltPattern") return profile.boltPatterns;
   if (field.kind === "tyreWidth" || field.kind === "tyreProfile") {
-    const values = new Set(profile.sizes.map(size => measurementValue(size, field)));
+    const values = new Set(profile.measurements.map(size => measurementValue(size, field)));
     const unit = field.kind === "tyreWidth" ? " mm" : "%";
     return [...values].flatMap(value => value === undefined ? [] : [{ value, label: `${value}${unit}` }]);
   }
@@ -568,7 +579,7 @@ function matchesWheelMeasurements(profile: ReturnType<typeof wheelProfile>, sele
   if (selected.length === 1 && first.field.kind === "wheelDiameter") {
     return profile.diameters.some(diameter => first.values?.includes(diameter));
   }
-  return profile.sizes.some(size => (!bolt || (!size.tyre && profile.sizes.length === 1)) && selected.every(({ field, values }) => {
+  return profile.measurements.some(size => (!bolt || (!size.tyre && profile.sizes.length === 1)) && selected.every(({ field, values }) => {
     const measurement = measurementValue(size, field);
     return measurement !== undefined && values?.includes(measurement);
   }));

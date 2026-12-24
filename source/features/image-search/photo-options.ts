@@ -1,6 +1,7 @@
 export function imageProblem(file: Pick<File, "type" | "size">) {
   if (!file.size) return "Fayl boşdur. Başqa şəkil seçin.";
-  if (!file.type.startsWith("image/") || file.type === "image/svg+xml") return "JPG, PNG və ya WebP kimi rastr şəkil seçin.";
+  const mime = file.type.split(";", 1)[0].trim().toLowerCase();
+  if (!mime.startsWith("image/") || mime === "image/svg+xml") return "JPG, PNG və ya WebP kimi rastr şəkil seçin.";
   if (file.size > 20 * 1024 * 1024) return "Şəkil 20 MB-dan böyükdür. Daha kiçik bir fayl seçin.";
   return "";
 }

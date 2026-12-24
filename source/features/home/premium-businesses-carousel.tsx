@@ -1,5 +1,7 @@
 "use client";
 
+import { publishedAreas } from "@/features/ownerships/business-areas";
+import { areaTitle } from "@/features/ownerships/sector-selection";
 import { businessCardIcons, businessCards, isAcademy, type LocalPreview } from "@/features/ownerships/business-cards";
 import { AcademyCardCover } from "@/app/ownerships/aveo-academy/cover";
 import { BirlikCardCover, BirlikLogo } from "@/app/ownerships/birlik/cover";
@@ -12,12 +14,12 @@ import { flushSync } from "react-dom";
 import {
   Pencil,
   Trash2,
-  ArrowUpRight,
   Check,
   CreditCard,
   MapPin,
   Percent,
   Plus,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Truck,
@@ -89,10 +91,10 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
   }
 
   const address = formatBusinessAddress(publicBusinessLocation(business).address) || business.city?.title?.trim();
-  const category = business.category?.title?.trim() ?? "";
+  const primary = publishedAreas(business)[0];
+  const category = primary ? areaTitle(primary) : business.category?.title?.trim() ?? "";
   const activeListingCount = businessListingCount(business, preview?.profile);
   const hasActiveListings = Number.isSafeInteger(activeListingCount) && activeListingCount > 0;
-  const followedLabel = showcase ? "İzlənilir" : "İzlənir";
   const icons = businessCardIcons(business.id, preview?.profile);
   const PaymentIcon = showcase ? Percent : CreditCard;
   const deliveryLabel = business.delivery_available == null ? "Çatdırılma göstərilməyib" : business.delivery_available ? "Çatdırılma var" : "Çatdırılma yoxdur";
@@ -106,12 +108,13 @@ export function BusinessCard({ business, preview, onEdit, onDelete, showcase = f
     <button
       type="button"
       className="bcard-follow"
+      title={saved ? "İzləməni dayandır" : "Biznesi izlə"}
       aria-pressed={saved}
       disabled={busy}
       onClick={event => void toggle(event)}
     >
       {saved ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-      {saved ? followedLabel : "İzlə"}
+      {saved ? "İzlənir" : "İzlə"}
     </button>
   );
 
@@ -301,9 +304,7 @@ export function PremiumBusinessesCarousel({
     <section className="business-section" aria-labelledby="premium-businesses-title">
       <div className="section-heading">
         <h2 id="premium-businesses-title">Seçilmiş bizneslər</h2>
-        <Link href="/ownerships">
-          Hamısı <ArrowUpRight size={18} aria-hidden="true" />
-        </Link>
+        <Link href="/ownerships">Bütün bizneslər <ArrowUpRight size={18} aria-hidden="true" /></Link>
       </div>
       <div
         className="business-carousel"

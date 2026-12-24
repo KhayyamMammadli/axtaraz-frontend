@@ -8,7 +8,6 @@ import { getPosts } from "@/features/posts/api";
 import { isBirlik, publicBusinessLocation } from "@/features/ownerships/business-contact";
 import { localBusinessOffers, type BusinessFilters } from "@/features/ownerships/business-inventory";
 import { membershipOffers } from "../birlik/membership-listings";
-import { Memberships } from "../birlik/memberships";
 import { isAcademy } from "@/features/ownerships/business-cards";
 import { academyCover } from "../aveo-academy/cover";
 import { birlikCover } from "../birlik/cover";
@@ -57,7 +56,7 @@ export default async function BusinessPage({ params, searchParams }: {
       id, title, count: offers ? productCategoryIds.reduce((sum, key) => sum + (offers.categoryCounts.get(key) ?? 0), 0) : undefined,
     }));
   const preview = localSamplesEnabled() && search.preview === "biznes";
-  return <BusinessProfile listingViews={standaloneViews} customCover={birlik ? birlikCover : academy ? academyCover : undefined}
-    homeContent={birlik && !query && !categoryId && !adType && page === 1 ? <Memberships/> : undefined}
+  return <BusinessProfile menuPreview={localSamplesEnabled() && search.preview === "bolmeler"}
+    listingViews={standaloneViews} customCover={birlik ? birlikCover : academy ? academyCover : undefined}
     example={readExampleSelection(search)} key={business.id} business={business} preview={preview} posts={profilePosts(posts, business.id, offers?.contacts ?? [])} offers={offers} query={query} page={offers?.page ?? page} categories={menuCategories} categoryId={categoryId} adType={adType}/>;
 }

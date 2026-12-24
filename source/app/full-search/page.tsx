@@ -30,7 +30,7 @@ import { AUDIO_VIDEO_CATEGORY, matchesAudioType, audioProductTypeOptions } from 
 import { categoryPageHref, getListingCatalog } from "@/features/listings/catalog-api";
 import { isCategoryRoute } from "@/features/categories/category-route";
 import { categoryHeadingPath } from "@/features/listings/category-heading-path";
-import { categoryHref, searchCategory, type CatalogCategory } from "@/features/listings/catalog-tree";
+import { categoryChildren, categoryHref, searchCategory, type CatalogCategory } from "@/features/listings/catalog-tree";
 import { ListingCategoryScope, type CategoryBack } from "@/features/listings/category-scope";
 import { Suspense } from "react";
 import { subcategoryHref } from "@/features/listings/listing-filter-url";
@@ -97,7 +97,7 @@ function categoryNavigation(back: CategoryBack, category: CatalogCategory, curre
     </Link>
     <h1>{category.title}</h1>
   </>;
-  const items = category.children.map(({ id, title, iconId, photoKey, image, href }) => ({
+  const items = categoryChildren(category.children).map(({ id, title, iconId, photoKey, image, href }) => ({
     id, title, iconId, photoKey, image, href: subcategoryHref(href ?? categoryHref(id), current),
   }));
   return { parentId: category.id, heading, items };

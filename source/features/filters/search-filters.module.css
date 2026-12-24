@@ -31,6 +31,10 @@
   background: #fff;
 }
 
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .wrap { transition: top 240ms cubic-bezier(.22,.68,.2,1); }
+}
+
 .toolbar {
   display: flex;
   align-items: center;

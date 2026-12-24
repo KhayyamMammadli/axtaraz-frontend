@@ -13,5 +13,12 @@
 .insert svg { color: var(--brand); }
 .slot { border: 1px solid var(--line); border-radius: 14px; padding: 8px; justify-content: space-between; flex-wrap: wrap; margin: 10px 0; }
 .slot img { width: min(42%, 158px); height: 92px; object-fit: contain; background: var(--soft); border-radius: 9px; }
-.slot > div { flex-wrap: wrap; gap: 0; }
+.slot > div { flex-wrap: wrap; gap: 0; justify-content: center; }
+.slot > div > div { min-width: 88px; }
+.slot > div > div > button { min-width: 42px; }
+@media (max-width: 600px) {
+  .slot { justify-content: center; }
+  .slot img { width: 100%; height: 136px; }
+  .slot > div { width: 100%; }
+}
 @media (max-width: 380px) { .slot img { width: 100%; height: 126px; } }

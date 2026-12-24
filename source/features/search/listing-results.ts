@@ -3,7 +3,8 @@ import { cache } from "react";
 import { comparePrices, isJobCategory, priceMatchesRange } from "./price-range";
 import { mergePublishedListings } from "@/features/listings/merge-published";
 import { frontendInventory } from "./frontend-inventory";
-import { listingQuery, orderListingMatches, rankListings } from "./search-relevance";
+import { combinedPrices, listingConstraints } from "./listing-constraints";
+import { orderListingMatches, rankListings } from "./search-relevance";
 import { hasDiscoveryFilters, withoutDiscoveryFilters, matchesDiscovery } from "./discovery-filters";
 import { catalogFilters, catalogMatcher, hasCatalogSelection, withoutCatalogFilters } from "./catalog-filters";
 import { LOST_ITEMS, usesCatalogForm } from "./catalog-scope";
@@ -188,7 +189,16 @@ export async function getListingResults(
   { countOnly = false, metros = [], signal, page = 1 }: { countOnly?: boolean; metros?: string[]; signal?: AbortSignal; page?: number } = {},
 ): Promise<ListingResults> {
   const pages = listingPages(signal, countOnly);
-  const query = listingQuery(term);
+  const query = listingConstraints(term);
+  if (query.locations.length) {
+    locations = locations.length ? locations.filter(place => query.locations.includes(place)) : query.locations;
+    if (!locations.length) return { items: [], count: 0 };
+  }
+  if (query.from !== undefined || query.to !== undefined) {
+    const prices = combinedPrices(filters, query);
+    if (Number(prices.priceFrom) > Number(prices.priceTo)) return { items: [], count: 0 };
+    filters = { ...filters, ...prices };
+  }
   term = query.text;
   const hasCategoryIntent = filters.attrs?.property_intent?.length || filters.attrs?.transport_intent?.length;
   const adTypes = filters.adTypes ?? (query.type && !hasCategoryIntent ? [query.type] : undefined);

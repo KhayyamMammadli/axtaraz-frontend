@@ -1,0 +1,155 @@
+.report,
+.support,
+.support form,
+.manager,
+.case {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.report {
+  scroll-margin-top: clamp(84px, 15vw, 165px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: clamp(14px, 3vw, 24px);
+  background: white;
+}
+.report header,
+.head {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.report header span,
+.head strong,
+.head span,
+.report .tip a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.report header span {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.report svg,
+.head svg {
+  color: var(--brand-text);
+  flex: none;
+  vertical-align: middle;
+}
+.head span {
+  padding: 4px 10px;
+  background: var(--brand-blush);
+  color: var(--brand-text);
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.report p,
+.support p {
+  margin: 0;
+}
+.tip,
+.manager,
+.case,
+.pair div {
+  padding: 15px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.tip p,
+.report .tip a,
+.report .tip button {
+  margin-top: 6px;
+}
+.report .tip a,
+.report .tip button {
+  color: var(--brand-text);
+  font-size: 14px;
+  font-weight: 600;
+  background: transparent;
+  padding: 0;
+  min-height: 36px;
+  text-decoration: none;
+}
+.rank {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0;
+}
+.rank i {
+  height: 5px;
+  background: var(--brand-logo);
+  border-radius: 10px;
+}
+.rank span {
+  font-size: 13px;
+  color: #596476;
+}
+.support small,
+.report small {
+  font-size: 13px;
+  display: block;
+}
+.support form {
+  margin-top: 8px;
+}
+.support .case,
+.support .manager {
+  border: 1px solid var(--line);
+  background: white;
+}
+.support .case details,
+.support .manager details,
+.report details {
+  border: none;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  padding: 10px 0 0;
+}
+.support summary,
+.report summary {
+  font-size: 14px;
+  cursor: pointer;
+}
+.support .pair,
+.inputs {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+}
+.support .pair div {
+  padding: 12px;
+}
+.support .pair small {
+  margin-top: 5px;
+}
+.support .inputs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.support label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+.support .case p {
+  white-space: pre-line;
+}
+.support .case button {
+  width: 100%;
+}
+@media (max-width: 530px) {
+  .report .tip,
+  .support .manager,
+  .support .case {
+    padding: 12px;
+  }
+  .support .inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

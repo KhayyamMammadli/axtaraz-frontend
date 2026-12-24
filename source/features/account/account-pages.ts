@@ -1,13 +1,15 @@
+import { accountJson, accountSignal } from "@/features/auth/account-scope";
+
 /** Read customer pages only when a local filter needs them. Keep the ordinary view paged. */
 export async function accountPages<T extends { id: string | number }>(url: string, signal: AbortSignal,
   rowKey: (item: T) => string = item => String(item.id)) {
+  const account = accountSignal();
   const rows = new Map<string, T>();
   async function read(page: number) {
-    const response = await fetch(url + (url.includes("?") ? "&" : "?") + "page=" + page, { signal, cache: "no-store" });
-    const payload = await response.json();
-    const data = payload.data;
+    const { response, payload } = await accountJson(url + (url.includes("?") ? "&" : "?") + "page=" + page, { signal }, account);
+    const data = payload?.data;
     if (!response.ok || !Array.isArray(data?.items) || !Number.isSafeInteger(data.meta?.last_page)) {
-      throw new Error(payload.message || "Siyahı tam yüklənmədi.");
+      throw new Error(payload?.message || "Siyahı tam yüklənmədi.");
     }
     return data as { items: T[]; meta: { last_page: number } };
   }

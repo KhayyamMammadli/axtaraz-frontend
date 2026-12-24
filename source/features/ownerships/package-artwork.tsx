@@ -1,16 +1,16 @@
 import { useId } from "react";
-import type { BusinessPackageTier } from "./business-plans";
 
-// The three buildings share one projection, lighting and storefront palette.
-export function PackageArtwork({ tier }: { tier?: BusinessPackageTier }) {
+
+// The buildings share one projection, lighting and storefront palette.
+export function PackageArtwork({ tier }: { tier?: string }) {
   const id = useId();
   const paint = (name: string) => "url(#" + id + name + ")";
-  const shop = tier === "start";
-  const tower = tier === "premium";
-  const height = shop ? 34 : tower ? 76 : 55;
+  const shop = tier === "start" || tier === "plus";
+  const tower = tier === "premium" || tier === "enterprise";
+  const height = tier === "plus" ? 48 : tier === "pro" ? 43 : tier === "premium" ? 66 : shop ? 34 : tower ? 76 : 55;
   const width = tower ? 44 : 60;
   const depth = 29;
-  const floors = tower ? 5 : shop ? 0 : 2;
+  const floors = tier === "plus" ? 1 : tier === "pro" ? 1 : tier === "premium" ? 4 : tower ? 5 : shop ? 0 : 2;
   const x = tower ? 24 : 12;
   const y = 91 - height;
 
@@ -31,7 +31,7 @@ export function PackageArtwork({ tier }: { tier?: BusinessPackageTier }) {
       <g transform="skewY(10.2)">
         <rect width={width} height={height} fill={paint("wall")}/>
         {Array.from({ length: floors }, (_, row) =>
-          <g key={row} transform={`translate(5 ${8 + row * (tower ? 10 : 12)})`}>
+          <g key={row} transform={`translate(5 ${(shop ? 16 : 8) + row * (tower ? 10 : 12)})`}>
             <rect width={width - 10} height="7" rx="1" fill={paint("glass")}/>
             {[.25, .5, .75].map(pos => <path key={pos} d={`M${(width - 10) * pos} 0v7`} stroke="#fff" strokeWidth="2"/>)}
           </g>)}

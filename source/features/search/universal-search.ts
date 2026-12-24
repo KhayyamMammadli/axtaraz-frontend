@@ -1,5 +1,8 @@
 import { plainArticle } from "@/features/posts/article-images";
 import { nearWord } from "./search-spelling";
+import { isAcademy, teduId, servicesCategory } from "../ownerships/business-cards";
+import { activityLabels, publishedAreas } from "../ownerships/business-areas";
+import { isBirlik } from "../ownerships/business-contact";
 import type { Ownership } from "@/features/ownerships/api";
 import { getPostAuthor, getPostCategory, postTags, type BlogPost } from "@/features/posts/api";
 import { listingQuery, searchWords } from "./search-relevance";
@@ -15,16 +18,27 @@ export type SearchEntry = {
 type TextFields = Pick<SearchEntry, "title" | "fields" | "body">;
 export type SearchGroup = "businesses" | "posts" | "listings";
 
+// Only refine a broad category for known public profiles. Keep search ranking unchanged.
+function businessActivity(item: Ownership) {
+  const category = item.category?.title;
+  if (category !== servicesCategory.title) return category;
+  if (isAcademy(item)) return "Təlim mərkəzi";
+  if (isBirlik(item)) return "Sahibkarlar birliyi";
+  if (item.id === teduId && item.subdomain === "teduaz") return "Təhsil platforması";
+  return item.slogan?.trim() || category;
+}
+
 export function businessEntry(item: Ownership): SearchEntry {
+  const labels = activityLabels(publishedAreas(item));
   const city = item.city;
   const location = city && city.verified !== false && Number.isSafeInteger(city.id) && Number(city.id) > 0
     && typeof city.title === "string" ? city.title.trim() : "";
   return {
     title: item.title,
-    fields: [item.slogan, item.category?.title, item.subdomain, location].join(" "),
+    fields: [...labels, item.slogan, item.category?.title, item.subdomain, location].join(" "),
     body: item.description ?? "",
     href: "/ownerships/" + encodeURIComponent(item.id),
-    detail: [item.category?.title, location].filter(Boolean).join(" · "),
+    detail: [(item.activity_areas?.length && labels[0]) || businessActivity(item), location].filter(Boolean).join(" · "),
     // A list thumbnail: the min/ size of the storage, the full one only when there is no other
     image: item.main_image || item.main_image_full || "",
   };
@@ -54,18 +68,22 @@ export function isGlobalQuery(term: string, params: URLSearchParams) {
     [...params.keys()].every(key => ["title", "section", "original_title"].includes(key));
 }
 
-const guideWords = new Set(["nece", "niye", "nedir", "hansi", "beledci", "meslehet", "bloq"]);
+const businessLabels = new Set(["biznes", "biznesi", "magaza", "magazasi"]);
+const guideWords = new Set(["nece", "niye", "nedir", "hansi", "beledci", "meslehet", "bloq", "blog", "meqale"]);
 const isGuide = (words: string[]) => words.some(word => guideWords.has(word));
 
 export function rankEntries<T>(items: T[], term: string, entry: (item: T) => TextFields, group: Exclude<SearchGroup, "listings">) {
-  const query = searchWords(term);
+  const words = searchWords(term);
+  const query = group === "businesses" && words.length > 1
+    ? words.filter((word, index) => (index !== 0 && index !== words.length - 1) || !businessLabels.has(word))
+    : words;
   if (!query.length) return [];
-  const phrase = query.join(" ");
-  const compact = query.join("");
   const topic = group === "posts" && isGuide(query)
     ? query.filter(word => !guideWords.has(word) && !["elde", "etmek", "olar", "almaq", "ucun"].includes(word))
     : query;
   const tokens = topic.length ? topic : query;
+  const phrase = query.join(" ");
+  const compact = query.join("");
   return items.flatMap(item => {
     const value = entry(item);
     const title = searchWords(value.title);

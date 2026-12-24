@@ -3,13 +3,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Heart, Newspaper, Store, X } from "lucide-react";
-import { changeFavorite, useFavorites } from "./favorites-store";
+import { ArrowUpRight, ChevronDown, Heart, Newspaper, Store, X } from "lucide-react";
+import { useSession } from "@/features/auth/session";
+import { CollectionPicker } from "./collections";
+import { favoriteTotal, hasFavorite } from "./saved-lists";
+import { dismissFavoriteChange, undoFavorite, useFavorites } from "./favorites-store";
 import { dismissTray, closeTray, useFavoriteTray, type TrayItem } from "./favorite-tray-store";
 import styles from "./favorite-tray.module.css";
 
 /** How long the tray stays up after the last click (the mouse over it keeps it open) */
-const HIDE_AFTER_MS = 6000;
+const HIDE_AFTER_MS = 6500;
 const FLIGHT_MS = 620;
 /** Pages where the tray would only be in the way */
 const QUIET = ["/favorites", "/login", "/register", "/verify-otp", "/forgot-password", "/messages"];
@@ -23,25 +26,32 @@ function reducedMotion() {
 
 export function FavoriteTray() {
   const { items, open, flight } = useFavoriteTray();
-  const { ids, localProducts, pending, removing, ready } = useFavorites();
+  const favorites = useFavorites();
+  const { pending, ready, error, recent } = favorites;
+  const { customer, loading } = useSession();
   const pathname = usePathname();
-  const quiet = QUIET.some(path => pathname === path || pathname.startsWith(`${path}/`));
-
-  /* an item taken back somewhere else (another tab, the favorites page) leaves the tray too */
-  const isSaved = (item: TrayItem) => typeof item.id === "string" ? localProducts.includes(item.id) : ids[item.kind].includes(item.id);
-  const shown = items.filter(item => !removing.includes(item.key) && (!ready || isSaved(item) || pending.includes(item.key)));
-  const visible = open && !quiet && shown.length > 0;
-  /* the number is every favorite (the same as the heart in the header), not only the last ones kept in the tray; an item still on its way to the server counts already */
-  const total = localProducts.length + ids.products.length + ids.ownerships.length + ids.posts.length + shown.filter(item => ready && !isSaved(item)).length;
-
-  /* auto hide, paused while the visitor points at / tabs into the tray */
-  const [focused,setFocused]=useState(false);
+  const quiet = QUIET.some(path => pathname === path || pathname.startsWith(path + "/"));
+  const inFavorites = pathname === "/favorites";
+  const isSaved = (item: TrayItem) => hasFavorite(favorites, item.kind, item.id);
+  const shown = items.filter(item => isSaved(item) || pending.includes(item.key));
+  const total = favoriteTotal(favorites) + shown.filter(item => !isSaved(item)).length;
+  const saving = open && flight && pending.includes(flight.key);
+  const change = saving ? null : recent;
+  const showItems = !quiet && !error && open && shown.length > 0 && change?.added !== false;
+  const visible = Boolean(error || showItems || change);
+  const kind = change?.kind ?? shown[0]?.kind;
+  const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
   useEffect(() => {
-    if (!visible || hovered || focused) return;
-    const timer = window.setTimeout(closeTray, HIDE_AFTER_MS);
+    if (!visible) {
+      setFocused(false);
+      setHovered(false);
+      return;
+    }
+    if (hovered || focused || saving) return;
+    const timer = window.setTimeout(hideFeedback, HIDE_AFTER_MS);
     return () => window.clearTimeout(timer);
-  }, [visible, focused, hovered, flight?.at]);
+  }, [visible, focused, hovered, saving, flight?.at, change, error]);
 
   /* FLIP: the earlier items slide one step to the right when a new one comes first */
   const tray = useRef<HTMLDivElement>(null);
@@ -81,53 +91,73 @@ export function FavoriteTray() {
   /* the new slot fades in when the flying picture lands (at once when nothing flies) */
   const flies = Boolean(flight?.from) && !reducedMotion();
 
+  function dismiss() {
+    dismissTray();
+    dismissFavoriteChange();
+  }
+
   return <>
     <div
       ref={tray}
       className={`${styles.tray} ${visible ? styles.open : ""}`}
       role="region"
-      aria-label="Favoritlərə əlavə olunanlar"
+      aria-label="Seçilmişlər"
+      data-favorite-panel={visible || undefined}
       aria-hidden={!visible}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      inert={!visible}
+      onPointerEnter={event => setHovered(event.pointerType === "mouse")}
+      onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
-      onBlur={event => {if(!event.currentTarget.contains(event.relatedTarget)) setFocused(false);}}
-      onKeyDown={event=>{if(event.key==="Escape")dismissTray();}}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
+      onKeyDown={event => { if (event.key === "Escape") dismiss(); }}
     >
-      <div className={styles.head}>
-        <Heart size={16} fill="currentColor" aria-hidden="true"/>
-        <strong>Favoritlər</strong>
-        <span className={styles.count}>{ready ? total : shown.length}</span>
-      </div>
-      <ul className={styles.items}>
-        {shown.map(item => <Slot
-          key={item.key}
-          item={item}
-          fresh={flight?.key === item.key}
-          delayed={flies && flight?.key === item.key && Boolean(item.image)}
-          tabbable={visible}
-          register={element => { if (element) slots.current.set(item.key, element); else slots.current.delete(item.key); }}
-        />)}
-      </ul>
-      <Link className={styles.all} href="/favorites" tabIndex={visible ? 0 : -1} onClick={closeTray}>Hamısına bax {total>8 ? "("+total+")" : ""}<ArrowRight size={16}/></Link>
-      <button className={styles.close} type="button" aria-label="Bağla" tabIndex={visible ? 0 : -1} onClick={dismissTray}><X size={16}/></button>
+      {error ? <span className={styles.error} role="alert">{error.message}</span> : <>
+        <div className={styles.head} role="status">
+          <Heart size={18} fill={change?.added === false ? "none" : "currentColor"} aria-hidden="true"/>
+          <strong>{saving ? "Saxlanılır…" : change?.added === false ? "Seçilmişlərdən çıxarıldı" : "Saxlanıldı"}</strong>
+          {ready && <span className={styles.count} aria-label={`Cəmi ${total} seçim`}>{total}</span>}
+        </div>
+        {showItems && <ul className={styles.items}>
+          {shown.slice(0, 3).map(item => {
+            const Icon = KIND_ICON[item.kind];
+            const fresh = flight?.key === item.key;
+            return <li key={item.key} ref={node => {
+              if (node) slots.current.set(item.key, node);
+              else slots.current.delete(item.key);
+            }} className={`${styles.slot} ${fresh ? styles.fresh : ""} ${fresh && flies && item.image ? styles.afterFlight : ""}`}>
+              <Link href={item.href} className={styles.thumb} title={item.title} onClick={hideFeedback}
+                aria-label={`${KIND_LABEL[item.kind]}: ${item.title}`}>
+                {item.image ? <img src={item.image} alt="" /> : <Icon size={19} aria-hidden="true"/>}
+              </Link>
+            </li>;
+          })}
+        </ul>}
+        {(change || !inFavorites) && <div className={styles.actions}>
+          {change?.added && !loading && <div className={styles.collection}>
+            <CollectionPicker key={`${change.kind}:${change.id}`} owner={customer?.id} done={dismiss}/>
+            <ChevronDown size={14} aria-hidden="true"/>
+          </div>}
+          {change && <button type="button" className={styles.undo} onClick={() => {
+            closeTray();
+            void undoFavorite(change);
+          }}>Geri al</button>}
+          {!inFavorites && kind && <Link className={styles.all} href={`/favorites?kind=${kind}`} onClick={hideFeedback}>
+            {kind === "posts" && change?.added ? "Sonra oxu" : "Hamısına bax"} <ArrowUpRight size={16} aria-hidden="true"/>
+          </Link>}
+        </div>}
+      </>}
+      <button className={styles.close} type="button" aria-label="Bildirişi bağla" onClick={dismiss}><X size={18}/></button>
     </div>
-    {ghost && <FlyingPicture key={ghost.key} image={ghost.image} from={ghost.from} to={ghost.to} onDone={() => setGhost(null)}/>}
+    {visible && ghost && <FlyingPicture key={ghost.key} image={ghost.image} from={ghost.from} to={ghost.to} onDone={() => setGhost(null)}/>}
   </>;
 }
 
-type DOMRectLike = { left: number; top: number; width: number; height: number };
-
-function Slot({ item, fresh, delayed, tabbable, register }: { item: TrayItem; fresh: boolean; delayed: boolean; tabbable: boolean; register: (element: HTMLLIElement | null) => void }) {
-  const Icon = KIND_ICON[item.kind];
-  return <li ref={register} className={`${styles.slot} ${fresh ? styles.fresh : ""} ${delayed ? styles.afterFlight : ""}`} title={item.title}>
-    <Link href={item.href} className={styles.thumb} tabIndex={tabbable ? 0 : -1} aria-label={`${KIND_LABEL[item.kind]}: ${item.title}`}>
-      {item.image ? <img src={item.image} alt="" /> : <span>{item.title.slice(0, 1)}</span>}
-    </Link>
-    <span className={styles.kind} aria-hidden="true"><Icon size={10} fill={item.kind === "products" ? "currentColor" : "none"}/></span>
-    <button className={styles.remove} type="button" tabIndex={tabbable ? 0 : -1} aria-label={`${item.title} — favoritlərdən çıxar`} onClick={() => void changeFavorite(item.kind, item.id, true)}><X size={10}/></button>
-  </li>;
+function hideFeedback() {
+  closeTray();
+  dismissFavoriteChange();
 }
+
+type DOMRectLike = { left: number; top: number; width: number; height: number };
 
 function FlyingPicture({ image, from, to, onDone }: { image: string; from: DOMRectLike; to: DOMRectLike; onDone: () => void }) {
   const ref = useRef<HTMLImageElement>(null);

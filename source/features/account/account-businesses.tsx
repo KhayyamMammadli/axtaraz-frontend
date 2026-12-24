@@ -1,5 +1,6 @@
 "use client";
 
+import { TrialBusinesses } from "./trial-businesses";
 import { useSession } from "@/features/auth/session";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useState } from "react";
@@ -10,12 +11,15 @@ import { BusinessPackageDialog, ChosenBusinessDialog } from "@/features/payments
 import { BusinessRemovalRequest } from "@/features/ownerships/business-removal-request";
 import { LetterPreviewButton } from "@/features/ownerships/letter-preview-button";
 import { ProfileCardButton } from "@/features/ownerships/profile-card-button";
+import { menuKey } from "@/features/ownerships/profile-menu";
+import { useProfileMenu } from "@/features/ownerships/profile-menu-editor";
 import { BusinessCard } from "@/features/home/premium-businesses-carousel";
 import type { Ownership } from "@/features/ownerships/api";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
 import { findBusinessPackageLook } from "@/features/ownerships/business-plans";
 
 import { visibleBusinesses } from "./author-content";
+import dashboard from "./trial-businesses.module.css";
 import management from "./author-content.module.css";
 import styles from "./account-cabinet.module.css";
 
@@ -42,6 +46,13 @@ function ChosenState({ business, onPay }: { business: Ownership; onPay: () => vo
     <span className={`${styles.businessStatus} ${active ? styles.statusActive : styles.statusPending}`}><Star size={14}/>{active ? `Seçilmiş${business.chosen?.ends_at ? `, ${business.chosen.ends_at} tarixinədək` : ""}` : "Seçilmiş deyil"}</span>
     {business.status === "active" && <button type="button" onClick={onPay}>{active ? "Müddəti uzat" : "Seçilmiş et"}</button>}
   </div>;
+}
+
+// Only the owner's dashboard may show unpublished local activities.
+function OwnerCard({ business, onEdit }: { business: Ownership; onEdit: () => void }) {
+  const { customer } = useSession();
+  const { areas } = useProfileMenu(menuKey(business.id, customer?.id, false));
+  return <BusinessCard business={areas?.length ? { ...business, activity_areas: areas } : business} onEdit={onEdit}/>;
 }
 
 export function AccountBusinesses({ listView }: { listView: boolean }) {
@@ -86,14 +97,15 @@ function BusinessDashboard({ listView }: { listView: boolean }) {
       <EyeOff size={16} aria-hidden="true"/> Gizlət
     </button><BusinessRemovalRequest business={business}/></>;
   }
-  return <div className={styles.businessPanel}>
+  return <div className={`${styles.businessPanel} ${dashboard.account}`}>
     <div className={styles.businessHeading}>
-      <h2>Biznes siyahısı</h2><Link href="/ownerships/create"><Plus size={17}/> Yeni biznes</Link>
+      <h2>Bizneslərim</h2><Link href="/ownerships/create"><Plus size={17}/> Yeni biznes</Link>
     </div>
+    <TrialBusinesses/>
     {loading ? <LoadingSpinner label="Bizneslər yüklənir" size="page"/> : loadError ? <p role="alert">{loadError} <button type="button" onClick={() => {
       setLoadError(""); setLoading(true); setAttempt(value => value + 1);
     }}>Yenidən cəhd et</button></p> : !businesses.length ? <div className={styles.empty}>
-      <Store size={35}/><h2>Hələ biznes yoxdur</h2><p>İlk biznesinizi əlavə edərək başlayın.</p>
+      <Store size={35}/><h2>Dərc edilmiş biznes yoxdur</h2><p>İlk biznesinizi əlavə edərək başlayın.</p>
     </div> : <>
       <p className={management.note}>Gizlətmə yalnız bu siyahıya aiddir və səhifəni yeniləyənədək qüvvədədir.
         {" "}Biznesi silmək üçün <Link href="/messages?view=support&ticket=new">dəstəyə yazın</Link>.</p>
@@ -120,8 +132,8 @@ function BusinessDashboard({ listView }: { listView: boolean }) {
           </tr>)}</tbody>
         </table>
       </div> : <div className={styles.businessCards}>
-        {visible.map(business => <div key={business.id} className={styles.businessCardWrap}>
-          <BusinessCard business={business} onEdit={() => editBusiness(business)}/>
+        {visible.map(business => <div key={business.id} className={`${styles.businessCardWrap} ${dashboard.published}`}>
+          <OwnerCard business={business} onEdit={() => editBusiness(business)}/>
           <PackageState business={business} onPay={() => setPaying(business)}/>
           <ChosenState business={business} onPay={() => setChoosing(business)}/>
           {businessActions(business)}

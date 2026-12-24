@@ -1,13 +1,15 @@
 "use client";
 
+import { PhotoTools, type usePhotoRotation } from "@/features/uploads/photo-editor";
 import { Fragment, useRef } from "react";
 import { ImagePlus, RefreshCw, X } from "lucide-react";
 import { imageSlot, insertPhoto, maxPostImages } from "./article-images";
 import styles from "./article-editor.module.css";
 
-export type Picture = { id: string; url: string; name: string; file: File; uploadedName?: string };
+export type Picture = { id: string; url: string; name: string; file: File; uploadedName?: string; uploadedTrace?: string };
 
 type Props = {
+  rotation: ReturnType<typeof usePhotoRotation>;
   content: string;
   pictures: (Picture | null)[];
   gallerySize: number;
@@ -16,7 +18,7 @@ type Props = {
   release: (picture: Picture) => void;
 };
 
-export function ArticleEditor({ content, pictures, gallerySize, onChange, prepare, release }: Props) {
+export function ArticleEditor({ rotation, content, pictures, gallerySize, onChange, prepare, release }: Props) {
   const segments = content.split(imageSlot);
   const inputs = useRef<(HTMLTextAreaElement | null)[]>([]);
   const picker = useRef<HTMLInputElement>(null);
@@ -49,6 +51,13 @@ export function ArticleEditor({ content, pictures, gallerySize, onChange, prepar
       input?.focus();
       input?.setSelectionRange(0, 0);
     });
+  }
+
+  function move(from: number, to: number) {
+    const next = [...pictures];
+    const [picture] = next.splice(from, 1);
+    next.splice(to, 0, picture);
+    onChange(content, next);
   }
 
   function remove(index: number) {
@@ -85,6 +94,7 @@ export function ArticleEditor({ content, pictures, gallerySize, onChange, prepar
       {i < count && <div className={styles.slot}>
         {pictures[i] ? <img alt={pictures[i]?.name} src={pictures[i]?.url}/> : <p>Şəkli yenidən seçin</p>}
         <div>
+          {pictures[i] && <PhotoTools rotation={rotation} item={pictures[i]} move={move} index={i} count={pictures.length}/>}
           <button type="button" onClick={() => pick(i, true)} aria-label={i + 1 + "-ci mətn şəklini dəyiş"}><RefreshCw size={15}/>{pictures[i] ? "Dəyiş" : "Seç"}</button>
           <button type="button" onClick={() => remove(i)} aria-label={i + 1 + "-ci mətn şəklini sil"}><X size={17}/>Sil</button>
         </div>

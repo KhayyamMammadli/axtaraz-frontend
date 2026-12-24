@@ -348,3 +348,42 @@
 .hint, .validation { margin: 0; font-size: 13px; line-height: 1.45; color: #596172; }
 .validation { color: #a92638; }
 .form .stepBack { padding: 10px 0; font: inherit; color: var(--ink); border: none; background: transparent; cursor: pointer; }
+
+/* Account steps inside the listing editor, independent of the listing form. */
+.listingAccess {
+  padding: 22px;
+  border: 1px solid #e7eaf0;
+  border-radius: 14px;
+  background: #fff;
+  scroll-margin-block: 90px 100px;
+  color: var(--ink);
+  container-type: inline-size;
+}
+.listingAccess h2 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.35px; }
+.listingAccess > p { margin: 7px 0 0; font-size: 14px; line-height: 1.5; color: var(--editor-muted); }
+.listingAccess .form { gap: 16px; }
+.listingAccess .form:not(:first-child) { margin-top: 20px; }
+.embeddedFields:not([hidden]) { display: grid; gap: 16px; }
+.listingAccess .field { margin: 0; font-size: 14px; font-weight: 500; }
+.listingAccess .inputWrap { min-height: 48px; min-width: 0; border-radius: 12px; gap: 9px; padding: 0 12px; }
+.listingAccess .inputWrap input { height: 44px; font-size: 15px; }
+.listingAccess .inputWrap:focus-within { border-color: var(--brand-logo); box-shadow: 0 0 0 3px var(--brand-blush); }
+.listingAccess .submit { background: var(--brand-logo); color: white; min-height: 48px; font-size: 15px; font-weight: 600; border-radius: 13px; cursor: pointer; }
+.listingAccess .submit:disabled { opacity: .65; cursor: default; }
+.listingAccess .register, .listingAccess .options { margin: 0; flex-wrap: wrap; }
+.existingAccount { display: flex; justify-content: flex-end; margin-block: -10px; font-size: 14px; }
+.existingAccount button { min-height: 40px; }
+.existingAccount button, .listingAccess .register button, .listingAccess button.forgot {
+  border: 0; padding: 6px 0; font: inherit; font-weight: 600; cursor: pointer; background: transparent; color: var(--brand-logo);
+}
+.listingAccess .registerToast { position: static; width: 100%; margin: 0; transform: none; animation: none; }
+.listingAccess .field, .listingAccess button { scroll-margin-block: 90px 100px; }
+@container (min-width: 455px) {
+  .embeddedFields:not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .embeddedFields > :not(label) { grid-column: 1/-1; }
+}
+@media (max-width: 760px) {
+  .listingAccess { padding: 19px 17px; }
+  .listingAccess h2 { font-size: 17px; }
+  .listingAccess .inputWrap input { font-size: 16px; }
+}

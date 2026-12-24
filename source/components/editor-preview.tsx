@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Eye } from "lucide-react";
 import editor from "@/components/editor-layout.module.css";
 import styles from "./editor-preview.module.css";
 
-export function EditorPreview({ children, className, formId, title, submitLabel, submitDisabled }: { children: ReactNode; className?: string; formId: string; title: string; submitLabel: string; submitDisabled?: boolean }) {
+export function EditorPreview({ children, className, formId, title, submitLabel, submitDisabled, openOnMobile, onStartEditing }: { children: ReactNode; className?: string; formId: string; title: string; submitLabel: string; submitDisabled?: boolean; openOnMobile?: boolean; onStartEditing?: () => void }) {
   const [open, setOpen] = useState(false);
   const [mobile, setMobile] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -17,11 +17,14 @@ export function EditorPreview({ children, className, formId, title, submitLabel,
   useEffect(() => {
     const media = window.matchMedia("(max-width: 760px)");
     const update = () => { setMobile(media.matches); if (!media.matches) setOpen(false); };
-    update(); media.addEventListener("change", update);
+    update();
+    if (openOnMobile && media.matches) setOpen(true);
+    media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
-  }, []);
+  }, [openOnMobile]);
   function close() {
     setOpen(false);
+    onStartEditing?.();
     requestAnimationFrame(() => {
       window.scrollTo(0, scroll.current);
       trigger.current?.focus({ preventScroll: true });
@@ -55,6 +58,7 @@ export function EditorPreview({ children, className, formId, title, submitLabel,
   }, [open, mobile, formId]);
   function publish() {
     close();
+    if (onStartEditing) return;
     requestAnimationFrame(() => { const form = document.getElementById(formId) as HTMLFormElement | null; if (form && !form.inert && !submitDisabled) form.requestSubmit(); });
   }
   return <>
@@ -65,7 +69,7 @@ export function EditorPreview({ children, className, formId, title, submitLabel,
     <aside ref={panel} id={id} className={`${className || ""} ${styles.shell} ${open ? styles.open : ""}`} role={mobile ? "dialog" : undefined} aria-modal={mobile && open ? true : undefined} aria-label={title} inert={mobile && !open}>
       <header className={styles.header}><button ref={back} type="button" onClick={close} aria-label="Redaktəyə qayıt"><ArrowLeft size={20}/></button><strong>{title}</strong></header>
       <div ref={body} className={styles.body}>{children}</div>
-      <footer className={styles.footer}><button type="button" onClick={close}>Redaktəyə qayıt</button><button type="button" onClick={publish} disabled={submitDisabled}>{submitLabel}<ArrowRight size={17}/></button></footer>
+      <footer className={styles.footer}>{!onStartEditing && <button type="button" onClick={close}>Redaktəyə qayıt</button>}<button type="button" onClick={publish} disabled={!onStartEditing && submitDisabled}>{onStartEditing ? "Biznes məlumatlarını doldur" : submitLabel}<ArrowRight size={17}/></button></footer>
     </aside>
   </>;
 }

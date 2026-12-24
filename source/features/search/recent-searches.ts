@@ -18,7 +18,9 @@ export type RecentSearch = {
 };
 
 function sensitive(value: string) {
-  return /@|:\/\/|(?:\d[\s()+.-]*){7}/.test(value) || Boolean(parsePastedPlate(value))
+  // A model followed by a currency range (e.g. Flip 6 150–180 AZN) is not a phone.
+  const withoutRange = value.replace(/(\p{L}+)\s+(\d{1,3})\s+\d{1,6}\s*[-–—]\s*\d{1,6}\s*(?:azn|manat|₼)(?=\s|$)/giu, "$1 $2");
+  return /@|:\/\/|(?:\d[\s()+.-]*){7}/.test(withoutRange) || Boolean(parsePastedPlate(value))
     || /\b\d{2,3}[ -]?[a-z]{2}[ -]?\d{3}\b/i.test(value);
 }
 
@@ -76,14 +78,21 @@ export function readRecent(key?: string, now = Date.now()): RecentSearch[] {
     const saved: unknown = JSON.parse(raw);
     if (!Array.isArray(saved)) return [];
     const items: RecentSearch[] = [];
+    const seen = new Set<string>();
     for (const row of saved.slice(0, historyLimit)) {
       if (!Number.isSafeInteger(row?.at) || row.at > now || now - row.at >= historyLifetime || typeof row.href !== "string") continue;
       const item = searchSnapshot(row.href, row.at);
       if (!item) continue;
+      const id = identity(item);
+      if (seen.has(id)) continue;
+      seen.add(id);
       if (typeof row.summary === "string" && row.summary.length <= 500 && row.summary.trim()) item.summary = row.summary;
       items.push(item);
     }
-    if (items.length !== saved.length) store(key, items);
+    // Persist the sanitized URLs, even when no whole entry was dropped.
+    if (items.length !== saved.length || items.some((item, index) => item.href !== saved[index].href)) {
+      store(key, items);
+    }
     return items;
   } catch { return []; }
 }

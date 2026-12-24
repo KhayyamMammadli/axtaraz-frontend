@@ -3,6 +3,7 @@
 const partsCategory = /\b(?:ehtiyy?at hiss\w*|aksesuar\w*|komplektlesdirici\w*|spare parts|accessories|zapcast\w*)\b/;
 const labels = [
   partsCategory,
+  /\bbaqaj (?:rezini|kilidi|ortuyu|amortizatoru)\b/,
   /\b(?:eylec\w*|bufer\w*|bamper\w*|amortizator\w*|radiator\w*|stup[is]\w*|muherrik dayag\w*|diski?|farasi|guzgusu|qapisi|tekeri|sini|susesi|silg[ei]c\w*)\b/,
   /\b(?:qabi?|keys|case|cover|cexol|kabeli?|adapteri?|qoruyucu\w*|plyonka|sumka(?:si)?|displeyi?|ekrani?|batareya(?:si)?|akkumulyatoru?|sarj cihazi|pultu?|korpusu?)\b/,
   /\b(?:filtri?|kartrici?|basliq|basligi|firca(?:si)?|qapaq|qapagi|qilifi?|uzluk|uzluyu|yagisliq|temiri?|servisi?)\b/,

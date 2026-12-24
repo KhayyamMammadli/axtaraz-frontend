@@ -1,3 +1,4 @@
+import { activeSubdomainPlan } from "./subdomain-policy";
 import type { Ownership } from "./api";
 import { businessPhoneNumber } from "./business-contact";
 
@@ -60,6 +61,6 @@ export function ownedCardBusiness(id: number, response: unknown) {
 // Use the freshly authenticated package assignment, never a stale public profile's tier.
 export function cardSubdomain(record: Pick<Ownership, "package" | "subdomain"> | undefined) {
   const plan = record?.package;
-  if (plan?.status !== "active" || typeof plan.title !== "string" || plan.title.trim().toLowerCase() !== "premium") return "";
+  if (!activeSubdomainPlan(plan)) return "";
   return assignedDomain(record?.subdomain);
 }

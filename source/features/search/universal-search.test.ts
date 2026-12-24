@@ -49,3 +49,23 @@ test("F086 preview never turns a street or a rejected location into a city", () 
   assert.equal(businessEntry({...item, city: {id: 1, title: "Bakı", verified: false}}).detail, "");
   assert.equal(businessEntry({...item, city: {id: 1, title: " Bakı "}}).detail, "Bakı");
 });
+
+test("Business and article labels help route queries without being required in the title", () => {
+  for (const query of ["biznes Aveo Academy", "AveoAcademy mağazası"]) {
+    const [match] = rankEntries([profile], query, businessEntry, "businesses");
+    assert.equal(match.score, 100);
+  }
+  for (const query of ["blog PMP", "məqalə imtahana hazırlıq"]) {
+    assert.equal(rankEntries([post], query, postEntry, "posts").length, 1);
+  }
+  assert.deepEqual(rankEntries([profile], "mağaza traktor", businessEntry, "businesses"), []);
+});
+
+test("Search previews describe services without borrowing another business's activity", () => {
+  const service = { ...profile, category: { id: 4, title: "Xidmətlər" } };
+  assert.equal(businessEntry({ ...service, id: 6, subdomain: "aveoacademy" }).detail, "Təlim mərkəzi");
+  assert.equal(businessEntry({ ...service, id: 7, subdomain: "birlik" }).detail, "Sahibkarlar birliyi");
+  assert.equal(businessEntry({ ...service, id: 8, subdomain: "teduaz" }).detail, "Təhsil platforması");
+  assert.equal(businessEntry({ ...service, id: 8, subdomain: "other" }).detail, service.slogan);
+  assert.equal(businessEntry({ ...service, slogan: null }).detail, "Xidmətlər");
+});

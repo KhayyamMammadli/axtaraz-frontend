@@ -1,3 +1,5 @@
+import { isListingLevel } from "./listing-level";
+import { postingTopic, readPostingTopic, topicLine } from "./catalog-additions";
 import { binaryAttribute, binaryValue, numericAttribute } from "./editor-attributes";
 import { editorDefaults, editorKey, editorSelectedIndex, salaryPreview, scheduleValue, supportedEditorFields } from "./listing-editor-fields";
 import { salaryLabel } from "./listing-facts";
@@ -15,20 +17,24 @@ import type { Place } from "./use-places";
 export type EditorDraft = Omit<ListingDraft, "requestId" | "offline">;
 
 // Keep transport and recovery metadata out of the live form, including when retrying a submission.
-export function editorDraft({ data, fieldValues, subway, coordinates, rewardEnabled,
+export function editorDraft({ data, promotion, postingTopic: topic, fieldValues, subway, coordinates, rewardEnabled,
   plateDraft, plateLayout, mobileNumberDraft }: ListingDraft): EditorDraft {
-  return { data, fieldValues, subway, coordinates, rewardEnabled, plateDraft, plateLayout, mobileNumberDraft };
+  return { data, fieldValues, subway, coordinates, rewardEnabled, plateDraft, plateLayout, mobileNumberDraft,
+    ...(isListingLevel(promotion) ? { promotion } : {}),
+    ...(postingTopic(data.category, topic) ? { postingTopic: topic } : {}) };
 }
 
 export function initialEditorDraft(initialFieldOptions: ListingFieldOption[], initialListing?: EditableListing,
   initialCategory?: string,
 ): EditorDraft {
+  const category = initialListing ? String(initialListing.categoryId) : initialCategory ?? "";
+  const { topic, description } = readPostingTopic(category, initialListing?.description ?? "");
   const data = {
-    category: initialListing ? String(initialListing.categoryId) : initialCategory ?? "",
+    category,
     title: initialListing?.title ?? "",
     price: initialListing?.price != null ? String(initialListing.price) : "",
     city: initialListing ? String(initialListing.cityId) : "",
-    description: initialListing?.description ?? "",
+    description,
     address: initialListing?.address ?? "",
     store: initialListing ? (initialListing.ownershipId ? String(initialListing.ownershipId) : "personal") : "",
     lostAt: initialListing?.lostAt ?? "", approximateAt: initialListing?.estimatedAt ?? "", reward: initialListing?.rewardAmount ?? "",
@@ -39,7 +45,7 @@ export function initialEditorDraft(initialFieldOptions: ListingFieldOption[], in
     ...Object.fromEntries((initialListing?.fields ?? []).map((item) => [item.field_id, item.value])),
   };
   return {
-    data, fieldValues,
+    data, fieldValues, ...(topic ? { postingTopic: topic } : {}),
     rewardEnabled: initialListing?.rewardEnabled ?? false,
     coordinates: initialListing?.coordinates ?? null,
     subway: initialListing?.subwayId ? String(initialListing.subwayId) : "",
@@ -130,7 +136,7 @@ export function listingPayload(editor: ListingEditorValues, {
     city_id: Number(data.city),
     subway_id: data.city === "1" && subway ? Number(subway) : null,
     ownership_id: data.store && data.store !== "personal" ? Number(data.store) : null,
-    description: shortMobileForm ? data.description.trim() || "Mobil nömrə satılır." : data.description,
+    description: shortMobileForm ? data.description.trim() || "Mobil nömrə satılır." : data.description + topicLine(data.category, draft.postingTopic),
     price: Number(normalizedPrice),
     // Address and map are optional
     address: data.address.trim() || null,
@@ -185,13 +191,14 @@ export function listingPreview(editor: ListingEditorValues, {
       previewUrl: videoValue.video.preview_url || videoValue.video.url, autoplay: false,
     } : undefined,
     image: image || "", images: photos.map(photo => photo.url),
-    registrationPlate: validPlate ?? undefined, mobileNumber, description: data.description,
+    registrationPlate: validPlate ?? undefined, mobileNumber, description: data.description + topicLine(data.category, draft.postingTopic),
     address: data.address, ...coordinates, phone: contactPhone,
     seller: accountName ? { id: 0, name: accountName, image: ownerLogo || undefined, href: "#" } : undefined,
     business: selectedStore ? { id: selectedStore.id, name: selectedStore.title } : undefined,
     specs: editorFieldOptions.flatMap(option => {
       const value = valueForField(option);
       if (!value || option.code === "contact_number" || editorKey(data.category, option) === "call_schedule") return [];
+      if ([74, 79, 143].includes(option.id) && value === data.address) return [];
       const flag = binaryAttribute(option);
       if (flag) return [{ label: flag.label, value: value === "1" ? flag.yes : flag.no }];
       const text = option.options.find(item => item.index === value)?.value ??

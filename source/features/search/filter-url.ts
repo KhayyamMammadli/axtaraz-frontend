@@ -49,7 +49,8 @@ export function searchParamsRecord(params: URLSearchParams): UrlParams {
   const result: UrlParams = Object.create(null);
   params.forEach((value, key) => {
     const existing = result[key];
-    result[key] = existing === undefined ? value : [existing, value].flat();
+    if (Array.isArray(existing)) existing.push(value);
+    else result[key] = existing === undefined ? value : [existing, value];
   });
   return result;
 }

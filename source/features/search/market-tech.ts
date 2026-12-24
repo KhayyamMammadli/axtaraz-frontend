@@ -101,14 +101,14 @@ export const marketTech: DiscoveryField[] = [
     },
   },
   {
-    categories: [9, 37], id: "fridge_layout", label: "Soyuducunun quruluşu", choices: {
+    categories: [9, 37, 117], id: "fridge_layout", label: "Soyuducunun quruluşu", choices: {
       single: ["Birkameralı", stated(/bir ?kamerali soyuducu\w*/)],
       mini: ["Mini soyuducu", stated(/mini ?soyuducu\w*/)],
       side: ["Side-by-Side", stated(/side[- ]by[- ]side/)], french: ["French Door", stated(/french door/)],
     },
   },
   {
-    categories: [9, 37], id: "dishwasher_size", label: "Qabyuyanın ölçüsü", choices: {
+    categories: [9, 37, 117], id: "dishwasher_size", label: "Qabyuyanın ölçüsü", choices: {
       compact: ["Kompakt", stated(/kompakt qab ?yuyan\w*/)],
       full: ["Tam ölçülü", stated(/tam olculu qab ?yuyan\w*/)],
     },

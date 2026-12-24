@@ -37,6 +37,7 @@ export function Projects({ portfolio, clientId, onSelect, onContact }: {
         <div className={styles.clientName}>{clients.get(project.clientId)?.name}
           {project.duration && <span>{project.duration}</span>}
         </div>
+        {project.image && <img src={project.image} alt={project.title} style={{width:"100%",maxHeight:260,objectFit:"contain",borderRadius:12}}/>}
         <h3>{project.title}</h3>
         <p>{project.description}</p>
         {project.result && <p><strong>Nəticə</strong> · {project.result}</p>}

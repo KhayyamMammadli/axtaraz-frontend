@@ -10,7 +10,7 @@ export type Schedule = {
   exceptions?: Record<string, string[]>;
 };
 
-type Business = Pick<Ownership, "work_days" | "work_day_names" | "work_schedule">;
+export type Business = Pick<Ownership, "work_days" | "work_day_names" | "work_schedule">;
 export function scheduledDays(business: Business) {
   const ids = businessDays(business.work_days ?? []);
   if (ids.length) return ids;
@@ -65,13 +65,10 @@ function clock(now: Date, timeZone: string) {
   } catch { return null; }
 }
 
-export function businessSchedule(business: Business, now: Date) {
+function calendarDays(business: Business, date: number) {
   const schedule = business.work_schedule;
   const days = scheduledDays(business);
-  const time = clock(now, schedule?.timezone ?? "Asia/Baku");
-  if (!time || (!days.length && !schedule?.days && !schedule?.exceptions)) return null;
-  const { date, minute } = time;
-  const at = (offset: number) => {
+  return (offset: number) => {
     const day = new Date(date + offset * 86400000);
     const weekday = day.getUTCDay() || 7;
     const exception = schedule?.exceptions?.[day.toISOString().slice(0, 10)];
@@ -82,6 +79,45 @@ export function businessSchedule(business: Business, now: Date) {
     const label = closed ? "İstirahət" : intervals.map(row => row.text).join(", ") || "Saatlar göstərilməyib";
     return { weekday, intervals, closed, label, exception: exception !== undefined };
   };
+}
+
+type Visit = { date: string; time: string; minutes: number };
+
+// A booking must fit continuously, including past midnight. Explicit dates override overnight shifts.
+export function bookingHours(business: Business | undefined, visit: Visit) {
+  const date = Date.parse(visit.date + "T00:00:00Z");
+  if (!business || !Number.isFinite(date)) return { label: "", issue: "" };
+  const at = calendarDays(business, date);
+  const today = at(0);
+  const [hours, minutes] = visit.time.split(":").map(Number);
+  const start = hours * 60 + minutes;
+  let through = start;
+  const ranges = [-1, 0, 1].flatMap(offset => {
+    const day = at(offset);
+    // Missing hours are unrestricted in the trial. An explicit empty array means closed.
+    const ranges = day.closed || day.intervals.length ? day.intervals : [{ start: 0, end: 1440 }];
+    const limit = at(offset + 1).exception ? 1440 : Infinity;
+    return ranges.map(range => ({ start: range.start + offset * 1440, end: Math.min(range.end, limit) + offset * 1440 }));
+  }).sort((a, b) => a.start - b.start);
+  for (const range of ranges) {
+    if (range.start > through) break;
+    through = Math.max(through, range.end);
+  }
+  const carry = ranges.find(range => range.start < 0 && range.end > 0);
+  const until = carry && String(Math.floor(carry.end / 60)).padStart(2, "0") + ":" + String(carry.end % 60).padStart(2, "0");
+  const label = carry ? "00:00–" + until + (today.closed ? "" : ", " + today.label) : today.label;
+  const issue = through >= start + visit.minutes ? "" : today.closed && !carry
+    ? "Bu gün iş günü deyil. Başqa tarix seçin."
+    : "Görüş iş saatlarına tam sığmalıdır. Saatı və ya müddəti dəyişin.";
+  return { label, issue };
+}
+
+export function businessSchedule(business: Business, now: Date) {
+  const schedule = business.work_schedule;
+  const time = clock(now, schedule?.timezone ?? "Asia/Baku");
+  if (!time || (!scheduledDays(business).length && !schedule?.days && !schedule?.exceptions)) return null;
+  const { date, minute } = time;
+  const at = calendarDays(business, date);
   const today = at(0);
   const overnight = !today.exception && at(-1).intervals.find(row => row.end > minute + 1440);
   const current = overnight || today.intervals.find(row => row.start <= minute && minute < row.end);

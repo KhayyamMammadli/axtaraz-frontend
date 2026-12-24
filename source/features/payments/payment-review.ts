@@ -1,3 +1,4 @@
+import { checkedCredit } from "./ad-credit";
 import type { PaymentQuote, PaymentStart, PaymentTransaction } from "./api";
 import { currentBalance, loadAccountBusiness } from "../ownerships/business-plans";
 
@@ -20,7 +21,7 @@ export function paymentTime(value: string) {
 }
 
 export function paymentPath(value: string | null | undefined, origin: string, fallback: string) {
-  if (!value || !/^\/(?![/\\])/.test(value)) return fallback;
+  if (!value || /[\\\u0000-\u001f\u007f]/.test(value) || !/^\/(?![/\\])/.test(value)) return fallback;
   const url = new URL(value, origin);
   if (url.origin !== origin || /^\/[/\\]/.test(url.pathname)) return fallback;
   url.searchParams.delete("payment");
@@ -28,7 +29,7 @@ export function paymentPath(value: string | null | undefined, origin: string, fa
 }
 
 export function gatewayDestination(value: string | null, origin: string) {
-  if (!value || !/^(?:https?:\/\/|\/(?![/\\]))/i.test(value)) return null;
+  if (!value || /[\\\u0000-\u001f\u007f]/.test(value) || !/^(?:https?:\/\/|\/(?![/\\]))/i.test(value)) return null;
   try {
     const url = new URL(value, origin);
     if (url.username || url.password) return null;
@@ -52,6 +53,7 @@ export function checkedQuote(quote: PaymentQuote, purpose: string) {
     && remainingDays != null && quote.current_ends_at && quote.ends_at
     && Number.isSafeInteger(remainingDays + quote.days) ? remainingDays + quote.days : undefined;
   return {
+    credit: purpose === "announcement_service" ? checkedCredit(quote.ad_credit, quote.amount, quote.amount_azn) : undefined,
     itemTitle: quote.item_title, serviceTitle: quote.service_title, days: quote.days,
     amountAzn: quote.amount_azn, notice: quote.notice, startsAt: quote.starts_at,
     endsAt: quote.ends_at, extends: quote.extends,

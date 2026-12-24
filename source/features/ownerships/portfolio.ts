@@ -1,3 +1,4 @@
+import { webAddress } from "../web-address";
 export type PortfolioFields = {
   portfolio_clients?: unknown;
   portfolio_projects?: unknown;
@@ -13,6 +14,7 @@ type Project = {
   duration?: string;
   result?: string;
   source?: string;
+  image?: string;
 };
 export type Portfolio = { clients: Client[]; projects: Project[]; clientSource?: string };
 
@@ -23,13 +25,8 @@ function plain(value: unknown, max: number) {
 }
 
 function secureLink(value: unknown) {
-  if (typeof value !== "string") return;
-  try {
-    const url = new URL(value);
-    if (url.protocol === "https:" && !url.username && !url.password) return url.href;
-  } catch {
-    return;
-  }
+  const url = webAddress(value);
+  return url?.protocol === "https:" ? url.href : undefined;
 }
 
 function publishedRows(owner: number, rows: unknown) {

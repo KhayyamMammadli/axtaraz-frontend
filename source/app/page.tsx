@@ -5,10 +5,15 @@ import { HomePage } from "@/features/home/home-page";
 // Rendered on every request from the Redis cache (never prerendered at build: the cache is flushed on every change)
 export const dynamic = "force-dynamic";
 
+const title = "Axtar.az — Elanlar və biznes səhifələri";
+const description = "Avtomobil, ev, elektronika və xidmət elanlarını axtarın. Bizneslərin təkliflərinə baxın, satıcılarla əlaqə saxlayın və öz elanınızı yerləşdirin.";
+
 export const metadata: Metadata = {
-  title: "Elanlar, bizneslər və xidmətlər",
-  description: "Axtar.az-da ən son elanları, premium biznesləri və faydalı bloqları kəşf edin.",
+  title: { absolute: title },
+  description,
   alternates: { canonical: "/" },
+  openGraph: { type: "website", locale: "az_AZ", siteName: "Axtar.az", url: "/", title, description },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ preview?: string; feed?: string }> }) {

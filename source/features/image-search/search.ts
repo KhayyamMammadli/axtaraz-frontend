@@ -33,16 +33,22 @@ async function preparePhoto(file: File, crop: Crop): Promise<Blob> {
 
 function wait(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
+    const abort = () => { clearTimeout(timer); reject(signal.reason); };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", abort, { once: true });
   });
 }
 
 // Sends the photo, keeps the scan animation for at least 1.2 s and gives back the token of the saved search
 export async function searchByPhoto(file: File, signal: AbortSignal, crop: Crop = fullCrop): Promise<string> {
+  signal.throwIfAborted();
   const request = (async () => {
     const body = new FormData();
     body.set("photo", await preparePhoto(file, crop), "photo.jpg");
+    signal.throwIfAborted();
     const response = await fetch("/api/photo-search", { method: "POST", body, signal });
     if (!response.ok) {
       const error = await response.json().catch(() => null);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { AdCredit } from "./ad-credit";
 import { simulationNotice } from "./simulation-status";
 import { PaidBalance } from "./paid-balance";
 import { rememberReview } from "./return-review";
@@ -12,6 +13,7 @@ import { confirmPayment, formatAzn, loadPayment, PaymentRequestError, quotePayme
 import { useSession } from "@/features/auth/session";
 import { beginPayment, paymentAttemptKey, unresolvedAttempt } from "./payment-attempt";
 import { checkedQuote, checkTransaction, extensionNotice, gatewayDestination, paymentPath, paymentTime } from "./payment-review";
+import { useAccountDialog } from "@/features/account/use-account-dialog";
 import styles from "./payment-flow.module.css";
 
 /** What the warning modal shows before the server quote exists (a business awaiting confirmation) */
@@ -19,7 +21,7 @@ export type PaymentPreview = { itemTitle: string; serviceTitle: string; days: nu
 
 type Promo = { code: string; percent: number; originalAzn: string; discountAzn: string };
 
-type Summary = PaymentPreview & { startsAt?: string; endsAt?: string; extends?: boolean; currentEndsAt?: string; remainingDays?: number; totalDays?: number; overlaps?: string[]; blocked?: boolean; promo?: Promo };
+type Summary = PaymentPreview & { startsAt?: string; endsAt?: string; extends?: boolean; currentEndsAt?: string; remainingDays?: number; totalDays?: number; overlaps?: string[]; blocked?: boolean; credit?: AdCredit; promo?: Promo };
 
 /** Price without the code and the discount, as the server counted them */
 function PromoRows({ promo }: { promo?: Promo }) {
@@ -27,6 +29,17 @@ function PromoRows({ promo }: { promo?: Promo }) {
   return <>
     <div><dt>Qiymət</dt><dd className={styles.oldPrice}>{formatAzn(promo.originalAzn)} AZN</dd></div>
     <div><dt>Promokod {promo.code}</dt><dd className={styles.discount}>−{formatAzn(promo.discountAzn)} AZN ({promo.percent}%)</dd></div>
+  </>;
+}
+
+function CreditRows({ credit }: { credit?: AdCredit }) {
+  if (!credit) return null;
+  const money = (value: number) => formatAzn((value / 100).toFixed(2)) + " AZN";
+  return <>
+    <div><dt>Reklam tarifi</dt><dd>{money(credit.tariff)}</dd></div>
+    {credit.discount > 0 && <div><dt>Ümumi endirim</dt><dd className={styles.discount}>−{money(credit.discount)}</dd></div>}
+    <div><dt>Reklam balansından</dt><dd>{money(credit.debit)}</dd></div>
+    <div><dt>Qalan reklam balansı</dt><dd>{money(credit.remaining)}</dd></div>
   </>;
 }
 
@@ -66,7 +79,7 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
 }) {
   const router = useRouter();
   const { customer } = useSession();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useAccountDialog();
   const lock = useRef(false);
   const [stage, setStage] = useState<Stage>("notice");
   const [summary, setSummary] = useState<Summary | null>(preview ?? null);
@@ -88,18 +101,12 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
   const [promoError, setPromoError] = useState("");
   const target = request && promoCode ? { ...request, promo_code: promoCode } : request;
 
-  useEffect(() => {
-    dialog.current?.showModal();
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = overflow; };
-  }, []);
 
   const requestKey = target ? JSON.stringify(target) : "";
   const review = stage === "notice" && !preview && (!requestKey || requestKey !== quotedRequest) ? null : summary;
   const creatingBusiness = Boolean(prepare && preview && !prepared && !request);
   // The listed price is the one without a promo code
-  const priceChanged = review && listedPrice && Number(listedPrice) !== Number(review.promo?.originalAzn ?? review.amountAzn);
+  const priceChanged = review && listedPrice && Number(listedPrice) !== (review.credit ? review.credit.tariff / 100 : Number(review.promo?.originalAzn ?? review.amountAzn));
   const destination = started?.gateway.mode === "redirect"
     ? gatewayDestination(started.gateway.url, window.location.origin) : null;
   const reviewingSelection = !!selection && stage === "notice";
@@ -246,8 +253,8 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
           <div><dt>Qüvvədə qalma müddəti</dt><dd>{review.days} gün</dd></div>
           </>}
           <Period review={review} packageInfo={packageInfo}/>
-          <PromoRows promo={review.promo}/>
-          <div className={styles.total}><dt>Ödəniləcək məbləğ</dt><dd>{amount}</dd></div>
+          {review.credit ? <CreditRows credit={review.credit}/> : <PromoRows promo={review.promo}/>}
+          <div className={styles.total}><dt>{review.credit ? "Əlavə ödəniş" : "Ödəniləcək məbləğ"}</dt><dd>{amount}</dd></div>
         </dl>
         <p className={styles.hint}><CalendarClock size={14}/>Müddət ödəniş təsdiqləndiyi andan hesablanır{review.extends ? " və mövcud müddətin sonuna əlavə olunur" : ""}.</p>
       </> : null}
@@ -287,7 +294,7 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
         <div><dt>Xidmət</dt><dd>{summary.serviceTitle} · {summary.days} gün</dd></div>
         <div><dt>Nə üçün</dt><dd>{summary.itemTitle}</dd></div>
         <Period review={summary} packageInfo={packageInfo}/>
-        <PromoRows promo={summary.promo}/>
+        {summary.credit ? <CreditRows credit={summary.credit}/> : <PromoRows promo={summary.promo}/>}
         <div className={styles.total}><dt>Yekun məbləğ</dt><dd>{amount}</dd></div>
       </dl>
       {destination && <p className={styles.hint}><LockKeyhole size={14}/>Ödənişdən sonra Axtar.az-a qayıdacaqsınız. Statusu «Xərclər» bölməsində yoxlaya bilərsiniz.</p>}
@@ -317,8 +324,9 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
         {paid.starts_at && paid.ends_at && <div><dt>Qüvvədədir</dt><dd>{paymentTime(paid.starts_at)} — {paymentTime(paid.ends_at)}</dd></div>}
         {!paid.starts_at && paid.ends_at && <div><dt>Bitmə vaxtı</dt><dd>{paymentTime(paid.ends_at)}</dd></div>}
         {paid.paid_at && <div><dt>Ödəniş tarixi</dt><dd>{paymentTime(paid.paid_at)}</dd></div>}
-        {paid.promo_code && paid.discount_amount_azn && <div><dt>Promokod {paid.promo_code}</dt><dd className={styles.discount}>−{formatAzn(paid.discount_amount_azn)} AZN{paid.discount_percent ? ` (${paid.discount_percent}%)` : ""}</dd></div>}
-        <div className={styles.total}><dt>Ödənildi</dt><dd>{formatAzn(paid.amount_azn)} {paid.currency}</dd></div>
+        <CreditRows credit={summary?.credit}/>
+        {!summary?.credit && paid.promo_code && paid.discount_amount_azn && <div><dt>Promokod {paid.promo_code}</dt><dd className={styles.discount}>−{formatAzn(paid.discount_amount_azn)} AZN{paid.discount_percent ? ` (${paid.discount_percent}%)` : ""}</dd></div>}
+        <div className={styles.total}><dt>{summary?.credit ? "Əlavə ödənildi" : "Ödənildi"}</dt><dd>{formatAzn(paid.amount_azn)} {paid.currency}</dd></div>
       </dl>
       {extensionWarning && <p role="alert" className={styles.error}>{extensionWarning}</p>}
       {paidTarget?.purpose === "business_package" && <PaidBalance businessId={paidTarget.ownership_id} packageId={paidTarget.package_id} expectedEnd={paid.ends_at}/>}

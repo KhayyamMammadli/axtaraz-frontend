@@ -135,7 +135,9 @@
 .homePage :global(.bcard-featured > .bcard-follow) { color: var(--brand-logo); font-size: 12px; }
 @media (max-width: 640px) {
   .homePage :global(.business-section) { padding-top: 13px; }
-  .homePage :global(.business-section > .section-heading) { margin-bottom: 9px; }
+  .homePage :global(.business-section > .section-heading) { margin-bottom: 9px; gap: 8px; }
+  .homePage :global(.business-section > .section-heading h2) { font-size: clamp(16px, 5vw, 19px); }
+  .homePage :global(.section-heading) > a { min-height: 36px; }
   .homePage :global(.bcard-featured .bcard-cover) { aspect-ratio: 3; min-height: 54px; }
   .homePage :global(.bcard-featured .bcard-head) { margin-top: -30px; }
   .homePage :global(.bcard-featured .bcard-meta) { padding: 3px 8px 0; }

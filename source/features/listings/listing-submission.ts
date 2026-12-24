@@ -1,3 +1,4 @@
+import type { ListingLevel } from "./listing-level";
 import { serviceTime } from "./service-time";
 import type { Coordinates } from "./address-picker";
 import type { MobileNumber } from "./mobile-numbers";
@@ -13,9 +14,11 @@ export function validLostInterval(start: string, end: string, now = Date.now()) 
 }
 
 export type ListingDraft = {
+  promotion?: ListingLevel;
   offline?: boolean;
   requestId?: string;
   data: DraftFields;
+  postingTopic?: string;
   fieldValues: Record<number, string>;
   subway: string;
   coordinates: Coordinates | null;
@@ -46,9 +49,14 @@ export function readListingDraft(raw: string | null): ListingDraft | null {
         !hasText(draft.mobileNumberDraft, ["prefix", "digits"]) ||
         !["short", "long"].includes(draft.plateLayout) ||
         typeof draft.subway !== "string" || typeof draft.rewardEnabled !== "boolean" ||
-        !draft.fieldValues || typeof draft.fieldValues !== "object" ||
+        (draft.postingTopic !== undefined && typeof draft.postingTopic !== "string") ||
+        (draft.offline !== undefined && typeof draft.offline !== "boolean") ||
+        !draft.fieldValues || typeof draft.fieldValues !== "object" || Array.isArray(draft.fieldValues) ||
         !Object.entries(draft.fieldValues).every(([key, value]) => /^\d+$/.test(key) && typeof value === "string") ||
-        (draft.coordinates !== null && (!Number.isFinite(draft.coordinates?.latitude) || !Number.isFinite(draft.coordinates?.longitude)))) return null;
+        (draft.coordinates !== null && (
+          !Number.isFinite(draft.coordinates?.latitude) || Math.abs(draft.coordinates.latitude) > 90 ||
+          !Number.isFinite(draft.coordinates?.longitude) || Math.abs(draft.coordinates.longitude) > 180
+        ))) return null;
     return draft;
   } catch {
     return null;

@@ -12,18 +12,23 @@ import { postAuth, type AuthResult } from "./client-api";
 import { OtpForm } from "./otp-form";
 import styles from "./login.module.css";
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ initialPhone = "", onReset, onBack }: {
+  initialPhone?: string;
+  onReset?: (phone: string) => void;
+  onBack?: (phone: string) => void;
+} = {}) {
   const limit = useOtpLimit();
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone);
   const [challenge, setChallenge] = useState<AuthResult | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
 
   useEffect(() => {
+    if (onReset) return;
     const previous = takeRecoveryPhone();
     if (previous) setPhone(previous);
-  }, []);
+  }, [onReset]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,7 +46,7 @@ export function ForgotPasswordForm() {
     }
   }
 
-  if (challenge) return <OtpForm mode="reset" initialPhone={phone} initialResult={challenge}
+  if (challenge) return <OtpForm mode="reset" onReset={onReset} initialPhone={phone} initialResult={challenge}
     onChangePhone={() => setChallenge(null)}/>;
 
   return <AuthForm className={styles.form} onSubmit={submit} aria-busy={pending}>
@@ -53,6 +58,7 @@ export function ForgotPasswordForm() {
     <button className={styles.submit} type="submit" disabled={pending || limit.seconds > 0}>
       {pending ? <LoadingSpinner size="inline" label="Kod göndərilir"/> : limit.seconds ? `Kod göndər (${limit.seconds} san.)` : "Kod göndər"}
     </button>
+    {onBack && <button type="button" disabled={pending} className={styles.stepBack} onClick={() => onBack(phone)}>Girişə qayıt</button>}
     <AuthFeedback error={error} onDismiss={() => setError("")}/>
   </AuthForm>;
 }

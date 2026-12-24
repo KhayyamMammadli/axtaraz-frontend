@@ -51,11 +51,11 @@ export function businessPhoneNumber(value: string) {
   return /^[1-9]\d{8}$/.test(local) ? `994${local}` : undefined;
 }
 
-function telegramHandle(value?: string | null) {
+export function telegramHandle(value?: string | null) {
   const text = value?.trim();
   if (!text) return;
   const match = text.match(/^(?:https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\/|@)?([a-zA-Z][a-zA-Z0-9_]{3,31})\/?$/i);
-  return match?.[1];
+  return match && !/^(share|proxy|login|joinchat|addstickers|socks|confirmphone|invoice)$/i.test(match[1]) ? match[1] : undefined;
 }
 
 export function businessWhatsApp(number?: string | null) {

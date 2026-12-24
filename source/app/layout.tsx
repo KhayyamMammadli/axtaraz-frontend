@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import "./globals.css";
-import { FavoriteErrorToast } from "@/features/favorites/favorite-error-toast";
 import { FavoriteTray } from "@/features/favorites/favorite-tray";
 import { SearchDirectoryProvider } from "@/components/search-directory";
 import { searchDirectory } from "@/features/search/search-directory";
@@ -68,7 +67,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
         <SearchDirectoryProvider directory={searchDirectory()}><SiteHeader /></SearchDirectoryProvider>
-        <FavoriteErrorToast />
         {/* The blurred box at the bottom that every heart / "İzlə" click throws the item's picture into */}
         <FavoriteTray />
         {/* Status of a payment the customer came back with from the payment center (?payment=<id>) */}

@@ -1,3 +1,4 @@
+import { accountJson, accountSignal } from "@/features/auth/account-scope";
 import { isImageFileName, maxTempUploadBytes } from "./image-file-name";
 
 export async function prepareImage(file: File): Promise<File> {
@@ -28,13 +29,14 @@ export async function prepareImage(file: File): Promise<File> {
   throw new Error("Şəkli yükləmə ölçüsünə salmaq mümkün olmadı. Daha kiçik JPG və ya PNG seçin.");
 }
 
-export async function uploadImage(traceId: string, file: File): Promise<string> {
+export async function uploadImage(traceId: string, file: File, signal?: AbortSignal): Promise<string> {
+  const account = accountSignal();
+  signal?.throwIfAborted();
   const image = await prepareImage(file);
   const body = new FormData();
   body.append("filex", image, image.name);
-  const response = await fetch(`/api/uploads/traces/${encodeURIComponent(traceId)}/files`, { method: "POST", body });
-  const payload = await response.json();
-  if (!response.ok || payload.success !== true) throw new Error(payload.message || "Şəkil yüklənmədi.");
+  const { response, payload } = await accountJson(`/api/uploads/traces/${encodeURIComponent(traceId)}/files`, { method: "POST", body, signal }, account);
+  if (!response.ok || payload?.success !== true) throw new Error(payload?.message || "Şəkil yüklənmədi.");
   const name = payload.data?.file_name;
   if (!isImageFileName(name)) throw new Error("Şəklin fayl adı alınmadı.");
   return name;

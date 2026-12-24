@@ -23,7 +23,7 @@
 .saveButton[aria-pressed=true], .saveButton:hover, .topActions button:hover { color: var(--brand-logo); background: var(--brand-blush); }
 .moreWrap { position: relative; }
 .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 24px; }
-.mobilePrice, .mobileContact, .mobileBackRow, .mobileFacts { display: none; }
+.mobilePrice, .mobileSellerPhone, .mobileContact, .mobileBackRow, .mobileFacts { display: none; }
 
 /* Keep the full image visible, including portrait and panoramic uploads. */
 .media, .plateMedia { min-width: 0; margin-bottom: 16px; }
@@ -158,9 +158,21 @@
   .sidebar { order: 6; gap: 12px; }
   .seller:not(:has(.sellerProfile)), .seller > .price, .seller > .facts, .contact { display: none; }
   .sellerProfile { margin: 0; padding: 0; border: 0; }
+  .mobileSellerPhone {
+    display: flex; gap: 4px; margin-top: 10px; border-radius: 12px;
+    color: var(--brand-logo); background: var(--brand-blush);
+  }
+  .mobileSellerPhone :is(button,a) {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; flex: 1; border: 0; border-radius: inherit;
+    color: inherit; background: transparent; font-size: 15px; font-weight: 600;
+  }
+  .mobileSellerPhone a { font-variant-numeric: tabular-nums; }
+  .mobileSellerPhone a + button { flex: 0 0 44px; }
+  .mobileSellerPhone :is(button,a):active { background: #00000008; }
   .related { order: 8; }
   .related > h2 { font-size: 21px; }
-  .mobileContact { display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fffffff5; border-top: var(--edge); backdrop-filter: blur(14px); }
+  .mobileContact { display: flex; flex-wrap: wrap; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fffffff5; border-top: var(--edge); backdrop-filter: blur(14px); }
   .mobileContact :is(a,button) { flex: 1; padding: 0 4px; height: 48px; }
   .toast { bottom: calc(env(safe-area-inset-bottom) + 80px); }
 }

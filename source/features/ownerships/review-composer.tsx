@@ -12,7 +12,7 @@ function readDraft(key: string): Draft | null {
   try {
     const value = JSON.parse(sessionStorage.getItem(key) ?? "null");
     if (value && Number.isInteger(value.stars) && value.stars >= 1 && value.stars <= 5 &&
-        typeof value.text === "string" && value.text.trim()) return value;
+        typeof value.text === "string" && value.text.length <= 2000 && value.text.trim()) return value;
   } catch { /* Storage may be unavailable. Keep the editor usable. */ }
   return null;
 }
@@ -66,10 +66,13 @@ function DraftEditor({ storageKey }: { storageKey: string }) {
         </label>)}
       </fieldset>
       <label className={styles.comment}>Rəyiniz
-        <textarea required rows={4} placeholder="Bu bizneslə təcrübəniz necə oldu?" value={text}
+        <textarea required maxLength={2000} rows={4} placeholder="Bu bizneslə təcrübəniz necə oldu?" value={text}
           onChange={event => setText(event.target.value)}/>
       </label>
-      <small>Qaralama yalnız bu vərəqdə saxlanılır və ictimai rəylərə əlavə edilmir.</small>
+      {stars > 0 && text.trim() && <div className={styles.saved}>
+        <strong>Önbaxış · {stars} / 5</strong><p>{text.trim()}</p>
+      </div>}
+      <small>Bu biznes üçün bir qaralama saxlanır. İctimai rəylərə əlavə edilmir.</small>
       <div className={styles.controls}>
         <button type="submit" className={styles.write} disabled={!stars || !text.trim()}>Qaralamanı saxla</button>
         <button type="button" className={styles.cancel} onClick={() => {

@@ -1,3 +1,4 @@
+import { guideIds } from "./guide-ids";
 import type { BlogPost } from "./api";
 import { localSamplesEnabled } from "../search/sample-access";
 
@@ -10,7 +11,7 @@ export function isDemoFixture(post: BlogPost) {
 
 const articles: BlogPost[] = [
   {
-    id: -101, slug: "kiraye-menzile-baxis", title: "Kirayə mənzilə baxışda nəyi gözdən qaçırırıq?",
+    id: guideIds.apartment, slug: "kiraye-menzile-baxis", title: "Kirayə mənzilə baxışda nəyi gözdən qaçırırıq?",
     category: "Daşınmaz əmlak", tags: ["kirayə", "mənzil", "Bakı"], created_at: "2026-12-16T06:00:00Z",
     localGuide: "apartment",
     short_description: "Elanın “metroya beş dəqiqə” vədini yoxlamaq üçün baxışa bir az tez gedin. Yolunuzu stansiyanın çıxışından başlayın.",
@@ -31,7 +32,7 @@ Evdən işləyirsinizsə, masanı qoyacağınız yerdə bir dəqiqə sakit dayan
 “Nəsimi, metrodan 12 dəqiqə, masa yerləşir, paltaryuyan qalır, yatağı özüm gətirməliyəm.” Belə bir qeyd ertəsi gün yenidən zəng edəndə hansı sualın açıq qaldığını dərhal xatırladır.`,
   },
   {
-    id: -102, slug: "elan-ucun-telefon-sekilleri", title: "İşlənmiş telefonu satış üçün necə çəkməli?",
+    id: guideIds.photo, slug: "elan-ucun-telefon-sekilleri", title: "İşlənmiş telefonu satış üçün necə çəkməli?",
     category: "Elan məsləhətləri", tags: ["telefon", "foto", "satış"], created_at: "2026-12-15T07:00:00Z",
     localGuide: "photo",
     short_description: "Bir alıcı ekranın kənarını, digəri kamera şüşəsini soruşur. Beş kadrla hər ikisinin sualına əvvəlcədən cavab verə bilərsiniz.",
@@ -52,7 +53,7 @@ Beşinci kadrı ən çox aşınmış hissəyə ayırın. İşığın bucağını
 Şəkilləri telefonda kiçildin. İlk fotoda cihaz hələ də seçilirmi? Arxa planda ünvan yazılmış qutu, şəxsi yazışma və ya sənəd görünürsə, onları kənara qoyub kadrı yenidən çəkin.`,
   },
   {
-    id: -103, slug: "paltaryuyan-ucun-olculer", title: "Paltaryuyan maşın ayrılan yerə sığacaqmı?",
+    id: guideIds.washer, slug: "paltaryuyan-ucun-olculer", title: "Paltaryuyan maşın ayrılan yerə sığacaqmı?",
     category: "Məişət texnikası", tags: ["paltaryuyan", "ölçü", "çatdırılma"], created_at: "2026-12-14T07:00:00Z",
     localGuide: "washer",
     short_description: "Maşının eni 60 sm, boşluğun eni isə 62 sm-dir. Sifarişdən əvvəl ruleti bir də qapıya, dəhlizə və tezgahın altına tutun.",
@@ -73,7 +74,7 @@ Elanın mətnində “dərinlik 45 sm” yazılıbsa, satıcıdan bu ölçüyə 
 Liftin qapısından hamama qədər ən dar yeri tapın. Qablaşdırılmış maşının ölçülərini satıcıdan öyrənin. Çatdırılmanı dəqiqləşdirəndə mərtəbəni, liftin ölçüsünü və dəhlizdəki dar döngəni əvvəlcədən bildirin. Ölçüləri bir mesajda toplasanız, eyni sualları hər satıcı üçün yenidən yazmağa ehtiyac qalmayacaq.`,
   },
   {
-    id: -104, slug: "kurs-secimi-praktik-tapsiriq", title: "İki kurs arasında qalmısınızsa, son tapşırığı soruşun",
+    id: guideIds.course, slug: "kurs-secimi-praktik-tapsiriq", title: "İki kurs arasında qalmısınızsa, son tapşırığı soruşun",
     category: "Təhsil", tags: ["kurs", "təlim", "Excel"], created_at: "2026-12-13T07:00:00Z",
     localGuide: "course",
     short_description: "Eyni mövzuları vəd edən iki proqramdan hansı sizə uyğundur? Bunu anlamaq üçün dərsin sonunda özünüz görə biləcəyiniz işi müəyyənləşdirin.",

@@ -17,13 +17,24 @@ import { authHref, loginDestination } from "./login-destination";
 import styles from "./login.module.css";
 
 /** `onDone` is set when the form lives in the login modal: after signing in the page stays (refreshed) unless `next` is given */
-export function LoginForm({ next: nextProp, onDone }: { next?: string | null; onDone?: () => void } = {}) {
+type LoginProps = {
+  next?: string | null;
+  onDone?: () => void;
+  inline?: {
+    phone: string;
+    onRegister: (phone: string) => void;
+    onVerify: (phone: string) => void;
+    onRecover: (phone: string) => void;
+  };
+};
+
+export function LoginForm({ next: nextProp, onDone, inline }: LoginProps = {}) {
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [passwordReset, setPasswordReset] = useState(false);
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(inline?.phone ?? "");
   const [accountDeleted, setAccountDeleted] = useState(false);
   const [restore, setRestore] = useState<{ until?: string; password: string; remember: boolean } | null>(null);
 
@@ -43,6 +54,7 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
   const period = restorePeriod(restore?.until);
   function nextParam() { return nextProp ?? new URLSearchParams(window.location.search).get("next"); }
   function finishLogin() {
+    if (inline) return;
     if (onDone) {
       onDone();
       if (nextProp) {
@@ -87,6 +99,10 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
         return;
       }
       if (error instanceof AuthError && error.verificationRequired) {
+        if (inline) {
+          inline.onVerify(phone);
+          return;
+        }
         const next = loginDestination(nextParam());
         rememberOtpChallenge(phone);
         onDone?.();
@@ -147,9 +163,11 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
           <input type="checkbox" name="remember" onChange={()=>setRestore(null)}/>
           <span>30 gün yadda saxla</span>
         </label>
-        <Link href={authHref("/forgot-password", nextProp)} className={styles.forgot} onClick={() => { rememberRecoveryPhone(phone); onDone?.(); }}>
+        {inline ? <button type="button" className={styles.forgot} disabled={pending} onClick={() => inline.onRecover(phone)}>
           Şifrəni unutmusunuz?
-        </Link>
+        </button> : <Link href={authHref("/forgot-password", nextProp)} className={styles.forgot} onClick={() => { rememberRecoveryPhone(phone); onDone?.(); }}>
+          Şifrəni unutmusunuz?
+        </Link>}
       </div>
 
       <p className={styles.hint}>Ortaq cihazda «30 gün yadda saxla» seçimini işarələməyin.</p>
@@ -166,8 +184,9 @@ export function LoginForm({ next: nextProp, onDone }: { next?: string | null; on
       </div>}
 
       <div className={styles.register}>
-        <span>Hələ də qeydiyyatdan keçməmisiniz?</span>
-        <Link href={authHref("/register", nextProp)} onClick={onDone}>Qeydiyyat</Link>
+        <span>{inline ? "Hesabınız yoxdur?" : "Hələ də qeydiyyatdan keçməmisiniz?"}</span>
+        {inline ? <button type="button" disabled={pending} onClick={() => inline.onRegister(phone)}>Qeydiyyat</button>
+          : <Link href={authHref("/register", nextProp)} onClick={onDone}>Qeydiyyat</Link>}
       </div>
     </AuthForm>
   );

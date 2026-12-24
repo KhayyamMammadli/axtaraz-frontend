@@ -49,8 +49,8 @@ export function ProfileTrustSections({ active, preview, reviewAccess = "visitor"
               {review.response.date && <small>{review.response.date}</small>}
               <p>{review.response.text}</p>
             </div>}
-            {!review.response && permissions.canRespond && <ReviewDraft kind="response"/>}
-            {permissions.canReport && <ReviewDraft kind="report"/>}
+            {!review.response && permissions.canRespond && id && <ReviewDraft kind="response" businessId={id} reviewId={review.id}/>}
+            {permissions.canReport && id && <ReviewDraft kind="report" businessId={id} reviewId={review.id}/>}
           </article>)}
         </div>
       </section>}

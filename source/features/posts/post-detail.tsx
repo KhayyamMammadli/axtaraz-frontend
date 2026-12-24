@@ -67,7 +67,7 @@ export function PostDetail({ post, similar, draft = false }: { draft?: boolean; 
       <header className={styles.title}>
         <div className={styles.topics}>
           {category && <Link className={styles.category} href={postDirectoryHref("", { postCategory: [category] })}>{category}</Link>}
-          <div className={styles.actions}>{(draft || post.id > 0) && <button type="button" aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} aria-pressed={saved} disabled={favoritePending} onClick={event => void toggleFavorite(event)}><Heart size={20} fill={saved ? "currentColor" : "none"}/></button>}<button aria-label="Paylaş" onClick={share}><Share2 size={19}/></button></div>
+          <div className={styles.actions}>{!draft && (post.id > 0 || guide) && <button type="button" aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} aria-pressed={saved} disabled={favoritePending} onClick={event => void toggleFavorite(event)}><Heart size={20} fill={saved ? "currentColor" : "none"}/></button>}<button aria-label="Paylaş" onClick={share}><Share2 size={19}/></button></div>
         </div>
         <h1>{post.title}</h1>
         {post.short_description && post.short_description.trim() !== plainArticle(post.description) && post.short_description.trim() !== post.title.trim() && <p className={styles.summary}>{post.short_description}</p>}

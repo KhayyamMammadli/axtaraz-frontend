@@ -3,7 +3,7 @@ import type { ListingFieldOption } from "@/features/listings/edit-api";
 import { AD_TYPES } from "@/features/listings/ad-types";
 import type { SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY } from "./audio-product-types";
-import { laptopGraphics, laptopProcessor, laptopProcessorLabel, laptopScreenSize } from "./laptop-specs";
+import { laptopGraphics, laptopProcessor, laptopProcessorCode, laptopProcessorLabel, laptopScreenSize } from "./laptop-specs";
 import { PHONE_CATEGORY, PHONE_STORAGE_FIELD, SIM_CARD_FIELD, TABLET_CATEGORY, noSim, phoneCondition, phoneMemory, phoneModelName, publishedPhoneRam } from "./phone-specs";
 import { MOBILE_NUMBERS_CATEGORY, MOBILE_OPERATOR_FIELD } from "@/features/listings/mobile-numbers";
 import { declaredDelivery, describedDelivery } from "./listing-delivery";
@@ -45,11 +45,16 @@ const deviceBrands: readonly (readonly [string, RegExp])[] = [
   ["JBL", /\bjbl\b/], ["Sony", /\bsony\b/], ["Canon", /\bcanon\b/], ["Nikon", /\bnikon\b/],
   ["Logitech", /\blogitech\b/], ["TP-Link", /\btp[ -]?link\b/],
 ];
-const otherBrands = ["Acer", "Alienware", "Bose", "Google", "Honor", "Huawei", "MSI", "Motorola", "Nokia", "Nothing", "OnePlus", "OPPO", "Panasonic", "Philips", "Realme", "Sennheiser", "TCL", "Toshiba", "Vivo", "ZTE"];
+const otherBrands = ["Acer", "Alienware", "AOC", "BenQ", "Brother", "D-Link", "Epson", "Fujifilm", "Gigabyte", "Kingston", "MikroTik", "Olympus", "Razer", "Tenda", "Xerox",
+  "Bose", "Google", "Honor", "Huawei", "MSI", "Motorola", "Nokia", "Nothing", "OnePlus", "OPPO", "Panasonic", "Philips", "Realme", "Sennheiser", "TCL", "Toshiba", "Vivo", "ZTE"];
 const brands = (text: string) => [...named(text, deviceBrands), ...listed(text, otherBrands)];
 const brand = (native?: number): Field => ({
   id: "el_brand", label: "Marka", native,
-  read: ({ title }) => brands(title),
+  read: ({ title, description }) => {
+    const declared = description.match(/^marka:[ \t]*(.+)$/m)?.[1];
+    const labels = declared ? brands(declared) : [];
+    return labels.length ? labels : brands(title);
+  },
   readNative: text => {
     const recognized = brands(clean(text));
     return recognized.length ? recognized : found(text);
@@ -71,9 +76,11 @@ const capacityOnly = (text: string) => found(capacity(clean(text), /^\s*(\d+(?:[
 const memoryPair = /\b(\d{1,3})\s*\/\s*(\d{1,4}(?:[.,]\d+)?)\s*(gb|tb)?(?=\W|$)/;
 function storageValue({ title, description }: Evidence, kind: "mobile" | "computer" | "gaming") {
   const text = `${title}. ${description}`;
+  const declared = capacity(description, /^yaddas:[ \t]*(\d+(?:[.,]\d+)?)[ \t]*(gb|tb)[ \t]*$/m);
+  if (declared) return declared;
   const pair = kind === "gaming" ? null : text.match(memoryPair);
   if (pair && Number(pair[1]) <= 128 && (pair[3] || Number(pair[2]) >= 32)) return amountLabel(pair[2], pair[3] ?? "GB");
-  if (kind !== "computer") return capacity(text, /\b(\d+(?:[.,]\d+)?)\s*(gb|tb)\b(?!\s*ram\b)/);
+  if (kind !== "computer") return capacity(text.replace(/\bram\s*:\s*\d+\s*gb\b/g, ""), /\b(\d+(?:[.,]\d+)?)\s*(gb|tb)\b(?!\s*ram\b)/);
   return capacity(text, /\b(\d+(?:[.,]\d+)?)\s*(gb|tb)\s*(?:ssd|hdd|nvme)\b/)
     ?? capacity(text, /\b(?:ssd|hdd|nvme)\s*:?\s*(\d+(?:[.,]\d+)?)\s*(gb|tb)\b/);
 }
@@ -87,6 +94,8 @@ const ram: Field = {
   id: "el_ram", label: "RAM", advanced: true,
   read: ({ title, description }) => {
     const text = `${title}. ${description}`;
+    const declared = capacity(description, /^ram:[ \t]*(\d{1,3})[ \t]*(gb)[ \t]*$/m);
+    if (declared) return [declared];
     const pair = text.match(memoryPair);
     if (pair && Number(pair[1]) <= 128 && (pair[3] || Number(pair[2]) >= 32)) return found(amountLabel(pair[1], "GB"));
     return found(capacity(text, /\b(\d{1,3})\s*(gb)\s*ram\b/) ?? capacity(text, /\bram\s*:?\s*(\d{1,3})\s*(gb)\b/));
@@ -144,7 +153,9 @@ function productType(native: number, choices: readonly (readonly [string, RegExp
 
 const screen: Field = {
   id: "el_screen", label: "Diaqonal", native: 58,
-  read: ({ title }) => {
+  read: ({ title, description }) => {
+    const declared = description.match(/^ekran olcusu:[ \t]*(\d{2,3}(?:[.,]\d+)?)[ \t]*(?:duym|′′)[ \t]*$/m);
+    if (declared) return [declared[1].replace(",", ".") + "″"];
     if (/\d\s*[-–—]\s*\d+\s*(?:"|″|duym)/.test(title)) return [];
     const value = title.match(/\b(\d{2,3}(?:[.,]\d+)?)\s*(?:"|″|duym\b)/);
     return value ? found(`${value[1].replace(",", ".")}″`) : [];
@@ -155,20 +166,10 @@ const screen: Field = {
   },
 };
 const cpu: Field = {
-  id: "el_cpu", label: "Prosessor", advanced: true,
-  read: ({ title }) => {
-    const value = title.match(/\b(?:intel\s+)?(?:core\s+)?(i[3579])(?:\s*[- ]\s*\d{4,5}[a-z]{0,2})?\b/)
-      ?? title.match(/\b(ryzen\s+[3579])\b/)
-      ?? title.match(/\bmacbook\b.*?\b(m[1-5](?:\s+(?:pro|max|ultra))?)\b/);
-    return found(value?.[1].replace(/^ryzen/, "Ryzen").replace(/^m(?=\d)/, "M"));
-  },
+  id: "el_cpu", label: "Prosessor", advanced: true, read: laptopProcessor, display: laptopProcessorLabel,
 };
 const gpu: Field = {
-  id: "el_gpu", label: "Videokart", advanced: true,
-  read: ({ title }) => {
-    const value = title.match(/\b((?:rtx|gtx)\s?\d{4}(?:\s+ti)?|rx\s?\d{4}(?:\s+xt)?)\b/);
-    return found(value?.[1].toUpperCase().replace(/([A-Z])(\d)/, "$1 $2"));
-  },
+  id: "el_gpu", label: "Videokart", advanced: true, read: laptopGraphics,
 };
 const tvPanel: Field = {
   id: "el_panel", label: "Ekran növü", native: 56, advanced: true,
@@ -216,12 +217,10 @@ const electronicsFields: Record<string, readonly Field[]> = {
   ],
   [LAPTOP_CATEGORY]: [
     brand(50), storage("computer"), { ...ram, advanced: false },
-    { ...cpu, read: laptopProcessor, display: laptopProcessorLabel },
-    { id: "el_cpucode", label: "Prosessor kodu", advanced: true, read: ({ title, description }) => {
-      const code = (title + " " + description).match(/\b(?:i[3579][- ]?\d{4,5}[a-z]{0,3}|ryzen [3579] \d{4,5}[a-z]{0,3})\b/i)?.[0];
-      return found(code?.toUpperCase().replace(/^I([3579])[- ]?/, "i$1-").replace(/^RYZEN/, "Ryzen"));
-    } },
-    { ...gpu, read: laptopGraphics },
+    cpu,
+    { id: "el_cpucode", label: "Prosessor kodu", advanced: true,
+      read: ({ title, description }) => found(laptopProcessorCode(title + " " + description)) },
+    gpu,
     { id: "el_screen", label: "Ekran ölçüsü", advanced: true, read: laptopScreenSize },
     condition,
   ],
@@ -293,7 +292,7 @@ const deliveryFields = Object.fromEntries(Object.entries(electronicsFields).map(
 // Old catalogue branches have no model-specific form contract. Reuse the
 // text readers without assuming that a native field belongs to these ads.
 const legacyPhones = [brand(), storage("mobile"), ram, condition];
-const legacyComputers = [brand(), storage("computer"), ram, { ...cpu, read: laptopProcessor, display: laptopProcessorLabel }, { ...gpu, read: laptopGraphics }, condition];
+const legacyComputers = [brand(), storage("computer"), ram, cpu, gpu, condition];
 const relatedDeviceFields: Readonly<Record<string, readonly Field[]>> = {
   "5": legacyPhones, "33": legacyPhones, "7": legacyComputers, "35": legacyComputers,
 };

@@ -1,0 +1,16 @@
+.pair,.switcher { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.form,.summary { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+.pair label,.form label { min-width:0; }
+.pair input[type=time] { appearance:none; }
+.summary { padding:18px; border-radius:18px; border:1px solid var(--line); font-variant-numeric:tabular-nums; }
+.summary .amount { font-size:26px; font-weight:620; letter-spacing:-.035em; }
+.bar>div:last-child { margin-top:7px; height:9px; background:var(--soft); border-radius:8px; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--brand-logo); border-radius:inherit; }
+.bar+.bar i { background:var(--ink); }
+.switcher { border-radius:14px; padding:4px; gap:2px; background:var(--soft); }
+.switcher button[aria-pressed=true] { background:white; box-shadow:0 1px 4px #10172015; }
+.switcher button { padding:7px; font-size:13px; }
+.log { max-height:235px; overflow:auto; border:1px solid var(--line); border-radius:14px; }
+.log>div { padding:12px 14px; }
+.log>div+div { border-top:1px solid var(--line); }
+@media(max-width:359px) { .pair { grid-template-columns:minmax(0,1fr); } }

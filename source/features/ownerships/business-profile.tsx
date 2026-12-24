@@ -1,13 +1,18 @@
 "use client";
 
+import type { ContactChannel } from "./trial-page";
+import { profileColors } from "./profile-brand";
 import { exampleQuery, presentationHref, type ExampleSelection } from "./business-landing-selection";
 import { useHybridList } from "@/components/hybrid-list";
 import { useActiveOffers } from "./use-active-offers";
+import { subdomainPattern } from "./create-fields";
+import { businessWebsite } from "./subdomain-policy";
 import { useCardAccess } from "./use-card-access";
 import { FeaturedBadge } from "@/features/ownerships/featured-badge";
 
 import { CardRegistry } from "./card-registry";
 import { ProfileAnalytics } from "./profile-analytics";
+import { OwnerViews } from "./business-views";
 import { publicViewCount } from "./profile-metrics-counts";
 import { usePreviewViews, useProfileMetrics } from "./profile-metrics";
 import { SocialChannels } from "./social-channels";
@@ -21,12 +26,25 @@ import { ReferenceLetters, publicLetters } from "./reference-letters";
 import { TeamSection } from "./team-section";
 import { publicTeam } from "./team-members";
 import { BusinessSearch } from "./business-search";
-import { ShowcaseEditor } from "./showcase-editor";
-import { businessChatContacts, businessQuestionChannels, businessWhatsApp, publicPhones, responseTime } from "./business-contact";
+import { introduction, storefrontDefaults, storefrontKey, storefrontListings, storefrontSections } from "./storefront";
+import { StorefrontView } from "./storefront-view";
+import { businessChatContacts, businessQuestionChannels, businessWhatsApp, telegramHandle, isBirlik, publicBusinessLocation, publicPhones, responseTime } from "./business-contact";
+import { BusinessRequestActions } from "./business-request-actions";
 import { BusinessMessage } from "./business-message";
 import { revealContact, telHref, type RevealedContacts } from "@/features/contact-reveal/reveal-contact";
 import { orderedSections, profileTemplate } from "./create-fields";
 import { profileTrust } from "./profile-trust";
+import { arrangeMenu, menuKey, type MenuSettings } from "./profile-menu";
+import { ProfileMenuEditor, useProfileMenu } from "./profile-menu-editor";
+import { ActivityCatalog } from "./activity-catalog";
+import { SectorSetup } from "./sector-setup";
+import { pictureKey } from "./section-options";
+import type { Picture } from "./business-form";
+import { previewWorks } from "./sector-portfolio";
+import { areaTitle, buildActivities, sectorOf, selectedAreas, type Area } from "./sector-selection";
+import { initialAreas } from "./business-areas";
+import { defaultSector, type Sector } from "./business-activity";
+import { MembershipPanel } from "@/app/ownerships/birlik/membership-panel";
 import { ProfileSections } from "./profile-sections";
 import type { BlogPost } from "@/features/posts/api";
 import { useEffect, useRef, useState } from "react";
@@ -41,9 +59,11 @@ import { ImageViewer } from "@/components/image-viewer";
 import { useBusinessFollow } from "./use-business-follow";
 import { isFeaturedBusiness } from "./featured-business";
 import { BusinessLocation } from "./business-location";
+import { businessSchedule } from "./business-schedule";
 import { BusinessHours } from "./business-hours";
 import type { getOwnershipOffers, Ownership } from "./api";
-import { ListingCard } from "@/features/listings/listing-card";
+import { BusinessListingGrid } from "./business-listing-grid";
+import { upcomingGroups } from "./course-groups";
 import styles from "./business-profile.module.css";
 
 const typeLabels: Record<AdType, string> = { offer: "Təklif edilir", wanted: "Axtarılır", lost: "İtkin" };
@@ -71,12 +91,41 @@ function webHref(value?: string | null) {
   }
 }
 
-export function BusinessProfile({ example, draft = false, localProfile, customCover, homeContent, draftPortfolio, ownerPreview, business, offers, listingViews, query, page, categories, categoryId, adType, preview: sample, posts }: {
+const emptyDirectory: NonNullable<Awaited<ReturnType<typeof getOwnershipOffers>>>["contacts"] = [];
+
+// Illustrate customer actions without creating a checkout, order or enquiry.
+function PreviewActions({ ids }: { ids: ReadonlySet<number> }) {
+  const actions = [
+    [50, "Qeydiyyat"], [51, "Görüş vaxtı seç"], [52, "Yer ayır"],
+    [62, "Səbət"], [63, "Kartla ödə"], [64, "PDF kataloq"],
+  ] as const;
+  const available = actions.filter(([id]) => ids.has(id));
+  if (!available.length) return null;
+  return <div className={styles.previewActions} aria-label="Sınaq düymələri">
+    {available.map(([id, label]) => <button type="button" disabled key={id}>{label}</button>)}
+  </div>;
+}
+
+export function BusinessProfile({ trialPage, setup, profileColor, draftHome, menuPreview = false, example, draft = false, draftFeatures, localProfile, customCover, homeContent, draftTabs, renderDraftTab, draftGallery, draftQuestions, draftPortfolio, ownerPreview, business, offers, listingViews, query, page, categories, categoryId, adType, preview: sample, posts }: {
+  trialPage?: {
+    id: string; views: number; following: boolean; message: () => void; slots: Record<string,React.ReactNode>;
+    contact: (channel: ContactChannel) => void;
+    actions: React.ReactNode; record: (type: "follow" | "click" | "reveal") => void;
+  };
+  setup?: MenuSettings;
+  profileColor?: string;
+  draftHome?: MenuSettings;
+  menuPreview?: boolean;
   example?: ExampleSelection;
   draft?: boolean;
+  draftFeatures?: ReadonlySet<number>;
   localProfile?: LocalProfile;
   customCover?: { image: string; brand?: React.ReactNode; logo?: React.ReactNode; academy?: boolean };
   homeContent?: React.ReactNode;
+  draftTabs?: {id: string; label: string; count?: number}[];
+  renderDraftTab?: (active: string) => React.ReactNode;
+  draftGallery?: Picture[];
+  draftQuestions?: React.ReactNode;
   draftPortfolio?: React.ReactNode;
   ownerPreview?: boolean;
   preview: boolean;
@@ -93,7 +142,11 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   const access = useCardAccess(business, ownerPreview);
   const demoOwner = access.demo;
   const [guestView, setGuestView] = useState(false);
-  const asGuest = access.allowed && guestView;
+  // The development example can only edit a separate local menu. It grants no account privileges.
+  const storageKey = draft ? undefined : menuKey(business.id, access.ownerId, menuPreview);
+  const storedMenu = useProfileMenu(storageKey);
+  const menuSettings = draft && setup ? setup : initialAreas(business, storedMenu);
+  const asGuest = Boolean(access.allowed || menuPreview) && guestView;
   const managing = !draft && access.allowed && !asGuest;
   useEffect(() => setGuestView(false), [business.id, access.ownerId]);
   const { saved: following, busy: followPending, toggle: toggleFollowing, href: profileHref } = useBusinessFollow(
@@ -130,7 +183,10 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   const metrics = useProfileMetrics(business, demoOwner, listingViews ?? offers?.listingViews, draft || access.checking);
   const local = draft && isLocalProfile(business, localProfile);
   const previewViews = usePreviewViews(local ? localProfile : undefined);
-  const viewCount = previewViews ?? publicViewCount(metrics) ?? (
+  const viewSource = !previewViews && metrics.totalViews === null
+    ? metrics.views !== null ? "Profilə" : metrics.listingViews !== null ? "Elanlara" : ""
+    : "";
+  const viewCount = trialPage ? { text: trialPage.views + " baxış", explanation: "Profil və elan baxışlarının cəmi" } : previewViews ?? publicViewCount(metrics) ?? (
     draft ? null : { text: "—", explanation: "Baxış sayı hazırda məlum deyil." }
   );
   const [revealed, setRevealed] = useState<string[]>([]);
@@ -139,14 +195,14 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
     const number = displayPhone(href.slice(4));
     const icon = <Phone size={18} aria-hidden="true"/>;
     const text = shown ? number : "Nömrəni göstər";
-    if (sticky) return <a key={href} href={href} onClick={() => metrics.record("click")}>{icon}Zəng et</a>;
+    if (sticky) return <a key={href} href={href} onClick={() => trialPage ? trialPage.record("click") : metrics.record("click")}>{icon}Zəng et</a>;
     const content = <>{icon}<span>{label}<strong>{text}</strong></span></>;
     const className = styles.fact;
     return shown
       ? <a key={href} className={className} href={href} aria-label={label + " · Zəng et " + number}
-          onClick={() => metrics.record("click")}>{content}</a>
+          onClick={() => trialPage ? trialPage.record("click") : metrics.record("click")}>{content}</a>
       : <button key={href} type="button" className={className} aria-label={label + " · Nömrəni göstər"}
-          onClick={() => { setRevealed(current => [...current, href]); metrics.record("reveal"); }}>{content}</button>;
+          onClick={() => { setRevealed(current => [...current, href]); if (trialPage) trialPage.record("reveal"); else metrics.record("reveal"); }}>{content}</button>;
   }
   /** Loads the number, social accounts and WhatsApp of the business (one reveal opens all of them) */
   async function loadContacts() {
@@ -179,6 +235,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
    */
   async function openHidden(channel: string) {
     const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
     const result = await loadContacts();
     const merged = result && { ...business, socials: { ...business.socials, ...result.socials }, whatsapp: result.whatsapp };
     const href = !merged ? undefined
@@ -190,7 +247,6 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
       return;
     }
     if (!href) return tab.close();
-    tab.opener = null;
     tab.location.href = href;
     const label = channel === "whatsapp" || channel === "telegram" ? channel : socialLabel(channel);
     if (label) metrics.record(label);
@@ -217,15 +273,21 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   const hiddenSocials = hiddenChannels.flatMap(channel => { const label = socialLabel(channel); return label ? [label] : []; });
   const revealSocial = (label: string) => void openHidden(label.toLowerCase());
   const hiddenQuestions = hiddenChannels.filter(channel => channel === "whatsapp" || channel === "telegram");
-  const storefrontHref = webHref(business.website) ?? webHref(business.url);
+  const draftDomain = draft && draftFeatures?.has(69) && business.subdomain && subdomainPattern.test(business.subdomain) && business.subdomain;
+  const storefrontHref = webHref(businessWebsite(business));
   const siteName = storefrontHref && new URL(storefrontHref).hostname.replace(/^www\./, "");
   const description = business.description?.replace(/<[^>]*>/g, "").trim();
-  const showOffers = Boolean(offers) || (!draft && enabled("products"));
+  const offersEnabled = Boolean(offers) || (!draft && enabled("products"));
   const contacts = businessChatContacts(business.id, offers?.contacts ?? []);
-  const { cards, discounts } = useActiveOffers(offers);
-  const showCards = local || business.status === "active";
+  const { cards, discounts, now, catalog } = useActiveOffers(offers);
+  const upcoming = upcomingGroups(offers?.groups ?? [], now);
+  const visibleGroups = upcomingGroups(upcoming, now, menuSettings.hidden);
+  const included = (id: number) => !draft || !draftFeatures || draftFeatures.has(id);
+  const showCards = (local || business.status === "active") && included(30);
   const questions = businessQuestionChannels(shownBusiness);
-  const localChannel = local && businessWhatsApp(business.whatsapp);
+  const localChannel = draft && business.id === 0 && businessWhatsApp(business.whatsapp);
+  const telegram = draft && business.id === 0 && telegramHandle(business.socials?.telegram);
+  if (telegram) questions.push({ businessId: business.id, label: "Telegram", recipient: "@" + telegram, href: "https://t.me/" + telegram });
   if (localChannel) questions.push({ businessId: business.id, ...localChannel });
   const whatsapp = questions.find(channel => channel.label === "WhatsApp")?.href;
   const atHome = active === "home";
@@ -234,33 +296,85 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
     available: cards.length,
     total: offers?.total ?? 0,
     nextPage: offers && page < offers.lastPage ? page + 1 : undefined,
-    enabled: atHome,
+    enabled: active === "inventory",
   });
   const [clientId, setClientId] = useState<number>();
-  const portfolio = publicPortfolio(business);
-  const showAbout = enabled("about") && Boolean(description || publicTeam(business).length);
+  const published = publicPortfolio(business);
+  const portfolio = previewWorks(published, menuSettings.works, draft && draftGallery ?
+    new Map(draftGallery.map(item => [pictureKey(item), item.url])) : undefined);
+  const hasTeam = enabled("about") && publicTeam(business).length > 0;
+  const showAbout = enabled("about") && Boolean(description);
   const letters = enabled("portfolio") ? publicLetters(business.id, business.reference_letters) : [];
   const localPortfolio = local && draftPortfolio;
-  const showPortfolio = enabled("portfolio") && Boolean(localPortfolio || portfolio.clients.length || portfolio.projects.length || letters.length);
+  const showPortfolio = Boolean(menuSettings.works?.length && portfolio.projects.length)
+    || (enabled("portfolio") && Boolean(localPortfolio || portfolio.clients.length || portfolio.projects.length || letters.length));
   const phones = publicPhones(business);
   const median = responseTime(business.response_stats);
-  const showContact = Boolean(contacts.length || business.status === "active" || phones.length || phoneHref || hiddenPhone || business.address?.trim() || storefrontHref || socials.length || questions.length || hiddenChannels.length);
+  const hasContacts = Boolean(contacts.length || business.status === "active" || phones.length || phoneHref || hiddenPhone || business.address?.trim() || storefrontHref || socials.length || questions.length || hiddenChannels.length);
   const trust = profileTrust(business);
-  const sections = orderedSections([
-    { id: "home", label: "Ana səhifə" },
-    { id: "contact", label: "Əlaqə", visible: showContact },
-    { id: "discounts", label: "Kampaniyalar", count: discounts.length || undefined, visible: Boolean(discounts.length || sample) },
-    { id: "about", label: "Haqqımızda", visible: showAbout },
-    { id: "portfolio", label: "Portfolio", visible: showPortfolio },
-    { id: "gallery", label: "Qalereya", count: gallery.length, visible: !showPortfolio && gallery.length > 0 },
-    { id: "ratings", label: "Rəylər", visible: sample || business.status === "active" },
-    { id: "posts", label: "Bloqlar", visible: enabled("blog") && Boolean(posts.length || sample) },
-    { id: "branches", label: "Filiallar", visible: sample || (enabled("branches") && trust.locations.length > 0) },
-  ].filter(section => section.visible !== false));
+  const birlik = isBirlik(business) || (local && localProfile === "birlik");
+  const suggested = birlik ? "association" : defaultSector(business);
+  const areas = selectedAreas(menuSettings, suggested);
+  const sector = sectorOf(areas[0]);
+  const education = areas.some(area => sectorOf(area) === "education");
+  const directory = offers?.contacts ?? emptyDirectory;
+  const activity = {
+    catalog: catalog.length > 0,
+    groups: visibleGroups.length > 0,
+    trainers: directory.some(item => offers?.courses[item.id]?.trainer),
+    courses: offers?.courses,
+    team: hasTeam,
+    birlik,
+  };
+  const teamInAbout = (field: Sector) => hasTeam && (field === "general" || (field === "education" && activity.trainers));
+  const activities = buildActivities(areas, catalog, activity);
+  const availableSections = (selection: Area[], editing = false) => {
+    const field = sectorOf(selection[0]);
+    const rows = editing ? buildActivities(selection, catalog, activity, true) : activities;
+    return orderedSections([
+      { id: "home", label: "Ana səhifə" },
+      { id: "inventory", label: "Elanlar", visible: offersEnabled && (field === "general" || rows.needsInventory) && (catalog.length > 0 || Boolean(query || adType || categoryId)) },
+      ...rows.items,
+      { id: "contact", label: "Əlaqə", visible: hasContacts },
+      { id: "discounts", label: "Kampaniyalar", count: discounts.length || undefined, visible: Boolean(discounts.length || sample) },
+      { id: "about", label: "Haqqımızda", visible: showAbout || teamInAbout(field) },
+      { id: "portfolio", label: field === "association" && !portfolio.projects.length && !letters.length ? "Tərəfdaşlar" : "Portfolio", visible: showPortfolio },
+      { id: "gallery", label: "Qalereya", count: gallery.length, visible: !showPortfolio && gallery.length > 0 },
+      { id: "ratings", label: "Rəylər", visible: included(22) && (sample || business.status === "active") },
+      { id: "posts", label: "Bloqlar", visible: enabled("blog") && Boolean(posts.length || sample) },
+      { id: "branches", label: "Filiallar", visible: sample || (enabled("branches") && trust.locations.length > 0) },
+    ].filter(section => !("visible" in section) || section.visible !== false));
+  };
+  const extraTabs = draft ? draftTabs ?? [] : [];
+  const replaced = new Set(extraTabs.map(tab => tab.id));
+  const sections = arrangeMenu([...availableSections(areas).filter(tab => !replaced.has(tab.id)), ...extraTabs], menuSettings);
+  const activeCatalog = activities.catalogs.get(active);
+  const currentLabel = sections.find(section => section.id === active)?.label;
+  const hasSection = (id: string) => sections.some(section => section.id === id);
+  const showContact = hasSection("contact");
+  const catalogSection = sections.find(section => ["membership", "inventory"].includes(section.id) || activities.catalogs.has(section.id))?.id;
+  const association = birlik && areas.some(area => sectorOf(area) === "association");
+  const homeKey = storefrontKey(storageKey);
+  const defaults = storefrontDefaults(association, menuSettings.hidden.includes("offers"));
+  const storedHome = useProfileMenu(homeKey, defaults, !menuPreview && access.ownerId
+    ? { businessId: business.id, ownerId: access.ownerId, contacts: directory } : undefined);
+  const homeSettings = draft && draftHome ? draftHome : storedHome;
+  const intro = showAbout ? introduction(description) : "";
+  const homeListings = storefrontListings(catalog, discounts, visibleGroups, homeSettings, business.showcase_product_ids);
+  const initialPicks = storefrontListings(catalog, discounts, visibleGroups, defaults, business.showcase_product_ids).featured;
+  const publicLocation = publicBusinessLocation(business);
+  const homeBlocks = storefrontSections({
+    intro: !!intro, featured: !!trialPage?.slots.featured || catalog.length > 0, education, membership: association,
+    groups: education && visibleGroups.length > 0, discounts: !!trialPage?.slots.discounts || discounts.length > 0,
+    portfolio: showPortfolio && Boolean(localPortfolio || portfolio.clients.length || portfolio.projects.length),
+    reviews: !!trialPage?.slots.ratings || trust.reviews.length > 0, gallery: gallery.length > 0, posts: !!trialPage?.slots.posts || (enabled("blog") && posts.length > 0),
+    contact: Boolean(publicLocation.address?.trim() || publicLocation.city?.title?.trim() || businessSchedule(publicLocation, new Date(offers?.asOf ?? 0))),
+  }, homeSettings);
   // Statistics belong to the private management toolbar, not the public menu.
   const sectionIds = sections.map(section => section.id).join(",") + (demoOwner && managing ? ",statistics" : "");
   const offersHref = (category?: number, type: AdType | null = adType ?? null, term = query) => {
     const params = example ? exampleQuery(example) : new URLSearchParams();
+    if (menuPreview) params.set("preview", "bolmeler");
     if (sample) params.set("preview", "biznes");
     if (demoOwner) params.set("preview", "owner");
     if (term) params.set("q", term);
@@ -270,13 +384,18 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   };
 
   // Embedded editor previews must not change the host page's hash or scroll position.
-  const embeddedDraft = draft && !local;
+  const embeddedDraft = draft && !local && !trialPage;
+  useEffect(() => {
+    if (embeddedDraft && !sectionIds.split(",").includes(active)) setActive("home");
+  }, [embeddedDraft, sectionIds, active]);
   useEffect(() => {
     if (embeddedDraft) return;
     function syncSection() {
       const id = window.location.hash.replace(/^#business-/, "");
       const allowed = sectionIds.split(",");
-      const target = id === "gallery" && allowed.includes("portfolio") ? "portfolio" : id;
+      const requested = id === "offers" || (!id && (query || categoryId || adType || page > 1));
+      const target = requested ? catalogSection ?? "home" :
+        id === "gallery" && allowed.includes("portfolio") ? "portfolio" : id;
       const selected = allowed.includes(target) ? target : "home";
       setClientId(undefined);
       if (id === "statistics" && access.checking) return;
@@ -286,10 +405,15 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
     syncSection();
     window.addEventListener("hashchange", syncSection);
     return () => window.removeEventListener("hashchange", syncSection);
-  }, [embeddedDraft, business.id, sectionIds, query, adType, categoryId, access.checking]);
+  }, [embeddedDraft, business.id, sectionIds, query, adType, categoryId, access.checking, page, catalogSection]);
 
   function selectSection(id: string) {
-    if (embeddedDraft) { setActive(id); return; }
+    if (embeddedDraft) {
+      setActive(id);
+      const nav = menu.current;
+      if (nav && nav.ownerDocument !== document) nav.ownerDocument.defaultView?.scrollBy(0, nav.getBoundingClientRect().top);
+      return;
+    }
     setClientId(undefined);
     window.history.replaceState(null, "", `#business-${id}`);
     if (id === active) alignPanel();
@@ -347,27 +471,34 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
   }, [notice]);
 
   async function share() {
-    const url = draft && homeContent ? window.location.href : new URL(profileHref, window.location.origin).href;
+    const url = trialPage ? location.origin + location.pathname : draft && (homeContent || local) ? window.location.href : new URL(profileHref, window.location.origin).href;
+    const trialNote = "Sınaq keçidi yalnız bu brauzerdə və bu hesabda açılır.";
+    const copied = trialPage ? "Keçid kopyalandı. " + trialNote : "Keçid kopyalandı.";
     try {
-      if (navigator.share) await navigator.share({ title: business.title, text: business.title, url });
-      else { await navigator.clipboard.writeText(url); setNotice("Keçid kopyalandı."); }
+      if (navigator.share) {
+        await navigator.share({ title: business.title, text: trialPage ? business.title + " · " + trialNote : business.title, url });
+      } else { await navigator.clipboard.writeText(url); setNotice(copied); }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      try { await navigator.clipboard.writeText(url); setNotice("Profil keçidi kopyalandı."); }
+      try { await navigator.clipboard.writeText(url); setNotice(copied); }
       catch { setNotice("Paylaşım tamamlanmadı."); }
     }
   }
 
-  const showFollowing = following && !asGuest;
+  const showFollowing = trialPage?.following ?? (following && !asGuest);
+  const recordContact = trialPage?.contact ?? metrics.record;
   const messageAction = (localChannel || business.status === "active") && (
-    <BusinessMessage business={business} whatsapp={whatsapp}
+    <BusinessMessage trialMessage={trialPage?.message} business={business} whatsapp={whatsapp}
       revealWhatsApp={hiddenQuestions.includes("whatsapp") ? () => void openHidden("whatsapp") : undefined}
-      busy={phoneBusy} onContact={metrics.record} showContacts={() => selectSection("contact")}
+      busy={phoneBusy} onContact={recordContact} showContacts={showContact ? () => selectSection("contact") : undefined}
       onPreview={asGuest ? () => setNotice("Qonaq önbaxışında mesaj göndərilmir.") : undefined}/>
   );
 
+  const editSections = storageKey && !asGuest && (managing || menuPreview);
   const academyCover = customCover?.academy && cover === customCover.image;
-  return <div className={styles.screen} data-academy-cover={academyCover || undefined} data-layout={profileTemplate(business.template).layout} data-business-profile>
+  const colors = draft && (!draftFeatures || draftFeatures.has(77)) ? profileColors(profileColor) : undefined;
+  return <div className={styles.screen} style={colors as React.CSSProperties} data-company-style={colors ? true : undefined}
+    data-academy-cover={academyCover || undefined} data-layout={profileTemplate(business.template).layout} data-business-profile>
     {example && <div className={styles.presentationBar}>
       <Link href={presentationHref(example)} replace>
         <ChevronLeft size={19} aria-hidden="true"/>Biznes səhifəsi yaratmağa qayıt
@@ -375,7 +506,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
     </div>}
     <header>
       <div className={styles.cover} data-branded-cover={coverBrand ? true : undefined}>
-        {backdrop && <div className={styles.backdrop} data-cover={Boolean(cover)} aria-hidden="true">
+        {backdrop && (!colors || artwork) && <div className={styles.backdrop} data-cover={Boolean(cover)} aria-hidden="true">
           {!cover && <img className={styles.ambient} src={backdrop} alt="" onError={() => imageFailed(backdrop)}/>}
           {artwork && (coverBrand || academyCover
             ? <Image fill className={styles.artwork} src={artwork} alt="" sizes="100vw" loading="eager" onError={() => imageFailed(artwork)}/>
@@ -385,7 +516,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         {academyCover && <div className={styles.coverIntro}>
           <p>AveoAcademy</p>
           <span>Peşəkar təlim proqramları</span>
-          {showOffers && <button type="button" onClick={() => selectSection("home")}>
+          {catalogSection && <button type="button" onClick={() => selectSection(catalogSection)}>
             Proqramlara bax <ChevronRight size={16} aria-hidden="true"/>
           </button>}
         </div>}
@@ -399,7 +530,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
             {artwork && <button className={styles.expandCover} type="button" aria-label="Üz qabığını böyüt" title="Üz qabığını böyüt" onClick={() => setPreview(artwork)}>
               <Expand size={20} aria-hidden="true"/>
             </button>}
-            <button type="button" onClick={share} aria-label="Biznesi paylaş" title="Biznesi paylaş"><Share size={20} aria-hidden="true"/></button>
+            {included(16) && <button type="button" onClick={share} aria-label="Biznesi paylaş" title="Biznesi paylaş"><Share size={20} aria-hidden="true"/></button>}
           </div>
         </div>
       </div>
@@ -414,20 +545,25 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
             {isFeaturedBusiness(business) && <FeaturedBadge/>}
           </div>
           <div className={styles.intro}>
-            {draft && homeContent && <p className={styles.eyebrow}>Premium · Önbaxış</p>}
-            {business.category?.title && <p className={styles.eyebrow}>{business.category.title}</p>}
+            {draft && !trialPage && (homeContent || local) && <p className={styles.eyebrow}>Premium · Önbaxış</p>}
+            {(menuSettings.areas?.length || business.category?.title) && <p className={styles.eyebrow}>
+              {menuSettings.areas?.length ? areas.map(areaTitle).join(" · ") : business.category?.title}
+            </p>}
             <h1>{business.title}</h1>
+            {draftDomain && <p className={styles.slogan}>{draftDomain}.axtar.az · Önbaxış</p>}
             {median && <p className={styles.slogan}>Tipik cavab müddəti · {median}</p>}
             {business.slogan?.trim() && <p className={styles.slogan}>{business.slogan}</p>}
-            {viewCount && <p className={styles.views} title={viewCount.explanation}>
+            {managing && viewCount ? <OwnerViews key={access.ownerId} businessId={business.id} name={business.title}
+              label={[viewSource, viewCount.text].filter(Boolean).join(" ")} counts={metrics} inventory={directory} expected={business.products_count}/>
+              : viewCount && <p className={styles.views} title={viewCount.explanation}>
               <Eye size={15} aria-hidden="true"/>
-              <span aria-hidden="true">{viewCount.text}</span>
+              <span aria-hidden="true">{viewSource && viewSource + " "}{viewCount.text}{viewSource && " baxış"}</span>
               <span className="sr-only">{viewCount.explanation}</span>
             </p>}
           </div>
           {showCards && <div className={styles.quickCards}>
-            <ProfileCardButton business={cardBusiness} localProfile={localProfile} mode="public" demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
-            <ProfileCardButton business={cardBusiness} localProfile={localProfile} mode="qr" compactOnMobile demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
+            <ProfileCardButton trialId={trialPage?.id} displayOnly={!trialPage && draft && !!draftFeatures} business={cardBusiness} localProfile={localProfile} mode="public" demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
+            <ProfileCardButton trialId={trialPage?.id} displayOnly={!trialPage && draft && !!draftFeatures} business={cardBusiness} localProfile={localProfile} mode="qr" compactOnMobile demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
           </div>}
           {managing ? <div className={styles.manage}>
             <Link href={"/ownerships/create/details?edit=" + business.id}><Pencil size={16}/>Redaktə et</Link>
@@ -439,9 +575,10 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
               <Link href="/account/statistics"><ChartColumn size={17}/>Statistika</Link>}
           </div> : <div className={styles.actions}>
             {messageAction}
-            <button className={styles.follow} type="button" title={local ? "Yalnız bu brauzerdə" : asGuest ? "Qonaq önbaxışı" : "Seçilmiş bizneslər siyahısı"}
-              disabled={followPending || access.checking} onClick={event => {
-              if (asGuest) setNotice("Bu düymə müştərilər üçündür. Öz biznesinizi izləyə bilməzsiniz.");
+            {included(16) && <button className={styles.follow} type="button" title={local ? "Yalnız bu brauzerdə" : asGuest ? "Qonaq önbaxışı" : "Seçilmiş bizneslər siyahısı"}
+              disabled={!trialPage && (followPending || access.checking)} onClick={event => {
+              if (trialPage) trialPage.record("follow");
+              else if (asGuest) setNotice("Bu düymə müştərilər üçündür. Öz biznesinizi izləyə bilməzsiniz.");
               else if (local) {
                 void toggleFollowing().then(ok => setNotice(ok ? "Sınaq seçimi yalnız bu brauzerdə saxlanılır." : "Seçimi saxlamaq mümkün olmadı."));
               } else {
@@ -450,10 +587,10 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
               }
             }} aria-pressed={showFollowing}>
               {showFollowing ? <Check size={16}/> : <Plus size={16}/>}{showFollowing ? "İzlənir" : "İzlə"}
-            </button>
+            </button>}
           </div>}
         </div>
-        {active !== "contact" && <div className={styles.info}>
+        {active !== "contact" && <div className={styles.info} data-trial={trialPage ? true : undefined}>
           <BusinessLocation business={business}/>
           <BusinessHours business={business}/>
           {mainPhoneAction()}
@@ -462,9 +599,26 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
           </a>}
         </div>}
         {active !== "contact" && <SocialChannels compact links={socials} hidden={hiddenSocials} onReveal={revealSocial} onVisit={metrics.record}/>}
+        {editSections && <div className={styles.sectionTools}>
+          <SectorSetup key={"setup-" + storageKey} storageKey={storageKey} settings={menuSettings} title={business.title} suggested={suggested} portfolio={published}/>
+          <ProfileMenuEditor key={storageKey} storageKey={storageKey} businessTitle={business.title}
+            available={field => availableSections(field, true)} groups={upcoming}
+            suggested={suggested} settings={menuSettings} onSaved={() => setNotice("Bölmələr yadda saxlanıldı.")}/>
+          {homeKey && homeBlocks.available.length > 0 && <ProfileMenuEditor key={homeKey} storageKey={homeKey}
+            businessTitle={business.title} home={{ catalog, featured: initialPicks, defaults }}
+            available={() => homeBlocks.available} groups={[]} suggested={sector} settings={homeSettings}
+            onSaved={() => { setNotice("Vitrin yadda saxlanıldı."); selectSection("home"); }}/>}
+          {menuPreview && !managing && <button type="button" onClick={() => setGuestView(true)}>
+            <Eye size={16} aria-hidden="true"/>Qonaq kimi bax
+          </button>}
+        </div>}
       </div>
     </header>
 
+    {trialPage ? trialPage.actions : (local || draftFeatures || (!draft && !sample && !access.checking && !access.failed)) &&
+      <BusinessRequestActions business={business} catalog={catalog} ids={draftFeatures}
+        simulation={draft || asGuest} ownerId={managing ? access.ownerId : undefined}/>}
+    {!trialPage && draft && draftFeatures && <PreviewActions ids={draftFeatures}/>}
     {sections.length > 1 && <nav ref={menu} className={styles.tabs} aria-label="Biznes bölmələri">
       <div>
         {sections.map(({ id, label, count }) => <a key={id} href={`#business-${id}`} aria-label={label} aria-current={active === id ? "location" : undefined}
@@ -481,14 +635,12 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
 
     <div id="business-home" ref={content} className={styles.content} data-panel={!atHome || undefined}>
       {sample && <p className={styles.previewNotice}>Yerli önizləmə · Nümunə kimi işarələnən məlumatlar biznesə aid deyil.</p>}
-      {showOffers && <section id="business-offers" className={styles.section} hidden={!atHome}>
+      {!replaced.has("inventory") && active === "inventory" && hasSection("inventory") && <section id="business-inventory" className={styles.section}>
         <div className={styles.offersHead}>
           <h2 aria-live="polite">{offers ? `${offers.total} elan` : "Elanlar"}</h2>
           <BusinessSearch query={query} href={term => offersHref(categoryId, adType, term)}
-            onSearch={() => setActive("home")}/>
+            onSearch={() => setActive("inventory")}/>
         </div>
-        {managing && atHome && <ShowcaseEditor businessId={business.id} ownerId={access.ownerId} demo={demoOwner}
-          contacts={contacts} published={business.showcase_product_ids}/>}
         {((offers?.types.length ?? 0) > 1 || adType) && <nav className={styles.types} aria-label="Elan növü">
           <Link replace href={offersHref(categoryId, null)} aria-current={!adType ? "page" : undefined}>Hamısı</Link>
           {offers?.types.map(type => <Link key={type} replace href={offersHref(categoryId, type)}
@@ -508,7 +660,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
           {query && <span>{business.title} üzrə axtarış</span>}
           <Link replace href={offersHref(undefined, null, "")}>Filtrləri sıfırla</Link>
         </nav>}
-        {cards.length > 0 && <div className={`listing-grid feed-grid ${styles.offers}`}>{cards.slice(0, limit).map(item => <ListingCard key={item.id} listing={item} profileId={business.id}/>)}</div>}
+        <BusinessListingGrid items={cards.slice(0, limit)} profileId={business.id}/>
         {controls}
         {!cards.length && <p className={styles.empty} role="status">
           {!offers ? "Elanlar yüklənmədi." : offers.count ? "Uyğun elan tapılmadı." : "Bu biznesin hazırda aktiv elanı yoxdur."}
@@ -516,15 +668,34 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         </p>}
       </section>}
       {atHome && homeContent}
-      <ProfileSections trust={trust} active={active} preview={sample} posts={enabled("blog") ? posts : []} discounts={discounts}
+      {atHome && <StorefrontView slots={trialPage?.slots} blocks={homeBlocks.visible} sections={sections} business={business}
+        intro={intro} featured={homeListings.featured} discounts={homeListings.discounts} catalogCount={catalog.length}
+        groups={visibleGroups} portfolio={portfolio} partners={localPortfolio || undefined} reviews={trust.reviews}
+        posts={posts} gallery={gallery} open={selectSection} preview={setPreview}/>}
+      {draft && atHome && draftQuestions}
+      {currentLabel && replaced.has(active) && <section className={styles.section}>{renderDraftTab?.(active)}</section>}
+      {currentLabel && !replaced.has(active) && (active === "membership" || active === "events") && <section id={`business-${active}`} className={styles.section}>
+        <h2>{currentLabel}</h2>
+        <MembershipPanel active={active} contact={showContact}/>
+      </section>}
+      {currentLabel && offers && (activeCatalog || active === "schedule" || active === "trainers") &&
+        <section id={`business-${active}`} className={styles.section}>
+          <h2>{currentLabel}{activeCatalog && <span>{activeCatalog.cards.length}</span>}</h2>
+          <ActivityCatalog key={active + sector} active={activeCatalog ? "catalog" : active} business={business} contacts={directory}
+            catalog={activeCatalog?.cards ?? catalog} groups={visibleGroups} courses={offers.courses} education={activeCatalog?.field === "education"}/>
+        </section>}
+      {currentLabel && !replaced.has(active) && active === "team" && <section id="business-team" className={styles.section}>
+        <TeamSection business={business} title={currentLabel}/>
+      </section>}
+      <ProfileSections trust={trust} active={replaced.has(active) ? "" : active} preview={sample} posts={hasSection("posts") ? posts : []} discounts={discounts}
         reviewAccess={access.allowed ? "owner" : access.checking ? "checking" : access.failed ? "error" : "visitor"}/>
-      {showAbout && <section id="business-about" className={styles.section} hidden={active !== "about"}>
+      {hasSection("about") && <section id="business-about" className={styles.section} hidden={active !== "about"}>
         <h2>Haqqımızda</h2>
         {description && <p className={styles.about}>{description}</p>}
-        <TeamSection business={business}/>
+        {teamInAbout(sector) && <TeamSection business={business}/>}
       </section>}
-      {showPortfolio && active === "portfolio" && <section id="business-portfolio" className={styles.section}>
-        <h2>Portfolio {portfolio.projects.length > 0 && !clientId && <span>{portfolio.projects.length} layihə</span>}</h2>
+      {hasSection("portfolio") && active === "portfolio" && <section id="business-portfolio" className={styles.section}>
+        <h2>{currentLabel} {portfolio.projects.length > 0 && !clientId && <span>{portfolio.projects.length} layihə</span>}</h2>
         {localPortfolio}
         <Projects portfolio={portfolio} clientId={clientId} onSelect={setClientId}
           onContact={showContact ? () => selectSection("contact") : undefined}/>
@@ -536,7 +707,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
           <LetterPreviewButton businessTitle={business.title}/>
         </div>}
       </section>}
-      {gallery.length > 0 && <section id="business-gallery" className={styles.section} hidden={!atHome && active !== "gallery" && !(active === "portfolio" && !clientId)}>
+      {gallery.length > 0 && hasSection(showPortfolio ? "portfolio" : "gallery") && <section id="business-gallery" className={styles.section} hidden={active !== "gallery" && !(active === "portfolio" && !clientId)}>
         <h2>Qalereya <span>{gallery.length}</span></h2>
         <div className={styles.gallery} data-count={Math.min(gallery.length, 5)}>
           {gallery.map((image, index) => <button key={image} type="button" onClick={() => setPreview(image)} aria-label={`Şəkli böyüt, ${index + 1}`}>
@@ -553,12 +724,12 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         <h2>Əlaqə</h2>
         <div className={styles.contacts}>
           {mainPhoneAction()}
-          {draft && homeContent && business.email && <a className={styles.fact} href={"mailto:" + business.email}>
+          {draft && business.id === 0 && business.email && <a className={styles.fact} href={"mailto:" + business.email} onClick={() => recordContact("email")}>
             <Mail size={18}/><span>E-poçt<strong>{business.email}</strong></span>
           </a>}
           {phones.map(item => phoneAction("tel:" + item.number, item.label))}
           {questions.map(channel => <a key={channel.label} className={styles.fact} href={channel.href}
-            onClick={() => metrics.record(channel.label === "WhatsApp" ? "whatsapp" : channel.label === "E-poçt" ? "email" : "telegram")}>
+            onClick={() => recordContact(channel.label === "WhatsApp" ? "whatsapp" : channel.label === "E-poçt" ? "email" : "telegram")}>
             {channel.label === "E-poçt" ? <Mail size={18}/> : <MessageCircle size={18}/>}
             <span>{channel.label}<strong>{channel.label === "WhatsApp" ? "WhatsApp-da aç" : channel.recipient}</strong></span>
           </a>)}
@@ -576,7 +747,7 @@ export function BusinessProfile({ example, draft = false, localProfile, customCo
         <SocialChannels links={socials} hidden={hiddenSocials} onReveal={revealSocial} onVisit={metrics.record}/>
         {active === "contact" && showCards && <div className={styles.cardEntry}>
           <div><h3>Biznesin vizit kartı</h3><p>PNG, PDF və telefon kontaktı</p></div>
-          <ProfileCardButton business={cardBusiness} localProfile={localProfile} mode="public" demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
+          <ProfileCardButton trialId={trialPage?.id} displayOnly={!trialPage && draft && !!draftFeatures} business={cardBusiness} localProfile={localProfile} mode="public" demoOwner={demoOwner} onDownload={() => metrics.record("download")}/>
         </div>}
         {demoOwner && managing && active === "contact" && <div className={styles.localTools}>
           <div><h3>Biznes sahibi üçün</h3>

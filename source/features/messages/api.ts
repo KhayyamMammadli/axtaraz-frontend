@@ -1,4 +1,4 @@
-import { accountSignal } from "@/features/auth/account-scope";
+import { accountJson } from "@/features/auth/account-scope";
 import { listingContext, priceLabel } from "./discussion";
 import { toMillis } from "@/features/realtime/penalty";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
@@ -11,7 +11,17 @@ type MessageReceipt = "sent" | "delivered" | "read";
 export type Message = { id: number; text: string; time: string; mine: boolean; timestamp?: string; unread?: boolean; readAt?: string; receipt: MessageReceipt; content?: MessageContent; deleted?: boolean };
 export type Conversation = { id:number;productId?:number;businessId?:number;ownershipId?:number;activityAt?:number;inactive?:boolean;priceChangedAt?:string;creatorId?:number;title:string;image:string;listingTitle:string;listingPrice:string;listingImage:string;listingHref:string;preview:string;date:string;lastMessageId?:number;lastMessageMine?:boolean;previousPrice?:string;recentIncoming?:boolean;person:string;type:"ad"|"business";isMine:boolean;interested:boolean;unread:boolean;favorite:boolean;messages:Message[];blocked?:boolean;blockedByMe?:boolean;canDelete?:boolean;lastSeen?:string;trashed?:boolean };
 export const defaultAvatar="https://api.axtar.az/img/user/default.png";
-export function safeImage(value:unknown) { if(typeof value!=="string")return defaultAvatar;try{const url=new URL(value);if(!["http:","https:"].includes(url.protocol))return defaultAvatar;if(url.hostname==="api.axtar.az")url.protocol="https:";return url.href;}catch{return defaultAvatar;} }
+export function safeImage(value: unknown) {
+  if (typeof value !== "string") return defaultAvatar;
+  try {
+    const url = new URL(value);
+    if (url.username || url.password || !["http:", "https:"].includes(url.protocol)) return defaultAvatar;
+    if (url.hostname === "api.axtar.az") url.protocol = "https:";
+    return url.href;
+  } catch {
+    return defaultAvatar;
+  }
+}
 
 function errorMessages(value: unknown): string[] {
   if (typeof value === "string") return value.trim() ? [value.trim()] : [];
@@ -37,15 +47,8 @@ export class MessageApiError extends Error {
  * `restricted` blocks the composers (features/realtime/penalty); both still throw so the caller shows the message.
  */
 export async function proxyRequest(base: string, path: string, init?: RequestInit, fallback = "Mesaj sorğusu alınmadı.") {
-  const account = accountSignal();
-  const signal = init?.signal && typeof AbortSignal.any === "function" ? AbortSignal.any([account, init.signal]) : init?.signal ?? account;
-  const response = await fetch(`${base}${path}`, { ...init, signal, cache: "no-store" });
-  account.throwIfAborted();
-  signal.throwIfAborted();
+  const { response, payload } = await accountJson(`${base}${path}`, init);
   if (response.status === 204) return { success: true };
-  const payload=await response.json().catch(() => null);
-  account.throwIfAborted();
-  signal.throwIfAborted();
   if (!response.ok || !payload || payload.success === false) {
     const penalty = payload?.penalty ?? payload?.data?.penalty;
     const restricted = payload?.restricted ?? payload?.data?.restricted;

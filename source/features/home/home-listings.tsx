@@ -6,6 +6,9 @@ import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
 import type { Listing } from "@/features/listings/data";
 import type { FeedTab,HomeFeed } from "./feed-api";
 import { appendPage, priorityFeed } from "./priority-feed";
+import { useSession } from "@/features/auth/session";
+import { useFavorites } from "@/features/favorites/favorites-store";
+import { readViewedCategories, type ViewedCategory } from "./followed-recommendations";
 import { FeedTabs } from "./feed-tabs";
 import styles from "./home-listings.module.css";
 
@@ -25,6 +28,18 @@ let previousFeed: FeedPosition | undefined;
 
 export function HomeListings({ initial, newest, local, initialTab, banner, numberPreview }: HomeListingsProps) {
  const [tab, setTab] = useState(initialTab);
+ const { ids, ready: favoritesReady } = useFavorites();
+ const { customer, loading: sessionLoading } = useSession();
+ const customerId = customer?.id;
+ const [interest, setInterest] = useState<{ owner?: number; views: ViewedCategory[]; now: number }>();
+ useEffect(() => {
+   if (tab !== "recommended" || sessionLoading) {
+     setInterest(undefined);
+     return;
+   }
+   const now = Date.now();
+   setInterest({ owner: customerId, views: readViewedCategories(now, customerId), now });
+ }, [tab, customerId, sessionLoading]);
  const [group, setGroup] = useState(initial);
  const [latest, setLatest] = useState(newest);
  const [pending, setPending] = useState(false);
@@ -96,7 +111,9 @@ export function HomeListings({ initial, newest, local, initialTab, banner, numbe
    if (!(next === "latest" && latest) && !(next === "premium" && initial)) void load(next, 1);
  }
 
- const { items, ready: loaded, next, total, cursor } = priorityFeed(tab, group, latest, local);
+ const interests = interest && interest.owner === customerId && favoritesReady && !sessionLoading
+   ? { ...interest, favorites: ids } : undefined;
+ const { items, ready: loaded, next, total, cursor } = priorityFeed(tab, group, latest, local, interests);
  function more() {
    if (next) void load(next.tab, next.page);
  }
@@ -112,6 +129,7 @@ export function HomeListings({ initial, newest, local, initialTab, banner, numbe
    error,
  });
  return <>
+  <div className={`section-heading ${styles.heading}`}><h2>Elanlar</h2></div>
   <FeedTabs active={tab} onChange={change}/>
   {preview && <p id="nomre-kartlari" className={styles.previewNote}>Qeydiyyat nişanı və mobil nömrə yerli sınaq kartlarıdır.</p>}
   {/* Banners of the panel placement "home_feed" after every N ads; the static promo banner while it has none */}

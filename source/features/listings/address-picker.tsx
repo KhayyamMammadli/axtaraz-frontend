@@ -13,11 +13,13 @@ const BAKU: [number, number] = [40.4093, 49.8671];
  * - Clicking the map (or dragging the pin) chooses the place by hand.
  * Both are optional unless `required` is given (it marks the address input only).
  */
-export function AddressPicker({ address, coordinates, onChange, inputId = "listing-address", selectedMessage = "Məkan seçildi. Koordinatlar elanla göndəriləcək.", required = true }: {
+export function AddressPicker({ address, coordinates, onChange, confirmPin = false, mapOnly = false, inputId = "listing-address", selectedMessage = "Məkan seçildi. Koordinatlar elanla göndəriləcək.", required = true }: {
   address: string;
   coordinates: Coordinates | null;
   onChange: (address: string, coordinates: Coordinates | null) => void;
   inputId?: string;
+  mapOnly?: boolean;
+  confirmPin?: boolean;
   selectedMessage?: string;
   required?: boolean;
 }) {
@@ -58,7 +60,7 @@ export function AddressPicker({ address, coordinates, onChange, inputId = "listi
       setTimeout(() => instance.invalidateSize(), 0);
       setMapReady(value => value + 1);
     }).catch(() => { if (!cancelled) setMapError("Xəritə yüklənmədi. Səhifəni yeniləyin."); });
-    return () => { cancelled = true; map.current?.remove(); map.current = null; marker.current = null; };
+    return () => { cancelled = true; revision.current++; map.current?.remove(); map.current = null; marker.current = null; };
   }, []);
 
   // The pin follows the chosen coordinates
@@ -82,13 +84,14 @@ export function AddressPicker({ address, coordinates, onChange, inputId = "listi
     try {
       const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`);
       const payload = await response.json();
-      if (current !== revision.current) return;
+      if (current !== revision.current || query !== latest.current.address.trim()) return;
       if (!response.ok) {
         if (auto && response.status === 429) return;
         throw new Error(payload.message || "Ünvan axtarışı alınmadı.");
       }
       const places: Place[] = payload.data;
       if (!places.length) { setError("Ünvan xəritədə tapılmadı. Yeri xəritənin üzərinə klikləyərək özünüz seçin."); return; }
+      if (confirmPin) { setResults(places); return; }
       // The best match is chosen at once, the others stay as alternatives
       choose({ latitude: places[0].latitude, longitude: places[0].longitude });
       map.current?.setView([places[0].latitude, places[0].longitude], 16);
@@ -99,23 +102,30 @@ export function AddressPicker({ address, coordinates, onChange, inputId = "listi
 
   // Searching while typing: after a pause, only for an address the customer typed
   useEffect(() => {
+    if (mapOnly) {
+      revision.current++;
+      setResults([]);
+      setError("");
+      setLoading(false);
+      return;
+    }
     if (!typed.current) return;
     const query = address.trim();
     if (query.length < 3) { revision.current++; setLoading(false); setResults([]); return; }
     const timer = setTimeout(() => { if (typed.current) void search(query, true); }, 1300);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [address]);
+  }, [address, mapOnly]);
 
   const activeResult = results.find(place => place.latitude === lat && place.longitude === lng)?.id;
   return <div className={styles.root}>
-    <label htmlFor={inputId}>Ünvan {required && <em>*</em>}</label>
-    <div className={styles.search}><input id={inputId} required={required} value={address} placeholder="Şəhər, küçə, ev nömrəsi…" autoComplete="street-address"
-      onChange={event => { typed.current = true; revision.current++; setLoading(false); setError(""); setResults([]); onChange(event.target.value, event.target.value.trim() ? coordinates : null); }}
-      onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); if (address.trim().length >= 3 && !loading) void search(address.trim(), false); } }}/>
+    {!mapOnly && <label htmlFor={inputId}>Ünvan {required && <em>*</em>}</label>}
+    <div className={styles.search}>{!mapOnly && <input id={inputId} required={required} value={address} placeholder="Şəhər, küçə, ev nömrəsi…" autoComplete="street-address"
+      onChange={event => { typed.current = true; revision.current++; setLoading(false); setError(""); setResults([]); onChange(event.target.value, !confirmPin && event.target.value.trim() ? coordinates : null); }}
+      onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); if (address.trim().length >= 3 && !loading) void search(address.trim(), false); } }}/>}
       <button type="button" disabled={loading || address.trim().length < 3} onClick={() => void search(address.trim(), false)}>{loading ? <LoadingSpinner size="inline" label="Ünvan axtarılır"/> : "Xəritədə tap"}</button></div>
     {error && <p role="alert">{error}</p>}
-    {results.length > 1 && <ul className={styles.results} aria-label="Tapılan ünvanlar">{results.map(place => <li key={place.id}><button type="button" aria-pressed={activeResult === place.id} className={activeResult === place.id ? styles.active : ""}
+    {results.length > (confirmPin ? 0 : 1) && <ul className={styles.results} aria-label="Tapılan ünvanlar">{results.map(place => <li key={place.id}><button type="button" aria-pressed={activeResult === place.id} className={activeResult === place.id ? styles.active : ""}
       onClick={() => { choose({ latitude: place.latitude, longitude: place.longitude }); map.current?.setView([place.latitude, place.longitude], 16); }}>{place.title}</button></li>)}</ul>}
     <div ref={container} className={styles.map} role="application" aria-label="Xəritə. Oxlarla hərəkət edin, sonra mərkəzi seçin."/>
     {mapReady > 0 && <div className={styles.status}>
@@ -127,7 +137,7 @@ export function AddressPicker({ address, coordinates, onChange, inputId = "listi
     </div>}
     {mapError && <p role="alert">{mapError}</p>}
     <div className={styles.status}>
-      <p role="status">{coordinates ? `${selectedMessage} ${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}. Məkanı silsəniz, yazılı ünvan qalacaq.` : `Ünvanı yazın — yer avtomatik tapılacaq, ya da xəritənin üzərinə klikləyərək yeri özünüz seçin.${required ? "" : " Məcburi deyil."}`}</p>
+      <p role="status">{coordinates ? `${selectedMessage} ${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}. Məkanı silsəniz, yazılı ünvan qalacaq.` : confirmPin ? "Yeri siyahıdan və ya xəritədən seçin. Yalnız ünvan da yaza bilərsiniz." : mapOnly ? "Xəritə üzərində dəqiq yeri seçə bilərsiniz." : `Ünvanı yazın — yer avtomatik tapılacaq, ya da xəritənin üzərinə klikləyərək yeri özünüz seçin.${required ? "" : " Məcburi deyil."}`}</p>
       {coordinates && <button type="button" onClick={() => { revision.current++; setResults([]); choose(null); }}>Məkanı sil</button>}
     </div>
   </div>;

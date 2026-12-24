@@ -1,23 +1,12 @@
-"use client";
-
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, LayoutGrid, Plus, X } from "lucide-react";
-import { useSession } from "@/features/auth/session";
+import { useState } from "react";
+import { ChevronDown, ChevronUp, Plus, X } from "lucide-react";
 import { normalizeCatalogText } from "@/features/search/catalog-option-matching";
-import styles from "./showcase-editor.module.css";
+import type { Listing } from "@/features/listings/data";
+import { maxFeatured as limit } from "./storefront";
+import styles from "./profile-menu-editor.module.css";
 
 type Contact = { id: number; title: string; ownerId: number; slug: string };
 type Choice = { id: string; title: string; href: string };
-type Props = {
-  businessId: number;
-  ownerId?: number;
-  demo: boolean;
-  contacts: Contact[];
-  published?: number[];
-};
-
-const limit = 4;
-
 export function showcaseChoices(businessId: number, contacts: Contact[], demo: boolean): Choice[] {
   if (!Number.isSafeInteger(businessId) || businessId <= 0 || demo) return [];
   const seen = new Set<number>();
@@ -57,7 +46,7 @@ export function moveShowcase(ids: string[], index: number, direction: -1 | 1) {
   return order;
 }
 
-export function showcaseSearch(entries: Choice[], query: string) {
+export function showcaseSearch(entries: Pick<Choice, "id" | "title">[], query: string) {
   const terms = normalizeCatalogText(query).split(/\s+/).filter(Boolean);
   return entries.filter(item => {
     const text = normalizeCatalogText(item.title + " " + item.id);
@@ -65,99 +54,33 @@ export function showcaseSearch(entries: Choice[], query: string) {
   });
 }
 
-export function ShowcaseEditor({ businessId, ownerId, demo, contacts, published }: Props) {
-  const { customer, loading, error } = useSession();
-  const entries = useMemo(() => showcaseChoices(businessId, contacts, demo), [businessId, contacts, demo]);
-  if (loading || (!demo && (error || !ownerId || ownerId !== customer?.id))) return null;
-  const storageKey = showcaseKey(businessId, customer?.id);
-  if (!storageKey || !entries.length) return null;
-  return <OrderPreview key={storageKey} storageKey={storageKey} entries={entries} published={published}/>;
-}
-
-function OrderPreview({ storageKey, entries, published }: { storageKey: string; entries: Choice[]; published?: number[] }) {
-  const editor = useRef<HTMLDetailsElement>(null);
+export function ShowcasePicker({ catalog, selected, onChange }: {
+  catalog: Listing[]; selected: Listing[]; onChange: (ids: string[]) => void;
+}) {
   const [query, setQuery] = useState("");
-  useEffect(() => {
-    const panel = editor.current;
-    if (!panel) return;
-    function outside(event: Event) {
-      if (panel?.open && !event.composedPath().includes(panel)) panel.open = false;
-    }
-    function escape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || !panel?.open) return;
-      event.preventDefault();
-      panel.open = false;
-      panel.querySelector("summary")?.focus();
-    }
-    document.addEventListener("click", outside, true);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("click", outside, true);
-      document.removeEventListener("keydown", escape);
-    };
-  }, []);
-  const [draft, setDraft] = useState<string[]>();
-  const [temporary, setTemporary] = useState(false);
-  useEffect(() => {
-    try {
-      const value = sessionStorage.getItem(storageKey);
-      const ids = value && JSON.parse(value);
-      if (Array.isArray(ids) && ids.every(id => typeof id === "string")) setDraft(ids);
-    } catch { setTemporary(true); }
-  }, [storageKey]);
-  const selected = showcaseOrder(entries, draft ?? published);
+  const [count, setCount] = useState(8);
   const ids = selected.map(item => item.id);
-  const available = showcaseSearch(entries, query).filter(item => !ids.includes(item.id));
-  function change(next?: string[]) {
-    setDraft(next);
-    try {
-      if (next) sessionStorage.setItem(storageKey, JSON.stringify(next));
-      else sessionStorage.removeItem(storageKey);
-      setTemporary(false);
-    } catch { setTemporary(true); }
-  }
-
-  return <details ref={editor} className={styles.editor} onToggle={event => {
-    if (!event.currentTarget.open) setQuery("");
-  }}>
-    <summary><LayoutGrid size={17} aria-hidden="true"/> Vitrini sırala
-      <span>Önbaxış · {ids.length}/{limit}</span><ChevronDown size={17} aria-hidden="true"/>
-    </summary>
-    <div className={styles.body}>
-      <p>{temporary ? "Səhifəni yenilədikdə seçimlər silinəcək." : "Seçdiyiniz sıra yalnız bu brauzer vərəqində görünür."} İctimai profil dəyişmir.</p>
-      <div className={styles.columns}>
-        <div>
-          <label>Aktiv elanlar
-            <input type="search" placeholder="Ada və ya nömrəyə görə axtar" value={query}
-              onChange={event => setQuery(event.target.value)}/>
-          </label>
-          <div className={styles.choices}>
-            {available.map(item => <button type="button" key={item.id} disabled={ids.length >= limit}
-              onClick={() => change([...ids, item.id])}>
-              <span>{item.title}</span><Plus size={17} aria-hidden="true"/><span className="sr-only">Vitrinə əlavə et</span>
-            </button>)}
-            {!available.length && <p>{query.trim() ? "Seçilməmiş uyğun elan yoxdur." : "Bütün elanlar seçilib."}</p>}
-          </div>
-        </div>
-        <div>
-          <strong>Vitrinin önbaxışı</strong>
-          <ol className={styles.order} aria-live="polite" aria-label="Vitrindəki sıra">
-            {selected.map((item, index) => <li key={item.id}>
-              <span>{index + 1}</span>
-              <a href={item.href} target="_blank" rel="noopener noreferrer">{item.title}</a>
-              <button type="button" disabled={!index} aria-label={item.title + " · Yuxarı çək"}
-                onClick={() => change(moveShowcase(ids,index,-1))}><ArrowUp size={16}/></button>
-              <button type="button" disabled={index === ids.length - 1} aria-label={item.title + " · Aşağı çək"}
-                onClick={() => change(moveShowcase(ids,index,1))}><ArrowDown size={16}/></button>
-              <button type="button" aria-label={item.title + " · Vitrindən çıxar"}
-                onClick={() => change(ids.filter(id => id !== item.id))}><X size={16}/></button>
-            </li>)}
-          </ol>
-          <p role="status">{!ids.length ? "Sıranı görmək üçün 4-dək elan seçin." :
-            ids.length === limit ? "4 elan seçilib. Başqasını əlavə etmək üçün birini çıxarın." : ids.length + " elan seçilib."}</p>
-          {draft && <button type="button" className={styles.reset} onClick={() => { change(); setQuery(""); }}>İlkin sıraya qayıt</button>}
-        </div>
-      </div>
-    </div>
+  const matches = showcaseSearch(catalog.filter(item => !ids.includes(item.id)), query);
+  return <details className={styles.picker}>
+    <summary>Elanları seç ({selected.length}/{limit})</summary>
+    {selected.map(({ id, title }, index) => <div key={id}>
+      <span>{title}</span>
+      <button type="button" aria-label={title + " yuxarı"} disabled={!index}
+        onClick={() => onChange(moveShowcase(ids, index, -1))}><ChevronUp size={16}/></button>
+      <button type="button" aria-label={title + " aşağı"} disabled={index === ids.length - 1}
+        onClick={() => onChange(moveShowcase(ids, index, 1))}><ChevronDown size={16}/></button>
+      <button type="button" aria-label={title + " vitrindən çıxar"}
+        onClick={() => onChange(ids.filter(value => value !== id))}><X size={16}/></button>
+    </div>)}
+    {ids.length === limit ? <p>Başqa elan əlavə etmək üçün seçdiklərinizdən birini çıxarın.</p> : <>
+      <input type="search" aria-label="Vitrin üçün elan axtar" placeholder="Elan adı və ya nömrəsi" value={query}
+        onChange={event => { setQuery(event.target.value); setCount(8); }}/>
+      {matches.slice(0, count).map(item => <button type="button" key={item.id} onClick={() => {
+        onChange([...ids, item.id]); setQuery("");
+      }}><span>{item.title}</span><Plus size={17}/></button>)}
+      {!matches.length && <p>Başqa uyğun elan yoxdur.</p>}
+      {matches.length > count && <button type="button" onClick={() => setCount(count + 8)}>Daha çox göstər</button>}
+    </>}
+    <p>Seçim etməsəniz, elanlar avtomatik seçiləcək.</p>
   </details>;
 }

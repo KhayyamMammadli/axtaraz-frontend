@@ -44,3 +44,4 @@
 @media (min-width: 641px) {
   :global([data-choosing]) .list { max-height: clamp(257px, round(down, 62dvh, 65px) - 3px, 582px); }
 }
+.picker .help { color: var(--brand-logo); font-size: 14px; font-weight: 500; min-height: 44px; margin-top: 8px; gap: 4px; }

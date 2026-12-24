@@ -9,7 +9,7 @@ import type { Listing, ListingVideo } from "./data";
 import "./listing-video.css";
 import { observePreview } from "./listing-preview-playback";
 import { useListingServices } from "./use-listing-services";
-import { ListingLevelIcon } from "./listing-level-icon";
+import { ListingLevelIcon, listingLevelLabels } from "./listing-level-icon";
 import { AD_TYPE_CONFIG, parseAdType } from "./ad-types";
 import { ListingAmount } from "./listing-amount";
 import { useFavorite } from "@/features/favorites/favorites-store";
@@ -21,7 +21,7 @@ import type { PlateLayout } from "./registration-plates";
 import plateStyles from "./plate-preview.module.css";
 import searchStyles from "@/features/search/search-feedback.module.css";
 
-type ListingCardProps = { listing: Listing; profileId?: number; badges?: string[]; favoriteRemoval?: boolean; premiumBox?: boolean; onEdit?: () => void; onDelete?: () => void; onPromote?: () => void; preview?: { plateLayout?: PlateLayout } };
+type ListingCardProps = { listing: Listing; profileId?: number; badges?: string[]; premiumBox?: boolean; onEdit?: () => void; onDelete?: () => void; onPromote?: () => void; preview?: { plateLayout?: PlateLayout } };
 
 /**
  * The silent 10 second preview of a premium ad's video, a loop over the photo. It plays only while the card is on the
@@ -36,7 +36,7 @@ function AutoplayPreview({ video }: { video: ListingVideo }) {
   return <video ref={ref} className="listing-video-preview" src={video.previewUrl} poster={video.posterUrl} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} />;
 }
 
-export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseAdType(listing.adType)].badge ? [AD_TYPE_CONFIG[parseAdType(listing.adType)].badge!] : [], favoriteRemoval = false, premiumBox = true, onEdit, onDelete, onPromote, preview: previewOptions }: ListingCardProps) {
+export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseAdType(listing.adType)].badge ? [AD_TYPE_CONFIG[parseAdType(listing.adType)].badge!] : [], premiumBox = true, onEdit, onDelete, onPromote, preview: previewOptions }: ListingCardProps) {
   const sample = process.env.NODE_ENV === "development" && /^sample-\d+-\d+$/.test(listing.slug);
   // Local samples use the standard detail page with browser-only favorites. Other previews remain non-interactive.
   const preview = sample ? undefined : previewOptions;
@@ -45,8 +45,8 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
   const href = program ?? localHref;
   const target = program ? "_self" : "_blank";
   const visibleBadges = sample ? ["Sınaq elanı"] : badges;
-  const { saved, busy, toggle, remove } = useFavorite("products", listing.id, { title: listing.title, image: listing.image || listing.images?.[0], href: localHref });
-  const levels = useListingServices(listing);
+  const { saved, busy, toggle } = useFavorite("products", listing.id, { title: listing.title, image: listing.image || listing.images?.[0], href: localHref });
+  const { levels, business } = useListingServices(listing);
   /** Hover gallery: moving the mouse left-right over the photo shows the ad's first 5 images */
   const photos = Array.from(new Set([listing.image, ...(listing.images || [])].filter(Boolean))).slice(0, 5);
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -123,15 +123,15 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
         {onDelete && <button type="button" onClick={onDelete} aria-label="Elanı sil"><Trash2 size={17}/></button>}
       </div>}
       {preview ? <span className="favorite-button" aria-hidden="true"><Heart size={19} fill="currentColor" /></span>
-        : <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" aria-label={favoriteRemoval ? "Favoritlərdən sil" : saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={event => void (favoriteRemoval ? remove() : toggle(event))}><Heart size={19} fill="currentColor" /></button>}
+        : <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" title={saved ? "Seçilmişlərdən çıxar" : undefined} aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={event => void toggle(event)}><Heart size={19} fill="currentColor" /></button>}
     </div>
     <div className="listing-info" data-excerpt={Boolean(listing.searchExcerpt) || undefined}>
       <p className="listing-price" title={listing.price}><ListingAmount listing={listing} /></p>
-      {(cardTitle || listing.business) && <div className={`listing-title${listing.business ? " listing-title--business" : ""}`}>
-        {listing.business && <span className="listing-business-prefix">
-          <Link className="listing-business" href={listing.business.href ?? `/ownerships/${listing.business.id}`} prefetch={false} target="_blank" rel="noopener noreferrer" title={listing.business.name} onClick={openListing}>
-            {listing.business.featured && <img src="/img/featured-business-badge.svg" alt="Seçilmiş biznes" width="14" height="14" />}
-            <span>{listing.business.name}</span>
+      {(cardTitle || business) && <div className={`listing-title${business ? " listing-title--business" : ""}`}>
+        {business && <span className="listing-business-prefix">
+          <Link className="listing-business" href={business.href ?? `/ownerships/${business.id}`} prefetch={false} target="_blank" rel="noopener noreferrer" title={business.name} onClick={openListing}>
+            {business.featured && <img src="/img/featured-business-badge.svg" alt="Seçilmiş biznes" width="14" height="14" />}
+            <span>{business.name}</span>
           </Link>{cardTitle && <span className="listing-title-separator" aria-hidden="true">·</span>}
         </span>}
         {cardTitle && (preview ? <span className="listing-title-link">{cardTitle}</span>
@@ -153,7 +153,12 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
             {listing.age && <span className="listing-age">{listing.age}</span>}
           </span>
         )}
-        {levels.length > 0 && <span className="listing-markers">{levels.map(level => <ListingLevelIcon key={level} level={level}/>)}</span>}
+        {levels.length > 0 && <span className="listing-markers">{levels.map(level => preview
+          ? <ListingLevelIcon key={level} level={level} />
+          : <Link key={level} href={href} prefetch={false} tabIndex={-1} target={target} rel="noopener noreferrer"
+              onClick={openListing} className="listing-marker-link" data-label={listingLevelLabels[level]}>
+              <ListingLevelIcon level={level} />
+            </Link>)}</span>}
       </div>
     </div>
     {boxed && <div className="listing-premium-label">Premium</div>}

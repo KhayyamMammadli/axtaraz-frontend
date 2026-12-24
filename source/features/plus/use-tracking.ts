@@ -1,5 +1,6 @@
 "use client";
 
+import { accountSignal } from "../auth/account-scope";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/features/auth/session";
 import { searchSubscriptionsEnabled } from "./availability";
@@ -8,6 +9,7 @@ import { validPrices, validSubscriptions } from "./tracking";
 const change = "axtar-tracking-change";
 function useRows<T>(name: string | null, validate: (value: unknown) => T[]) {
   const { customer, loading, error } = useSession();
+  const session = accountSignal();
   const key = !name || loading || error ? "" : "axtar." + name + ".v1." + (customer?.id ?? "guest");
   const [state, set] = useState<{ key: string; rows: T[]; error?: string }>();
   const read = useCallback(() => validate(JSON.parse(localStorage.getItem(key) ?? "[]")), [key, validate]);
@@ -29,7 +31,7 @@ function useRows<T>(name: string | null, validate: (value: unknown) => T[]) {
   }, [key, read]);
 
   const update = useCallback((edit: (rows: T[]) => T[]) => {
-    if (!key) return false;
+    if (!key || session.aborted) return false;
     try {
       const rows = read();
       const next = edit(rows);
@@ -42,7 +44,7 @@ function useRows<T>(name: string | null, validate: (value: unknown) => T[]) {
       set(prev => ({ key, rows: prev?.key === key ? prev.rows : [], error: "Dəyişikliyi bu brauzerdə saxlamaq mümkün olmadı." }));
       return false;
     }
-  }, [key, read]);
+  }, [key, read, session]);
 
   const current = state?.key === key ? state : undefined;
   return { rows: current?.rows ?? [], ready: Boolean(current), error: current?.error || error, update };

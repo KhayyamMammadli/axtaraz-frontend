@@ -106,3 +106,16 @@ test("area decimals normalize, out-of-range numbers are rejected, size labels re
   for (const count of ["1.5", "21", "0"]) assert.ok(editorProblem("79", rooms, { 73: count }));
   assert.equal(editorProblem("111", [field(65, "", { type: "field" })], { 65: "XL" }), undefined);
 });
+
+test("promotion choice survives recovery without changing the submitted ad or granting paid status", () => {
+  const draft = initialEditorDraft([], undefined, "31");
+  const ordinary = listingEditorValues(draft, "offer", []);
+  for (const promotion of ["urgent", "vip", "premium"] as const) {
+    const restored = editorDraft({ ...draft, promotion });
+    assert.equal(restored.promotion, promotion);
+    const chosen = listingEditorValues(restored, "offer", []);
+    assert.deepEqual(listingPayload(chosen, upload), listingPayload(ordinary, upload));
+    assert.deepEqual(listingPreview(chosen, preview), listingPreview(ordinary, preview));
+  }
+  assert.equal(editorDraft(JSON.parse(JSON.stringify({ ...draft, promotion: "bogus" }))).promotion, undefined);
+});

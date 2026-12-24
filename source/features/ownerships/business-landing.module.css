@@ -12,44 +12,71 @@
 .back { width: 40px; height: 40px; display: grid; place-items: center; background: var(--soft); border-radius: 50%; flex: none; }
 .wordmark { display: flex; align-items: center; }
 .wordmark img { object-fit: contain; }
-.intro h1 { margin: 30px 0 8px; font-weight: 635; font-size: clamp(30px, 3vw, 38px); line-height: 1.16; letter-spacing: -.043em; text-wrap: balance; }
+.intro h1 { margin: 22px 0 6px; font-weight: 635; font-size: clamp(30px, 3vw, 38px); line-height: 1.16; letter-spacing: -.043em; text-wrap: balance; }
 .intro p { margin: 0 auto; max-width: 65ch; color: var(--secondary); font-size: 16px; line-height: 1.5; text-wrap: balance; }
-.exampleLink {
-  width: fit-content;
-  margin: 2px auto 0;
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  min-height: 38px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--brand-logo);
-}
 .footerLinks { display: flex; flex-wrap: wrap; column-gap: 24px; }
-@media (hover: hover) {
-  .exampleLink:hover { text-decoration: underline; text-underline-offset: 4px; }
-}
-.intro ol, .card ul { padding: 0; margin: 0; list-style: none; }
-.intro ol { margin-left: auto; display: flex; align-items: center; }
+.intro ol { padding: 0; margin: 0 0 0 auto; list-style: none; display: flex; align-items: center; }
 .intro ol li { display: flex; align-items: center; font-size: 13px; font-weight: 500; color: var(--secondary); gap: 7px; }
 .intro ol li + li::before { content: ""; width: clamp(10px, 1.7vw, 26px); height: 1px; background: var(--editor-border); margin: 0 4px; }
 .intro ol li span:first-child { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--soft); }
 .intro ol li[aria-current] { color: var(--ink); font-weight: 600; }
 .intro ol li[aria-current] span:first-child { background: var(--brand-logo); color: white; }
-.intro ol li span:last-child, .mobilePlans { display: none; }
+.intro ol li span:last-child { display: none; }
 
-.toolbar, .periods, .compare, .next, .next a, .savings, .faq summary, .faq a { display: flex; align-items: center; }
-.toolbar { margin: 12px 0 16px; justify-content: space-between; }
-.periods { background: #f3f4f6; padding: 4px; border-radius: 14px; gap: 2px; }
-.periods button { min-height: 36px; padding: 0 20px; border-radius: 11px; color: var(--secondary); font-size: 14px; font-weight: 500; }
-.periods button[aria-pressed=true] { color: var(--ink); background: white; box-shadow: 0 1px 5px #141c3020; font-weight: 600; }
-button.compare { gap: 8px; font-size: 14px; font-weight: 550; min-height: 42px; }
-.compare svg:first-child, .faq a, .error button { color: var(--brand-logo); }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 18px;
+  margin-top: 14px;
+}
+.actions > :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--secondary);
+}
+.actions button.start {
+  padding: 0 20px;
+  border-radius: 24px;
+  gap: 8px;
+  background: var(--brand-logo);
+  color: white;
+  font-weight: 600;
+}
+.actions > :is(a,button:not(.start)):hover { text-decoration: underline; text-underline-offset: 4px; }
+.drafts a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 4px;
+  color: var(--ink);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.drafts a + a { border-top: 1px solid var(--line); }
+.drafts small { display: block; margin-top: 3px; font-weight: 400; color: var(--secondary); }
+.drafts svg { flex: none; color: var(--secondary); }
+.compare, .next, .next button, .faq summary, .faq a { display: flex; align-items: center; }
+.toolbar { margin-bottom: 16px; }
+.page button.compare {
+  min-height: 44px;
+  margin-block: -6px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink);
+}
+.compare svg:first-child, .faq a { color: var(--brand-logo); }
 .compare[aria-expanded=true] svg:last-child, .faq details[open] svg { transform: rotate(180deg); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 254px), 1fr)); gap: 18px; }
+.cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
 .card {
   position: relative;
-  padding: 24px;
+  padding: 18px 20px;
+  display:flex; flex-direction:column;
   background: white;
   border: 1px solid var(--editor-border);
   box-shadow: 0 4px 15px #141c3005;
@@ -61,49 +88,25 @@ button.compare { gap: 8px; font-size: 14px; font-weight: 550; min-height: 42px; 
   border-color: var(--brand-logo);
   box-shadow: 0 4px 18px #141c3007;
 }
-.card[data-disabled=true] { opacity: .65; }
-.art { position: absolute; right: 5%; top: 12px; width: min(32%, 112px); pointer-events: none; }
+
+.art { position: absolute; right: 5%; top: 12px; width: min(26%, 85px); pointer-events: none; }
 .art svg { display: block; width: 100%; filter: drop-shadow(0 6px 5px #25354c16); }
 .card h2 { margin: 0; font-size: 20px; letter-spacing: -.035em; font-weight: 630; }
-.card button { display: flex; align-items: center; gap: 10px; letter-spacing: inherit; }
-.card button::after { position: absolute; inset: 0; content: ""; border-radius: 20px; }
-.card button span { width: 22px; height: 22px; display: grid; place-items: center; border: 1.5px solid #c4cad3; border-radius: 50%; }
-.card button[aria-pressed=true] span { background: var(--brand-logo); color: white; border-color: transparent; }
+.card h2 button { display: flex; align-items: center; gap: 10px; letter-spacing: inherit; }
+.card h2 button::after { position: absolute; inset: 0; content: ""; border-radius: 20px; }
+.card h2 button span { width: 22px; height: 22px; display: grid; place-items: center; border: 1.5px solid #c4cad3; border-radius: 50%; }
+.card h2 button[aria-pressed=true] span { background: var(--brand-logo); color: white; border-color: transparent; }
 .price { margin: 13px 0 0; font-size: 14px; color: var(--secondary); }
 .price strong { font-weight: 620; font-size: clamp(29px, 2.8vw, 38px); line-height: 1.2; letter-spacing: -.045em; color: var(--ink); margin-right: 4px; }
-.savings { gap: 10px; flex-wrap: wrap; margin-top: 14px; color: var(--secondary); font-size: 13px; }
-.savings strong { background: var(--brand-blush); border-radius: 8px; padding: 4px 8px; font-weight: 550; color: var(--ink); }
-.limits { margin: 18px 0 16px; padding: 16px 0; display: flex; border-block: 1px solid var(--line); }
-.limits div { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; }
-.limits div + div { border-left: 1px solid var(--line); padding-left: 8%; }
-.limits dt { font-size: 13px; color: var(--secondary); }
-.limits dd { font-size: 20px; font-weight: 600; letter-spacing: -.03em; margin: 0; }
-.card ul { display: grid; gap: 10px; }
-.card li { display: flex; align-items: flex-start; font-size: 14px; line-height: 1.4; gap: 9px; }
-.card li svg { color: var(--brand-logo); flex: none; margin-top: 2px; }
 .card p, .next p { color: var(--secondary); font-size: 14px; line-height: 1.5; }
 
-.mobilePlans { gap: 8px; margin-bottom: 12px; }
-.mobilePlans button { flex: 1; padding: 8px 2px; font-size: 13px; color: var(--secondary); border-radius: 13px; border: 1px solid var(--editor-border); }
-.mobilePlans strong { display: block; font-size: 16px; color: var(--ink); font-weight: 600; margin-top: 2px; }
-.mobilePlans [aria-pressed=true] { border-color: var(--brand-logo); background: var(--brand-blush); color: var(--ink); font-weight: 600; }
-.mobilePlans[data-comparing=true] { display: flex; }
-.comparison { font-size: 14px; margin-top: 20px; }
-.comparison label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; width: fit-content; }
-.comparison input { accent-color: var(--brand-logo); width: 17px; height: 17px; margin: 0; }
-.comparison table { table-layout: fixed; width: 100%; border-collapse: collapse; }
-.comparison th, .comparison td { text-align: center; border-bottom: 1px solid var(--line); padding: 10px; overflow-wrap: anywhere; }
-.comparison th:first-child { text-align: left; width: 35%; }
-.comparison th { font-weight: 600; }
-.comparison tbody th { font-weight: 450; }
-.comparison svg { color: var(--brand-logo); vertical-align: middle; }
-.comparison [data-selected=true] { background: var(--brand-blush); }
+
 .next { margin: 20px 0 0; padding: 14px 18px; gap: 24px; background: var(--soft); border-radius: 18px; }
 .next > div { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
 .next strong { font-size: 23px; font-weight: 630; letter-spacing: -.035em; }
 .next span { font-size: 14px; border-left: 1px solid var(--editor-border); padding-left: 14px; }
 .next p { margin: 0; }
-.next a { justify-content: center; gap: 12px; margin-left: auto; min-height: 48px; padding: 0 32px; border-radius: 28px; background: var(--brand-logo); color: white; font-weight: 600; white-space: nowrap; }
+.next button { justify-content: center; gap: 12px; margin-left: auto; min-height: 48px; padding: 0 32px; border-radius: 28px; background: var(--brand-logo); color: white; font-weight: 600; white-space: nowrap; }
 .faq { margin: 36px auto 0; }
 .faq h2 { font-size: 22px; letter-spacing: -.035em; font-weight: 610; margin: 0 0 12px; }
 .faq details { border-bottom: 1px solid var(--line); }
@@ -112,11 +115,10 @@ button.compare { gap: 8px; font-size: 14px; font-weight: 550; min-height: 42px; 
 .faq summary svg { color: var(--secondary); flex: none; }
 .faq p { color: var(--secondary); max-width: 72ch; margin: 0 0 18px; line-height: 1.6; }
 .faq a { width: fit-content; margin-top: 22px; gap: 8px; font-weight: 550; }
-.error { margin: 40px 0; }
 @media (hover:hover) {
-  .card[data-selected=false][data-disabled=false]:hover { border-color: #a7afbb; box-shadow: 0 5px 16px #1822340c; }
-  .compare:hover, .faq summary:hover { color: var(--brand-logo); }
-  .next a:hover { filter: brightness(.95); }
+  .card[data-selected=false]:hover { border-color: #a7afbb; box-shadow: 0 5px 16px #1822340c; }
+  .page button.compare:hover, .faq summary:hover { color: var(--brand-logo); }
+  .next button:hover { filter: brightness(.95); }
 }
 @media (max-width: 1120px) {
   .intro ol li span:nth-child(2) { display: none; }
@@ -128,38 +130,91 @@ button.compare { gap: 8px; font-size: 14px; font-weight: 550; min-height: 42px; 
   .page[data-business-landing] { max-width: 560px; padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
   .nav { gap: 10px; padding: 10px 0; }
   .wordmark { display: none; }
-  .intro h1 { font-size: clamp(23px, 6.55vw, 29px); margin: 23px auto 7px; }
+  .intro h1 { font-size: clamp(23px, 6.55vw, 29px); margin: 16px auto 5px; }
   .intro p { font-size: 14px; line-height: 1.43; max-width: 38ch; }
-  .exampleLink { font-size: 13px; min-height: 40px; }
   .intro ol { flex: 1; min-width: 0; justify-content: space-between; }
   .intro ol li { font-size: clamp(10px, 3vw, 12px); gap: 4px; }
   .intro ol li + li { flex: 1; }
   .intro ol li + li::before { flex: 1; width: auto; margin: 0 2px; }
   .intro ol li span:first-child { width: 20px; height: 20px; }
-  .toolbar { display: block; }
-  .periods { margin: 12px auto 10px; }
-  .periods button { flex: 1; min-height: 38px; font-size: 13px; padding: 0; }
-  .mobilePlans { display: flex; gap: 6px; }
-  .mobilePlans button { padding: 9px 2px; font-weight: 520; }
-  .mobilePlans strong { font-size: 17px; }
+  .actions { margin-top: 10px; gap: 0 14px; }
+  .actions > :is(a,button) { font-size: 13px; }
+  .actions button.start { padding: 0 15px; }
   .card[data-selected=false] { display: none; }
   .card { padding: 19px 21px; }
   .card h2 { font-size: 19px; min-height: 32px; display: flex; align-items: center; }
   .art { width: 66px; top: 3px; }
-  .card button span, .price { display: none; }
-  .card ul { gap: 8px; }
-  .card li { font-size: 13px; }
-  .limits { margin: 13px 0; padding-block: 12px; }
-  button.compare { font-size: 13px; min-height: 35px; margin: 0 auto 9px; }
-  .comparison { font-size: 12px; margin: 0; }
-  .comparison th, .comparison td { padding: 9px 3px; }
-  .comparison th:first-child { width: 34%; }
+  .card h2 button span, .price { display: none; }
   .next { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 0; margin-top: 16px; background: none; }
   .next > div { flex-direction: column; align-items: flex-start; gap: 1px; }
   .next span { font-size: 13px; color: var(--secondary); padding: 0; border: 0; }
-  .next a { grid-area: 1 / 2; padding: 0 26px; }
+  .next button { grid-area: 1 / 2; padding: 0 26px; }
   .next p { grid-column: 1 / -1; font-size: 12px; line-height: 1.4; }
   .faq { margin-top: 26px; }
   .faq h2 { font-size: 19px; }
   .faq summary { font-size: 14px; }
+}
+
+.page .contactButton {
+  display: flex; align-items: center; gap: 8px; margin-top: 22px; padding: 0; cursor: pointer;
+  color: var(--brand-logo); font: inherit; font-weight: 550; background: none; border: 0;
+}
+.contactPanel { --menu-accent: var(--brand-logo); --menu-border: var(--line); --menu-accent-soft: var(--brand-blush); }
+.faq .contactPanel a { margin: 0; width: auto; }
+.contactPanel address > * { min-height: 66px; padding-inline: 0; }
+.contactPanel address strong { font-size: 15px; }
+.contactPanel nav { gap: 10px; padding: 14px 0 18px; border-top: 1px solid var(--line); }
+.faq .contactPanel nav a { display: grid; width: 44px; }
+.card p { margin: 9px 0 12px; }
+.meta { padding-bottom:12px; display:grid; gap:4px; align-items:center; font-size:13px; font-weight:550; }
+.card button.details { position:relative; display:flex; justify-content:space-between; align-items:center; margin:auto 0 -7px; min-height:42px; border-top:1px solid var(--line); color:var(--brand-logo); font-size:13px; font-weight:560; }
+@media(max-width:860px){
+ .cards {grid-template-columns:1fr;}
+ .page .next button {font-size:14px; padding:0 15px;}
+}
+
+.card h3 { font-size:15px; letter-spacing:-.015em; font-weight:600; margin:12px 0 7px; }
+.points { display:grid; gap:5px; font-size:13px; line-height:1.4; color:var(--secondary); padding:0; margin:0 0 12px; list-style:none; }
+.points li { display:flex; align-items:center; gap:6px; }
+.points svg { color:var(--ink); flex:none; }
+.price small { font-size:12px; color:var(--brand-logo); margin-left:6px; }
+@media(min-width:861px) {
+  .price small { display:block; }
+}
+.trial { font-size:13px; line-height:1.45; color:var(--secondary); margin:14px 0 0; }
+@media(max-width:860px) {
+  .card h3 { max-width:80%; }
+  .meta { font-size:12px; }
+}
+.credit { color:var(--secondary); font-size:13px; margin:0 0 14px; border-top:1px solid var(--line); padding-top:10px; display:grid; gap:5px; line-height:1.5; text-wrap:pretty; }
+.balance h3, .rates caption { font-size:15px; font-weight:600; text-align:left; margin:18px 0 4px; }
+.balance h3 + p { margin:0 0 10px; color:var(--secondary); }
+.credit b { font-weight:600; color:var(--ink); white-space:nowrap; }
+.card button.preview { position:relative; display:flex; align-items:center; justify-content:space-between; min-height:42px; font-size:13px; font-weight:550; margin:auto 0 4px; }
+.card button.details { margin-top:0; }
+.balance { padding:16px; border:1px solid var(--line); border-radius:16px; margin-top:16px; font-size:14px; line-height:1.5; }
+.balance summary { cursor:pointer; font-weight:600; text-wrap:balance; }
+.balance summary span { white-space:nowrap; }
+@media(max-width:600px){ .balance dl { grid-template-columns:repeat(2,minmax(0,1fr)); } .balance dd { overflow-wrap:anywhere; } }
+.balance label { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.balance input { font-size:16px; padding:10px; border-radius:12px; border:1px solid var(--line); width:110px; }
+.balance dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:12px; margin:16px 0 12px; padding:14px; background:var(--brand-blush); border-radius:12px; }
+.balance dt { color:var(--secondary); font-size:13px; }
+.balance dd { font-weight:600; font-size:16px; margin:2px 0 0; font-variant-numeric:tabular-nums; }
+.balance small { color:var(--secondary); }
+@media(max-width:860px){ .credit {font-size:12px;} }
+.quotaFields { display:flex; flex-wrap:wrap; gap:12px 32px; }
+.quotaFields label { justify-content:space-between; }
+@media (max-width:640px) { .quotaFields label { width:100%; } }
+.example { line-height:1.5; text-wrap:pretty; }
+.rates { width:100%; margin:12px 0 20px; font-size:14px; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.rates th, .rates td { padding:8px 0; text-align:right; border-bottom:1px solid var(--line); }
+.rates th { text-align:left; font-weight:550; }
+.rates thead th { font-size:13px; color:var(--secondary); }
+.rates thead th:not(:first-child) { text-align:right; }
+.rates small { display:block; font-weight:400; }
+.rates td { white-space:nowrap; }
+@media(max-width:520px) {
+  .rates { font-size:12px; }
+  .rates thead th { font-size:11px; }
 }

@@ -1,0 +1,73 @@
+.progress, .progress > span, .buttons, .buttons > * {
+  display: flex;
+  align-items: center;
+}
+span.progress { display: flex; gap: 9px; }
+.progress > span { font-size: 12px; gap: 4px; color: var(--secondary); }
+.progress > span + span::before {
+  content: "";
+  width: 18px;
+  height: 1px;
+  margin-right: 5px;
+  background: var(--line);
+}
+.progress > span[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.progress > span[aria-current]::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-logo);
+}
+.progress svg { color: var(--brand-logo); }
+.footer {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: clamp(6px, 2vw, 16px);
+  color: var(--ink);
+  container-type: inline-size;
+}
+.amount span, .footer small { font-size: 12px; color: var(--secondary); }
+.amount strong { display: block; font-size: 22px; font-weight: 650; letter-spacing: -.035em; }
+.buttons { gap: 8px; }
+.buttons > * {
+  justify-content: center;
+  border: 0;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 24px;
+  padding: 0 16px;
+  min-height: 46px;
+  text-decoration: none;
+  background: var(--soft);
+  color: var(--ink);
+  gap: 6px;
+}
+.buttons > :last-child { background: var(--brand-logo); color: white; padding-inline: 20px; }
+.buttons > :disabled { opacity: .6; cursor: wait; }
+@media (hover: hover) {
+  .buttons > :enabled:hover, .buttons a:hover { filter: brightness(.96); }
+}
+@container (max-width: 680px) {
+  .buttons > :first-child:not(:only-child) { width: 44px; min-height: 44px; padding: 0; }
+  .buttons > :first-child:not(:only-child) span { display: none; }
+}
+@container (max-width: 490px) {
+  .footer small { grid-row: 2; grid-column: 1/-1; margin-top: 3px; }
+  .buttons { grid-column: 2/-1; justify-self: end; }
+}
+@container (max-width: 340px) {
+  .buttons { gap: 4px; }
+  .buttons > :last-child { padding-inline: 11px; font-size: 13px; }
+  .buttons > :last-child svg { display: none; }
+  .amount span, .footer small { font-size: 11px; }
+  .amount strong { font-size: 20px; }
+}
+@media(max-width: 370px) {
+  span.progress { gap: 5px; }
+  .progress > span + span::before { width: 10px; margin-right: 1px; }
+}

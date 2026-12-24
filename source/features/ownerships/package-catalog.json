@@ -1,0 +1,1639 @@
+{
+  "plans": [
+    {
+      "slug": "start",
+      "adDiscount": 12,
+      "name": "Start",
+      "price": 39,
+      "ads": 30,
+      "rates": [
+        0,
+        5,
+        10,
+        15
+      ],
+      "tag": "Biznesin tanıdılması",
+      "who": "Xidmətlərinizi və əlaqə məlumatlarınızı bir səhifədə toplamaq istəyirsiniz.",
+      "goal": "Adınızı, xidmətlərinizi və əlaqə məlumatlarınızı bir səhifədə toplayırsınız. Müştəri sizi tapıb birbaşa əlaqə saxlayır.",
+      "example": "Avtomobil ustası təmir xidmətlərini elan edir. Müştəri xəritədə emalatxananı tapıb ona zəng edir.",
+      "measure": "Elana baxanlardan neçəsi nömrəni açır və ya mesaj yazır?",
+      "needs": [
+        1,
+        9,
+        13
+      ],
+      "examples": "Məsələn, avtomobil ustaları, fərdi müəllimlər, dərzilər və xidmətlərini bir səhifədə tanıtmaq istəyən digər sahibkarlar.",
+      "basePrice": 9,
+      "staff": 1,
+      "branches": 1,
+      "headline": "Biznesinizi tanıdın",
+      "highlights": [
+        {
+          "id": 1,
+          "text": "Öz biznes səhifəniz"
+        },
+        {
+          "id": 12,
+          "text": "Zəng və mesajla əlaqə"
+        },
+        {
+          "id": 10,
+          "text": "Xəritə və iş saatları"
+        }
+      ]
+    },
+    {
+      "slug": "plus",
+      "adDiscount": 17,
+      "name": "Plus",
+      "price": 79,
+      "ads": 100,
+      "rates": [
+        0,
+        5,
+        10,
+        20
+      ],
+      "tag": "İş nümunələri və qiymət sorğuları",
+      "who": "Gördüyünüz işləri göstərmək və müştərilərdən qiymət sorğuları almaq istəyirsiniz.",
+      "goal": "Müştəri əvvəlki işlərinizə baxır və bəyəndiyi nümunəyə görə qiymət soruşur.",
+      "example": "Gözəllik salonu saç boyama nümunələrini göstərir. Müştəri bəyəndiyi işi seçib qiymət soruşur.",
+      "measure": "Nümunələrə baxan müştərilərdən həftədə neçə qiymət sorğusu gəlir?",
+      "needs": [
+        20,
+        21,
+        32
+      ],
+      "examples": "Məsələn, gözəllik salonları, toy fotoqrafları, mebel sexləri, təmir briqadaları və işini nümunələrlə göstərən digər bizneslər.",
+      "basePrice": 19,
+      "staff": 2,
+      "branches": 1,
+      "headline": "Gördüyünüz işləri göstərin",
+      "highlights": [
+        {
+          "id": 20,
+          "text": "Gördüyünüz işlərin foto və videoları"
+        },
+        {
+          "id": 32,
+          "text": "Qiymət və geri zəng sorğuları"
+        },
+        {
+          "id": 30,
+          "text": "Vizit kartı və QR kod"
+        }
+      ]
+    },
+    {
+      "slug": "pro",
+      "adDiscount": 22,
+      "name": "Pro",
+      "price": 159,
+      "ads": 300,
+      "rates": [
+        0,
+        8,
+        15,
+        20
+      ],
+      "tag": "Komanda və müraciətlər",
+      "who": "Müraciətləri komanda ilə bölüşmək, görüşləri və qeydiyyatları idarə etmək istəyirsiniz.",
+      "goal": "Bütün sorğuları, cavabdeh əməkdaşı və boş görüş saatlarını bir yerdə görürsünüz.",
+      "example": "Təlim mərkəzi kursa yazılanları bir siyahıda görür. Rəhbər açıq sorğuları əməkdaşlara bölür və nəticəni izləyir.",
+      "measure": "Neçə müraciət cavabsız qalıb, neçəsi qeydiyyat və ya görüşlə nəticələnib?",
+      "needs": [
+        46,
+        49,
+        50
+      ],
+      "examples": "Məsələn, təlim mərkəzləri, klinikalar, hüquq şirkətləri və müştəri müraciətlərini komanda ilə idarə edən digər bizneslər.",
+      "basePrice": 39,
+      "staff": 5,
+      "branches": 3,
+      "headline": "Müraciətləri işçilər arasında bölün",
+      "highlights": [
+        {
+          "id": 46,
+          "text": "Müraciətləri və satışları izləmək"
+        },
+        {
+          "id": 49,
+          "text": "Komanda təqvimi"
+        },
+        {
+          "id": 50,
+          "text": "Onlayn qeydiyyat"
+        }
+      ]
+    },
+    {
+      "slug": "business",
+      "adDiscount": 28,
+      "name": "Business",
+      "price": 329,
+      "ads": 1000,
+      "rates": [
+        0,
+        10,
+        15,
+        25
+      ],
+      "tag": "Məhsul və sifarişlər",
+      "who": "Çoxlu məhsulun qiymətini, anbar qalığını və sifarişləri bir yerdən idarə etmək istəyirsiniz.",
+      "goal": "Məhsulların qiymətini toplu dəyişir, mal qalığını və sifarişləri izləyirsiniz.",
+      "example": "Ehtiyat hissələri mağazası 500 məhsulu Excel-dən yükləyir. Satış olduqca anbarda neçə ədəd qaldığını görür.",
+      "measure": "100 məhsulu yeniləmək neçə dəqiqə çəkir? Qalmayan mala görə neçə sifariş ləğv olunur?",
+      "needs": [
+        59,
+        60,
+        61
+      ],
+      "examples": "Məsələn, geyim mağazaları, ehtiyat hissələri satıcıları və çoxlu məhsulu, sifarişi və mal qalığını idarə edən digər bizneslər.",
+      "basePrice": 79,
+      "staff": 10,
+      "branches": 5,
+      "headline": "Sifarişləri və mal qalığını izləyin",
+      "highlights": [
+        {
+          "id": 59,
+          "text": "Məhsulları Excel faylından əlavə etmək"
+        },
+        {
+          "id": 61,
+          "text": "Anbar qalığına nəzarət"
+        },
+        {
+          "id": 63,
+          "text": "Kartla ödəniş"
+        }
+      ]
+    },
+    {
+      "slug": "premium",
+      "adDiscount": 33,
+      "name": "Premium",
+      "price": 689,
+      "ads": 2500,
+      "rates": [
+        0,
+        11,
+        17,
+        25
+      ],
+      "tag": "Fərdi ünvan və bağlantılar",
+      "who": "Biznesinizə Axtar.az-da qısa ünvan seçmək və qiymətləri satış proqramından yeniləmək istəyirsiniz.",
+      "goal": "Müştəri səhifənizi adı ilə tapır. Siz qiymətləri yeniləyir və filialların nəticələrini izləyirsiniz.",
+      "example": "Aptek şəbəkəsi təsdiqdən sonra aptekim.axtar.az ünvanını paylaşır. Qiymətlər aptekin proqramından yenilənir.",
+      "measure": "Qiymət dəyişikliyi neçə dəqiqəyə görünür? Neçə məhsulu əl ilə düzəltmək lazım gəlir?",
+      "needs": [
+        69,
+        70,
+        73
+      ],
+      "examples": "Məsələn, mağaza şəbəkələri, xidmət mərkəzləri və müştərilərinə qısa link göndərmək istəyən digər bizneslər.",
+      "basePrice": 149,
+      "staff": 20,
+      "branches": 10,
+      "headline": "Biznesinizə Axtar.az-da qısa ünvan seçin",
+      "highlights": [
+        {
+          "id": 69,
+          "text": "biznesiniz.axtar.az ünvanı"
+        },
+        {
+          "id": 70,
+          "text": "Qiymətləri mağaza proqramından yeniləmək"
+        },
+        {
+          "id": 74,
+          "text": "Menecer məsləhəti"
+        }
+      ]
+    },
+    {
+      "slug": "enterprise",
+      "adDiscount": 38,
+      "name": "Enterprise",
+      "price": 909,
+      "ads": 5000,
+      "rates": [
+        0,
+        14,
+        21,
+        27
+      ],
+      "tag": "Şirkətə uyğun idarəetmə",
+      "who": "Fərqli sistemləri birləşdirmək və əməkdaşlara ayrı-ayrı səlahiyyətlər vermək istəyirsiniz.",
+      "goal": "Şirkətin proqramlarını birləşdirir, əməkdaşların səlahiyyətlərini və dəstək müddətini müəyyən edirsiniz.",
+      "example": "Distribütor anbar proqramını qoşur. Filial rəhbəri yalnız öz şöbəsinin məlumatını, baş ofis bütün filialların nəticəsini görür.",
+      "measure": "Neçə sifariş əl ilə yenidən daxil edilir? Dəstək sorğularının neçəsi vaxtında həll edilir?",
+      "needs": [
+        76,
+        78,
+        81
+      ],
+      "examples": "Məsələn, distribütorlar, holdinqlər və işçilər üçün fərqli səlahiyyətlərə, xüsusi proqram bağlantılarına ehtiyacı olan digər şirkətlər.",
+      "basePrice": 209,
+      "staff": 50,
+      "branches": 25,
+      "headline": "Filialları bir yerdən idarə edin",
+      "highlights": [
+        {
+          "id": 76,
+          "text": "Anbar və müştəri proqramlarını qoşmaq"
+        },
+        {
+          "id": 78,
+          "text": "Hər işçiyə ayrıca icazə"
+        },
+        {
+          "id": 80,
+          "text": "Fərdi menecer"
+        }
+      ]
+    }
+  ],
+  "features": [
+    {
+      "id": 1,
+      "tier": 0,
+      "name": "Biznes səhifəsi",
+      "price": 15,
+      "setup": 0,
+      "benefit": "Müştəri nə iş gördüyünüzü öyrənir və elə həmin səhifədən sizinlə əlaqə saxlayır.",
+      "example": "Avtomobil ustası təmir etdiyi maşınların şəkillərini, xidmətlərini və telefon nömrəsini səhifəsinə əlavə edir. Müştəri qiymət soruşanda usta ona səhifənin keçidini göndərir.",
+      "measure": "Hər 100 profil ziyarətindən neçəsində əlaqə düyməsi sıxılır?",
+      "when": "Müştəriyə özünüzü tanıtmaq üçün hər dəfə ayrı-ayrı şəkillər, qiymətlər və telefon nömrəsi göndərirsinizsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 2,
+      "tier": 0,
+      "name": "Biznes səhifənizin linki",
+      "price": 3,
+      "setup": 0,
+      "benefit": "Linki müştəriyə göndərin. Linkə toxunanda biznes səhifəniz açılır.",
+      "example": "Gözəllik salonu linki Instagram profilinə əlavə edir. Salon köçəndə ünvanı dəyişir, link isə eyni qalır.",
+      "measure": "Paylaşdığınız linkdən səhifəyə neçə nəfər daxil olub?",
+      "when": "Müştərilərə hər dəfə yeni qiymət siyahısı göndərmək istəməyəndə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 3,
+      "tier": 0,
+      "name": "Loqo",
+      "price": 3,
+      "setup": 0,
+      "benefit": "Loqonuz səhifədə və elanlarda görünür. Alıcı sizi daha tez tanıyır.",
+      "example": "Geyim mağazası eyni loqonu həm profilində, həm də bütün elan kartlarında göstərir. Alıcı əvvəl paltar aldığı mağazanın yeni gödəkçə elanını loqodan tanıyır.",
+      "measure": "Elan kartından biznes profilinə keçid faizi dəyişirmi?",
+      "when": "Alıcılar məhsullarınıza əsasən ümumi elan siyahısından gəlirsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 4,
+      "tier": 0,
+      "name": "Örtük şəkli",
+      "price": 3,
+      "setup": 0,
+      "benefit": "Səhifənin yuxarısında mağazanızı, məhsulunuzu və ya gördüyünüz işi göstərin.",
+      "example": "Ailə restoranı əsas zala aid geniş bir şəkil yerləşdirir. Ad günü keçirmək istəyən müştəri zalın ona uyğun olub-olmadığını görür.",
+      "measure": "Örtük dəyişəndən sonra hər 100 ziyarətə neçə yer ayırmaq istəyən müştəri düşür?",
+      "when": "Məkanın görünüşü, işin üslubu və ya məhsulun miqyası seçimə təsir edirsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 5,
+      "tier": 0,
+      "name": "Qısa tanıtım cümləsi",
+      "price": 3,
+      "setup": 0,
+      "benefit": "Nə iş gördüyünüzü bir cümlə ilə deyin. Müştəri doğru ünvana gəldiyini dərhal anlasın.",
+      "example": "Kondisioner ustası adının altına «Bakıda kondisionerləri elə həmin gün təmir edirik» yazır.",
+      "measure": "Xidmət sahəsinə uyğun olmayan zənglərin faizi azalırmı?",
+      "when": "Biznesin adından ixtisasınız və ya xidmət göstərdiyiniz ərazi aydın olmursa.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 6,
+      "tier": 0,
+      "name": "Haqqımızda",
+      "price": 4,
+      "setup": 0,
+      "benefit": "Təcrübənizdən və necə işlədiyinizdən danışın. Müştəri sizi daha yaxından tanısın.",
+      "example": "İngilis dili kursu uşaqlara və böyüklərə ayrı dərs keçdiyini, müəllimlərin təcrübəsini və dərsin necə aparıldığını yazır.",
+      "measure": "Bölməni oxuyanlardan neçəsi kurs barədə sorğu göndərir?",
+      "when": "Alıcı qərar verməzdən əvvəl təcrübəniz və işinizin şərtləri barədə çoxlu sual verirsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 7,
+      "tier": 0,
+      "name": "Məhsullar",
+      "price": 8,
+      "setup": 0,
+      "benefit": "Alıcı məhsullarınızı bir yerdə görür, qiymətlərinə baxıb seçim edir.",
+      "example": "Mebel mağazası divanları və kresloları ayrı göstərir. Alıcı divanların ölçüsünü və qiymətini özü müqayisə edir.",
+      "measure": "Kataloqdan məhsula, oradan əlaqəyə neçə keçid olur?",
+      "when": "Eyni məhsulun bir neçə modeli, ölçüsü və ya qiymət variantı varsa.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 8,
+      "tier": 0,
+      "name": "Xidmətlər",
+      "price": 8,
+      "setup": 0,
+      "benefit": "Müştəri hansı xidmətləri göstərdiyinizi görür və istədiyi xidmət barədə sizə yazır.",
+      "example": "Gözəllik salonu saç kəsimi və rəngləmənin qiymətini, hər birinin neçə saat çəkdiyini ayrıca yazır.",
+      "measure": "Xidmət adı göstərilən müraciətlərin faizi artırmı?",
+      "when": "Oxşar adla təqdim etdiyiniz işlər həcmə, müddətə və ya qiymətə görə fərqlənirsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 9,
+      "tier": 0,
+      "name": "Elan yerləşdirmək",
+      "price": 29,
+      "setup": 0,
+      "benefit": "Hər məhsul və ya xidmət üçün ayrıca elan verin. Alıcı onu axtarışda tapa bilsin.",
+      "example": "Avtomobil satışı mərkəzi hər maşın üçün bir elan yerləşdirir. Toyota Prius axtaran şəxs birbaşa həmin maşının elanını açır.",
+      "measure": "Son 30 gündə bir aktiv elana neçə uyğun müraciət düşür?",
+      "when": "Yeni alıcıya çatmaq və ayrı-ayrı təkliflərə marağı müqayisə etmək istəyirsinizsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 10,
+      "tier": 0,
+      "name": "Ünvan və xəritə",
+      "price": 5,
+      "setup": 0,
+      "benefit": "Müştəri ünvanınıza toxunub xəritədə sizə gələn yolu görür.",
+      "example": "Diş klinikası xəritədə binanın girişini işarələyir. Pasiyent telefonunda yolu açır.",
+      "measure": "Marşrut açılışlarının sayı və ünvanı soruşan zənglər necə dəyişir?",
+      "when": "Müştərilər ofisinizə, mağazanıza və ya xidmət məntəqənizə gəlirsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 11,
+      "tier": 0,
+      "name": "İş saatları",
+      "price": 3,
+      "setup": 0,
+      "benefit": "Hansı günlər və saatlarda açıq olduğunuzu göstərin. Müştəri qapıda qalmasın.",
+      "example": "Ayaqqabı mağazası şənbə günü saat 15-də bağlandığını yazır. Alıcı gəlməzdən əvvəl iş vaxtını yoxlayır.",
+      "measure": "İş saatını soruşan zənglər və bağlı vaxtda gəlişlə bağlı şikayətlər azalırmı?",
+      "when": "Həftəsonu və ya həftənin ayrı-ayrı günlərində iş rejiminiz fərqlidirsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 12,
+      "tier": 0,
+      "name": "Sosial şəbəkələr",
+      "price": 4,
+      "setup": 0,
+      "benefit": "Müştəri səhifənizdən birbaşa sosial şəbəkə hesablarınıza keçir.",
+      "example": "Toy fotoqrafı Instagram hesabını əlavə edir. Cütlük başqa toy şəkillərinə də baxa bilir.",
+      "measure": "Hansı sosial şəbəkənin keçidinə daha çox toxunulur?",
+      "when": "Yeni işləri, videoları və müştəri təcrübələrini sosial şəbəkələrdə də paylaşırsınızsa.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 13,
+      "tier": 0,
+      "name": "Telefon nömrəsi",
+      "price": 3,
+      "setup": 0,
+      "benefit": "Müştəri nömrənizi görür və bir toxunuşla sizə zəng edə bilir.",
+      "example": "Su borusu partlayan ev sahibi santexnikin profilində nömrəni açır və zəng düyməsinə toxunur.",
+      "measure": "Nömrə açılışı və zəng düyməsinə klik ayrı-ayrı neçədir? Faktiki danışıq ayrıca yoxlanmalıdır.",
+      "when": "Müştərilər təcili cavab istəyirsə və ya sifarişin detallarını telefonla dəqiqləşdirirsinizsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 14,
+      "tier": 0,
+      "name": "WhatsApp-da yazmaq",
+      "price": 4,
+      "setup": 0,
+      "benefit": "Müştəri nömrənizi yadda saxlamadan sizə WhatsApp-da yazır.",
+      "example": "Mebel sexinə sifariş verən alıcı otağın şəklini və ölçülərini WhatsApp-la göndərir. Usta ona uyğun qiymət deyir.",
+      "measure": "WhatsApp keçidlərinin sayını gələn real sorğularla tutuşdurun. Təkcə keçid mesaj göndərildiyini göstərmir.",
+      "when": "Sifarişi qəbul etmək üçün müştəridən şəkil, sənəd və ya ölçü istəyirsinizsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 15,
+      "tier": 0,
+      "name": "Axtar.az-da yazmaq",
+      "price": 6,
+      "setup": 0,
+      "benefit": "Müştəri ayrıca elan seçmədən Axtar.az-da birbaşa sizə yazır.",
+      "example": "Ayaqqabı mağazasının müştərisi istədiyi ölçünü elanda görmür. Səhifədən mağazaya yazıb ölçünün gələcəyi günü soruşur.",
+      "measure": "İlk cavaba qədər tipik müddət və cavabsız söhbətlərin sayı nə qədərdir?",
+      "when": "Müştərilər çox vaxt hansı məhsulun və ya xidmətin onlara uyğun olduğunu soruşursa.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 16,
+      "tier": 0,
+      "name": "İzləmək və paylaşmaq",
+      "price": 5,
+      "setup": 0,
+      "benefit": "Sizi izləyənlər yeni elanlarınızı «Tövsiyə edilənlər»də görə və səhifənizi paylaşa bilərlər.",
+      "example": "Alıcı idman geyimləri mağazasını izləyir və qaçış ayaqqabılarına baxır. Mağaza yeni qaçış ayaqqabısı yerləşdirəndə həmin elan alıcının «Tövsiyə edilənlər» siyahısında önə çıxa bilər.",
+      "measure": "Yeni elana tövsiyələrdən neçə keçid gəlib? Paylaşılan keçiddən neçə ziyarət olub?",
+      "when": "Daim yeni məhsul gətirirsinizsə və ya müştərilər sizə təkrar müraciət edirsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 17,
+      "tier": 0,
+      "name": "Baxış sayı",
+      "price": 4,
+      "setup": 0,
+      "benefit": "Səhifənizə və hər elanınıza neçə dəfə baxıldığını ayrı-ayrılıqda görürsünüz.",
+      "example": "Telefon mağazasının sahibi iki modelin baxışlarını müqayisə edir. Az baxılan elanın ilk şəklini dəyişir.",
+      "measure": "Yenilənmiş elanların gündəlik baxışı əvvəlki həftəyə görə necə dəyişib?",
+      "when": "Eyni vaxtda bir neçə elanınız varsa və hansını əvvəl təkmilləşdirəcəyinizi seçirsinizsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 18,
+      "tier": 0,
+      "name": "Reklamı idarə etmək",
+      "price": 5,
+      "setup": 0,
+      "benefit": "Elanınızı «İrəli çək», Təcili, VIP və ya Premium ilə reklam edin. Paketiniz aktiv olduqca endirim qalır.",
+      "example": "Business paketində 10 ₼-lik VIP 28% endirimlə 7,20 ₼ olur. Balansda 2 ₼ varsa, əlavə 5,20 ₼ ödəmək kifayətdir.",
+      "measure": "Reklamdan sonra neçə nəfər sizə yazdı və ya zəng düyməsinə basdı?",
+      "when": "Kampaniya və ya mövsümi satış üçün məhdud reklam büdcəniz varsa.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 19,
+      "tier": 0,
+      "name": "Problemi bildirmək və cavabı izləmək",
+      "price": 5,
+      "setup": 0,
+      "benefit": "Sualınız olanda kömək üçün kimə və haradan yaza biləcəyinizi görürsünüz.",
+      "example": "Avtomobil ustası açılmayan elanın nömrəsini dəstək xidmətinə göndərir. Sonra cavabı həmin yazışmada tapır.",
+      "measure": "Problemin həllinə neçə saat və neçə təkrar müraciət sərf olunur?",
+      "when": "Səhifə və ya elanla bağlı problemi özünüz həll edə bilmirsinizsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 20,
+      "tier": 1,
+      "name": "Gördüyümüz işlər",
+      "price": 8,
+      "setup": 0,
+      "benefit": "Əvvəlki işlərinizi göstərin. Müştəri bəyəndiyi nümunəyə baxıb sizdən qiymət soruşa bilər.",
+      "example": "Təmir şirkəti mənzilin təmirdən əvvəlki və sonrakı şəkillərini yanaşı qoyur. İşin neçə gün çəkdiyini yazır.",
+      "measure": "Hansı layihələrdən daha çox qiymət sorğusu gəlir?",
+      "when": "İşin keyfiyyətini hazır layihə üzərində göstərmək daha asandırsa.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 21,
+      "tier": 1,
+      "name": "Şəkillər və videolar",
+      "price": 12,
+      "setup": 0,
+      "benefit": "Müştəri işinizin necə görüldüyünü fotolarda və videolarda izləyir.",
+      "example": "Mebel sexi divanın parçasını yaxından çəkir. Qısa videoda divanın necə açıldığını göstərir.",
+      "measure": "Qalereyaya baxanlardan neçəsi məhsul barədə müraciət edir?",
+      "when": "Ölçü, material, hərəkət və ya istifadə qaydası qərara təsir edirsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 22,
+      "tier": 1,
+      "name": "Rəylər və ulduzlar",
+      "price": 6,
+      "setup": 0,
+      "benefit": "Yeni müştəri əvvəlki müştərilərin rəylərini oxuyur və verdikləri qiyməti görür.",
+      "example": "Diş klinikasının rəhbəri uzun gözləmə ilə bağlı rəyləri görür və qəbul saatları arasında daha çox vaxt ayırır.",
+      "measure": "Eyni səbəbdən gələn mənfi rəylərin faizi növbəti ay azalırmı?",
+      "when": "Müştəri etimadı satışda vacibdirsə və xidmət keyfiyyətini izləmək istəyirsinizsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 23,
+      "tier": 1,
+      "name": "Rəyə cavab vermək",
+      "price": 4,
+      "setup": 0,
+      "benefit": "Rəyə cavab verin. Başqaları da müştərinin iradına necə yanaşdığınızı görsün.",
+      "example": "Çiçək mağazası gecikmə barədə rəyə cavab verir. Sifarişi yenidən göndərdiyini bildirir, ünvanı isə şəxsi yazışmada dəqiqləşdirir.",
+      "measure": "Neçə rəy cavabsız qalır və ilk cavab neçə saat çəkir?",
+      "when": "Rəylərdə suallar, şikayətlər və ya dəqiqləşdirilməli məlumatlar varsa.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 24,
+      "tier": 1,
+      "name": "Sertifikatlar və icazələr",
+      "price": 6,
+      "setup": 0,
+      "benefit": "Sertifikat və icazələrinizi göstərin. Müştəri sənədləri sizdən ayrıca istəməsin.",
+      "example": "Sürücülük məktəbi fəaliyyət icazəsini, onu verən qurumu və qüvvədə olduğu tarixi göstərir.",
+      "measure": "Satışdan əvvəl eyni sənədi təkrar istəyənlərin sayı azalırmı?",
+      "when": "Peşə və ya fəaliyyət icazəsi müştərinin seçimində rol oynayırsa.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 25,
+      "tier": 1,
+      "name": "Nailiyyətlər",
+      "price": 3,
+      "setup": 0,
+      "benefit": "Aldığınız mükafatları və uğurla bitirdiyiniz işləri bir yerdə göstərin.",
+      "example": "Şirniyyat evi müsabiqədə qazandığı mükafatı tarix və təşkilatçının açıqlaması ilə paylaşır.",
+      "measure": "İstinadı açan müştərilərdən neçəsi qiymət təklifi istəyir?",
+      "when": "Seçimə təsir edən, mənbə ilə təsdiqləyə bildiyiniz nailiyyətləriniz varsa.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 26,
+      "tier": 1,
+      "name": "Tez-tez verilən suallar",
+      "price": 5,
+      "setup": 0,
+      "benefit": "Çox verilən sualları bir dəfə cavablandırın. Hər müştəriyə eyni izahı yazmağa vaxt sərf etməyin.",
+      "example": "Dil kursu dərs vaxtı, ödəniş və sertifikat barədə cavabları əvvəlcədən yazır.",
+      "measure": "Bu mövzularda təkrar suallar həftədə nə qədər vaxt aparır?",
+      "when": "Hər gün eyni qiymət, müddət, zəmanət və ya qəbul suallarını alırsınızsa.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 27,
+      "tier": 1,
+      "name": "Müştəri üçün sənədlər (PDF)",
+      "price": 5,
+      "setup": 0,
+      "benefit": "Qiymət siyahısını, menyunu və ya təlimatı səhifəyə əlavə edin. Müştəri özü yükləsin.",
+      "example": "Restoran hazır banket menyusunu səhifəyə yerləşdirir. Qiymətlər dəyişəndə köhnə faylı yenisi ilə əvəz edir.",
+      "measure": "Köhnə qiymət siyahısından doğan uyğunsuzluqlar azalırmı?",
+      "when": "Müştəriyə tez-tez eyni faylı göndərirsinizsə və onun yeni versiyasını ayırmaq çətindirsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 28,
+      "tier": 1,
+      "name": "Kampaniyalar",
+      "price": 9,
+      "setup": 0,
+      "benefit": "Endirimin hansı məhsullara aid olduğunu və nə vaxt bitdiyini göstərin.",
+      "example": "Gözəllik salonu çərşənbə axşamları üçün iki həftəlik endirim yaradır. Müddət bitəndə təklif bağlanır.",
+      "measure": "Əvvəlki oxşar dövrlə müqayisədə boş saatların neçəsi dolub?",
+      "when": "Müəyyən tarixlərdə boş saatları doldurmaq və ya mövsümi məhsulu önə çəkmək istəyirsinizsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 29,
+      "tier": 1,
+      "name": "Endirim kodları",
+      "price": 15,
+      "setup": 0,
+      "benefit": "Hər reklam üçün ayrı endirim kodu verin. Hansı reklamın daha çox satış gətirdiyini görün.",
+      "example": "Geyim mağazası Instagram və çap reklamı üçün iki ayrı kod verir. Kassada hansı kodun neçə dəfə istifadə edildiyini sayır.",
+      "measure": "Hər kodla neçə alış olub və endirimdən sonra nə qədər gəlir qalıb?",
+      "when": "Eyni kampaniyanı bir neçə yerdə yayımlayır və hansının satış gətirdiyini bilmək istəyirsinizsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 30,
+      "tier": 1,
+      "name": "Profilin QR kodu",
+      "price": 3,
+      "setup": 0,
+      "benefit": "Müştəri telefonun kamerası ilə QR kodu oxudub səhifənizi açır.",
+      "example": "Kafe kodu masaya qoyur. Müştəri telefonun kamerasını ona tutub menyuya baxır və kafeni izləyir.",
+      "measure": "Çapdakı QR kod vasitəsilə səhifəni neçə dəfə açıblar?",
+      "when": "Vitrindən, masadan, qablaşdırmadan və ya stenddən müştərini səhifənizə yönəltmək istəyirsinizsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 31,
+      "tier": 1,
+      "name": "Vizit kartı",
+      "price": 7,
+      "setup": 0,
+      "benefit": "Biznesiniz və əməkdaşlarınız üçün müxtəlif dizaynlarda vizit kartı hazırlayın. QR kod səhifənizi açır.",
+      "example": "Sərgidə stendə biznesin ümumi kartını qoyursunuz. Satış meneceri görüşdüyü müştəriyə öz adı olan korporativ kartı verir.",
+      "measure": "Kartın neçə dəfə yükləndiyini və QR koddan profilə neçə keçid olduğunu ayrı izləyin.",
+      "highlights": [
+        {
+          "title": "Biznes kartı",
+          "text": "Hər kəs kartı yükləyib şirkətin əlaqə məlumatlarını telefonunda saxlaya bilər."
+        },
+        {
+          "title": "Korporativ kart",
+          "text": "Yalnız sahibkar və ya onun icazə verdiyi şəxs karta ad, vəzifə və şəxsi nömrə əlavə edə bilər."
+        },
+        {
+          "title": "Dizayn və çap",
+          "text": "Klassik, Müasir və ya Zərif dizaynı seçin. Kartı şəkil kimi paylaşın və ya birüzlü, ikiüzlü çap üçün PDF yükləyin."
+        }
+      ],
+      "when": "Müştərinin həm şirkətin ümumi əlaqəsini, həm də görüşdüyü əməkdaşın məlumatını saxlaya bilməsini istəyirsinizsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 32,
+      "tier": 1,
+      "name": "Qiymət soruşmaq",
+      "price": 12,
+      "setup": 0,
+      "benefit": "Müştəri istədiyi işi təsvir edib qiymət soruşur. Siz də ona uyğun məbləğ deyirsiniz.",
+      "example": "Tikiş sexinin müştərisi 50 məktəbli forması üçün ölçüləri və lazım olan tarixi yazır. Sex qiymət təklifini hazırlayır.",
+      "measure": "Sorğudan qiymət təklifinə qədər nə qədər vaxt keçir?",
+      "when": "Qiymət ölçü, say, material və ya işin həcmindən asılıdırsa.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 33,
+      "tier": 1,
+      "name": "Geri zəng sifarişi",
+      "price": 7,
+      "setup": 0,
+      "benefit": "Müştəri nömrəsini saxlayır. Siz uyğun vaxtda ona zəng edirsiniz.",
+      "example": "Axşam bağlanmış klinikanın səhifəsində pasiyent sabah saat 10-da zəng istəyir. Qeydiyyatçı səhər siyahını açıb zəng edir.",
+      "measure": "Sifarişlərin neçə faizinə seçilmiş vaxtda zəng edilib?",
+      "when": "Müştərilərlə danışmaq üçün uyğun vaxtı tapmaq çətindirsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 34,
+      "tier": 1,
+      "name": "Müştəri müraciətləri",
+      "price": 15,
+      "setup": 0,
+      "benefit": "Kim qiymət soruşub, kim zəng gözləyir, hamısını bir siyahıda görürsünüz.",
+      "example": "Pəncərə istehsalçısı səhər mesajları, qiymət sorğularını və geri zəng sifarişlərini yoxlayır. Cavabsız qalanları əməkdaşlara bölür.",
+      "measure": "Günün sonunda bir gündən çox gözləyən neçə sorğu qalıb?",
+      "when": "Müraciətlər müxtəlif yollardan gəlirsə və bəziləri diqqətdən yayınırsa.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 35,
+      "tier": 1,
+      "name": "Müştərilər sizə necə müraciət edir?",
+      "price": 12,
+      "setup": 0,
+      "benefit": "Müştərilərin zəng, mesaj və digər əlaqə düymələrindən hansına daha çox basdığını görürsünüz.",
+      "example": "Mətbəx mebeli satan şirkət iki elanın baxışlarını və əlaqə düymələrinə klikləri müqayisə edir. Çox baxılan, az sorğu gələn elanın qiymətini yoxlayır.",
+      "measure": "Hər 100 ziyarətə neçə zəng, mesaj və WhatsApp düyməsi kliki düşür?",
+      "when": "Müştərilərə bir neçə əlaqə yolu təklif edir, iş vaxtını onların arasında bölürsünüzsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 36,
+      "tier": 2,
+      "name": "Müştəri komandanızı tanısın",
+      "price": 8,
+      "setup": 0,
+      "benefit": "Müştəri işi kimin görəcəyini və həmin şəxsin hansı sahədə çalışdığını öyrənir.",
+      "example": "Diş klinikası hər həkimin hansı müalicəni apardığını göstərir. Uşağı üçün qəbul istəyən valideyn uşaq həkimini seçir.",
+      "measure": "Mütəxəssis adı ilə gələn müraciətlərin faizi artırmı?",
+      "when": "Müxtəlif işlər üzrə ixtisaslaşan əməkdaşlarınız varsa.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 37,
+      "tier": 2,
+      "name": "Müştərilərimiz",
+      "price": 5,
+      "setup": 0,
+      "benefit": "Razılıq verən müştərilərin adlarını və onlar üçün gördüyünüz işləri göstərin.",
+      "example": "Reklam şirkəti icazə aldığı geyim mağazalarının loqolarını göstərir. Hər loqonu həmin mağaza üçün hazırladığı reklam nümunəsinə bağlayır.",
+      "measure": "Müştəri nümunələrindən sonra neçə işgüzar görüş sorğusu gəlir?",
+      "when": "Yeni sifarişçilər sizdən əvvəl hansı şirkətlərlə işlədiyinizi soruşursa.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 38,
+      "tier": 2,
+      "name": "Tərəfdaşlarımız",
+      "price": 5,
+      "setup": 0,
+      "benefit": "Birlikdə işlədiyiniz şirkətləri və hansı işi birgə gördüyünüzü göstərin.",
+      "example": "Toy təşkilatçısı birgə işlədiyi restoranı, fotoqrafı və musiqi qrupunu qeyd edir. Hərəsinin hansı işi gördüyünü göstərir.",
+      "measure": "Bir neçə xidməti əhatə edən sorğuların sayı artırmı?",
+      "when": "Sifarişin bir hissəsini etibarlı tərəfdaşlarla birlikdə yerinə yetirirsinizsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 39,
+      "tier": 2,
+      "name": "Bloq və xəbərlər",
+      "price": 9,
+      "setup": 0,
+      "benefit": "Faydalı məsləhətləri və yenilikləri paylaşın. Oxucu yazıdan biznes səhifənizə keçə bilsin.",
+      "example": "Məişət texnikası mağazası otağın ölçüsünə görə kondisioner seçimini izah edir. Yazıdan uyğun modellərə keçid verir.",
+      "measure": "Yazıdan elana keçənlərdən neçəsi müraciət edir?",
+      "when": "Alıcı modelləri, üsulları və ya xidmətləri müqayisə etməkdə çətinlik çəkirsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 40,
+      "tier": 2,
+      "name": "Qarşıdakı və keçmiş tədbirlər",
+      "price": 9,
+      "setup": 0,
+      "benefit": "Yeni tədbirlərin vaxtını, keçmiş tədbirlərin isə şəkillərini və nəticələrini göstərin.",
+      "example": "Sahibkarlar birliyi növbəti görüşün tarixini «Qarşıdakı tədbirlər»də göstərir. Görüş bitəndə qeydiyyat bağlanır. Birlik şəkilləri və yekunu «Keçmiş tədbirlər»ə əlavə edir.",
+      "measure": "Qarşıdakı tədbirə neçə nəfər yazıldı? Keçmiş tədbirin şəkillərinə neçə nəfər baxdı?",
+      "when": "Həm yeni iştirakçı cəlb etmək, həm də keçirdiyiniz tədbirləri nümayiş etdirmək istəyirsinizsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 41,
+      "tier": 2,
+      "name": "İş elanları",
+      "price": 12,
+      "setup": 0,
+      "benefit": "İş axtaranlar boş yerləri və müraciət qaydasını səhifənizdə görürlər.",
+      "example": "Restoran şəbəkəsi aşpaz və ofisiant vakansiyalarında filialı və növbəni göstərir.",
+      "measure": "Hər vakansiyaya neçə uyğun namizəd müraciət edir?",
+      "when": "İşə qəbul edirsinizsə, xüsusilə filial və ya növbələr arasında fərq varsa.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 42,
+      "tier": 2,
+      "name": "Üç dildə səhifə",
+      "price": 19,
+      "setup": 0,
+      "benefit": "Müştəri məlumatı öz dilində oxuyur. Hər üç dildə mətni siz əlavə edirsiniz.",
+      "example": "Turizm şirkəti Qəbələ turunu Azərbaycan, rus və ingilis dillərində təsvir edir. Turist seçdiyi dildə proqrama baxır.",
+      "measure": "Hər dil versiyasında 100 ziyarətə neçə sorğu düşür?",
+      "when": "Fərqli dillərdə danışan müştəriləriniz və həmin dillərdə hazır məlumatlarınız varsa.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 43,
+      "tier": 2,
+      "name": "Ana səhifədə nə görünsün?",
+      "price": 15,
+      "setup": 0,
+      "benefit": "Müştəri səhifəni açan kimi seçdiyiniz məhsulları və ya iş nümunələrini görür.",
+      "example": "Mebel ustası ana səhifədə son hazırladığı üç mətbəxi göstərir.",
+      "measure": "Seçdiyiniz işləri önə çıxarandan sonra hər 100 ziyarətə neçə müraciət düşür?",
+      "when": "Ən yaxşı işlərinizi ilk baxışdan göstərmək istəyirsinizsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 44,
+      "tier": 2,
+      "name": "Menyunu sıralamaq və bölmələri gizlətmək",
+      "price": 5,
+      "setup": 0,
+      "benefit": "Bölmələri istədiyiniz qaydada düzün. Lazım olmayanları gizlədin.",
+      "example": "Təlim mərkəzi qəbul dövründə kursları, dərslər başlayanda isə qrup cədvəlini yuxarı çəkir.",
+      "measure": "Ziyarətçi əsas bölməyə neçə toxunuşla və neçə saniyədə çatır?",
+      "when": "Qəbul, satış və ya kampaniya dövrlərində önə çıxarmaq istədiyiniz məlumat dəyişirsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 45,
+      "tier": 2,
+      "name": "Müştəriyə verilən suallar",
+      "price": 19,
+      "setup": 0,
+      "benefit": "Müştəri sizə yazanda iş üçün lazım olan sualları əvvəlcədən cavablandırır.",
+      "example": "Avtomobil ustası sorğuya «Maşının modeli nədir?» və «Nə xarab olub?» suallarını əlavə edir. Təmir şirkəti isə evin sahəsini və otaq sayını soruşur. Sualları sahibkar seçir, müştəri cavablandırır.",
+      "measure": "Qiymət demək üçün neçə müştəriyə əlavə sual vermək lazım gəldi?",
+      "when": "Qiymət və ya vaxt deməzdən əvvəl müştəriyə bir neçə standart sual verirsinizsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 46,
+      "tier": 2,
+      "name": "Sorğuların gedişi və nəticəsi",
+      "price": 29,
+      "setup": 0,
+      "benefit": "Kimə cavab vermisiniz, kim gözləyir, hansı müraciət sifarişə çevrilib, hamısını görürsünüz.",
+      "example": "Mebel sexinə 20 sorğu gəlib. 6-sı açıqdır. Bağlanmış 14 sorğunun 9-u sifarişlə nəticələnib, 5 müştəri imtina edib. Rəhbər 6 açıq sorğuya kimin zəng edəcəyini təyin edir.",
+      "measure": "Bu ay neçə yeni sorğu gəlib, neçəsi açıq qalıb, neçəsi satışla və ya imtina ilə bağlanıb?",
+      "when": "Müştəriyə sonra zəng etmək və ya təklif göndərmək lazımdırsa və bu işlər bəzən unudulursa.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 47,
+      "tier": 2,
+      "name": "Müştəri siyahısı",
+      "price": 15,
+      "setup": 0,
+      "benefit": "Müştərinin nömrəsini və əvvəlki müraciətlərini bir yerdə saxlayırsınız.",
+      "example": "Pərdə mağazasının əməkdaşı daimi müştərinin razılığı ilə saxlanmış ölçüləri açır. Yeni sifariş üçün ölçülərin dəyişib-dəyişmədiyini soruşur.",
+      "measure": "Təkrar müraciət zamanı məlumatı tapmaq neçə dəqiqə çəkir?",
+      "when": "Daimi müştəriləriniz varsa və ya eyni müştəriyə müxtəlif əməkdaşlar xidmət göstərirsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 48,
+      "tier": 2,
+      "name": "Satış mərhələləri",
+      "price": 12,
+      "setup": 0,
+      "benefit": "Hər müştəri ilə nə danışdığınızı və növbəti addımı qeyd edin. Satış yarımçıq qalmasın.",
+      "example": "Mətbəx mebeli satan şirkət hər sifarişi «Yeni sorğu», «Ölçü götürüldü», «Qiymət verildi» və «Satıldı» mərhələlərindən keçirir. İmtina olarsa səbəbini qeyd edir.",
+      "measure": "Hər mərhələdən növbəti mərhələyə keçənlərin faizi nə qədərdir?",
+      "when": "İlk danışıqla sifariş arasında bir neçə razılaşma mərhələsi varsa.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 49,
+      "tier": 2,
+      "name": "İş təqvimi",
+      "price": 9,
+      "setup": 0,
+      "benefit": "Kimin hansı saatda boş olduğunu görüb görüş təyin edirsiniz.",
+      "example": "Gözəllik salonunun rəhbəri saç ustalarının həftəlik cədvəlinə baxır. Çərşənbə günü saat 15-də hansı ustanın boş olduğunu müştəriyə deyir.",
+      "measure": "Boş qalan saatlar ümumi iş vaxtının neçə faizidir?",
+      "when": "Günün iş bölgüsünü siz və ya administratorunuz aparırsa.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 50,
+      "tier": 2,
+      "name": "Onlayn qeydiyyat",
+      "price": 15,
+      "setup": 0,
+      "benefit": "Müştəri səhifənizdən kursa və ya xidmətə yazılır. Adı birbaşa siyahınıza düşür.",
+      "example": "Dil kursu 20 nəfərlik qrup açır. Tələbələr özləri yazılır. Satış bölməsi də seçilibsə, hər qeydiyyat orada bir dəfə görünür. Qrup dolanda qeydiyyat bağlanır.",
+      "measure": "Qeydiyyatı başlayanların neçəsi onu tamamlayır?",
+      "when": "Bir dərsə, tədbirə və ya qrupa eyni vaxtda bir neçə iştirakçı qəbul edirsinizsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 51,
+      "tier": 2,
+      "name": "Görüş vaxtı seçmək",
+      "price": 15,
+      "setup": 0,
+      "benefit": "Müştəri boş saatlardan birini seçir. Vaxtı dəqiqləşdirmək üçün əlavə yazışma azalır.",
+      "example": "Hüquq məsləhətçisi boş vaxtlarını göstərir. Müştəri cümə axşamı üçün bir saat seçir və görüş təsdiqini alır.",
+      "measure": "Bir görüşü razılaşdırmaq üçün neçə mesaj lazım olur?",
+      "when": "Fərdi qəbul, məsləhət və ya xidmət üçün konkret vaxt ayırırsınızsa.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 52,
+      "tier": 2,
+      "name": "Yer ayırmaq",
+      "price": 25,
+      "setup": 0,
+      "benefit": "Müştəri əvvəlcədən yer ayırır. Siz də neçə boş yer qaldığını görürsünüz.",
+      "example": "Restoran dörd nəfərlik masanı saat 19-a ayırır. Həmin saat üçün masa artıq boş görünmür.",
+      "measure": "Üst-üstə düşən rezervlərin sayı və masaların doluluğu necə dəyişib?",
+      "when": "Sifariş qəbul edəndə saatla yanaşı konkret yerin boş olması da vacibdirsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 53,
+      "tier": 2,
+      "name": "Sifarişləri izləmək",
+      "price": 29,
+      "setup": 0,
+      "benefit": "Hansı sifarişin qəbul edildiyini, hazırlandığını və çatdırıldığını görürsünüz.",
+      "example": "Gül mağazası sifarişi qəbul edir, buketi hazırlayanı təyin edir və təhvil veriləndə bunu qeyd edir.",
+      "measure": "Sifarişlərin hansı hissəsi söz verilən vaxtda təhvil verilir?",
+      "when": "Ödəniş və ya razılaşmadan sonra hazırlıq, yığılma və çatdırılma kimi işlər qalırsa.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 54,
+      "tier": 2,
+      "name": "Əməkdaşı dəvət etmək və girişini bağlamaq",
+      "price": 15,
+      "setup": 0,
+      "benefit": "Hər əməkdaş öz hesabı ilə işləyir. Şifrənizi heç kimlə bölüşmürsünüz.",
+      "example": "Elektronika mağazası yeni satıcını dəvət edir. Satıcı işdən çıxanda yalnız onun girişini bağlayır.",
+      "measure": "İşdən ayrılan əməkdaşın girişi neçə dəqiqədə dayandırılır?",
+      "when": "Bir neçə nəfər səhifəni idarə edir və ya müştərilərə cavab verirsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 55,
+      "tier": 2,
+      "name": "Filiallar",
+      "price": 15,
+      "setup": 0,
+      "benefit": "Müştəri özünə yaxın filialın ünvanını, telefonunu və iş saatlarını tapır.",
+      "example": "Aptek şəbəkəsi gecə açıq olan filialları ayrıca göstərir. Müştəri özünə yaxın apteki seçir.",
+      "measure": "Yanlış filiala yönələn müraciətlərin sayı azalırmı?",
+      "when": "Bir neçə ünvanda fəaliyyət göstərirsinizsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 56,
+      "tier": 2,
+      "name": "Hesabatı Excel və ya PDF kimi yükləmək",
+      "price": 12,
+      "setup": 0,
+      "benefit": "Rəqəmləri hesablamaq üçün Excel, başqaları ilə bölüşmək üçün PDF yükləyin.",
+      "example": "Geyim mağazasının rəhbəri ayın satışlarını Excel-də yoxlayır. Filialların yekununu PDF kimi ortağına göndərir. Bu hesabat mağazanın açıq səhifəsində görünmür.",
+      "measure": "Aylıq hesabatın hazırlanmasına neçə iş saatı sərf olunur?",
+      "when": "Daxili göstəriciləri mühasib, rəhbər və ya komanda ilə bölüşürsünüzsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 57,
+      "tier": 2,
+      "name": "Neçə ziyarətçi əlaqə düyməsinə basır?",
+      "price": 15,
+      "setup": 0,
+      "benefit": "Hər 100 ziyarətdən neçəsində əlaqə düyməsinə basıldığını görürsünüz. Bu, baş tutmuş zənglərin sayı deyil.",
+      "example": "Telefon mağazasının səhifəsinə 100 ziyarətin 8-də əlaqə düyməsi sıxılıb. Eyni ziyarətdə üç dəfə basılsa da bir dəfə sayılır. Bu, 8 satış demək deyil.",
+      "measure": "Ən azı bir əlaqə cəhdi olan ziyarətlərin faizi neçə faizdir?",
+      "when": "Baxış çox, sorğu azdırsa və ya səhifədə etdiyiniz dəyişikliyin təsirini yoxlayırsınızsa.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 58,
+      "tier": 2,
+      "name": "Növbədə üstünlük",
+      "price": 19,
+      "setup": 0,
+      "benefit": "Eyni vaciblikdə olan müraciətlər arasında sorğunuza daha tez baxılır. İşin tam dayanması ilə bağlı problemlərə bütün paketlərdə üstünlük verilir.",
+      "example": "Geyim mağazası endirim günü elanın açılmadığını bildirir. Dəstək komandası bu sorğuya adi sorğulardan əvvəl baxır.",
+      "measure": "İlk cavabı neçə dəqiqəyə aldınız?",
+      "when": "Gecikmə sifariş itkisinə səbəb ola bilərsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 59,
+      "tier": 3,
+      "name": "Excel faylından elan əlavə etmək",
+      "price": 39,
+      "setup": 0,
+      "benefit": "Məhsulları bir-bir yazmadan Excel faylından yükləyirsiniz.",
+      "example": "Ehtiyat hissələri mağazası 500 məhsulun siyahısını yükləyir. Yalnız səhv göstərilən sətirləri düzəldir.",
+      "measure": "100 elanı hazırlamaq neçə dəqiqə çəkir və neçəsi düzəlişə qayıdır?",
+      "when": "Məhsulların adları, kodları və qiymətləri artıq Excel-dədirsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 60,
+      "tier": 3,
+      "name": "Bir neçə məhsulu eyni anda yeniləmək",
+      "price": 25,
+      "setup": 0,
+      "benefit": "Bir neçə məhsulu seçib qiymətini və ya başqa məlumatını eyni anda dəyişirsiniz.",
+      "example": "Ayaqqabı mağazası yay kolleksiyasını seçib qiymətləri birlikdə azaldır. Dəyişiklikdən əvvəl yeni qiymətlərə baxır.",
+      "measure": "100 qiymətin yenilənməsinə sərf olunan vaxt və səhv sayı nə qədərdir?",
+      "when": "Çeşidlər üzrə qiymət və ya başqa məlumatlar tez-tez birlikdə dəyişirsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 61,
+      "tier": 3,
+      "name": "Anbarda qalan mal",
+      "price": 39,
+      "setup": 0,
+      "benefit": "Hansı maldan neçə ədəd qaldığını görürsünüz. Tükənən malı vaxtında sifariş edə bilərsiniz.",
+      "example": "İdman mağazasında son 42 ölçülü ayaqqabı sifariş ediləndə həmin ölçü satışdan çıxır. Sifariş ləğv olunarsa yenidən açılır.",
+      "measure": "Malın olmaması səbəbindən neçə sifariş ləğv edilib?",
+      "when": "Eyni məhsulun ayrı-ayrı çeşidləri fərqli vaxtlarda tükənirsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 62,
+      "tier": 3,
+      "name": "Alış səbəti",
+      "price": 19,
+      "setup": 0,
+      "benefit": "Alıcı bir neçə məhsulu bir səbətə yığır və ümumi qiyməti görür.",
+      "example": "Telefon mağazasında müştəri telefon, üzlük və adapter seçir. Mağaza üç məhsulu bir sifariş kimi qəbul edir.",
+      "measure": "Sifariş başına məhsul sayı və tamamlanan səbətlərin faizi nə qədərdir?",
+      "when": "Alıcılar adətən bir neçə məhsulu və ya uyğun aksesuarları birlikdə alırsa.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 63,
+      "tier": 3,
+      "name": "Kartla ödəniş",
+      "price": 49,
+      "setup": 350,
+      "benefit": "Müştəri sifarişi kartla ödəyir. Siz ödənişin təsdiqlənib-təsdiqlənmədiyini görürsünüz.",
+      "example": "Kitab mağazası bankdan təsdiq gələndə kitabları göndərir. Müştəridən qəbzin şəklini istəməyə ehtiyac qalmır.",
+      "measure": "Ödənişi əl ilə yoxlanmalı olan sifarişlərin faizi azalırmı?",
+      "when": "Uzaqdan sifariş alır və malı göndərməzdən əvvəl ödənişi təsdiqləyirsinizsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 64,
+      "tier": 3,
+      "name": "Məhsullardan PDF kataloq hazırlamaq",
+      "price": 15,
+      "setup": 0,
+      "benefit": "Seçdiyiniz məhsulların şəkillərini və qiymətlərini bir PDF faylında müştəriyə göndərin.",
+      "example": "Ofis mebeli satıcısı müştərinin istədiyi 30 masanı seçir. Sistem şəkil və qiymətləri elanlardan götürüb bir fayla yığır.",
+      "measure": "Bir kataloqun hazırlanması neçə dəqiqə çəkir?",
+      "when": "Şirkətlərə və ya topdan alıcılara fərqli məhsul siyahıları göndərirsinizsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 65,
+      "tier": 3,
+      "name": "Google üçün başlıq və təsvir",
+      "price": 12,
+      "setup": 0,
+      "benefit": "Müştəri Google-da sizi axtaranda nə iş gördüyünüzü başlıqdan anlaya bilər. Google fərqli mətn də seçə bilər.",
+      "example": "Gəncədə mebel ustası səhifənin başlığında şəhəri və sifarişlə mebel hazırladığını yazır. Google-da konkret yerə zəmanət verilmir.",
+      "measure": "Google-dan neçə nəfər səhifənizə gəlib və sizə yazıb?",
+      "when": "Şəhər, məhsul və ya xidmət adı ilə axtaran müştərilərə də çatmaq istəyirsinizsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 66,
+      "tier": 3,
+      "name": "Müştəri hansı reklamdan gəlib?",
+      "price": 25,
+      "setup": 0,
+      "benefit": "Hər reklama ayrı link verin. Hansı linkdən neçə nəfərin gəldiyini və neçəsinin sizə yazdığını görün.",
+      "example": "Xalça mağazası Instagram reklamı ilə küçədəki QR kod üçün ayrı linklər yaradır. Sonra gələn sorğuları müqayisə edir.",
+      "measure": "Hər reklam mənbəyindən neçə ziyarət və neçə uyğun müraciət gəlib?",
+      "when": "Bir neçə yerdə reklam verirsinizsə və müraciətin hansı mənbədən gəldiyi aydın deyilsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 67,
+      "tier": 3,
+      "name": "Reklama xərclənən hər manat nə qədər satış gətirir?",
+      "price": 29,
+      "setup": 0,
+      "benefit": "Reklama xərclədiyiniz hər manatın nə qədər satış gətirdiyini görürsünüz.",
+      "example": "Geyim mağazası 100 ₼ reklamla 400 ₼ satış edib. Hər 1 ₼ reklam xərci 4 ₼ satış gətirib. Mənfəəti bilmək üçün malın və digər işlərin xərcini də çıxmaq lazımdır.",
+      "measure": "Reklama verilən 1 ₼ neçə manatlıq satış gətirib?",
+      "when": "Reklam xərclərini və hansı sifarişin hansı reklamdan gəldiyini qeyd edirsinizsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 68,
+      "tier": 3,
+      "name": "Satışları və qaytarılan malları müqayisə etmək",
+      "price": 35,
+      "setup": 0,
+      "benefit": "Hansı məhsulun və hansı filialın daha çox satış etdiyini müqayisə edirsiniz.",
+      "example": "Oyuncaq mağazası iki filialın satışını və geri qaytarılan malları müqayisə edir. Daha çox satılan oyuncağı uyğun filiala göndərir.",
+      "measure": "Qaytarılan malları çıxandan sonra hər filialda neçə manatlıq satış qalıb?",
+      "when": "Çeşid, filial və ya mövsüm üzrə alış qərarı verməzdən əvvəl nəticələrə baxırsınızsa.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 69,
+      "tier": 4,
+      "name": "Axtar.az-da qısa ünvan",
+      "price": 29,
+      "setup": 0,
+      "benefit": "Müştərilər biznes səhifənizi yadda qalan bir linklə aça bilər. Bu imkan Premium və Enterprise paketlərinə daxildir.",
+      "example": "Dil kursu «dilkursu» adını yazır. Sistem adın boş olub-olmadığını yoxlayır. Təsdiqdən sonra kurs dilkursu.axtar.az linkini paylaşır.",
+      "measure": "Qısa linklə səhifənizə neçə nəfər gəlib? Onlardan neçəsi əlaqə düyməsinə basıb?",
+      "when": "Vizit kartında, lövhədə və ya reklamda biznes adınızla qısa link göstərmək istəyirsinizsə.",
+      "readiness": "Hazırlanır"
+    },
+    {
+      "id": 70,
+      "tier": 4,
+      "name": "Elandakı qiyməti avtomatik yeniləmək",
+      "price": 89,
+      "setup": 390,
+      "benefit": "Mağaza proqramınız Axtar.az-a qoşulanda qiyməti bir yerdə dəyişmək kifayətdir.",
+      "example": "Telefon mağazasında qiymət 800 ₼-dən 750 ₼-ə düşür. Elanda da 750 ₼ görünür.",
+      "measure": "Qiymət dəyişəndən elanda görünənədək neçə dəqiqə keçir?",
+      "when": "Qiymətlər tez-tez dəyişirsə və proqramınız bu bağlantını dəstəkləyirsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 71,
+      "tier": 4,
+      "name": "Hər 100 ziyarətə neçə müraciət düşür?",
+      "price": 39,
+      "setup": 0,
+      "benefit": "Sizə gələn müraciətlərin sayını oxşar bizneslərin orta göstəricisi ilə müqayisə edirsiniz.",
+      "example": "Gözəllik salonuna hər 100 ziyarətdən 8, oxşar salonlara orta hesabla 6 müraciət gəlir. Digər salonların adları görünmür.",
+      "measure": "Sizin və oxşar bizneslərin hər 100 ziyarətə neçə müraciəti var?",
+      "when": "Öz göstəricinizin bazar üçün adi, yüksək və ya aşağı olduğunu anlamaq istəyirsinizsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 72,
+      "tier": 4,
+      "name": "Elan qiymətlərini müqayisə etmək",
+      "price": 59,
+      "setup": 0,
+      "benefit": "Oxşar malların elan qiymətlərinə baxıb öz qiymətinizi müəyyən edirsiniz.",
+      "example": "Avtomobil satıcısı eyni model, il və vəziyyətdə olan maşınların elan qiymətlərinə baxır. Bunlar faktiki satış qiymətləri deyil.",
+      "measure": "Qiyməti dəyişəndən sonra ilk müraciət daha tez gəldimi?",
+      "when": "Məhsulun qiymətini seçirsinizsə və ya elana az müraciət gəlirsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 73,
+      "tier": 4,
+      "name": "Hesabatı seçdiyiniz vaxtda almaq",
+      "price": 39,
+      "setup": 0,
+      "benefit": "Hansı hesabatı nə vaxt almaq istədiyinizi seçin. Hər dəfə yenidən hazırlamağa ehtiyac qalmır.",
+      "example": "Aptek şəbəkəsinin rəhbəri filialları bir dəfə seçir. Hər bazar ertəsi həmin filialların satış hesabatını alır.",
+      "measure": "Hər həftə eyni hesabatı hazırlamağa neçə saat qənaət olunur?",
+      "when": "Hər iclasdan əvvəl eyni hesabatı hazırlayırsınızsa.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 74,
+      "tier": 4,
+      "name": "Səhifə və elanlar üzrə tövsiyələr",
+      "price": 69,
+      "setup": 0,
+      "benefit": "Hansı elanlara daha çox baxıldığını, neçə sorğunun cavab gözlədiyini və profilinizdə nəyin çatışmadığını görürsünüz.",
+      "example": "Mebel mağazasının masa elanına 25 dəfə baxılıb, qiymət sorğusu gəlməyib. Mağaza qiyməti və təsviri yoxlayır.",
+      "measure": "Son 30 gündə hansı elana neçə dəfə baxılıb və neçə qiymət sorğusu gəlib?",
+      "when": "Səhifənizi yaxşılaşdırmaq üçün haradan başlayacağınızı bilmirsinizsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 75,
+      "tier": 5,
+      "name": "Məlumatın nə vaxt göndəriləcəyini seçmək",
+      "price": 129,
+      "setup": 2200,
+      "benefit": "Hansı məlumatın hansı şərtlə sayta göndəriləcəyini müəyyən edirsiniz.",
+      "example": "Tikinti şirkətinin proqramında rəhbər mənzilin qiymətini təsdiqləyir. Bundan sonra qiymət elanda yenilənir.",
+      "measure": "Təsdiqdən əvvəl saytda dəyişiklik olubmu? Təsdiqdən neçə dəqiqə sonra yeni qiymət görünüb?",
+      "when": "Məlumat sayta çıxmadan əvvəl yoxlanmalıdırsa.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 76,
+      "tier": 5,
+      "name": "Anbar qalığını və müştəri sorğularını ötürmək",
+      "price": 159,
+      "setup": 3200,
+      "benefit": "Anbardakı mal sayı saytda yenilənir. Saytdan gələn sorğu satış proqramınıza düşür.",
+      "example": "Mebel mağazasında son masa satılanda saytda qalıq sıfır olur. Yeni sifarişlə bağlı sorğunu satıcı öz proqramında görür.",
+      "measure": "Saytdakı mal sayı anbarla eynidirmi? Hər sorğu satış proqramına çatırmı?",
+      "when": "Anbarı və ya müştərilərlə işi ayrıca proqramda idarə edirsinizsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 77,
+      "tier": 5,
+      "name": "Şirkətin rəngləri və loqosu",
+      "price": 179,
+      "setup": 1600,
+      "benefit": "Müştəri biznes səhifənizi mağazanızın rənglərindən və loqosundan tanıyır.",
+      "example": "Geyim mağazası lövhəsindəki rəngləri və loqonu səhifəsində də istifadə edir.",
+      "measure": "Səhifəni telefonda və kompüterdə açın. Loqo aydın görünürmü? Yazılar rahat oxunurmu?",
+      "when": "Biznesinizin bütün satış yerlərində eyni görünməsini istəyirsinizsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 78,
+      "tier": 5,
+      "name": "Kim nəyi görə və dəyişə bilər?",
+      "price": 49,
+      "setup": 190,
+      "benefit": "Hər əməkdaşa yalnız işi üçün lazım olan icazələri verirsiniz.",
+      "example": "Satıcı sifarişləri görür, qiyməti isə yalnız mağaza rəhbəri dəyişə bilir.",
+      "measure": "Satıcı öz hesabında sifarişi görürmü? Qiyməti dəyişmək yalnız rəhbərə açıqdırmı?",
+      "when": "İşçilərinizin vəzifələri fərqlidirsə.",
+      "readiness": "Hazır görünüş"
+    },
+    {
+      "id": 79,
+      "tier": 5,
+      "name": "Forma və proqram bağlantılarına dəstək",
+      "price": 39,
+      "setup": 1100,
+      "benefit": "Axtar.az sizin üçün ayrıca forma və ya proqram bağlantısı hazırlayıbsa, nasazlığı dəstək komandası araşdırır.",
+      "example": "Mebel ustasının sifariş formasında müştərinin yazdığı ölçülər emalatxanaya çatmır. Komanda məlumatın harada itdiyini yoxlayır.",
+      "measure": "Düzəlişdən sonra sınaq sifarişi verin. Ölçülər tam çatdımı?",
+      "when": "Biznesiniz üçün ayrıca hazırlanmış forma və ya bağlantı varsa.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 80,
+      "tier": 5,
+      "name": "Biznesinizə məsul menecer",
+      "price": 169,
+      "setup": 0,
+      "benefit": "Hər dəfə məsələni yenidən izah etmirsiniz. Menecer əvvəlki müraciətlərinizi bilir və nəticəni izləyir.",
+      "example": "Filiallarınızın müraciətlərini eyni menecer izləyir. Onu əvəz edən əməkdaş da əvvəlki cavabları görür.",
+      "measure": "Məsələlər neçə dəfə başqa əməkdaşa ötürülür və həll nə qədər çəkir?",
+      "when": "Bir neçə komanda və ya filial eyni vaxtda dəstək və koordinasiya istəyirsə.",
+      "readiness": "Planlaşdırılır"
+    },
+    {
+      "id": 81,
+      "tier": 5,
+      "name": "İlk cavab və həll vaxtı",
+      "price": 149,
+      "setup": 0,
+      "benefit": "Cavabın nə vaxt verildiyini və problemin nə vaxt həll olunduğunu ayrı-ayrı görürsünüz. Müddətlər xidmət şərtlərinə əsasən müəyyən edilir.",
+      "example": "Sifariş qəbulu dayanıb. Dəstək komandası sizə cavab verəndə ilk vaxt, sifariş qəbulu bərpa olunanda ikinci vaxt qeydə alınır.",
+      "measure": "İlk cavab və xidmətin bərpası müqavilədəki müddətlərə uyğun olubmu?",
+      "when": "İşiniz bir xidmətin fasiləsiz işləməsindən asılıdırsa.",
+      "readiness": "Planlaşdırılır"
+    }
+  ],
+  "services": [
+    {
+      "name": "Biznes səhifəsi",
+      "ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "direction": "Biznesimi təqdim etmək"
+    },
+    {
+      "name": "Məhsul və xidmət kataloqu",
+      "ids": [
+        7,
+        8,
+        9
+      ],
+      "direction": "Biznesimi təqdim etmək"
+    },
+    {
+      "name": "Əlaqə imkanları",
+      "ids": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "direction": "Biznesimi təqdim etmək"
+    },
+    {
+      "name": "Ünvan və filiallar",
+      "ids": [
+        10,
+        11,
+        55
+      ],
+      "direction": "Biznesimi təqdim etmək",
+      "levels": {
+        "10": "Ünvan və iş saatları",
+        "55": "Bir neçə filial"
+      }
+    },
+    {
+      "name": "Səhifənin görünüşü və menyusu",
+      "ids": [
+        43,
+        44,
+        77
+      ],
+      "direction": "Biznesimi təqdim etmək",
+      "levels": {
+        "43": "Vitrin və bölmələr",
+        "77": "Şirkətinizin rəngləri ilə"
+      }
+    },
+    {
+      "name": "Üç dildə səhifə",
+      "ids": [
+        42
+      ],
+      "direction": "Biznesimi təqdim etmək"
+    },
+    {
+      "name": "Axtar.az-da qısa ünvan",
+      "ids": [
+        69
+      ],
+      "direction": "Biznesimi təqdim etmək"
+    },
+    {
+      "name": "Komandanın təqdimatı",
+      "ids": [
+        36
+      ],
+      "direction": "Biznesimi təqdim etmək"
+    },
+    {
+      "name": "İş elanları",
+      "ids": [
+        41
+      ],
+      "direction": "Biznesimi təqdim etmək"
+    },
+    {
+      "name": "Portfolio",
+      "ids": [
+        20,
+        21,
+        37,
+        38
+      ],
+      "direction": "Etibar qazanmaq"
+    },
+    {
+      "name": "Müştəri rəyləri",
+      "ids": [
+        22,
+        23
+      ],
+      "direction": "Etibar qazanmaq"
+    },
+    {
+      "name": "Sertifikatlar və nailiyyətlər",
+      "ids": [
+        24,
+        25
+      ],
+      "direction": "Etibar qazanmaq"
+    },
+    {
+      "name": "Tez-tez verilən suallar",
+      "ids": [
+        26
+      ],
+      "direction": "Etibar qazanmaq"
+    },
+    {
+      "name": "Müştəri üçün sənədlər (PDF)",
+      "ids": [
+        27
+      ],
+      "direction": "Etibar qazanmaq"
+    },
+    {
+      "name": "Bloq və xəbərlər",
+      "ids": [
+        39
+      ],
+      "direction": "Etibar qazanmaq"
+    },
+    {
+      "name": "İzləmək və paylaşmaq",
+      "ids": [
+        16
+      ],
+      "direction": "Müştəri cəlb etmək"
+    },
+    {
+      "name": "Reklamı idarə etmək",
+      "ids": [
+        18
+      ],
+      "direction": "Müştəri cəlb etmək"
+    },
+    {
+      "name": "Kampaniyalar və endirimlər",
+      "ids": [
+        28,
+        29
+      ],
+      "direction": "Müştəri cəlb etmək",
+      "levels": {
+        "28": "Kampaniya",
+        "29": "Endirim kodları ilə"
+      }
+    },
+    {
+      "name": "Rəqəmsal vizit kartı və QR",
+      "ids": [
+        30,
+        31
+      ],
+      "direction": "Müştəri cəlb etmək"
+    },
+    {
+      "name": "Qarşıdakı və keçmiş tədbirlər",
+      "ids": [
+        40
+      ],
+      "direction": "Müştəri cəlb etmək"
+    },
+    {
+      "name": "Google üçün başlıq və təsvir",
+      "ids": [
+        65
+      ],
+      "direction": "Müştəri cəlb etmək"
+    },
+    {
+      "name": "Müştərinin sizə yazması",
+      "ids": [
+        32,
+        33,
+        45
+      ],
+      "direction": "Müştəriləri idarə etmək",
+      "levels": {
+        "32": "Qiymət və geri zəng sorğuları",
+        "45": "Fərdi suallarla"
+      }
+    },
+    {
+      "name": "Gələn sorğular",
+      "ids": [
+        34
+      ],
+      "direction": "Müştəriləri idarə etmək"
+    },
+    {
+      "name": "Müştərilər və satışlar",
+      "ids": [
+        46,
+        47,
+        48
+      ],
+      "direction": "Müştəriləri idarə etmək"
+    },
+    {
+      "name": "İş təqvimi",
+      "ids": [
+        49
+      ],
+      "direction": "Müştəriləri idarə etmək"
+    },
+    {
+      "name": "Onlayn qeydiyyat",
+      "ids": [
+        50
+      ],
+      "direction": "Müştəriləri idarə etmək"
+    },
+    {
+      "name": "Görüş vaxtı seçmək",
+      "ids": [
+        51
+      ],
+      "direction": "Müştəriləri idarə etmək"
+    },
+    {
+      "name": "Yer ayırmaq",
+      "ids": [
+        52
+      ],
+      "direction": "Müştəriləri idarə etmək"
+    },
+    {
+      "name": "Bir neçə məhsulu birlikdə yeniləmək",
+      "ids": [
+        59,
+        60
+      ],
+      "direction": "Satış etmək"
+    },
+    {
+      "name": "Anbarda qalan mal",
+      "ids": [
+        61
+      ],
+      "direction": "Satış etmək"
+    },
+    {
+      "name": "Sifarişləri izləmək",
+      "ids": [
+        53
+      ],
+      "direction": "Satış etmək"
+    },
+    {
+      "name": "Alış səbəti",
+      "ids": [
+        62
+      ],
+      "direction": "Satış etmək"
+    },
+    {
+      "name": "Kartla ödəniş",
+      "ids": [
+        63
+      ],
+      "direction": "Satış etmək"
+    },
+    {
+      "name": "Məhsullardan PDF kataloq hazırlamaq",
+      "ids": [
+        64
+      ],
+      "direction": "Satış etmək"
+    },
+    {
+      "name": "Biznes statistikası",
+      "ids": [
+        17,
+        35,
+        57
+      ],
+      "direction": "Biznesimi inkişaf etdirmək",
+      "levels": {
+        "17": "Baxışlar",
+        "35": "Əlaqə kanalları",
+        "57": "Əlaqə düyməsinə basanlar"
+      }
+    },
+    {
+      "name": "Hansı reklam nə qazandırır?",
+      "ids": [
+        66,
+        67
+      ],
+      "direction": "Biznesimi inkişaf etdirmək",
+      "levels": {
+        "66": "Keçidlər və sorğular",
+        "67": "Reklam xərci və satış"
+      }
+    },
+    {
+      "name": "Məhsul və filial üzrə satışlar",
+      "ids": [
+        68
+      ],
+      "direction": "Biznesimi inkişaf etdirmək"
+    },
+    {
+      "name": "Hesabatları yükləmək və almaq",
+      "ids": [
+        56,
+        73
+      ],
+      "direction": "Biznesimi inkişaf etdirmək",
+      "levels": {
+        "56": "Excel və PDF",
+        "73": "Avtomatik göndəriş"
+      }
+    },
+    {
+      "name": "Müraciət sayı üzrə müqayisə",
+      "ids": [
+        71
+      ],
+      "direction": "Biznesimi inkişaf etdirmək"
+    },
+    {
+      "name": "Oxşar elanların qiymətləri",
+      "ids": [
+        72
+      ],
+      "direction": "Biznesimi inkişaf etdirmək"
+    },
+    {
+      "name": "Əməkdaş hesabları və icazələr",
+      "ids": [
+        54,
+        78
+      ],
+      "direction": "Biznesimi inkişaf etdirmək",
+      "levels": {
+        "54": "Ayrı hesablar",
+        "78": "Hər əməkdaş üçün ayrıca icazə"
+      }
+    },
+    {
+      "name": "Mağaza və anbar proqramları ilə əlaqə",
+      "ids": [
+        70,
+        75,
+        76
+      ],
+      "direction": "Biznesimi inkişaf etdirmək",
+      "levels": {
+        "70": "Qiymətlərin yenilənməsi",
+        "75": "Göndəriş qaydaları",
+        "76": "Anbar qalığı və müraciətlər"
+      }
+    },
+    {
+      "name": "Biznesin inkişafı üzrə tövsiyələr",
+      "ids": [
+        74
+      ],
+      "direction": "Biznesimi inkişaf etdirmək"
+    },
+    {
+      "name": "Sürətli dəstək",
+      "ids": [
+        19,
+        58
+      ],
+      "direction": "Biznesimi inkişaf etdirmək",
+      "levels": {
+        "19": "Müraciət göndərmək",
+        "58": "Növbədə üstünlük"
+      }
+    },
+    {
+      "name": "Fərdi menecer və texniki dəstək",
+      "ids": [
+        79,
+        80,
+        81
+      ],
+      "direction": "Biznesimi inkişaf etdirmək"
+    }
+  ]
+}

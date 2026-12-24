@@ -21,7 +21,7 @@ export function categoryPreview(category: number, items: Listing[], params: URLS
     listings: items.map(item => [
       item.id, item.title, item.slug, Number(item.categoryId) || category, String(item.priceAmount ?? ""),
       [...new Set(searchWords([item.business?.name, item.category, item.description].join(" ")))].slice(0, 64).join(" "),
-      item.image, parseAdType(item.adType), item.mobileNumber,
+      item.image, parseAdType(item.adType), item.mobileNumber, item.location, item.business?.name,
     ]),
   };
 }

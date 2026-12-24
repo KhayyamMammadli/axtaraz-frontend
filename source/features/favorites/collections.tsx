@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { collectionKey,collectionItems,saveCollection,type CollectionItem } from "./saved-lists";
+import { collectionKey, collectionItems, hasFavorite, saveCollection, type CollectionItem } from "./saved-lists";
 import { useFavorites } from "./favorites-store";
 import { useFavoriteTray } from "./favorite-tray-store";
 import styles from "./favorites.module.css";
@@ -14,7 +14,7 @@ export function CollectionPicker({owner,done}:{owner?:number;done:()=>void}) {
   const [error,setError]=useState("");
   if (!item) return null;
   function choose(name:string){
-    if(!item || typeof item.id !== "number" || !name)return;
+    if (!item || !name) return;
     try {
       const saved=collectionItems(localStorage.getItem(collectionKey(owner))||"[]");
       const next=[{kind:item.kind,id:item.id,title:item.title,href:item.href,name},...saved.filter(row=>row.kind!==item.kind || row.id!==item.id)];
@@ -34,7 +34,7 @@ export function CollectionPicker({owner,done}:{owner?:number;done:()=>void}) {
 export function Collections({owner}:{owner?:number}){
   const [items,setItems]=useState<CollectionItem[]>([]);
   const [failed,setFailed]=useState(false);
-  const {ids}=useFavorites();
+  const favorites = useFavorites();
   useEffect(()=>{
     const sync=()=>{
       try { setItems(collectionItems(localStorage.getItem(collectionKey(owner))||"[]")); }
@@ -45,10 +45,11 @@ export function Collections({owner}:{owner?:number}){
     window.addEventListener("axtar-collections",sync);
     return ()=>{window.removeEventListener("storage",sync);window.removeEventListener("axtar-collections",sync);};
   },[owner]);
-  const visible=items.filter(item=>ids[item.kind].includes(item.id));
+  const visible = items.filter(item => hasFavorite(favorites, item.kind, item.id));
+  if (!visible.length) return null;
   return <details className={styles.savedSearches}>
     <summary>Kolleksiyalar · {visible.length}</summary>
-    {!visible.length && <p>Favoritə əlavə edəndə kolleksiya seçin. Kolleksiyalar yalnız bu cihazda saxlanır.</p>}
+    <p>Kolleksiyalar yalnız bu cihazda saxlanır.</p>
     {failed && <p role="alert">Kolleksiyaları saxlamaq mümkün olmadı.</p>}
     {visible.map(item=><div key={item.kind+":"+item.id}>
       <Link href={item.href}><b>{item.name}</b> · {item.title}</Link>

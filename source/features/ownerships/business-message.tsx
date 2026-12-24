@@ -11,24 +11,26 @@ import styles from "./business-profile.module.css";
 type Props = {
   business: Pick<Ownership, "id" | "title">;
   onContact: (event: "message" | "whatsapp") => void;
-  showContacts: () => void;
+  showContacts?: () => void;
   whatsapp?: string;
   revealWhatsApp?: () => void;
   busy: boolean;
+  trialMessage?: () => void;
   onPreview?: () => void;
 };
 
-export function BusinessMessage({ business, onContact, showContacts, whatsapp, revealWhatsApp, busy, onPreview }: Props) {
+export function BusinessMessage({ business, onContact, showContacts, whatsapp, revealWhatsApp, busy, trialMessage, onPreview }: Props) {
   const { customer, loading } = useSession();
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
-  const internal = Number.isSafeInteger(business.id) && business.id > 0;
+  const internal = !!trialMessage || Number.isSafeInteger(business.id) && business.id > 0;
   const hasWhatsApp = Boolean(whatsapp || revealWhatsApp);
   useLayoutEffect(() => { dialog.current?.close(); }, [business.id, customer?.id]);
 
   function openChat() {
     dialog.current?.close();
+    if (trialMessage) return trialMessage();
     const next = "/messages?business_id=" + business.id;
     if (!customer) return openLoginModal({ next });
     onContact("message");
@@ -37,7 +39,7 @@ export function BusinessMessage({ business, onContact, showContacts, whatsapp, r
 
   function open() {
     if (onPreview) return onPreview();
-    if (!hasWhatsApp && internal && customer) return openChat();
+    if (!hasWhatsApp && internal && (customer || trialMessage)) return openChat();
     dialog.current?.showModal();
   }
 
@@ -58,7 +60,7 @@ export function BusinessMessage({ business, onContact, showContacts, whatsapp, r
         {hasWhatsApp && internal && <p>Necə yazmaq istəyirsiniz?</p>}
         {internal && <button type="button" className={styles.chatOption} onClick={openChat}>
           <MessageCircle size={23} aria-hidden="true"/>
-          <span>Axtar.az-da yaz{!customer && <small>Hesabınıza daxil olun</small>}</span>
+          <span>Axtar.az-da yaz{!customer && !trialMessage && <small>Hesabınıza daxil olun</small>}</span>
           <ChevronRight size={18} aria-hidden="true"/>
         </button>}
         {whatsapp ? <a className={styles.chatOption} href={whatsapp} target="_blank" rel="noopener noreferrer"
@@ -66,7 +68,7 @@ export function BusinessMessage({ business, onContact, showContacts, whatsapp, r
           : revealWhatsApp && <button type="button" className={styles.chatOption} disabled={busy}
             onClick={() => { dialog.current?.close(); revealWhatsApp(); }}>{externalLabel}</button>}
         {!internal && !hasWhatsApp && <p>Bu bizneslə yazışma aktiv deyil.</p>}
-        {!hasWhatsApp && <button type="button" className={styles.contactLink}
+        {!hasWhatsApp && showContacts && <button type="button" className={styles.contactLink}
           onClick={() => { dialog.current?.close(); showContacts(); }}>Əlaqə məlumatları</button>}
       </div>
     </dialog>

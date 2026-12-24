@@ -1,20 +1,20 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import Link from "next/link";
 import { useSession } from "@/features/auth/session";
 import { favoriteLocation } from "./saved-lists";
 import { FollowedSellers } from "./seller-controls";
 import { Collections } from "./collections";
 import { SavedTracking } from "@/features/plus/saved-tracking";
+import { searchSubscriptionsEnabled } from "@/features/plus/availability";
 import { SavedSearches } from "./saved-searches";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useState } from "react";
 import { ListingCard } from "@/features/listings/listing-card";
 import type { Listing } from "@/features/listings/data";
-import { OwnershipCard } from "@/features/ownerships/ownership-card";
+import { BusinessCard } from "@/features/home/premium-businesses-carousel";
 import type { Ownership } from "@/features/ownerships/api";
-import { businessListingCount } from "@/features/ownerships/business-listing-count";
 import { PostCard } from "@/features/posts/post-card";
 import type { BlogPost } from "@/features/posts/api";
 import { useFavorites } from "./favorites-store";
@@ -26,6 +26,18 @@ const emptySections = {
   ownerships: { text: "Hələ biznes saxlamamısınız.", href: "/ownerships", label: "Bizneslərə bax" },
   posts: { text: "Hələ bloq yazısı saxlamamısınız.", href: "/posts", label: "Bloqlara bax" },
 } as const;
+
+function RemovalHint({ kind }: { kind: FavoriteKind }) {
+  return <p className={styles.removalHint}>
+    {kind === "ownerships" ? <>
+      <Check size={16} strokeWidth={2.5} aria-hidden="true"/>
+      <span>İzləməni dayandırmaq üçün <strong>«İzlənir»</strong> düyməsinə basın.</span>
+    </> : <>
+      <Heart size={15} fill="currentColor" aria-hidden="true"/>
+      <span>{kind === "products" ? "Elanı" : "Bloqu"} siyahıdan çıxarmaq üçün ürəyə basın.</span>
+    </>}
+  </p>;
+}
 
 const tabs = [
   { kind: "products", title: "Elanlar" },
@@ -40,11 +52,11 @@ type Rows = {
 };
 type Result = { viewKey: string; idsKey: string; data: Rows[FavoriteKind]; lastPage: number; error?: string };
 
-export function FavoritesPage({ localCatalog = [] }: { localCatalog?: Listing[] }) {
+export function FavoritesPage({ localCatalog = [], localPosts = [] }: { localCatalog?: Listing[]; localPosts?: BlogPost[] }) {
   const [kind, setKind] = useState<FavoriteKind>("products");
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
-  const { ids, localProducts, ready, removing, skipped, deferred } = useFavorites();
+  const { ids, localProducts, localPostIds, ready, removing, skipped, deferred } = useFavorites();
   const { customer,loading } = useSession();
   const [initialized,setInitialized]=useState(false);
   useEffect(()=>{
@@ -66,8 +78,14 @@ export function FavoritesPage({ localCatalog = [] }: { localCatalog?: Listing[] 
   const changePage = (value: number) => { navigate(kind, value); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const section = emptySections[kind];
   const lookup = new Map(localCatalog.map(item => [item.id, item]));
-  const savedLocal = localProducts.flatMap(id => lookup.get(id) ?? []);
-  const localCount = kind === "products" ? savedLocal.length : 0;
+  const postLookup = new Map(localPosts.map(item => [item.id, item]));
+  const local = {
+    products: localProducts.flatMap(id => lookup.get(id) ?? []),
+    posts: localPostIds.flatMap(id => postLookup.get(id) ?? []),
+    ownerships: [],
+  };
+  const savedLocal = local[kind];
+  const localCount = savedLocal.length;
   const pageSize = favoriteKinds[kind].pageSize;
   const remotePages = Math.ceil(ids[kind].length / pageSize);
   const localPages = Math.ceil(localCount / pageSize);
@@ -88,7 +106,7 @@ export function FavoritesPage({ localCatalog = [] }: { localCatalog?: Listing[] 
     fetch(`/api/favorites/${kind}?page=${pageNumber}`, { signal: controller.signal, cache: "no-store" })
       .then(async response => {
         const payload = await response.json();
-        if (!response.ok || !Array.isArray(payload.data)) throw new Error(payload.message || "Favoritlər yüklənmədi.");
+        if (!response.ok || !Array.isArray(payload.data)) throw new Error(payload.message || "Seçilmişlər yüklənmədi.");
         if (!controller.signal.aborted) setResult({ viewKey, idsKey, data: payload.data, lastPage: payload.lastPage });
       }).catch(error => {
         if (controller.signal.aborted) return;
@@ -110,13 +128,12 @@ export function FavoritesPage({ localCatalog = [] }: { localCatalog?: Listing[] 
   return <div className={`page-shell-wide ${styles.page}`}>
     <h1 className={styles.title}>Seçilmişlər</h1>
     {!loading && <p className={styles.deviceNote}>Seçilmişlər bu brauzerdə saxlanır. Eyni brauzeri işlədən digər şəxslər də siyahını görə bilər.</p>}
-    {kind === "ownerships" && <p className={styles.deviceNote}>Biznesi izləmək onu seçilmişlərə əlavə edir.</p>}
     {deferred>0 && <p role="status">Siyahı doludur. Əvvəlki siyahıdan {deferred} elan yer açılana qədər bu brauzerdə ayrıca saxlanır.</p>}
     {skipped>0 && <p role="status">Əvvəlki siyahıda {skipped} elan artıq əlçatan deyil.</p>}
     <FollowedSellers />
     <SavedTracking />
     {!loading && <Collections key={"collection-"+(customer?.id || "guest")} owner={customer?.id}/>}
-    {!loading && <SavedSearches key={customer?.id || "guest"} owner={customer?.id}/>}
+    {searchSubscriptionsEnabled && !loading && <SavedSearches key={customer?.id || "guest"} owner={customer?.id}/>}
     <div className={styles.tabs} role="tablist" aria-label="Seçilmişlər">
       {tabs.map((tab, index) => <button type="button" key={tab.kind} role="tab" aria-selected={kind === tab.kind}
         tabIndex={kind === tab.kind ? 0 : -1}
@@ -129,28 +146,25 @@ export function FavoritesPage({ localCatalog = [] }: { localCatalog?: Listing[] 
           if (target !== index) navigate(tabs[target].kind, 1);
         }}
         className={kind === tab.kind ? styles.activeTab : ""} onClick={() => { if (tab.kind !== kind || page !== 1) navigate(tab.kind, 1); }}>
-        {tab.title}<span>{ready ? (tab.kind === "products" ? savedLocal.length : 0) + ids[tab.kind].filter(id => !removals.has(`${tab.kind}:${id}`)).length : "–"}</span>
+        {tab.title}<span>{ready ? local[tab.kind].length + ids[tab.kind].filter(id => !removals.has(`${tab.kind}:${id}`)).length : "–"}</span>
       </button>)}
     </div>
-    {!current && <LoadingSpinner label="Favoritlər yüklənir" size="page"/>}
+    {!current && <LoadingSpinner label="Seçilmişlər yüklənir" size="page"/>}
     {current?.error && <div role="alert"><p>{current.error}</p><button type="button" onClick={() => setRetry(value => value + 1)}>Yenidən cəhd et</button></div>}
+    {current && items.length > 0 && <RemovalHint kind={kind}/>}
     {current && (items.length === 0
       ? !current.error && showEmpty && <div className={styles.empty}>
           <p role="status">{visibleIds.size === 0 ? section.text : "Saxladığınız məzmun artıq əlçatan deyil."}</p>
           <Link href={section.href} className={styles.browse}>{section.label}</Link>
         </div>
       : kind === "products" ? <div className={`${styles.grid} listing-grid feed-grid`}>
-        {(items as Listing[]).map(listing => <ListingCard key={listing.id} listing={listing} favoriteRemoval/>)}
-      </div> : kind === "ownerships" ? <div className={`${styles.grid} business-grid`}>
-        {(items as Ownership[]).map(business => <OwnershipCard key={business.id} favoriteRemoval ownership={{
-          id: String(business.id), name: business.title, count: String(businessListingCount(business)),
-          image: business.cover_image || business.images?.[0] || business.main_image || "",
-          avatar: business.main_image || business.main_image_full || undefined,
-        }}/>)}
+        {(items as Listing[]).map(listing => <ListingCard key={listing.id} listing={listing}/>)}
+      </div> : kind === "ownerships" ? <div className="business-grid directory-business-grid bcard-grid">
+        {(items as Ownership[]).map(business => <BusinessCard key={business.id} business={business} showcase/>)}
       </div> : <div className={`${styles.grid} ${styles.blogGrid}`}>
-        {(items as BlogPost[]).map(post => <PostCard key={post.id} post={post} favoriteRemoval/>)}
+        {(items as BlogPost[]).map(post => <PostCard key={post.id} post={post}/>)}
       </div>)}
-    {current && (lastPage > 1 || pageNumber > 1) && <nav className={styles.pagination} aria-label="Favorit səhifələri">
+    {current && (lastPage > 1 || pageNumber > 1) && <nav className={styles.pagination} aria-label="Seçilmişlərin səhifələri">
       <button type="button" disabled={pageNumber <= 1} onClick={() => changePage(pageNumber - 1)}><ChevronLeft size={17}/>Əvvəlki</button>
       <span className={styles.pageInfo}><b>{pageNumber}</b> / {lastPage}</span>
       <button type="button" disabled={pageNumber >= lastPage} onClick={() => changePage(pageNumber + 1)}>Növbəti<ChevronRight size={17}/></button>

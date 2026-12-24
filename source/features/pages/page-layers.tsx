@@ -1,13 +1,25 @@
+import { webAddress } from "../web-address";
 import type { PageLayer } from "./api";
 import { pageHtml, pageUrl } from "./page-content";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
-const embedUrl = (url: string) => {
-  const youtube = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);
-  if (youtube) return `https://www.youtube.com/embed/${youtube[1]}`;
-  const vimeo = url.match(/vimeo\.com\/(\d+)/);
-  return vimeo ? `https://player.vimeo.com/video/${vimeo[1]}` : null;
-};
+function embedUrl(value: string) {
+  const url = webAddress(value);
+  if (!url) return null;
+  const host = url.hostname;
+  if (host === "vimeo.com" || host.endsWith(".vimeo.com")) {
+    const id = url.pathname.match(/^\/(\d+)(?:\/|$)/)?.[1];
+    return id ? `https://player.vimeo.com/video/${id}` : null;
+  }
+
+  let id: string | null | undefined;
+  if (host === "youtu.be" || host === "www.youtu.be") {
+    id = url.pathname.split("/")[1];
+  } else if (host === "youtube.com" || host.endsWith(".youtube.com")) {
+    id = url.pathname === "/watch" ? url.searchParams.get("v") : url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1];
+  }
+  return id && /^[\w-]{6,}$/.test(id) ? `https://www.youtube.com/embed/${id}` : null;
+}
 
 /** Shared by the full page and the mobile information menu. */
 export function PageLayers({ layers }: { layers: PageLayer[] }) {

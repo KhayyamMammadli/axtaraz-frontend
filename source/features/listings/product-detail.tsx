@@ -12,6 +12,8 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Copy,
+  Phone,
   Link2,
   Share2,
   Eye,
@@ -172,6 +174,12 @@ function PurchaseFacts({ listing, mobile = false }: { listing: Listing; mobile?:
   );
 }
 
+function listingPhoneHref(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  if (!digits) return "";
+  return `tel:+${digits.startsWith("0") ? `994${digits.slice(1)}` : digits}`;
+}
+
 export function ProductDetail({
   draft = false,
   sample,
@@ -294,13 +302,15 @@ export function ProductDetail({
   const [revealedPhone, setRevealedPhone] = useState("");
   const [phoneBusy, setPhoneBusy] = useState(false);
   const [phoneError, setPhoneError] = useState("");
-  useEffect(() => { setRevealedPhone(""); setPhoneError(""); }, [listing.id]);
+  const [phoneVisible, setPhoneVisible] = useState(false);
+  useEffect(() => {
+    setRevealedPhone("");
+    setPhoneError("");
+    setPhoneVisible(false);
+  }, [listing.id]);
   const phone = listing.phone || revealedPhone;
   const hasPhone = Boolean(phone) || Boolean(listing.hasPhone && !draft && !sample && (profileContactId || /^[1-9]\d*$/.test(listing.id)));
-  const digits = phone.replace(/\D/g, "");
-  const phoneHref = digits
-    ? `tel:+${digits.startsWith("994") ? digits : digits.startsWith("0") ? `994${digits.slice(1)}` : digits}`
-    : "";
+  const phoneHref = listingPhoneHref(phone);
   const messageHref = profileContactId
     ? `/ownerships/${profileContactId}#business-contact`
     : listingChatLink(listing.id, listing.slug);
@@ -310,8 +320,28 @@ export function ProductDetail({
     { label: "Şəhər", value: listing.location },
     { label: "Metro", value: listing.subway },
   ].filter((item) => item.value);
-  const [phoneVisible, setPhoneVisible] = useState(false);
-  const actions = (mobile = false) => sample ? null : own ? (
+
+  async function revealPhone(call: boolean) {
+    if (phoneBusy) return;
+    let shown = phone;
+    if (!shown) {
+      setPhoneBusy(true);
+      setPhoneError("");
+      const result = profileContactId
+        ? await revealContact("ownership", profileContactId)
+        : await revealContact("product", Number(listing.id));
+      setPhoneBusy(false);
+      if ("error" in result) return setPhoneError(result.error);
+      shown = result.phones[0]?.display ?? "";
+      if (!listingPhoneHref(shown)) return setPhoneError("Nömrə tapılmadı.");
+      setRevealedPhone(shown);
+    }
+    if (!call) setPhoneVisible(true);
+    recordListingContact(listing.id, call ? "call_click" : "phone_reveal");
+    if (call) window.location.href = listingPhoneHref(shown);
+  }
+
+  const actions = (mobile = false) => sample || draft ? null : own ? (
     <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Elanı idarə et">
       <Link href={`/ad/create?type=${listing.adType || "offer"}&edit=${encodeURIComponent(listing.id)}`}>
         <Pencil size={17} />
@@ -328,29 +358,8 @@ export function ProductDetail({
     <ProductContact phone={phone} phoneHref={phoneHref} messageHref={messageHref} messageLabel={profileContactId ? "Əlaqə saxla" : undefined} mobile={mobile}
       available={hasPhone} busy={phoneBusy} error={phoneError}
       revealed={phoneVisible}
-      onReveal={async (call) => {
-        if (phoneBusy) return;
-        let shown = phone;
-        if (!shown) {
-          setPhoneBusy(true);
-          setPhoneError("");
-          const result = profileContactId
-            ? await revealContact("ownership", profileContactId)
-            : await revealContact("product", Number(listing.id));
-          setPhoneBusy(false);
-          if ("error" in result) return setPhoneError(result.error);
-          if (!result.phones[0]) return setPhoneError("Nömrə tapılmadı.");
-          shown = result.phones[0].display;
-          setRevealedPhone(shown);
-        }
-        setPhoneVisible(true);
-        if (!draft) recordListingContact(listing.id, call ? "call_click" : "phone_reveal");
-        if (call) {
-          const number = shown.replace(/\D/g, "");
-          window.location.href = `tel:+${number.startsWith("994") ? number : number.startsWith("0") ? `994${number.slice(1)}` : number}`;
-        }
-      }}
-      onCall={() => { if (!draft) recordListingContact(listing.id, "call_click"); }} />
+      onReveal={revealPhone}
+      onCall={() => recordListingContact(listing.id, "call_click")} />
   );
   const menuRoot = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -623,6 +632,26 @@ export function ProductDetail({
               {actions()}
               {!sample && <SellerProfile key={listing.seller?.href} seller={listing.seller} own={own || draft}
                 fallbackName={listing.sellerName || "Elan sahibi"} />}
+              {!draft && !sample && !own && hasPhone && (
+                <div className={styles.mobileSellerPhone} aria-live="polite">
+                  {phoneVisible && phoneHref ? (
+                    <>
+                      <a href={phoneHref} onClick={() => recordListingContact(listing.id, "call_click")}>
+                        <Phone size={17} aria-hidden="true" />
+                        <bdi dir="ltr">{phone}</bdi>
+                      </a>
+                      <button type="button" aria-label="Nömrəni kopyala" onClick={() => void copyText(phone)}>
+                        <Copy size={17} aria-hidden="true" />
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => void revealPhone(false)} disabled={phoneBusy} aria-busy={phoneBusy}>
+                      <Phone size={17} aria-hidden="true" />
+                      {phoneBusy ? "Yüklənir…" : "Nömrəni göstər"}
+                    </button>
+                  )}
+                </div>
+              )}
             </section>
             {(hasCoordinates || listing.address || listing.location || listing.subway) && (
               <section className={styles.address}>

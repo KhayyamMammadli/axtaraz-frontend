@@ -1,34 +1,70 @@
 "use client";
 
+import { textFields } from "@/components/text-field";
 import { ImagePicker } from "@/features/uploads/image-picker";
-import { PublicPreview } from "@/components/public-preview";
+import { PreviewFrame, PublicPreview } from "@/components/public-preview";
+import { ProfileBrandEditor } from "./profile-brand-editor";
 import { ScheduleEditor } from "./schedule-editor";
 import { overlappingDays, type Schedule } from "./business-schedule";
+import { initialAreas, primaryCategory } from "./business-areas";
+import { SectorPicker } from "./sector-picker";
+import { PortfolioFields } from "./sector-setup";
+import { blockKeys } from "./business-form";
+import { validWork } from "./sector-portfolio";
+import { areaTitle, changeAreas, sectorOf } from "./sector-selection";
+import { defaultMenu, menuKey, type MenuSettings } from "./profile-menu";
+import { storefrontKey } from "./storefront";
+import { ActivitySummary, FormNavigation } from "./business-form-navigation";
+import { saveMenu } from "./profile-menu-editor";
 import { BusinessProfile } from "./business-profile";
 
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession, refreshSession } from "@/features/auth/session";
 import { openLoginModal } from "@/features/auth/login-modal-store";
+import { PackageSample } from "./package-sample";
+import { PackageSwitcher } from "./package-switcher";
+import { PackageExample } from "./package-example";
+import { plans as catalogPlans, packageQuotes, type PackageQuote } from "./package-match";
+import { blankTrialFields, extraFields } from "./package-trial-form";
+import { TrialProvider, useTrial, withTrial } from "./package-trial";
+import { hasBlock, profileForPlan } from "./package-profile";
+import { trialOffer, offerHref, readOffer, type DraftOffer } from "./package-draft";
+import { OfferSummary } from "./offer-summary";
+import { IncludedServices } from "./package-services";
+import { BusinessDialog } from "./business-dialog";
+import { OfferReview } from "./offer-review";
 import { BusinessLanding } from "./business-landing";
 import { businessSelectionHref, planName, type BusinessSelection } from "./business-landing-selection";
-import { CustomSelect } from "@/components/custom-select";
 import { socialLink } from "./social-links";
+import { socialLabels } from "./profile-revision";
+import { editableWorks } from "./sector-portfolio";
+import { publicPortfolio } from "./portfolio";
+import { extraIssue, initialForm, localChanges, pendingSocials, networks, scheduleFor, type Editing, type Picture } from "./business-form";
+import { isDraftId, saveForm } from "./business-form-store";
+import { useBusinessChanges } from "./business-form-review";
+import { discoveryFeatures, questionIssue } from "./business-discovery";
+import { BusinessDiscovery, QuestionsPreview } from "./business-discovery-fields";
+import { draftTabs, DraftSections, FormSections } from "./business-form-sections";
+import formStyles from "./business-form.module.css";
 import { BusinessTextFields } from "./business-text-fields";
 import { EditorPreview } from "@/components/editor-preview";
 import { ArrowLeft, ArrowRight, ImageIcon, Trash2, X } from "lucide-react";
+import { activeSubdomainPlan, offersSubdomain } from "./subdomain-policy";
 import { businessPlanLook, enabledFeatures, planPrice } from "./business-plans";
 import { BusinessPackageIcon } from "./business-package-icon";
 import { featureLabel, formatAzn, packageFeature, packageGalleryLimit, type PaymentRequest } from "@/features/payments/api";
 import { useBusinessPackages } from "@/features/payments/use-business-packages";
 import { PaymentFlow } from "@/features/payments/payment-flow";
-import { ReorderButtons, useDragReorder } from "@/features/uploads/use-drag-reorder";
+import { PhotoGrid, PhotoTools, usePhotoRotation } from "@/features/uploads/photo-editor";
+import { pictureKey } from "./section-options";
 import { useBusinessOptions } from "./use-business-options";
 import { useOwnershipFormOptions } from "./use-ownership-form-options";
+import { useSubdomain } from "./use-subdomain";
 import { checkBusinessSubdomain } from "./check-subdomain";
-import { profileTemplate, businessMenuLabels, maxBusinessTraceFiles, subdomainPattern } from "./create-fields";
+import { businessMenuLabels, maxBusinessTraceFiles, subdomainPattern } from "./create-fields";
 import { useUploadTrace } from "@/features/uploads/use-upload-trace";
 import { CityMetroFields } from "@/features/listings/city-metro-fields";
 import { AddressPicker, type Coordinates } from "@/features/listings/address-picker";
@@ -36,14 +72,38 @@ import { uploadImage } from "@/features/uploads/upload-image";
 import { maxTempImageBytes } from "@/features/uploads/image-file-name";
 import editor from "@/components/editor-layout.module.css";
 import styles from "./business-editor.module.css";
-import { BusinessConfigPreview } from "./business-config-preview";
-import { businessDays, businessPhoneNumber } from "./business-contact";
+import { isAcademy } from "./business-cards";
+import { academyCover } from "@/app/ownerships/aveo-academy/cover";
+import { birlikCover } from "@/app/ownerships/birlik/cover";
+import { businessDays, businessPhoneNumber, businessWhatsApp, isBirlik, telegramHandle } from "./business-contact";
 
-type Picture = { id: string; url: string; name: string; file?: File; uploadedName?: string };
 
 const reviewLabel = "Məlumatları yoxla";
 
-export function BusinessEditorEntry(selection: BusinessSelection) {
+type Entry = BusinessSelection & { previewSample?: boolean; draftId?: string };
+
+export function BusinessEditorEntry(selection: Entry) {
+  if (selection.offer === undefined) return <ActiveBusinessEditor {...selection}/>;
+  const draft = readOffer(selection);
+  if (!draft?.plan.ids.size) return <p className={styles.message}>Paket seçimini yoxlayın. <Link href="/ownerships/create">Paketlərə qayıt</Link></p>;
+  return <DraftEditor {...selection} draft={draft}/>;
+}
+
+function DraftEditor(props: Entry & { draft: DraftOffer }) {
+  const id = useSearchParams().get("draft");
+  if (!id) return <TrialEditor key={props.draft.back} {...props}/>;
+  if (!isDraftId(id)) return <p className={styles.message}>Qaralamanın linki yanlışdır. <Link href="/ownerships/create">Paketlərə qayıt</Link></p>;
+  return <TrialProvider draftId={id}><TrialEditor key={props.draft.back} {...props} draftId={id}/></TrialProvider>;
+}
+
+// The editor initializes its fields once. Wait for local files before mounting it.
+function TrialEditor(props: Entry & { draft: DraftOffer }) {
+  const { status } = useTrial();
+  if (status === "loading") return <LoadingSpinner label="Qaralama açılır"/>;
+  return <BusinessEditor {...props}/>;
+}
+
+function ActiveBusinessEditor(selection: BusinessSelection) {
   const { customer, loading, error } = useSession();
   const next = businessSelectionHref(selection.initialPlan, selection.initialPeriod, true);
   useEffect(() => {
@@ -55,51 +115,100 @@ export function BusinessEditorEntry(selection: BusinessSelection) {
   return <BusinessEditor key={customer.id} {...selection}/>;
 }
 
-export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection) {
+export function BusinessEditor({ initialPlan, initialPeriod, edit: original, draft: initialOffer, previewSample, draftId, onApprove }: Entry & { onApprove?: () => Promise<string | undefined>; edit?: Editing; draft?: DraftOffer }) {
+  const { trial, status, returnChoice, update: updateTrial } = useTrial();
+  const restored = initialOffer && !original ? trial?.fields : undefined;
+  const [approving, setApproving] = useState(false);
+  const [sample, setSample] = useState(!!initialOffer && !!previewSample);
+  const [panel, setPanel] = useState<"studio" | "review">();
+  const [draft, setDraft] = useState(initialOffer);
+  function changeOffer(plan: PackageQuote) {
+    if (plan.slug === draft?.plan.slug && plan.days === draft.plan.days) return;
+    const offer = trialOffer;
+    const href = (details: boolean) => offerHref(plan.slug, plan.days, details);
+    if (returnChoice) returnChoice.current = { initialPlan: plan.slug, initialPeriod: plan.days, offer };
+    setDraft({ plan, back: href(false) });
+    setPlanId(plan.slug);
+    setPeriod(plan.days);
+    setMessage("");
+    setToast(null);
+    if (offersSubdomain(plan.slug) !== allowSubdomain) addressCheck.reset();
+    window.history.replaceState(null, "", href(true) + (draftId ? "&draft=" + draftId : ""));
+  }
+  const includes = (id: number) => !draft || draft.plan.ids.has(id);
+  const brand = original && (isAcademy(original.source) ? academyCover : isBirlik(original.source) ? birlikCover : undefined);
+  const [edit] = useState(() => original && ({
+    ...original,
+    source: brand ? { ...original.source, cover_image_full: brand.image } : original.source,
+    settings: initialAreas(original.source, original.settings, original.draft?.data?.category),
+  }));
+  const [initial] = useState(() => withTrial(initialForm(edit), initialOffer && !edit ? trial : null));
+  const [blocks, setBlocks] = useState(initial.blocks);
+  const [savedWorks] = useState(() => edit ? editableWorks(publicPortfolio(edit.source)) : []);
   const router = useRouter();
   const options = useOwnershipFormOptions();
-  const categories = options.data?.categories.map(({ id, title }) => ({ value: String(id), label: title })) ?? [];
   const cities = useBusinessOptions("cities");
-  const { traceId, error: traceError, retry: retryTrace } = useUploadTrace();
+  const { traceId, error: traceError, retry: retryTrace } = useUploadTrace(!edit && !draft);
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
   const [planId, setPlanId] = useState(initialPlan);
   const [changingPlan, setChangingPlan] = useState(false);
   const [period, setPeriod] = useState(initialPeriod);
-  const [data, setData] = useState({ category: "", city: "", subway: "", name: "", slogan: "", about: "", phone: "", subdomain: "", address: "", instagram: "" });
-  const [template, setTemplate] = useState("");
-  const [menuLinks, setMenuLinks] = useState<string[]>(Object.keys(businessMenuLabels));
-  const [domainStatus, setDomainStatus] = useState<{ name: string; message: string; available?: boolean }>();
-  const [alternatives, setAlternatives] = useState<{ name: string; choices: string[] }>();
-  const subdomain = data.subdomain.trim().toLowerCase();
+  const [data, setData] = useState(initial.data);
+  const { customer } = useSession();
+  const [home, setHome] = useState(edit?.home ?? restored?.home);
+  const [setup, setSetup] = useState<MenuSettings>(edit?.settings ?? restored?.setup ?? defaultMenu);
+  const areas = setup.areas ?? [];
+  const primary = areas[0];
+  const categoryId = primaryCategory(primary);
+  const birlik = !!edit && isBirlik(edit.source);
+  const [menuLinks, setMenuLinks] = useState<string[]>(edit?.base.menu ?? restored?.menuLinks ?? Object.keys(businessMenuLabels));
+  const allowSubdomain = draft ? includes(69) : edit ? activeSubdomainPlan(edit.source.package) : offersSubdomain(planId);
+  const subdomain = allowSubdomain ? data.subdomain.trim().toLowerCase() : "";
+  const unchangedDomain = !!edit && subdomain === edit.source.subdomain?.toLowerCase();
+  const addressCheck = useSubdomain(subdomain, unchangedDomain);
+  function enterSubdomain(input: string) {
+    const value = input.toLowerCase().trim();
+    if (value === data.subdomain) return;
+    if (message === addressCheck.message) { setMessage(""); setToast(null); }
+    addressCheck.reset();
+    setData(current => ({ ...current, subdomain: value }));
+  }
+  // The API still requires a layout ID. Activity-specific navigation is independent of it.
+  const selectedTemplate = initial.template || (options.data?.templates.includes("default") ? "default" : options.data?.templates[0]) || "";
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(initial.coordinates);
+  const [pictures, setPictures] = useState(initial.pictures);
+  const [selectedDays, setSelectedDays] = useState<number[]>(edit?.base.days ?? restored?.selectedDays ?? []);
+  const [schedule, setSchedule] = useState<Schedule>(initial.schedule);
   useEffect(() => {
-    if (!subdomainPattern.test(subdomain)) return;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      void checkBusinessSubdomain(subdomain, controller.signal).then(result => {
-        if (controller.signal.aborted) return;
-        setDomainStatus({ name: subdomain, ...result });
-        if (result.available) return;
-        const candidates = ["az", "01"].map(suffix => subdomain.slice(0, 28) + suffix).filter(name => name !== subdomain);
-        void Promise.all(candidates.map(async name => {
-          const check = await checkBusinessSubdomain(name, controller.signal).catch(() => null);
-          return check?.available ? [name] : [];
-        })).then(choices => {
-          if (!controller.signal.aborted) setAlternatives({ name: subdomain, choices: choices.flat() });
-        });
-      }).catch(error => {
-        if (!controller.signal.aborted) setDomainStatus({ name: subdomain, message: error.message });
-      });
-    }, 400);
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, [subdomain]);
-  const selectedTemplate = template || options.data?.templates[0] || "";
-  const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
-  const [pictures, setPictures] = useState<{ logo: Picture[]; cover: Picture[]; gallery: Picture[] }>({ logo: [], cover: [], gallery: [] });
-  const [selectedDays, setSelectedDays] = useState<number[]>([]);
-  const [schedule, setSchedule] = useState<Schedule>({ timezone: "Asia/Baku" });
+    if (!draft || sample) return;
+    const { name, slogan, about } = data;
+    const fields = extraFields({ data, blocks, coordinates, schedule, selectedDays, menuLinks, setup, home });
+    const gallery = pictures.gallery.flatMap(item => item.file ? [item.file] : []);
+    updateTrial({ name, slogan, about, logo: pictures.logo[0]?.file, cover: pictures.cover[0]?.file, gallery, fields }, draft.plan);
+  }, [draft, sample, data, pictures, blocks, coordinates, schedule, selectedDays, menuLinks, setup, home, updateTrial]);
+
+  function clearTrial() {
+    if (!window.confirm("Bu brauzerdə saxlanmış biznes məlumatları və şəkillər silinsin? Paket seçiminiz qalacaq.")) return;
+    const empty = blankTrialFields();
+    setData(empty.data);
+    setBlocks(empty.blocks);
+    setCoordinates(null);
+    setSchedule(empty.schedule);
+    setSelectedDays([]);
+    setMenuLinks(empty.menuLinks);
+    setSetup(empty.setup);
+    setHome(undefined);
+    urls.current.forEach(url => URL.revokeObjectURL(url));
+    urls.current.clear();
+    setPictures({ logo: [], cover: [], gallery: [] });
+    setMessage("");
+  }
   const workDays = (options.data?.week_days ?? []).filter(day => selectedDays.includes(day.id));
   const phone = businessPhoneNumber(data.phone);
+  const whatsapp = businessWhatsApp(data.whatsapp);
+  const suggestions = pendingSocials(edit);
+  const [savedPictures] = useState(() => edit && initialForm({ ...edit, draft: undefined }).pictures);
   const [message, setMessage] = useState("");
   const [toast, setToast] = useState<{ text: string } | null>(null);
   function reportError(text: string) {
@@ -115,21 +224,58 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
   useEffect(() => { if (loadError) setToast({ text: loadError }); }, [loadError]);
 
   const urls = useRef(new Set<string>());
-  useEffect(() => { const current = urls.current; return () => current.forEach(url => URL.revokeObjectURL(url)); }, []);
+  useEffect(() => {
+    const current = urls.current;
+    const restored = { ...initial.pictures };
+    for (const key of ["logo", "cover", "gallery"] as const) {
+      restored[key] = restored[key].map(item => {
+        if (!item.file) return item;
+        const url = URL.createObjectURL(item.file);
+        current.add(url);
+        return { ...item, url };
+      });
+    }
+    setPictures(restored);
+    return () => { current.forEach(url => URL.revokeObjectURL(url)); current.clear(); };
+  }, [initial]);
   // Packages come from the API: prices per period, features (own + inherited from the parent packages), notice
   const packages = useBusinessPackages();
   const plans = packages.plans;
-  const chosenPlan = plans.find(item => item.slug === planId);
+  const chosenPlan = draft ? undefined : edit ? plans.find(item => item.id === edit.source.package?.id) : plans.find(item => item.slug === planId);
+  const packageName = (chosenPlan?.slug ?? edit?.source.package?.title ?? edit?.source.level ?? planId).trim().toLowerCase();
+  const allowBrand = draft ? includes(77) : packageName === "enterprise" && (!edit || activeSubdomainPlan(edit.source.package));
+  const branchLimit = draft?.plan.branches ?? catalogPlans.find(plan => plan.slug === (packageName === "biznes" ? "business" : packageName))?.branches;
+  const discovery = discoveryFeatures(chosenPlan?.slug ?? (edit ? edit.source.package?.title ?? edit.source.level : planId), draft?.plan.ids);
   const activePeriod = period;
   const price = planPrice(chosenPlan, activePeriod);
   const periods = [...new Set(plans.flatMap(item => item.prices.map(entry => entry.days)))].sort((a, b) => a - b);
-  const allowSocials = packageFeature(chosenPlan, "social_links")?.value === "1";
+  const allowSocials = draft ? includes(12) : edit?.social ?? (packageFeature(chosenPlan, "social_links")?.value === "1");
   // Gallery limit is the rule of the chosen package (its `gallery` feature), not a fixed number
   const planGalleryLimit = packageGalleryLimit(chosenPlan);
   const [paying, setPaying] = useState(false);
   const createdId = useRef(0);
   const galleryLimit = Math.min(planGalleryLimit, maxBusinessTraceFiles - 1 - pictures.cover.length);
-  const field = (key: keyof typeof data) => ({value:data[key],onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>) => setData(current => ({...current,[key]:event.target.value}))});
+  const form = { data, blocks, schedule, template: initial.template, coordinates, pictures };
+  const changes = useBusinessChanges(edit, form, initial, selectedDays, menuLinks, setup, home);
+  const rotation = usePhotoRotation([...pictures.logo, ...pictures.cover, ...pictures.gallery], (before, after) => {
+    const kind = pictures.logo.includes(before) ? "logo" : pictures.cover.includes(before) ? "cover" : "gallery";
+    urls.current.add(after.url);
+    setPictures(current => ({ ...current, [kind]: current[kind].map(item => item.id === before.id ? after : item) }));
+    releasePicture(before);
+    if (kind !== "gallery") return;
+    const oldKey = pictureKey(before);
+    const image = pictureKey(after);
+    setBlocks(current => {
+      const next = { ...current };
+      for (const key of blockKeys) next[key] = current[key].map(row => row.image === oldKey ? { ...row, image } : row);
+      return next;
+    });
+    setSetup(current => ({ ...current, works: (current.works ?? savedWorks).map(row =>
+      row.image === oldKey ? { ...row, image } : row) }));
+  }, maxTempImageBytes, 3 * 1024);
+  const submitDisabled = !!rotation.busy || (!draft && (edit ? changes.busy || !changes.dirty : !traceId || submitting || !price));
+  const buttonLabel = onApprove ? "Dəyişiklikləri yoxla" : draft ? "Seçimi yoxla" : submitting ? "Göndərilir…" : edit ? "Dəyişiklikləri yoxla" : reviewLabel;
+  const field = textFields(data, setData);
   function selectPlan(slug: string, days: number) {
     const next = plans.find(item => item.slug === slug);
     if (submitLock.current || !next || !planPrice(next, days)) return;
@@ -157,13 +303,30 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
       if(added.length >= limit) {error = `Maksimum ${kind === "gallery" ? galleryLimit : 1} şəkil seçə bilərsiniz.`;break;}
       const url=URL.createObjectURL(file);urls.current.add(url);added.push({id:crypto.randomUUID(),url,name:file.name,file});
     }
-    if(added.length) { if(kind !== "gallery") pictures[kind].forEach(picture => {URL.revokeObjectURL(picture.url);urls.current.delete(picture.url);});setPictures(current => ({...current,[kind]:kind === "gallery" ? [...current.gallery,...added] : added})); }
+    if (added.length) {
+      if (kind !== "gallery") pictures[kind].forEach(releasePicture);
+      setPictures(current => ({ ...current, [kind]: kind === "gallery" ? [...current.gallery, ...added] : added }));
+    }
     if (error) reportError(error);
     else setMessage("");
   }
-  /** Dragging a gallery picture changes only its index in the array; `images` of the payload is sent in this order */
-  const galleryOrder = useDragReorder(pictures.gallery, next => setPictures(current => ({ ...current, gallery: next })), submitting);
-  function remove(kind:keyof typeof pictures,picture:Picture) {URL.revokeObjectURL(picture.url);urls.current.delete(picture.url);setPictures(current => ({...current,[kind]:current[kind].filter(item=>item.id!==picture.id)}));}
+  function releasePicture(picture: Picture) {
+    if (urls.current.delete(picture.url)) URL.revokeObjectURL(picture.url);
+  }
+  function remove(kind: keyof typeof pictures, picture: Picture) {
+    releasePicture(picture);
+    setPictures(current => ({ ...current, [kind]: current[kind].filter(item => item.id !== picture.id) }));
+  }
+  function resetMedia(kind: "logo" | "cover") {
+    const original = savedPictures?.[kind] ?? [];
+    if (!pictures[kind].length && !original.length) return null;
+    if (pictures[kind][0]?.id === original[0]?.id) return null;
+    return <button type="button" className={formStyles.inlineAction} onClick={() => {
+      pictures[kind].forEach(releasePicture);
+      setPictures(current => ({ ...current, [kind]: original }));
+    }}>{original.length ? (kind === "logo" ? "Əvvəlki loqonu qaytar" : "Əvvəlki örtüyü qaytar") :
+      (kind === "logo" ? "Loqonu sil" : "Örtüyü sil")}</button>;
+  }
   /** Checks of the form which need no request; the values the create request sends, or null (the error is shown) */
   function checkedFields() {
     if (!traceId) { reportError("Yükləmə sessiyasının hazırlanmasını gözləyin və ya yenidən cəhd edin."); return null; }
@@ -180,19 +343,17 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
       reportError(`Bir yükləmə sessiyasında maksimum ${maxBusinessTraceFiles} şəkil ola bilər.`);
       return null;
     }
-    if (!subdomainPattern.test(subdomain)) { reportError("Düzgün subdomen daxil edin."); return null; }
+    if (allowSubdomain && !subdomainPattern.test(subdomain)) { reportError("Düzgün subdomen daxil edin."); return null; }
     if (!data.name.trim() || !data.slogan.trim() || !data.about.trim()) {
       reportError("Biznes adı, sloqan və fəaliyyət barədə məlumatı daxil edin.");
       return null;
     }
 
-    if (allowSocials && data.instagram.trim() && !socialLink("instagram", data.instagram)) {
-      reportError("Instagram istifadəçi adını və ya profil keçidini yoxlayın.");
+    if (!categoryId || !options.data?.categories.some(row => row.id === categoryId)) {
+      reportError("Əsas fəaliyyət sahəsi hazırda əlçatan deyil. Başqa sahə seçin və ya yenidən cəhd edin.");
       return null;
     }
-    const categoryId = Number(data.category);
-    if (!categories.some(option => option.value === data.category)) { reportError("Kateqoriya seçin."); return null; }
-    if (!options.data?.templates.includes(selectedTemplate)) { reportError("Biznes şablonunu seçin."); return null; }
+    if (!options.data?.templates.includes(selectedTemplate)) { reportError("Səhifə məlumatlarını yükləmək alınmadı. Yenidən cəhd edin."); return null; }
     const weekDays = businessDays(workDays.map(day => day.id));
     if (!weekDays.length) { reportError("Ən azı bir iş günü seçin."); return null; }
     const mobile = phone;
@@ -200,10 +361,61 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
     return { categoryId, weekDays, mobile, plan: chosenPlan, days: activePeriod, menu: options.data.menu_links.filter(section => menuLinks.includes(section)) };
   }
 
-  // Review first. No upload or business creation until the user confirms the notice.
+  function reviewIssue() {
+    if (includes(55) && branchLimit != null && blocks.branches.length > Math.max(branchLimit, edit ? initial.blocks.branches.length : 0))
+      return "Bu paketdə " + branchLimit + " filial göstərmək olar. Filial sayını azaldın və ya paketi dəyişin.";
+    if (includes(20) && setup.works?.some(row => !validWork(row))) return "Portfolioda müştərini, razılığı, layihəni və görülən işi yoxlayın.";
+    const issueRow = discovery.faq && questionIssue(blocks.faq);
+    if (issueRow) return issueRow.message;
+    if (allowSubdomain && !unchangedDomain && (!draft || subdomain) && addressCheck.status !== "free")
+      return addressCheck.message;
+    if (!draft) return;
+    const enabled = { ...blocks };
+    for (const key of blockKeys) if (!hasBlock(key, draft.plan.ids)) enabled[key] = [];
+    return extraIssue(data, enabled, selectedDays, schedule, allowSocials);
+  }
+
+  // Check again after an inline switch: different plans enable different fields.
   function submit(event:FormEvent) {
     event.preventDefault();
-    if (submitLock.current || !checkedFields()) return;
+    if (rotation.busy) return;
+    const problem = reviewIssue();
+    if (problem) {
+      const issueRow = discovery.faq && questionIssue(blocks.faq);
+      if (issueRow && issueRow.message === problem) {
+        const field = document.getElementById("faq-" + issueRow.index + "-" + issueRow.field);
+        const section = field?.closest("details");
+        if (section) section.open = true;
+        field?.focus();
+      } else if (problem === addressCheck.message) document.getElementById("business-subdomain")?.focus();
+      return reportError(problem);
+    }
+    if (draft) {
+      if (onApprove && !data.name.trim()) return reportError("Biznesin adını yazın.");
+      if (sample) showForm();
+      setPanel("review");
+      return;
+    }
+    if (submitLock.current || submitDisabled) return;
+    // Allow unrelated edits to legacy profiles that have no identifiable area yet.
+    if (!categoryId && (!edit || edit.settings.areas?.length || areas.length)) {
+      reportError("Fəaliyyət sahəsini seçin.");
+      document.getElementById("business-activities")?.focus();
+      return;
+    }
+    const issue = extraIssue(data, blocks, selectedDays, schedule, allowSocials, edit?.base);
+    if (issue) return reportError(issue);
+
+    if (edit) {
+      if (!selectedDays.length) return reportError("Ən azı bir iş günü seçin.");
+      if (!phone) return reportError("Əsas telefon nömrəsini yoxlayın.");
+      if (initial.pictures.gallery.length && !pictures.gallery.length) return reportError("Ən azı bir qalereya şəkli saxlayın.");
+      if (pictures.gallery.length > Math.max(planGalleryLimit, initial.pictures.gallery.length)) return reportError("Qalereyada paket limitini yoxlayın.");
+      setMessage(""); setToast(null);
+      changes.review();
+      return;
+    }
+    if (!checkedFields()) return;
     setToast(null); setMessage("");
     setPaying(true);
   }
@@ -218,8 +430,11 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
     if (createdId.current) return { purpose: "business_package", ownership_id: createdId.current, package_id: fields.plan.id, days: fields.days };
     submitLock.current = true; setSubmitting(true); setToast(null); setMessage("");
     try {
-      const domain = await checkBusinessSubdomain(subdomain);
-      setDomainStatus({ name: subdomain, ...domain });
+      // The current create API requires a unique key even without a custom address.
+      // Never reuse a Premium name after switching to a lower plan.
+      const domainKey = allowSubdomain ? subdomain : "b" + crypto.randomUUID().replaceAll("-", "").slice(0, 24);
+      const domain = await checkBusinessSubdomain(domainKey);
+      if (allowSubdomain && !domain.available) addressCheck.taken(domainKey);
       if (!domain.available) throw new Error(domain.message || "Subdomen artıq istifadə olunur.");
       const uploaded: Record<keyof typeof pictures, string[]> = { logo: [], cover: [], gallery: [] };
       const entries = (["logo", "cover", "gallery"] as const).flatMap(kind => pictures[kind].map(picture => ({kind,picture})));
@@ -245,7 +460,7 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
         body: JSON.stringify({
           title: data.name.trim(),
           mobile_number: fields.mobile,
-          subdomain,
+          subdomain: domainKey,
           active_menu_links: fields.menu,
           slogan: data.slogan.trim(),
           category_id: fields.categoryId,
@@ -274,7 +489,18 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
       // From here the business exists: a failed payment never creates it twice, it can be paid from "Bizneslərim"
       createdId.current = Number.isInteger(payload.data?.id) ? payload.data.id : -1;
       if (createdId.current < 1) throw new Error("Biznes yaradıldı. Paketin ödənişini “Bizneslərim” bölməsindən edə bilərsiniz.");
-      setMessage("Biznes yaradıldı, ödənişə keçilir…");
+      const key = menuKey(createdId.current, customer?.id, false);
+      try {
+        if (key) {
+          saveMenu(key, setup);
+          if (home) saveMenu(storefrontKey(key)!, home);
+          const extras = localChanges({ ...form, schedule: scheduleFor(selectedDays, schedule) }, initial, true);
+          if (extras.labels.length) await saveForm(key, extras.draft);
+        }
+        setMessage("Biznes yaradıldı, ödənişə keçilir…");
+      } catch {
+        setMessage("Biznes yaradıldı. Səhifə seçimlərini bu brauzerdə saxlamaq alınmadı.");
+      }
       return { purpose: "business_package", ownership_id: createdId.current, package_id: fields.plan.id, days: fields.days };
     } catch (error) {
       if (!createdId.current) { submitLock.current = false; setSubmitting(false); }
@@ -293,14 +519,80 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
       hint={kind === "logo" ? "500 × 500 px · JPG, PNG" : "JPG və ya PNG · 3 KB–10 MB"}
       onSelect={files => upload(kind, files)} />;
   }
-  const logo=pictures.logo[0]?.url,cover=pictures.cover[0]?.url;
-  return <div className={`${styles.page} ${editor.editor}`} data-business-editor><div className="page-shell"><div className={editor.heading}><Link href={businessSelectionHref(planId, period)} aria-label="Paketlərə qayıt"><ArrowLeft size={23}/></Link><h1>Yeni biznes yarat</h1></div>
+  const logo = pictures.logo[0]?.url, cover = pictures.cover[0]?.url;
+  const customCover = brand && pictures.cover[0]?.url === brand.image && !pictures.logo[0]?.file ? brand : undefined;
+  if (changes.receipt) return changes.receipt;
+  const hasMenu = (key: string) => (key !== "gallery" || includes(21)) && (key !== "blog" || includes(39));
+  const availableLinks = menuLinks.filter(hasMenu);
+  const profileData = {
+    status: "active", recommended: false, level: planId,
+    ...edit?.source, id: edit?.source.id ?? 0,
+    main_image: null, cover_image: null, images: [], url: null,
+    latitude: null, longitude: null, lat: null, lng: null, subway: null,
+    website: data.website, email: data.email, whatsapp: data.whatsapp,
+    delivery_available: data.delivery, credit_available: data.credit,
+    title: data.name.trim() || "Biznesin adı", slogan: data.slogan.trim(),
+    description: data.about.trim(), template: selectedTemplate, address: data.address.trim(),
+    city: data.city ? { id: Number(data.city), title: cities.options.find(city => city.value === data.city)?.label } : null,
+    category: categoryId ? { id: categoryId, title: areaTitle(primary) } : edit?.source.category,
+    activity_areas: areas,
+    active_menu_links: availableLinks,
+    main_image_full: logo, cover_image_full: cover, images_full: pictures.gallery.map(item => item.url),
+    mobile_number: includes(13) ? data.phone : "", subdomain: allowSubdomain ? subdomain : edit?.source.subdomain, ...coordinates,
+    socials: allowSocials ? Object.fromEntries(networks.map(key => [key, data[key].trim()])) : edit?.source.socials,
+    work_days: selectedDays.map(String), work_schedule: scheduleFor(selectedDays, schedule),
+  };
+  const tabs = draftTabs(blocks, draft?.plan.ids);
+  const profile = <>
+    <BusinessProfile draft profileColor={allowBrand ? data.profileColor : undefined} draftGallery={pictures.gallery} draftHome={home} customCover={customCover} preview={false} offers={null} posts={[]} categories={[]} query="" page={1}
+      draftQuestions={discovery.faq && <QuestionsPreview rows={blocks.faq}/>}
+      draftTabs={tabs} renderDraftTab={active => <DraftSections blocks={blocks} gallery={pictures.gallery} active={active}/>}
+      draftFeatures={draft?.plan.ids} {...(draft ? profileForPlan(profileData, draft.plan.ids, setup) : { business: profileData, setup })}/>
+
+  </>;
+  function showForm() {
+    setSample(false);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("preview")) {
+      url.searchParams.delete("preview");
+      window.history.replaceState(null, "", url);
+    }
+  }
+  const preview = sample && draft ? <PackageSample plan={draft.plan}/> : profile;
+  return <div className={`${styles.page} ${editor.editor}`} data-business-editor><div className="page-shell"><div className={editor.heading}><Link href={edit?.back ?? draft?.back ?? businessSelectionHref(planId, period)}
+      aria-label={edit ? "Geri qayıt" : "Paketlərə qayıt"} onClick={event => {
+        if (changes.dirty) { event.preventDefault(); changes.cancel(); }
+      }}><ArrowLeft size={23}/></Link><h1>{edit || onApprove ? "Biznesi redaktə et" : "Yeni biznes yarat"}</h1></div>
+    {draft && panel === "studio" && <PackageExample plan={draft.plan}
+      plans={packageQuotes(draft.plan.days)} select={changeOffer}
+      onClose={() => setPanel(undefined)}>{preview}</PackageExample>}
+    {draft && panel === "review" && onApprove && <BusinessDialog wide title="Dəyişiklikləri yoxla" subtitle="Təsdiqdən sonra yalnız bu brauzerdə yenilənəcək."
+      onClose={() => !approving && setPanel(undefined)} footer={<button type="button" className={styles.approveTrial} disabled={approving} onClick={async () => {
+        setApproving(true);
+        const issue = await onApprove();
+        if (issue) { setApproving(false); setPanel(undefined); reportError(issue); }
+      }}>Dəyişikliyi təsdiqlə</button>}><PreviewFrame className={styles.trialPreview}>{profile}</PreviewFrame></BusinessDialog>}
+    {draft && panel === "review" && !onApprove && <OfferReview plan={draft.plan}
+      name={data.name.trim()} issue={reviewIssue()} onSelect={changeOffer}
+      onClose={() => setPanel(undefined)}>{profile}</OfferReview>}
+    {changes.modal}
     {toast && <div className={styles.toast}><span role="alert">{toast.text}</span>
       <button type="button" aria-label="Bildirişi bağla" onClick={() => setToast(null)}><X size={18}/></button>
     </div>}
     <div className={`${styles.layout} ${styles.creation}`}>
-      <section className={`${styles.panel} ${styles.summary}`} aria-label="Seçilmiş paket">
-        {packages.loading ? <LoadingSpinner label="Paketlər yüklənir"/> : packages.error ? (
+      {edit ? <aside className={`${styles.panel} ${styles.summary} ${formStyles.summary}`}>
+        <strong>{edit.source.title}</strong>
+        <p>{edit.example ? "Sınaq rejimi · Yalnız bu cihazda saxlanır." : "Mövcud paket saxlanır. Yeni ödəniş tələb olunmur."}</p>
+        {Object.entries({ "business-editor-form": "Biznes məlumatları", "profile-work": "Portfolio", "profile-media": "Vizual materiallar",
+          "profile-hours": "İş vaxtı", "profile-contact": "Əlaqə", "profile-extra": "Əlavə bölmələr" }).map(([id, title]) =>
+          <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ block: "start" })}>{title}</button>)}
+        {!edit.example && <Link href={edit.back} onClick={event => { if (changes.dirty) { event.preventDefault(); changes.cancel(); } }}>Geri qayıt</Link>}
+      </aside> : <section className={`${styles.panel} ${styles.summary}`} aria-label="Seçilmiş paket">
+        {draft ? <>
+          {!onApprove && <PackageSwitcher plan={draft.plan} select={changeOffer}/>}
+          <OfferSummary plan={draft.plan}/>
+          {!onApprove && <button className={styles.studioButton} type="button" aria-haspopup="dialog" onClick={() => setPanel("studio")}>Müştəri və sahibkar görünüşü</button>}
+        </> : packages.loading ? <LoadingSpinner label="Paketlər yüklənir"/> : packages.error ? (
           <p role="alert">{packages.error} <button type="button" onClick={packages.retry}>Yenidən cəhd et</button></p>
         ) : <>
           <div className={styles.summaryRow}>
@@ -340,33 +632,53 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
             </div>}
           </div>
         </>}
-      </section>
-      <form id="business-editor-form" className={`${styles.panel} ${styles.form} ${editor.form}`} onSubmit={submit} inert={submitting}><h2>Biznes məlumatları</h2>
-        <div className={styles.selectField}><label htmlFor="business-category">Kateqoriya <em>*</em></label><CustomSelect id="business-category" label="Kateqoriya" required value={data.category} onChange={value=>setData(current=>({...current,category:value}))} disabled={options.loading || !!options.error} loading={options.loading} options={categories}/>{options.error&&<p role="alert">{options.error} <button type="button" onClick={options.retry}>Yenidən cəhd et</button></p>}</div>
+      </section>}
+      <form onChangeCapture={sample ? showForm : undefined} noValidate={!!draft} id="business-editor-form" className={`${styles.panel} ${styles.form} ${editor.form}`} onSubmit={submit} inert={submitting || changes.busy}><h2>Biznes məlumatları</h2>
+        {draft && !sample && !onApprove && <div className={styles.draftStatus}>
+          <span role="status">{status === "error" ? "Qaralamanı saxlamaq mümkün olmadı. Dəyişikliklər itə bilər."
+            : status === "saving" ? "Qaralama saxlanılır…"
+            : status === "saved" ? "Qaralama bu brauzerdə saxlanıldı."
+            : "Qaralama yalnız bu brauzerdə saxlanacaq."}</span>
+          {trial && <button type="button" onClick={clearTrial}>Qaralamanı sil</button>}
+        </div>}
+        <SectorPicker required value={areas} onChange={next => setSetup(changeAreas(setup, next))}/>
+        {options.error && <p role="alert">{options.error} <button type="button" onClick={options.retry}>Yenidən cəhd et</button></p>}
+        {primary && <ActivitySummary areas={areas} links={availableLinks} setup={setup} birlik={birlik}/>}
         <CityMetroFields idPrefix="business" className={styles.selectField} cities={cities} city={data.city} metro={data.subway} autoOpenMetro
-          onCityChange={value => setData(current => ({ ...current, city: value, subway: "" }))}
+          onCityChange={value => {
+            if (value === data.city) return;
+            setData(current => ({ ...current, city: value, subway: "", address: "" }));
+            setCoordinates(null);
+          }}
           onMetroChange={value => setData(current => ({ ...current, subway: value }))}/>
-        <BusinessTextFields name={field("name")} slogan={field("slogan")} about={field("about")}/>
-        <div className={styles.selectField}>
-          <label htmlFor="business-template">Biznes şablonu <em>*</em></label>
-          <CustomSelect id="business-template" label="Biznes şablonu" value={selectedTemplate} onChange={setTemplate} required
-            disabled={options.loading || !!options.error} loading={options.loading}
-            options={options.data?.templates.map(value => ({ value, label: profileTemplate(value).title })) ?? []}/>
-        </div>
+        <BusinessTextFields showSlogan={includes(5)} showAbout={includes(6)} name={field("name")} slogan={field("slogan")} about={field("about")}/>
+        {includes(20) && <div id="profile-work"><PortfolioFields gallery={pictures.gallery} rows={setup.works ?? savedWorks} onChange={works => setSetup({ ...setup, works })}/></div>}
+        <p className={formStyles.hint}>Fəaliyyət sahələri və portfolio yalnız bu brauzerdə saxlanır.</p>
         {!!options.data?.menu_links.length && <fieldset className={styles.menuOptions}>
           <legend>Biznes səhifəsinin bölmələri</legend>
-          {Object.entries(businessMenuLabels).filter(([key]) => options.data?.menu_links.includes(key)).map(([key, label]) => (
+          {Object.entries(businessMenuLabels).filter(([key]) => hasMenu(key) && options.data?.menu_links.includes(key)).map(([key, label]) => (
             <label key={key}><input type="checkbox" checked={menuLinks.includes(key)} onChange={event => {
               const checked = event.target.checked;
               setMenuLinks(current => checked ? [...current, key] : current.filter(item => item !== key));
             }}/>{label}</label>
           ))}
         </fieldset>}
-        <h3>Vizual materiallar</h3><div className={styles.uploadSection}><strong>Biznes loqosu <em>*</em></strong><div className={styles.logoUpload}><div className={styles.logoSample}>{logo?<img src={logo} alt="Biznes loqosu"/>:<ImageIcon size={28}/>}</div>{uploadBox("logo","Loqo yüklə")}</div></div>
-        <div className={styles.uploadSection}><strong>Üz qabığı <small>(istəyə bağlı)</small></strong>{uploadBox("cover","Örtük şəkli yüklə")}{cover&&<div className={styles.coverThumb}><img src={cover} alt="Örtük şəkli"/><button type="button" aria-label="Örtük şəklini sil" onClick={()=>remove("cover",pictures.cover[0])}><Trash2 size={15}/></button></div>}</div>
-        <div className={styles.uploadSection}><strong>Qalereya şəkilləri <em>*</em><span className={styles.count}>{pictures.gallery.length} / {galleryLimit} şəkil</span></strong>{uploadBox("gallery","Şəkil əlavə et")}<div className={styles.thumbnails}>{pictures.gallery.map((picture,index)=><div key={picture.id} {...galleryOrder.bind(index)}><ReorderButtons reorder={galleryOrder} index={index}/><span className={styles.galleryIndex}>{index + 1}</span><img src={picture.url} alt={picture.name}/><button type="button" aria-label="Qalereya şəklini sil" onClick={()=>remove("gallery",picture)}><Trash2 size={13}/></button></div>)}</div></div>
-        <fieldset className={styles.menuOptions}>
-          <legend>İş günləri <em>*</em></legend>
+        {primary && includes(44) && <FormNavigation tabs={draft && includes(41) ? [...tabs,{id:"jobs",label:"Vakansiyalar"}] : tabs} suggested={primary} setup={setup} home={home} setSetup={setSetup} setHome={setHome}
+          title={data.name || "Biznes səhifəsi"} links={availableLinks} birlik={birlik}/>}
+        <h3 id="profile-media">Vizual materiallar</h3>
+        {edit && <p className={formStyles.hint}>Yeni şəkilləri burada sınaya bilərsiniz. Dəyişiklik yalnız bu brauzerdə qalır.</p>}{includes(3) && <div className={styles.uploadSection}><strong>Biznes loqosu <em>*</em></strong><div className={styles.logoUpload}><div className={styles.logoSample}>{logo?<img src={logo} alt="Biznes loqosu"/>:<ImageIcon size={28}/>}</div>{uploadBox("logo","Loqo yüklə")}</div>{pictures.logo[0] && <PhotoTools item={pictures.logo[0]} rotation={rotation} disabled={submitting}/>}{resetMedia("logo")}</div>}
+        {includes(4) && <div className={styles.uploadSection}><strong>Üz qabığı <small>(istəyə bağlı)</small></strong>{uploadBox("cover","Örtük şəkli yüklə")}{cover&&<div className={styles.coverThumb}><img src={cover} alt="Örtük şəkli"/><button type="button" aria-label="Örtük şəklini sil" onClick={()=>remove("cover",pictures.cover[0])}><Trash2 size={15}/></button></div>}</div>}
+        {includes(4) && pictures.cover[0] && <PhotoTools item={pictures.cover[0]} rotation={rotation} disabled={submitting}/>}
+        {includes(4) && savedPictures?.cover.length ? resetMedia("cover") : null}
+        {allowBrand && <ProfileBrandEditor name={data.name} logo={logo} cover={cover} color={data.profileColor}
+          change={profileColor => { showForm(); setData(current => ({ ...current, profileColor })); }}/>}
+        {includes(21) && <div className={styles.uploadSection}><strong>Qalereya şəkilləri <em>*</em><span className={styles.count}>{pictures.gallery.length} / {galleryLimit} şəkil</span></strong>{uploadBox("gallery","Şəkil əlavə et")}
+          <PhotoGrid items={pictures.gallery} change={gallery => setPictures(current => ({ ...current, gallery }))}
+            remove={picture => remove("gallery", picture)} rotation={rotation} disabled={submitting}/>
+        </div>}
+        {rotation.error && <p role="alert">{rotation.error}</p>}
+        {includes(11) && <fieldset className={styles.menuOptions}>
+          <legend id="profile-hours">İş günləri <em>*</em></legend>
           <div className={styles.dayChoices}>
             <button type="button" onClick={() => setSelectedDays((options.data?.week_days ?? []).filter(d => d.id <= 5).map(d => d.id))}>Bazar ertəsi – Cümə</button>
             <button type="button" onClick={() => setSelectedDays((options.data?.week_days ?? []).map(d => d.id))}>Hər gün</button>
@@ -382,16 +694,15 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
               {name}
             </label>
           ))}
-        </fieldset>
+        </fieldset>}
         {workDays.length > 0 && <div className={styles.workSchedule}>
-          <strong>İş saatları</strong>
-          <p>İş günləri saxlanır. Saatlar hələlik yalnız önbaxışda görünür.</p>
+          <strong>İş saatları · Bakı vaxtı</strong>
+          <p>{draft ? "Günləri seçin və saatları hamısına tətbiq edin." : "İş günləri saxlanır. Saatlar hələlik yalnız bu brauzerdə saxlanır."}</p>
           <ScheduleEditor days={workDays.map(day => day.id)} value={schedule} onChange={setSchedule}/>
           {overlappingDays(selectedDays, schedule).size > 0 && <p role="alert">İş saatları üst-üstə düşür.</p>}
         </div>}
-        {process.env.NODE_ENV === "development" && <BusinessConfigPreview phone={data.phone}/>}
-        <h3>Əlaqə məlumatları</h3>
-        <label>Əsas telefon <em>*</em>
+        <h3 id="profile-contact">Əlaqə məlumatları</h3>
+        {includes(13) && <label>Əsas telefon <em>*</em>
           <div className={styles.phone}>
             <span>+994</span>
             <input required type="tel" inputMode="tel" autoComplete="tel-national" placeholder="55 123 45 67"
@@ -402,58 +713,97 @@ export function BusinessEditor({ initialPlan, initialPeriod }: BusinessSelection
               }}/>
           </div>
           <small id="business-phone-note">Hazırda yalnız bir telefon nömrəsi yayımlanır.</small>
-        </label>
-        {chosenPlan && !allowSocials && <small>Instagram üçün sosial keçidləri dəstəkləyən paket seçin. Bu paketdə keçid yayımlanmayacaq.</small>}
-        {allowSocials && <label>Instagram <small>(istəyə bağlı)</small><input placeholder="@biznesiniz" {...field("instagram")}/></label>}
-        <label>Subdomen <em>*</em> <small>(5–30 simvol, hərf və rəqəmlər)</small>
-          <div className={styles.subdomain}><input required minLength={5} maxLength={30} pattern="[a-z0-9]{5,30}" placeholder="biznesiniz"
-            value={data.subdomain} onChange={event => { const value = event.target.value.toLowerCase(); setData(current => ({ ...current, subdomain: value })); }}/><span>.axtar.az</span></div>
-          {subdomainPattern.test(subdomain) && <small role="status">
-            {domainStatus?.name !== subdomain ? "Subdomen yoxlanır…" : domainStatus.available ? "Subdomen boşdur." : domainStatus.message}
-          </small>}
-        </label>
-        {domainStatus?.available === false && alternatives?.name === subdomain && alternatives.choices.length > 0 &&
-          <div className={styles.tabs}>Boş ünvanlar {alternatives.choices.map(name =>
-            <button key={name} type="button" onClick={() => setData(current => ({...current, subdomain:name}))}>{name}.axtar.az</button>
-          )}</div>}
-        <section className={styles.addressField} aria-label="Biznesin ünvanı">
-          <AddressPicker address={data.address} coordinates={coordinates} inputId="business-address"
+        </label>}
+        <label>E-poçt<input type="email" maxLength={150} placeholder="info@example.az" {...field("email")}/></label>
+        <label>Mövcud saytınıza link <small>(əlaqə üçün)</small><input type="url" maxLength={250} placeholder="https://example.az" {...field("website")}/></label>
+        {includes(14) && <>
+          <label>WhatsApp<input type="tel" maxLength={20} placeholder="+994" {...field("whatsapp")}/></label>
+          <div className={formStyles.channelActions}>
+            {phone && whatsapp?.recipient !== "+" + phone && <button type="button" onClick={() =>
+              setData(current => ({ ...current, whatsapp: "+" + phone }))}>Əsas nömrəni istifadə et</button>}
+            {whatsapp && <a href={whatsapp.href} target="_blank" rel="noopener noreferrer">WhatsApp-da yoxla ↗</a>}
+          </div>
+          {data.whatsapp && !whatsapp && <p role="status" className={formStyles.hint}>WhatsApp nömrəsini tam yazın.</p>}
+          {!draft && <p className={formStyles.hint}>WhatsApp nömrəsindəki dəyişiklik yalnız bu brauzerdə qalır.</p>}
+        </>}
+        {allowSocials ? <details className={formStyles.socials}>
+          <summary>Sosial şəbəkələr</summary>
+          {!draft && <p className={formStyles.hint}>{edit
+            ? "LinkedIn və TikTok yalnız bu brauzerdə qalır. Digər keçidləri təsdiqə göndərə bilərsiniz."
+            : "Yaradarkən Instagram göndərilir. Digər keçidlər qaralamada qalır."}</p>}
+          {networks.map(key => {
+            const handle = key === "telegram" && telegramHandle(data[key]);
+            const href = key === "telegram" ? handle && "https://t.me/" + handle : socialLink(key, data[key]);
+            const suggestion = suggestions.find(item => item.key === key);
+            return <div key={key}>
+              <label>{socialLabels[key]}<input maxLength={350} placeholder="Profil keçidi və ya istifadəçi adı" {...field(key)}/></label>
+              {href && <div className={formStyles.channelActions}><a href={href} target="_blank" rel="noopener noreferrer">{socialLabels[key]} profilini yoxla ↗</a></div>}
+              {suggestion && !data[key] && <button type="button" className={formStyles.inlineAction} onClick={() =>
+                setData(current => ({ ...current, [key]: suggestion.value }))}>Qaralamadan əlavə et · {suggestion.value}</button>}
+            </div>;
+          })}
+        </details> : <p className={formStyles.hint}>Sosial keçidlər uyğun paketlə açılır. Mövcud hesablar saxlanır.</p>}
+        {allowSubdomain && <div className={styles.domainField}>
+          <label htmlFor="business-subdomain">Axtar.az-da qısa ünvan {!draft && !unchangedDomain && <em>*</em>}</label>
+          <div className={styles.subdomain}>
+            <input id="business-subdomain" required={!draft && !unchangedDomain} minLength={5} maxLength={30}
+              pattern={subdomainPattern.source} placeholder="biznesiniz" autoCapitalize="none" spellCheck={false}
+              aria-describedby="subdomain-status" aria-invalid={["invalid", "taken"].includes(addressCheck.status)}
+              value={data.subdomain} onChange={event => enterSubdomain(event.target.value)}/>
+            <span>.axtar.az</span>
+          </div>
+          <small role="status" id="subdomain-status">{addressCheck.message}</small>
+          {addressCheck.status === "error" && <button type="button" onClick={addressCheck.retry}>Yenidən yoxla</button>}
+          {addressCheck.choices.length > 0 && <div>Boş ünvanlar
+            {addressCheck.choices.map(name =>
+              <button type="button" key={name} onClick={() => enterSubdomain(name)}>{name}.axtar.az</button>)}
+          </div>}
+        </div>}
+        {includes(10) && <section className={styles.addressField} aria-label="Biznesin ünvanı">
+          {edit && <p className={formStyles.hint}>Ünvan və xəritə dəyişiklikləri yalnız bu brauzerdə qalır.</p>}
+          <AddressPicker key={data.city} confirmPin required={false} address={data.address} coordinates={coordinates} inputId="business-address"
             selectedMessage="Ünvan seçildi." onChange={(address, point) => {
               setData(current => ({ ...current, address }));
               setCoordinates(point);
             }}/>
-        </section>
-        {chosenPlan && price && <div className={styles.reviewInfo}>
+        </section>}
+        <fieldset className={styles.menuOptions}>
+          <legend>İmkanlar</legend>
+          <label><input type="checkbox" checked={data.delivery} onChange={e => setData({ ...data, delivery: e.target.checked })}/>Çatdırılma</label>
+          <label><input type="checkbox" checked={data.credit} onChange={e => setData({ ...data, credit: e.target.checked })}/>Kredit və ya taksit</label>
+        </fieldset>
+        <div id="profile-extra">
+          <BusinessDiscovery enabled={discovery} data={data} rows={blocks.faq}
+            onQuestions={faq => setBlocks(current => ({ ...current, faq }))}
+            onText={(key, value) => setData(current => ({ ...current, [key]: value }))}/>
+          <FormSections gallery={pictures.gallery} branchLimit={branchLimit} ids={draft?.plan.ids} education={areas.some(area => sectorOf(area) === "education")} value={blocks} onChange={setBlocks}/>
+        </div>
+        <p className={formStyles.hint}>{draft ? "Sınaq rejimidir. Biznes dərc edilmir və ödəniş tutulmur." : edit ? "Dəyişiklikləri yoxlayanda təsdiqə göndərilən və bu brauzerdə qalan sahələri ayrı görəcəksiniz." :
+          "Əlavə bölmələr, imkanlar, e-poçt, sayt, WhatsApp və Instagram xaricindəki sosial keçidlər bu brauzerdə saxlanır."}</p>
+        {draft && <div className={styles.reviewInfo}><strong>{draft.plan.name} · {period} gün · <IncludedServices plan={draft.plan}/> · {draft.plan.price} ₼</strong></div>}
+        {!edit && chosenPlan && price && <div className={styles.reviewInfo}>
           <strong>{planName(chosenPlan)} · {activePeriod} gün · {formatAzn(price)} ₼</strong>
           <p>Növbəti addımda məlumatları yoxlayıb biznesinizi yaradacaqsınız.</p>
           <p>Biznes yoxlanıb təsdiqləndikdən sonra aktivləşir.</p>
         </div>}
-        {!traceId && (traceError ? <p className={styles.message} role="alert">{traceError} <button type="button" onClick={retryTrace}>Yenidən cəhd et</button></p> : <LoadingSpinner label="Yükləmə sessiyası hazırlanır"/>)}
+        {!draft && !edit && !traceId && (traceError ? <p className={styles.message} role="alert">{traceError} <button type="button" onClick={retryTrace}>Yenidən cəhd et</button></p> : <LoadingSpinner label="Yükləmə sessiyası hazırlanır"/>)}
         {message && <p className={styles.message} role="status">{message}</p>}
-        <button type="submit" className={styles.submit} disabled={!traceId || submitting || !price}>
-          {submitting ? "Göndərilir…" : reviewLabel}<ArrowRight size={17}/>
+        <button type="submit" className={styles.submit} disabled={submitDisabled}>
+          {buttonLabel}<ArrowRight size={17}/>
         </button>
       </form>
-      <EditorPreview className={`${styles.panel} ${styles.preview}`} formId="business-editor-form" title="Biznesiniz belə görünəcək" submitLabel={submitting ? "Göndərilir…" : reviewLabel} submitDisabled={!traceId || submitting || !price}>
+      <EditorPreview className={`${styles.panel} ${styles.preview}`} formId="business-editor-form" title={sample ? "Nümunə · Bağ Market" : "Biznesiniz belə görünəcək"}
+        openOnMobile={!!draft && previewSample} onStartEditing={sample ? showForm : undefined} submitLabel={buttonLabel} submitDisabled={submitDisabled}>
+        {draft && <div className={styles.previewPlan}>{sample && "Nümunə · "}{draft.plan.name} · {period} gün · <IncludedServices plan={draft.plan}/> · {draft.plan.price} ₼</div>}
+        {draft && <button type="button" className={styles.sampleButton} data-sample={sample} onClick={sample ? showForm : () => setSample(true)}>
+          {sample ? "Öz biznesimə keç" : draft.plan.name + " nümunəsinə bax"}
+        </button>}
         <PublicPreview>
-          <BusinessProfile draft preview={false} offers={null} posts={[]} categories={[]} query="" page={1} business={{
-            id: 0, status: "active", recommended: false, level: planId,
-            title: data.name.trim() || "Biznesin adı", slogan: data.slogan.trim(),
-            description: data.about.trim(), template: selectedTemplate, address: data.address.trim(),
-            city: data.city ? { id: Number(data.city), title: cities.options.find(city => city.value === data.city)?.label } : null,
-            category: data.category ? { id: Number(data.category), title: categories.find(c => c.value === data.category)?.label || "" } : null,
-            active_menu_links: options.data?.menu_links.filter(key => menuLinks.includes(key)),
-            main_image_full: logo, cover_image_full: cover, images_full: pictures.gallery.map(item => item.url),
-            mobile_number: data.phone, subdomain: data.subdomain, ...coordinates,
-            socials: allowSocials ? { instagram: data.instagram.trim() } : undefined,
-            work_days: workDays.map(day => String(day.id)), work_schedule: { ...schedule, days: Object.fromEntries(
-              Object.entries(schedule.days ?? {}).filter(([day]) => selectedDays.includes(Number(day)))
-            ) },
-          }}/>
+          {preview}
         </PublicPreview>
       </EditorPreview>
     </div></div>
-    {paying && chosenPlan && planPrice(chosenPlan, activePeriod) && <PaymentFlow
+    {!draft && !edit && paying && chosenPlan && planPrice(chosenPlan, activePeriod) && <PaymentFlow
       preview={{ itemTitle: data.name.trim(), serviceTitle: `${planName(chosenPlan)} paketi`, days: activePeriod, amountAzn: planPrice(chosenPlan, activePeriod)!, notice: [chosenPlan.notice, "Biznes yaradıldıqdan sonra paketi dərhal və ya «Bizneslərim» bölməsindən daha sonra ödəyə bilərsiniz."].filter(Boolean).join(" ") }}
       prepare={createBusiness} returnUrl="/account/businesses" onClose={closePayment}/>}
   </div>;
