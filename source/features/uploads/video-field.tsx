@@ -6,6 +6,7 @@ import {
   checkVideoFile, deleteVideo, formatBytes, maxVideoSeconds, readVideoDuration, setVideoAutoplay,
   uploadVideo, videoAccept, VideoUploadError, type VideoInfo, type VideoPhase,
 } from "./upload-video";
+import { VideoCameraButton } from "./video-camera-button";
 import styles from "./video-field.module.css";
 
 /** What the form keeps about the video */
@@ -135,6 +136,7 @@ export function VideoField({ value, onChange, disabled = false, listingId, saved
       <span>Telefonla çəkilən MP4, MOV, WebM, 3GP · maksimum 1 dəqiqə · maksimum 100 MB<br />Video avtomatik kiçildilir və səssiz saxlanılır</span>
       <input ref={inputRef} type="file" accept={videoAccept} disabled={disabled} onChange={event => { void pick(event.target.files?.[0]); event.target.value = ""; }} />
     </label>}
+    {!video && !running && <VideoCameraButton className={styles.record} disabled={disabled} onVideo={file => void pick(file)} />}
 
     {running && <div className={styles.card}>
       <div className={styles.player}><Film size={44} color="#6d788d" /></div>
@@ -159,6 +161,7 @@ export function VideoField({ value, onChange, disabled = false, listingId, saved
         <div className={styles.actions}>
           <button type="button" onClick={remove} disabled={disabled}><Trash2 size={15} />Videonu sil</button>
           <button type="button" onClick={() => inputRef.current?.click()} disabled={disabled}><UploadCloud size={15} />Başqa video seç</button>
+          <VideoCameraButton disabled={disabled} onVideo={file => void pick(file)} />
           <input ref={inputRef} type="file" hidden accept={videoAccept} disabled={disabled} onChange={event => { void pick(event.target.files?.[0]); event.target.value = ""; }} />
         </div>
       </div>
