@@ -6,7 +6,8 @@ export type RevealAnswer =
   | ({ status: "ok" } & RevealedContacts)
   | { status: "captcha"; siteKey: string; message?: string }
   | { status: "missing" | "error"; message?: string };
-export type ContactSend = (action: "session" | "reveal", body: object) => Promise<{ status: number; body: any }>;
+export type ContactSend = (action: "session" | "reveal" | "event", body: object) => Promise<{ status: number; body: any }>;
 export function createContactCore(send: ContactSend): {
   reveal(type: "product" | "ownership", id: number, captcha?: string): Promise<RevealAnswer>;
+  count(event: "view" | "call", id: number): Promise<boolean>;
 };

@@ -33,7 +33,7 @@ import { ImageViewer } from "@/components/image-viewer";
 import { LocationDialog } from "@/features/ownerships/business-location";
 import { PriceHistory } from "@/features/plus/price-history";
 import { ListingAmount } from "./listing-amount";
-import { recordListingContact } from "./contact-events";
+import { openListingVisit, recordListingContact } from "./contact-events";
 import { revealContact } from "@/features/contact-reveal/reveal-contact";
 import { ProductContact, SellerProfile } from "./product-contact";
 import { listingChatLink } from "./listing-contact";
@@ -308,6 +308,8 @@ export function ProductDetail({
     setPhoneError("");
     setPhoneVisible(false);
   }, [listing.id]);
+  const counted = !draft && !sample;
+  useEffect(() => counted ? openListingVisit(listing.id) : undefined, [counted, listing.id]);
   const phone = listing.phone || revealedPhone;
   const hasPhone = Boolean(phone) || Boolean(listing.hasPhone && !draft && !sample && (profileContactId || /^[1-9]\d*$/.test(listing.id)));
   const phoneHref = listingPhoneHref(phone);
@@ -337,7 +339,7 @@ export function ProductDetail({
       setRevealedPhone(shown);
     }
     if (!call) setPhoneVisible(true);
-    recordListingContact(listing.id, call ? "call_click" : "phone_reveal");
+    void recordListingContact(listing.id, call ? "call" : "view");
     if (call) window.location.href = listingPhoneHref(shown);
   }
 
@@ -359,7 +361,7 @@ export function ProductDetail({
       available={hasPhone} busy={phoneBusy} error={phoneError}
       revealed={phoneVisible}
       onReveal={revealPhone}
-      onCall={() => recordListingContact(listing.id, "call_click")} />
+      onCall={() => void recordListingContact(listing.id, "call")} />
   );
   const menuRoot = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -636,7 +638,7 @@ export function ProductDetail({
                 <div className={styles.mobileSellerPhone} aria-live="polite">
                   {phoneVisible && phoneHref ? (
                     <>
-                      <a href={phoneHref} onClick={() => recordListingContact(listing.id, "call_click")}>
+                      <a href={phoneHref} onClick={() => void recordListingContact(listing.id, "call")}>
                         <Phone size={17} aria-hidden="true" />
                         <bdi dir="ltr">{phone}</bdi>
                       </a>

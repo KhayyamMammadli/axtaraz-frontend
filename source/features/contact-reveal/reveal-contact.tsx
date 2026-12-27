@@ -22,6 +22,8 @@ async function contactCore() {
   core ??= createContactCore(async (action, body) => {
     const response = await fetch(`/api/contact/${action}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store",
+      // A call leaves the page for the dialer: the count is still sent
+      keepalive: action === "event",
     });
     return { status: response.status, body: await response.json().catch(() => null) };
   });
@@ -99,6 +101,15 @@ export async function revealContact(type: "product" | "ownership", id: number): 
     return { error: ("message" in answer && answer.message) || "Nömrə yüklənmədi. Yenidən cəhd edin." };
   } catch {
     return { error: "Nömrə yüklənmədi. Yenidən cəhd edin." };
+  }
+}
+
+/** Counts an opened ("view") or called ("call") phone of an ad; false when it could not be sent */
+export async function countContact(event: "view" | "call", listingId: number) {
+  try {
+    return await (await contactCore()).count(event, listingId);
+  } catch {
+    return false;
   }
 }
 

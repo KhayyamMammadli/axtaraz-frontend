@@ -104,5 +104,16 @@ export function createContactCore(send) {
     return { status: "error" };
   }
 
-  return { reveal };
+  /** The phone of an ad was opened ("view") or called ("call"), signed like a click; the key stays. -> sent */
+  async function count(event, id) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await ensure(attempt > 0);
+      const answer = await send("event", await sign(event, id));
+      if (answer.status !== 401) return answer.status === 200;
+      vault = null;
+    }
+    return false;
+  }
+
+  return { reveal, count };
 }

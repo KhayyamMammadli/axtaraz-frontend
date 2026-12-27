@@ -11,7 +11,7 @@ import { LoadingSpinner } from "@/components/loading-spinner";
 import styles from "./account-statistics.module.css";
 
 type Day = { date: string; views: number; messages: number; favorites: number; announcements: number };
-type TopAnnouncement = { active_days?: number; peer_daily_views?: number; calls?: number; id: number; id_slug: string; title: string; image: string | null; status: string; level: string; views: number; favorites: number; discussions: number };
+type TopAnnouncement = { active_days?: number; peer_daily_views?: number; phone_views?: number; calls?: number; id: number; id_slug: string; title: string; image: string | null; status: string; level: string; views: number; favorites: number; discussions: number };
 type BusinessItem = { inquiries?: number; active_announcements?: number; id: number; title: string; status: string; subdomain: string | null; image: string | null; announcements: number; views: number; favorites: number };
 type TopPost = { listing_clicks?: number; contact_clicks?: number; id: number; title: string; slug: string; status: string; image: string | null; views: number; favorites: number };
 export type AccountStatistics = {
@@ -168,6 +168,7 @@ export function AccountStatistics() {
   const comparable = !loading && days === data.period.days && hasCurrentPeriod(data.timeline, data.period);
   const previousTotal = previous && comparableTotal(previous, metric, data.views.tracked_since);
   const topViews = Math.max(1, ...data.announcements.top.map(row => validCount(row.views) ? row.views : 0));
+  const showPhoneViews = data.announcements.top.some(row => validCount(row.phone_views));
   const showCalls = data.announcements.top.some(row => validCount(row.calls));
   const showDays = data.announcements.top.some(row => validActiveDays(row.active_days, data.period.days));
   const inquiries = levelInquiries(data.announcements.inquiries_by_level);
@@ -298,6 +299,7 @@ export function AccountStatistics() {
     <section className={styles.box} aria-label="Ən çox baxılan elanlar">
       <div className={styles.boxHead}><h3>Ən çox baxılan elanlar</h3><Link prefetch={false} href="/account/listings">Bütün elanlar</Link></div>
       {data.announcements.top.length ? <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th scope="col">Elan</th><th scope="col">Status</th><th scope="col">Baxış</th><th scope="col">Seçilmiş</th><th scope="col">Yazışma</th><th scope="col">Yazışma / baxış</th>
+        {showPhoneViews && <th scope="col">Telefona baxış</th>}
         {showCalls && <><th scope="col">Zəng</th><th scope="col">Zəng / baxış</th></>}
         {showDays && <><th scope="col">Aktiv gün</th><th scope="col">Baxış / gün{data.announcements.top.some(item => validActiveDays(item.active_days, data.period.days) && Number.isFinite(item.peer_daily_views) && (item.peer_daily_views ?? 0) > 0) && " (oxşar elanlarla fərq)"}</th></>}</tr></thead><tbody>
         {data.announcements.top.map(item => { return <tr key={item.id}>
@@ -305,6 +307,7 @@ export function AccountStatistics() {
           <td><StatusBadge status={item.status} map={announcementStatuses}/></td>
           <td><div className={styles.inlineBar}>{validCount(item.views) && item.views > 0 && <i style={{ width: `${item.views / topViews * 100}%` }}/>}<span>{countText(item.views)}</span></div></td>
           <td>{countText(item.favorites)}</td><td>{countText(item.discussions)}</td><td>{ratio(item.discussions, item.views, true)}</td>
+          {showPhoneViews && <td>{countText(item.phone_views)}</td>}
           {showCalls && <><td>{countText(item.calls)}</td><td>{ratio(item.calls, item.views, true)}</td></>}
           {showDays && <><td>{validCount(item.active_days) && item.active_days <= data.period.days ? fmt(item.active_days) : "—"}</td>
             <td>{dailyComparison(item.views, item.active_days, item.peer_daily_views, data.period.days)}</td></>}
