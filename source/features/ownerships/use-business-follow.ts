@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { isLocalProfile, type LocalProfile } from "./profile-card-data";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import type { Ownership } from "./api";
-import { businessPath, businessPublicHref } from "./storefront";
+import { businessPath, businessPublicHref } from "./business-address";
 
 export function useBusinessFollow(business: Ownership, image?: string | null, localProfile?: LocalProfile) {
   const href = businessPublicHref(business);

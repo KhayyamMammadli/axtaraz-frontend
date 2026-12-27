@@ -2,43 +2,55 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { previousPage } from "@/features/listings/previous-page";
-import editor from "@/components/editor-layout.module.css";
-import { loginLinkClick } from "@/features/auth/login-modal-store";
-import { useSession } from "@/features/auth/session";
-import { businessSelectionHref, exampleQuery, planName, presentationHref, type BusinessSelection } from "./business-landing-selection";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Columns3 } from "lucide-react";
+import { ContactDetails, SiteSocialLinks } from "@/components/site-contact-details";
 import { LoadingSpinner } from "@/components/loading-spinner";
-import { featureLabel, formatAzn, type BusinessPackage } from "@/features/payments/api";
+import editor from "@/components/editor-layout.module.css";
+import { previousPage } from "@/features/listings/previous-page";
 import { useBusinessPackages } from "@/features/payments/use-business-packages";
+import { BusinessDialog } from "./business-dialog";
+import { businessSelectionHref, type BusinessSelection } from "./business-landing-selection";
 import { PackageArtwork } from "./package-artwork";
-import { businessPlanLook, enabledFeatures, includesBenefit, planPrice, priceComparison } from "./business-plans";
+import { PackageChoices } from "./package-switcher";
+import { PackageComparison } from "./package-comparison";
+import { capacityLabels, manat, packagePeriods, packageQuotes } from "./package-match";
+import { PackageServices } from "./package-services";
 import styles from "./business-landing.module.css";
 
 const faqs = [
-  ["Müddətə görə qənaət necə hesablanır?", "Seçilən müddətin ümumi qiymətini eyni paketi hər 30 gündən bir yeniləməyin dəyəri ilə müqayisə edirik. Ödəniş seçdiyiniz müddət üçün birdəfəlik edilir."],
-  ["Aktiv elan limiti nədir?", "Bu, biznes səhifənizdə eyni vaxtda aktiv ola bilən elanların sayıdır. Qalereya şəkilləri ayrıca hesablanır."],
-  ["Paketimi necə dəyişə bilərəm?", "Şəxsi kabinetdə “Bizneslərim” bölməsindən yeni paket seçə bilərsiniz. Paket dəyişəndə əvvəlki elan limiti yeni limitə əlavə edilmir."],
-  ["Subdomen nədir?", "Biznesinizin Axtar.az daxilindəki fərdi ünvanıdır. Məsələn, mağazanızın ünvanını sosial şəbəkələrdə və müştərilərinizlə paylaşa bilərsiniz."],
+  ["Paketdəki xidmətləri dəyişə bilərəm?", "Hər paketin tərkibi sabitdir. Başqa imkanlar lazımdırsa, paketləri müqayisə edib uyğun olanı seçin."],
+  ["Filial nədir?", "Filial eyni biznesin ayrıca ünvanı, iş saatları və telefon nömrəsi olan məntəqəsidir. Paketdən asılı olaraq bir neçə filial göstərə bilərsiniz."],
+  ["Yazdığım məlumatlar nə vaxt görünür?", "Yeni biznes yoxlanandan sonra açılır. Sonra əlavə etdiyiniz suallar, sertifikatlar, komanda, filiallar və digər bölmələr də yoxlanandan sonra görünür. O vaxtadək səhifədə əvvəlki məlumat qalır."],
+  ["Ulduzların orta qiyməti niyə dərhal görünmür?", "Hər qeydiyyatlı istifadəçi bir biznesə bir dəfə ulduz verə bilər. Orta qiymət ilk 50 səsdən sonra göstərilir."],
+  ["Paketi uzun müddətə alsam, nə qədər qənaət edərəm?", "Seçilən müddətin ümumi qiymətini eyni paketi hər 30 gündən bir yeniləməyin dəyəri ilə müqayisə edirik. Ödəniş seçdiyiniz müddət üçün birdəfəlik edilir."],
+  ["Paketimi necə dəyişə bilərəm?", "«Bizneslərim» bölməsində «Paketi dəyiş» seçin. Eyni paketi alsanız, müddət cari paketin sonuna əlavə olunur. Başqa paket seçsəniz, onun tam qiyməti ödənilir və yeni paket dərhal başlayır."],
+  ["Paket bitəndə məlumatlarım silinir?", "Xeyr. Paketə daxil olan bölmələr səhifədə gizlənir, yazdıqlarınız isə saxlanır. Paketi yeniləyəndə yenidən görünür."],
+  ["Qısa ünvanı necə alım?", "Premium və Enterprise paketlərində yalnız adı yazın. Məsələn, «bagmarket» yazsanız, bagmarket.axtar.az yoxlanır. Biznes təsdiqlənəndən sonra ünvan işləyir."],
 ];
-
-const numberFormat = new Intl.NumberFormat("az-AZ", { maximumFractionDigits: 2 });
-const quotaKeys = ["listings", "gallery"];
-
-function benefitLabel(feature: BusinessPackage["features"][number]) {
-  if (feature.key === "subdomain") return "Fərdi ünvan (biznesiniz.axtar.az)";
-  if (feature.key === "working_hours") return "İş qrafiki";
-  return featureLabel(feature);
-}
 
 const steps = [
   ["Paket seçimi", "Paket"],
   ["Biznes məlumatları", "Məlumatlar"],
-  ["Təsdiqə göndərmə", "Təsdiq"],
+  ["Ödəniş və təsdiq", "Ödəniş"],
 ];
 
-function Intro({ exampleHref }: { exampleHref: string }) {
+function SupportContact() {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" className={styles.contactButton} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      Bizimlə əlaqə <ArrowRight size={16} aria-hidden="true"/>
+    </button>
+    {open && <BusinessDialog title="Bizimlə əlaqə" subtitle="Axtar.az" onClose={() => setOpen(false)}>
+      <div className={styles.contactPanel}>
+        <ContactDetails />
+        <SiteSocialLinks />
+      </div>
+    </BusinessDialog>}
+  </>;
+}
+
+function Intro() {
   const router = useRouter();
   return <div className={styles.intro}>
     <div className={styles.nav}>
@@ -58,150 +70,76 @@ function Intro({ exampleHref }: { exampleHref: string }) {
     </div>
     <h1>Biznes səhifənizi yaradın</h1>
     <p>Ayrıca sayt qurmadan, domen almadan səhifənizi öz saytınız kimi idarə edin.</p>
-    <Link className={styles.exampleLink} href={exampleHref} prefetch={false}>
-      Biznes nümunəsinə bax <ArrowRight size={16} aria-hidden="true"/>
-    </Link>
-  </div>;
-}
-
-// Keep the cards equally short. The comparison lists every enabled benefit from the API.
-const highlights = {
-  start: ["business_page", "subdomain", "support"],
-  business: ["social_links", "priority_badge", "support"],
-  premium: ["homepage_carousel", "category_top", "search_priority"],
-};
-
-function PackageCard({ plan, period, selected, onChoose }: {
-  plan: BusinessPackage;
-  period: number;
-  selected: boolean;
-  onChoose: () => void;
-}) {
-  const price = planPrice(plan, period);
-  const comparison = priceComparison(plan, period);
-  const tier = businessPlanLook(plan).tier;
-  const features = enabledFeatures(plan);
-  const limits = features.filter(feature => quotaKeys.includes(feature.key));
-  const extras = features.filter(feature => !quotaKeys.includes(feature.key));
-  const preferred = tier ? highlights[tier] : [];
-  const benefits = [...extras.filter(item => preferred.includes(item.key)),
-    ...extras.filter(item => !preferred.includes(item.key))].slice(0, 3);
-
-  return <article className={styles.card} data-selected={selected} data-disabled={!price}>
-    <div className={styles.art}><PackageArtwork tier={tier}/></div>
-    <h2>
-      <button type="button" aria-label={planName(plan) + " paketini seç"} aria-pressed={selected} disabled={!price} onClick={onChoose}>
-        <span>{selected && <Check size={15} strokeWidth={3}/>}</span>{planName(plan)}
-      </button>
-    </h2>
-    <div className={styles.price}>
-      {price ? <><strong>{formatAzn(price)} ₼</strong> / {period} gün</> : "Bu müddət üçün mövcud deyil"}
-    </div>
-    {comparison && <div className={styles.savings}>
-      <strong>{numberFormat.format(comparison.savings)} ₼ qənaət</strong>
-      <span>30 günə {numberFormat.format(comparison.perPeriod)} ₼</span>
-    </div>}
-    {limits.length > 0 && <dl className={styles.limits}>
-      {limits.map(feature => <div key={feature.key}>
-        <dt>{feature.key === "listings" ? "Aktiv elan" : "Qalereya şəkli"}</dt>
-        <dd>{feature.value}</dd>
-      </div>)}
-    </dl>}
-    <ul>{benefits.map(feature => <li key={feature.key}><Check size={16}/>{benefitLabel(feature)}</li>)}</ul>
-    {plan.notice && <p>{plan.notice}</p>}
-  </article>;
-}
-
-function Comparison({ plans, chosen }: { plans: BusinessPackage[]; chosen: BusinessPackage }) {
-  const [onlyDifferences, setOnlyDifferences] = useState(false);
-  const columns = plans.map(plan => enabledFeatures(plan));
-  const rows = new Map(columns.flat().map(feature => [feature.key, feature]));
-  return <div id="package-comparison" className={styles.comparison}>
-    <label><input type="checkbox" checked={onlyDifferences}
-      onChange={event => setOnlyDifferences(event.target.checked)}/>Yalnız fərqləri göstər</label>
-    <table aria-label="Paket imkanlarının müqayisəsi">
-      <thead><tr><th scope="col">İmkanlar</th>{plans.map(plan =>
-        <th key={plan.id} scope="col" data-selected={plan.id === chosen.id}>{planName(plan)}</th>)}</tr></thead>
-      <tbody>{Array.from(rows.values()).map(feature => {
-        if (onlyDifferences && plans.every(plan => includesBenefit(plan, feature))) return null;
-        return <tr key={feature.key}>
-          <th scope="row">{feature.value_type === "boolean" ? benefitLabel(feature) : feature.title}</th>
-          {columns.map((features, index) => {
-            const item = features.find(value => value.key === feature.key);
-            return <td key={plans[index].id} data-selected={plans[index].id === chosen.id}>
-              {!item ? <span aria-label="Daxil deyil">—</span> : item.value_type === "boolean"
-                ? <Check size={17} aria-label="Daxildir"/> : item.value_type === "number" ? item.value : benefitLabel(item)}
-            </td>;
-          })}
-        </tr>;
-      })}</tbody>
-    </table>
   </div>;
 }
 
 export function BusinessLanding({ initialPlan, initialPeriod, initialComparing = false }: BusinessSelection & { initialComparing?: boolean }) {
-  const { customer } = useSession();
-  const { plans, loading, error, retry } = useBusinessPackages();
+  const router = useRouter();
+  const packages = useBusinessPackages();
   const [comparing, setComparing] = useState(initialComparing);
-  const [days, setDays] = useState(initialPeriod);
+  const [period, setPeriod] = useState(initialPeriod);
   const [selection, setSelection] = useState(initialPlan);
-  const periods = [...new Set(plans.flatMap(plan => plan.prices.map(price => price.days)))].sort((a, b) => a - b);
-  const period = periods.includes(days) ? days : periods[0];
-  const available = plans.filter(item => planPrice(item, period));
-  const chosen = available.find(plan => plan.slug === selection) ?? available[0];
-  const price = planPrice(chosen, period);
-  const next = chosen ? businessSelectionHref(chosen.slug, period, true) : "";
-  const current = { initialPlan: chosen?.slug ?? selection, initialPeriod: period ?? days, comparing };
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const periods = packagePeriods(packages.plans);
+  const days = periods.includes(period) ? period : periods[0] ?? period;
+  const quotes = packageQuotes(packages.plans, days);
+  const chosen = quotes.find(plan => plan.slug === selection) ?? quotes[0];
 
-  function select(slug: string, duration: number) {
-    const plan = plans.find(item => item.slug === slug && planPrice(item, duration))
-      ?? plans.find(item => planPrice(item, duration));
-    if (!plan) return;
-    setSelection(plan.slug);
-    setDays(duration);
-    window.history.replaceState(null, "", presentationHref({ initialPlan: plan.slug, initialPeriod: duration, comparing }));
+  function select(slug: string, days: number, compare = comparing) {
+    setSelection(slug);
+    setPeriod(days);
+    setComparing(compare);
+    window.history.replaceState(null, "", businessSelectionHref(slug, days) + (compare ? "&compare=1" : ""));
   }
+  const start = () => router.push(businessSelectionHref(chosen.slug, days, true));
 
   return <div className={editor.editor + " page-shell " + styles.page} data-business-editor data-business-landing>
-    <Intro exampleHref={"/own/aveo-academy?" + exampleQuery(current)}/>
-    {loading ? <LoadingSpinner label="Paketlər yüklənir"/> : error ? <p className={styles.error} role="alert">
-      {error} <button type="button" onClick={retry}>Yenidən cəhd et</button>
-    </p> : !chosen || !price ? <p className={styles.error} role="status">Hazırda aktiv paket yoxdur.</p> : <>
+    <Intro/>
+    {packages.loading ? <LoadingSpinner label="Paketlər yüklənir" size="page"/> : !chosen ? <p role="alert">
+      {packages.error || "Hazırda paket yoxdur."} <button type="button" onClick={packages.retry}>Yenidən cəhd et</button>
+    </p> : <>
+      <div className={styles.actions}>
+        <button type="button" className={styles.start} onClick={start}>Yeni biznes yerləşdir <ArrowRight size={16} aria-hidden/></button>
+        <Link prefetch={false} href="/account/businesses">Bizneslərim</Link>
+      </div>
       <div className={styles.toolbar}>
-        <div className={styles.periods} role="group" aria-label="Paket müddəti">
-          {periods.map(value => <button type="button" key={value} aria-pressed={period === value} onClick={() => select(chosen.slug, value)}>{value} gün</button>)}
-        </div>
-        <button type="button" className={styles.compare} aria-expanded={comparing}
-          aria-controls={comparing ? "package-comparison" : undefined} onClick={() => {
-            setComparing(!comparing);
-            window.history.replaceState(null, "", presentationHref({ ...current, comparing: !comparing }));
-          }}>
-          <Columns3 size={17}/>{comparing ? "Müqayisəni bağla" : "Paketləri müqayisə et"}<ChevronDown size={15}/>
-        </button>
+        <PackageChoices plan={chosen} quotes={quotes} select={plan => select(plan.slug, days)}
+          days={days} periods={periods} onDays={next => select(chosen.slug, next)}
+          comparison={<button type="button" className={styles.compare} aria-expanded={comparing}
+            aria-controls={comparing ? "package-comparison" : undefined} onClick={() => select(chosen.slug, days, !comparing)}>
+            <Columns3 size={16} aria-hidden/>{comparing ? "Müqayisəni bağla" : "Paketləri müqayisə et"}<ChevronDown size={15} aria-hidden/>
+          </button>}/>
       </div>
-      <div className={styles.mobilePlans} data-comparing={comparing} role="group" aria-label="Biznes paketi">
-        {plans.map(item => {
-          const amount = planPrice(item, period);
-          return <button key={item.id} type="button" disabled={!amount} aria-pressed={item.id === chosen.id} onClick={() => select(item.slug, period)}>
-            {planName(item)}<strong>{amount ? formatAzn(amount) + " ₼" : "—"}</strong>
-          </button>;
+      {comparing ? <PackageComparison quotes={quotes} selected={chosen} onSelect={plan => select(plan.slug, days)}/> : <div className={styles.cards}>
+        {quotes.map(plan => {
+          const selected = plan.slug === chosen.slug;
+          return <article key={plan.slug} className={styles.card} data-selected={selected}>
+            <div className={styles.art}><PackageArtwork tier={plan.slug}/></div>
+            <h2><button type="button" aria-label={plan.name + " paketini seç"} aria-pressed={selected} onClick={() => select(plan.slug, days)}>
+              <span>{selected && <Check size={15} strokeWidth={3}/>}</span>{plan.name}
+            </button></h2>
+            <div className={styles.price}><strong>{manat(plan.price)}</strong> / {days} gün{plan.discount > 0 && <small>−{plan.discount}%</small>}</div>
+            <h3>{plan.headline}</h3>
+            <ul className={styles.points}>
+              {plan.highlights.map(point => <li key={point.text}><Check size={14} aria-hidden/>{point.text}</li>)}
+            </ul>
+            <div className={styles.meta}>
+              <strong>{plan.count} xidmət · {plan.ids.size} funksiya</strong>
+              <span>{capacityLabels(plan).join(" · ")}</span>
+            </div>
+            <button className={styles.details} type="button" aria-haspopup="dialog" onClick={() => {
+              select(plan.slug, days); setServicesOpen(true);
+            }}>Xidmətlər və qiymət <ArrowRight size={15}/></button>
+          </article>;
         })}
-      </div>
-      {!comparing && <div className={styles.cards}>
-        {plans.map(plan => <PackageCard key={plan.id} plan={plan} period={period}
-          selected={chosen.id === plan.id} onChoose={() => select(plan.slug, period)}/>)}
       </div>}
-      {comparing && <Comparison plans={plans} chosen={chosen}/>}
       <div className={styles.next}>
-        <div aria-live="polite" aria-atomic="true">
-          <strong>{formatAzn(price)} ₼</strong>
-          <span>{planName(chosen)} · {period} gün</span>
-        </div>
-        <p>{customer ? "Növbəti addımda biznes məlumatlarını doldurun." : "Davam etmək üçün hesabınıza daxil olun. Seçiminiz saxlanacaq."}</p>
-        <Link prefetch={false} href={next} onClick={event => { if (!customer) loginLinkClick(event, { next }); }}>
-          Davam et <ArrowRight size={18}/>
-        </Link>
+        <div aria-live="polite"><strong>{manat(chosen.price)}</strong><span>{chosen.name} · {days} gün</span></div>
+        <p>Məlumatları doldurandan sonra ödəniş edirsiniz</p>
+        <button type="button" onClick={start}>Davam et <ArrowRight size={16}/></button>
       </div>
+      {servicesOpen && <PackageServices plan={chosen} lower={quotes[chosen.tier - 1]} periods={periods}
+        onDays={next => select(chosen.slug, next)} onStart={start} onClose={() => setServicesOpen(false)}/>}
     </>}
     <section className={styles.faq}>
       <h2>Tez-tez verilən suallar</h2>
@@ -210,7 +148,7 @@ export function BusinessLanding({ initialPlan, initialPeriod, initialComparing =
       </details>)}
       <div className={styles.footerLinks}>
         <Link prefetch={false} href="/ownerships">Bütün bizneslərə bax <ArrowRight size={16}/></Link>
-        <Link prefetch={false} href="https://axtar.az/contact">Bizimlə əlaqə <ArrowRight size={16}/></Link>
+        <SupportContact />
       </div>
     </section>
   </div>;

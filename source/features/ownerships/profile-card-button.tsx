@@ -14,19 +14,20 @@ type Props = {
   business: Ownership;
   localProfile?: LocalProfile;
   editor?: boolean;
+  displayOnly?: boolean;
   compactOnMobile?: boolean;
   className?: string;
   mode?: CardMode;
   onDownload?: () => void;
 };
 
-export function ProfileCardButton({ business, localProfile, editor, compactOnMobile, className, mode = editor ? "personal" : "qr", onDownload }: Props) {
+export function ProfileCardButton({ business, localProfile, editor, displayOnly, compactOnMobile, className, mode = editor ? "personal" : "qr", onDownload }: Props) {
   const [open, setOpen] = useState(false);
   const preview = mode !== "personal" && isLocalProfile(business, localProfile);
-  if (!preview && (business.status !== "active" || !(business.id > 0))) return null;
+  if (!displayOnly && !preview && (business.status !== "active" || !(business.id > 0))) return null;
   const label = { personal: "Vizit kartı hazırla", public: "Vizit kartı", qr: "Profilin QR kodu" }[mode];
   return <>
-    <button type="button" title={label} aria-label={label} aria-haspopup="dialog"
+    <button type="button" title={label} aria-label={label} aria-haspopup={displayOnly ? undefined : "dialog"} disabled={displayOnly}
       className={className ?? styles.launch} onClick={() => setOpen(true)}>
       {mode === "qr" ? <QrCode size={18} aria-hidden="true"/> : <ContactRound size={18} aria-hidden="true"/>}
       {compactOnMobile && mode === "qr" ? (
@@ -36,7 +37,7 @@ export function ProfileCardButton({ business, localProfile, editor, compactOnMob
         </>
       ) : label}
     </button>
-    {open && <ProfileCardDialog business={business} localProfile={localProfile} initialMode={mode}
+    {!displayOnly && open && <ProfileCardDialog business={business} localProfile={localProfile} initialMode={mode}
       onDownload={onDownload} onClose={() => setOpen(false)}/>}
   </>;
 }

@@ -1,6 +1,8 @@
 "use client";
+import { useClientReady } from "@/components/use-client-ready";
 import { Megaphone } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { bannerDestination, frameAddress } from "./banner-address";
 import type { Banner } from "./types";
 import { trackBannerLink, trackBannerView } from "./track";
 import styles from "./banners.module.css";
@@ -14,6 +16,7 @@ const LISTING_PROMO_BANNER_ID = 4;
  * (not for an iframe: what happens inside a frame of another site cannot be seen).
  */
 export function BannerView({ banner, variant = "wide", setPaused }: { setPaused?: (paused: boolean) => void; banner: Banner; variant?: Variant }) {
+  const ready = useClientReady();
   const ref = useRef<HTMLDivElement>(null);
 
   const [failed, setFailed] = useState(false);
@@ -47,19 +50,17 @@ export function BannerView({ banner, variant = "wide", setPaused }: { setPaused?
     };
   }, [banner.id, failed]);
 
-  if (banner.viewType === "iframe") {
-    try {
-      const url = new URL(banner.iframeUrl || "");
-      if (url.protocol !== "https:" || (typeof window !== "undefined" && url.hostname === window.location.hostname)) return null;
-    } catch { return null; }
-  }
+  const frame = banner.viewType === "iframe"
+    ? frameAddress(banner.iframeUrl, ready ? window.location.hostname : "")
+    : undefined;
+  if (banner.viewType === "iframe" && !frame) return null;
   if (failed || (banner.viewType === "image" && !banner.image) ||
       (banner.viewType === "card" && banner.id !== LISTING_PROMO_BANNER_ID && !banner.title && !banner.text && !banner.image)) return null;
   return <div ref={ref} className={`${styles.banner} ${styles[variant]}`} data-banner={banner.id}
     data-click-tracking={banner.viewType === "iframe" ? "unmeasured" : undefined}
     onFocusCapture={() => setPaused?.(true)} onBlurCapture={() => setPaused?.(false)}>
     <small className={styles.adLabel}>Reklam</small>
-    {banner.viewType === "iframe" ? <BannerFrame banner={banner} variant={variant}/>
+    {frame ? (ready && <BannerFrame src={frame} height={banner.iframeHeight} variant={variant}/>)
       : banner.viewType === "card" ? <BannerCard banner={banner}/>
       : <BannerLink banner={banner} className={styles.imageLink}><img onError={() => setFailed(true)} src={banner.image} alt={banner.title || "Reklam"} loading="lazy"/></BannerLink>}
   </div>;
@@ -67,12 +68,11 @@ export function BannerView({ banner, variant = "wide", setPaused }: { setPaused?
 
 /** External links open in a new tab, pages of the site in the same one */
 function BannerLink({ banner, className, children }: { banner: Banner; className?: string; children: ReactNode }) {
-  if (!banner.link) return <div className={className}>{children}</div>;
-  const external = !/^\/(?![\/\\])/.test(banner.link);
-  if (external && !/^https?:\/\//i.test(banner.link)) return <div className={className}>{children}</div>;
-  return <a className={className} href={banner.link} onClick={event => trackBannerLink(banner, event)}
+  const destination = bannerDestination(banner.link);
+  if (!destination) return <div className={className}>{children}</div>;
+  return <a className={className} href={destination.href} onClick={event => trackBannerLink(banner, event)}
     onAuxClick={event => trackBannerLink(banner, event)}
-    {...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {})}>{children}</a>;
+    {...(destination.external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {})}>{children}</a>;
 }
 
 /** The card uses the look of the home "place an announcement" banner (globals.css .infinity-promo-banner) */
@@ -108,18 +108,9 @@ function BannerCard({ banner }: { banner: Banner }) {
  * The address in a sandboxed frame: it can run its own scripts and open its links in a new tab, but cannot
  * navigate or read this page. An address of the site itself is never framed (the sandbox would not isolate it).
  */
-function BannerFrame({ banner, variant }: { banner: Banner; variant: Variant }) {
-  const [allowed, setAllowed] = useState(false);
-  useEffect(() => {
-    try {
-      setAllowed(new URL(banner.iframeUrl || "").hostname !== window.location.hostname);
-    } catch {
-      setAllowed(false);
-    }
-  }, [banner.iframeUrl]);
-  if (!allowed) return null;
-  return <iframe className={styles.frame} src={banner.iframeUrl} title="Reklam" loading="lazy"
-    height={banner.iframeHeight || (variant === "side" ? 600 : 250)}
+function BannerFrame({ src, height, variant }: { src: string; height?: number; variant: Variant }) {
+  return <iframe className={styles.frame} src={src} title="Reklam" loading="lazy"
+    height={height || (variant === "side" ? 600 : 250)}
     sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
     referrerPolicy="strict-origin-when-cross-origin"/>;
 }

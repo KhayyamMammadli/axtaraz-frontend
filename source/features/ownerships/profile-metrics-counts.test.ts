@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getOwnershipOffers } from "./api";
+import { getOwnershipListingViews, getOwnershipOffers } from "./api";
 import { businessViews, publicViewCount, sumListingViews } from "./profile-metrics-counts";
 
 test("combined views respect official totals and distinguish a missing count from zero", () => {
@@ -24,7 +24,9 @@ test("the profile displays plain numbers and explains the source when one count 
   assert.equal(profile?.text, "12");
   assert.match(profile!.explanation, /^Profilə 12 baxış/);
   assert.equal(publicViewCount(businessViews(null, null, null)), null);
-  assert.equal(publicViewCount(businessViews(null, null, 0)), null);
+  assert.equal(publicViewCount(businessViews(null, null, 0))?.text, "0");
+  assert.match(publicViewCount(businessViews(null, null, 0))!.explanation, /^Elanlara 0 baxış/);
+  assert.equal(publicViewCount(businessViews(0, null, null))?.text, "0");
   assert.equal(publicViewCount(businessViews(Number.MAX_SAFE_INTEGER, 1, null)), null);
 });
 
@@ -59,4 +61,28 @@ test("profile totals include unseen pages, even when only one listing matches th
   assert.equal(filtered.listingViews, 20);
   secondPageTotal = 3;
   assert.equal((await getOwnershipOffers(9, { page: 1, query: "" })).listingViews, null);
+});
+
+test("profiles without a listing tab reuse confirmed totals and empty inventories without fetching", async t => {
+  const fetch = t.mock.method(globalThis, "fetch", () => { throw new Error("unexpected request"); });
+  assert.equal(await getOwnershipListingViews({ id: 9, products_count: 0 }), 0);
+  assert.equal(await getOwnershipListingViews({ id: 9, products_views_sum: 0 }), 0);
+  assert.equal(await getOwnershipListingViews({ id: 9, products_views_sum: 42 }), 42);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("hidden listings contribute only a verified count across all pages", async t => {
+  let secondRow = other;
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const url = new URL(input);
+    assert.ok(url.pathname.endsWith("/ownerships/9/products"));
+    const second = url.searchParams.get("page") === "2";
+    return Response.json({ data: [second ? secondRow : item], meta: { total: 2, last_page: 2 } });
+  });
+  const business = { id: 9, products_count: 2 };
+  const views = await getOwnershipListingViews(business);
+  assert.equal(views, 20);
+  assert.equal(businessViews(7, null, views).totalViews, 27);
+  secondRow = { ...other, ownership_id: 8 };
+  assert.equal(await getOwnershipListingViews(business), null);
 });

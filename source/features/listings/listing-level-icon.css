@@ -14,3 +14,15 @@
 @media(prefers-reduced-motion:reduce){
   .listing-service-icon--urgent{animation:none}
 }
+
+.listing-marker-link{display:inline-flex;align-items:center;justify-content:center;color:inherit}
+@media (hover:hover) {
+  .listing-marker-link::after{
+    content:attr(data-label);position:absolute;bottom:calc(100% + 6px);right:0;
+    padding:5px 9px;border-radius:8px;background:#1a202c;color:#fff;
+    font-size:12px;font-weight:500;line-height:1.4;
+    pointer-events:none;opacity:0;transition:opacity .14s;white-space:nowrap;
+  }
+  .listing-marker-link:hover{z-index:6}
+  .listing-marker-link:hover::after{opacity:1}
+}

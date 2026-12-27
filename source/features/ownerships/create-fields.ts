@@ -1,4 +1,4 @@
-export const subdomainPattern = /^[a-z0-9]{5,30}$/;
+export const subdomainPattern = /^[a-z0-9]{5,25}$/;
 // 100 gallery photos (the largest package) + the logo + the cover; the real gallery limit is the package feature
 export const maxBusinessTraceFiles = 102;
 
@@ -21,10 +21,10 @@ export function profileTemplate(value?: string | null) {
   return value && Object.hasOwn(templates, value) ? templates[value as keyof typeof templates] : templates.default;
 }
 
-// The public navigation stays stable across cover layouts. Products live on Home.
-const profileOrder = ["home", "about", "portfolio", "gallery", "discounts", "ratings", "contact", "posts", "branches", "statistics"];
+// The public navigation stays stable across cover layouts. Generic businesses have a dedicated inventory tab.
+const profileOrder = ["home", "inventory", "catalog", "membership", "schedule", "trainers", "events", "team", "about", "portfolio", "gallery", "discounts", "ratings", "contact", "posts", "branches", "statistics"];
 
 export function orderedSections<T extends { id: string }>(items: T[]) {
-  const rank = (id: string) => profileOrder.includes(id) ? profileOrder.indexOf(id) : profileOrder.length;
+  const rank = (id: string) => id.startsWith("catalog-") ? profileOrder.indexOf("catalog") : profileOrder.includes(id) ? profileOrder.indexOf(id) : profileOrder.length;
   return items.filter(item => item.id !== "offers").sort((a, b) => rank(a.id) - rank(b.id));
 }

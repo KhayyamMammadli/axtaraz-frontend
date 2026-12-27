@@ -120,7 +120,7 @@ export const marketGoods: DiscoveryField[] = [
     },
   },
   {
-    categories: [22, 50, 154, 155, 158, 159, 160, 161, 162, 163], id: "animal_sex", label: "Cinsiyyət", choices: {
+    categories: [22, 50, 154, 155, 158, 159, 160, 161, 162, 163, 164], id: "animal_sex", label: "Cinsiyyət", choices: {
       male: ["Erkək", /\b(?:erkek|erkekdir|male)\b/], female: ["Dişi", /\b(?:disi|disidir|female)\b/],
     },
   },

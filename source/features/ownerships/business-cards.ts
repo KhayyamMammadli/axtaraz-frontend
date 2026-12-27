@@ -6,7 +6,7 @@ export const servicesCategory = { id: 4, title: "Xidmətlər" } as const;
 
 export const academyId = 6;
 export const birlikId = 7;
-const teduId = 8;
+export const teduId = 8;
 const gentenseId = 9;
 
 export function isAcademy(business: Pick<Ownership, "id" | "subdomain">) {

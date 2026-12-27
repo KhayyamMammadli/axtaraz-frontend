@@ -1,3 +1,5 @@
+import { isRegisteredPhone } from "./registration-conflict";
+
 export type AuthResult = {
   success?: boolean;
   message?: string;
@@ -9,7 +11,7 @@ export type AuthResult = {
 };
 
 export class AuthError extends Error {
-  constructor(message: string, readonly status: number, readonly verificationRequired = false, readonly accountDeleted = false, readonly restoreUntil?: string, readonly retryAfter?: number) {
+  constructor(message: string, readonly status: number, readonly verificationRequired = false, readonly accountDeleted = false, readonly restoreUntil?: string, readonly retryAfter?: number, readonly registeredPhone = false) {
     super(message);
   }
 }
@@ -32,7 +34,8 @@ export async function postAuth(path: string, data?: object): Promise<AuthResult>
     const seconds = Number(response.headers.get("Retry-After") ?? payload?.retryAfter ?? payload?.retry_after);
     throw new AuthError(deleted ? payload.message : details || payload?.message || "Sorğu tamamlanmadı. Yenidən cəhd edin.", response.status, payload?.verificationRequired === true,
       payload?.accountDeleted === true, typeof payload?.restoreUntil === "string" ? payload.restoreUntil : undefined,
-      Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined);
+      Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined,
+      path === "register" && isRegisteredPhone(response.status, payload));
   }
   if (sendingCode) return { success: true, expiresIn: payload.expiresIn, retryAfter: payload.retryAfter };
   return payload;

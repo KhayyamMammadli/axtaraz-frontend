@@ -6,6 +6,7 @@
  * so the earlier ones are still there when the next one comes in; the favorite ids themselves stay in favorites-store.
  */
 import { useSyncExternalStore } from "react";
+import { isSavedTarget } from "./saved-lists";
 import type { FavoriteKind } from "./types";
 
 export const TRAY_MAX = 8;
@@ -37,14 +38,37 @@ function emit(next: Partial<TrayState>, persist = false) {
   listeners.forEach(listener => listener());
 }
 
+function restoredImage(value: unknown) {
+  if (typeof value !== "string" || /[\\\x00-\x1f]/.test(value)) return null;
+  if (value.startsWith("/") && !value.startsWith("//")) return value;
+  if (!/^https?:\/\//i.test(value)) return null;
+  try {
+    const url = new URL(value);
+    return url.username || url.password ? null : value;
+  } catch { return null; }
+}
+
+export function trayItems(stored: unknown): TrayItem[] {
+  if (!Array.isArray(stored)) return [];
+  const items = new Map<string, TrayItem>();
+  for (const row of stored) {
+    if (!isSavedTarget(row)) continue;
+    const { id, kind, title, href } = row;
+    const key = kind + ":" + id;
+    if (!("key" in row) || row.key !== key || items.has(key)) continue;
+    const image = "image" in row ? restoredImage(row.image) : null;
+    items.set(key, { id, kind, title, href, key, image });
+    if (items.size === TRAY_MAX) break;
+  }
+  return [...items.values()];
+}
+
 function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) || "[]");
-    if (Array.isArray(stored)) {
-      state = { ...state, items: stored.filter(item => item && typeof item.key === "string" && typeof item.href === "string").slice(0, TRAY_MAX) };
-    }
+    state = { ...state, items: trayItems(stored) };
   } catch { /* Ignore invalid stored entries. */ }
 }
 
@@ -74,6 +98,7 @@ export function pushToTray(kind: FavoriteKind, id: number | string, preview: Fav
   focusTarget=origin instanceof HTMLElement ? origin : null;
   const key = `${kind}:${id}`;
   const item: TrayItem = { kind, id, key, title: preview.title, image: preview.image || null, href: preview.href };
+  if (!isSavedTarget(item)) return;
   emit({
     items: [item, ...state.items.filter(entry => entry.key !== key)].slice(0, TRAY_MAX),
     open: true,

@@ -1,3 +1,4 @@
+import { searchChoices } from "./category-choices";
 import { AD_TYPE_VALUES } from "@/features/listings/ad-types";
 import { filterRequirement } from "@/features/search/filter-relevance";
 import type { FilterConfig, FilterField } from "@/features/filters/filter-panel";
@@ -45,10 +46,7 @@ export function listingFilterConfig({
   const controls = listingFilterFields(filters, facets, sources);
   const { nativeAudioFacet, inferredAudioTypes, audioTypeKey, transportControls, electronicsControls, serviceControls,
     catalogControls, nativeFacets, discoveryControls } = controls;
-  // Keep a selected top-level or not-yet-loaded category in the controls.
-  const selectedTop = leafCategories.options.some(option => option.value === filters.categoryId)
-    ? [] : topCategories.options.filter(option => option.value === filters.categoryId);
-  const categoryOptions = [...selectedTop, ...leafCategories.options];
+  const categoryOptions = searchChoices(topCategories.options, leafCategories.options, filters.categoryId);
   const categoryIds = categoryOptions.map(option => option.value);
   const categoryLabels = Object.fromEntries(categoryOptions.map(option => [option.value, option.label]));
   if (filters.categoryId && !categoryIds.includes(filters.categoryId)) {

@@ -87,21 +87,35 @@ export function observe(row: PriceWatch, amount: number, now: number): PriceWatc
 function ids(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(id => typeof id === "string" && id.length <= 128);
 }
+function validStoredId(id: unknown) {
+  return id === undefined || (typeof id === "string" && /^[a-f0-9-]{36}$/.test(id));
+}
+
+function validTimestamp(value: unknown) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 && Number.isFinite(new Date(value).getTime());
+}
+
+function validListingPath(href: unknown) {
+  if (typeof href !== "string" || !/^\/(?:sample-ad|ad)\/[^/\\?#\s\u0000-\u001f\u007f]+$/.test(href)) return false;
+  // A single or double dot would resolve to the directory instead of a listing.
+  return !/^(?:\.|%2e){1,2}$/i.test(href.slice(href.lastIndexOf("/") + 1));
+}
+
 export function validSubscriptions(value: unknown, now = Date.now()): Subscription[] {
   if (!Array.isArray(value)) return [];
   return value.filter(row => typeof row?.href === "string" && subscriptionTarget(row.href)?.href === row.href
-    && (row.id === undefined || (typeof row.id === "string" && /^[a-f0-9-]{36}$/.test(row.id)))
-    && typeof row.label === "string" && Object.hasOwn(frequencies, row.frequency)
-    && typeof row.paused === "boolean" && Number.isSafeInteger(row.since) && row.since > 0
-    && (row.expiresAt === undefined || (Number.isSafeInteger(row.expiresAt) && row.expiresAt > now))
+    && validStoredId(row.id)
+    && typeof row.label === "string" && typeof row.frequency === "string" && Object.hasOwn(frequencies, row.frequency)
+    && typeof row.paused === "boolean" && validTimestamp(row.since)
+    && (row.expiresAt === undefined || (validTimestamp(row.expiresAt) && row.expiresAt > now))
     && ids(row.known) && ids(row.unread));
 }
 export function validPrices(value: unknown): PriceWatch[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(row => typeof row?.href === "string" && /^\/(?:sample-ad|ad)\/[^/\\?#\s]+$/.test(row.href)
-    && (row.id === undefined || (typeof row.id === "string" && /^[a-f0-9-]{36}$/.test(row.id)))
+  return value.filter(row => validListingPath(row?.href)
+    && validStoredId(row.id)
     && typeof row.label === "string" && typeof row.watching === "boolean"
     && (row.drop === undefined || Number.isFinite(row.drop))
     && Array.isArray(row.points) && row.points.length > 0
-    && row.points.every((p: PricePoint) => Number.isSafeInteger(p?.at) && p.at > 0 && Number.isFinite(p.amount) && p.amount > 0));
+    && row.points.every((p: PricePoint) => validTimestamp(p?.at) && Number.isFinite(p.amount) && p.amount > 0));
 }

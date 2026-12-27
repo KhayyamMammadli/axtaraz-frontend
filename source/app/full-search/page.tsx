@@ -15,6 +15,7 @@ import type { Metadata } from "next";
 import { HybridListings } from "@/components/hybrid-listings";
 import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters } from "@/features/search/api";
 import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/filter-url";
+import { withFieldLines } from "@/features/listings/form-attributes";
 import { matchesDiscovery, withoutDiscoveryFilters } from "@/features/search/discovery-filters";
 import { topics, topicLinks } from "@/features/search/discovery-topics";
 import { catalogMatcher, hasCatalogSelection, withoutCatalogFilters } from "@/features/search/catalog-filters";
@@ -32,7 +33,7 @@ import { AUDIO_VIDEO_CATEGORY, matchesAudioType, audioProductTypeOptions } from 
 import { categoryPageHref, getListingCatalog } from "@/features/listings/catalog-api";
 import { isCategoryRoute } from "@/features/categories/category-route";
 import { categoryHeadingPath } from "@/features/listings/category-heading-path";
-import { categoryHref, searchCategory, type CatalogCategory } from "@/features/listings/catalog-tree";
+import { categoryChildren, categoryHref, searchCategory, type CatalogCategory } from "@/features/listings/catalog-tree";
 import { ListingCategoryScope, type CategoryBack } from "@/features/listings/category-scope";
 import { Suspense } from "react";
 import { subcategoryHref } from "@/features/listings/listing-filter-url";
@@ -99,7 +100,7 @@ function categoryNavigation(back: CategoryBack, category: CatalogCategory, curre
     </Link>
     <h1>{category.title}</h1>
   </>;
-  const items = category.children.map(({ id, title, iconId, photoKey, image, href }) => ({
+  const items = categoryChildren(category.children).map(({ id, title, iconId, photoKey, image, href }) => ({
     id, title, iconId, photoKey, image, href: subcategoryHref(href ?? categoryHref(id), current),
   }));
   return { parentId: category.id, heading, items };
@@ -134,6 +135,8 @@ async function PhotoSearch({ token, term, context, match, locations, metros, fil
   // api.axtar.az keeps only these ids, filters / sorts them and gives the dynamic filters of them
   let items: PhotoMatch[] = result?.items.filter(item => photoPercent(item.score) >= match) ?? [];
   const originalCount = items.length;
+  // The filters read the form answers as a part of the description, the cards get the ads as they are
+  let shown = new Map<string, PhotoMatch>();
   const withoutPhoto = context ? "/full-search?" + context : "/full-search";
   let facets: SearchFacet[] = [];
   let filterFailed = false;
@@ -155,7 +158,11 @@ async function PhotoSearch({ token, term, context, match, locations, metros, fil
       retryPhotoCriterion(() => searchProducts("", ids.length, upstreamFilters, ids)),
       retryPhotoCriterion(() => getResultFacets("", filters, ids)),
     ]);
-    if (found.status === "fulfilled") items = found.value.items.map(item => ({ ...item, score: scores.get(item.id) ?? 0 }));
+    if (found.status === "fulfilled") {
+      items = found.value.items.map(item => ({ ...item, score: scores.get(item.id) ?? 0 }));
+      shown = new Map(items.map(item => [item.id, item]));
+      items = items.map(withFieldLines);
+    }
     else if (metros.length || hasFilters(filters)) { console.error("Photo search filters failed:", found.reason); filterFailed = true; items = []; }
     if (facetResult.status === "fulfilled") facets = facetResult.value;
     else { facetsFailed = true; console.error("Photo search filter list failed:", facetResult.reason); }
@@ -194,6 +201,7 @@ async function PhotoSearch({ token, term, context, match, locations, metros, fil
   });
   const mobileNumber = filters.mobileNumber;
   if (mobileNumber) items = items.filter(item => item.mobileNumber && mobileNumberMatches(item.mobileNumber, mobileNumber));
+  items = items.map(item => shown.get(item.id) ?? item);
 
   return (
     <div className="page-shell-wide search-page">

@@ -1,0 +1,35 @@
+.panel,.preview {
+  margin:20px 0; color:var(--ink); line-height:1.5; font-size:14px; overflow-wrap:anywhere;
+}
+.panel details,.preview details { border-top:1px solid var(--line); scroll-margin-top:96px; }
+.panel details:last-of-type { border-bottom:1px solid var(--line); }
+.panel summary,.preview summary {
+  display:flex; gap:10px; align-items:center; cursor:pointer; list-style:none; font-weight:550; padding:14px 0;
+}
+.panel summary::-webkit-details-marker,.preview summary::-webkit-details-marker { display:none; }
+.panel summary svg,.preview summary svg { flex:none; color:#626d7c; }
+.panel summary svg:last-child,.preview summary svg { margin-left:auto; }
+.panel details[open] summary svg:last-child,.preview details[open] summary svg { transform:rotate(180deg); }
+.panel summary small { background:var(--soft); padding:2px 8px; border-radius:12px; }
+.panel p,.preview p { margin:0 0 14px; color:#586171; font-size:13px; }
+.panel > p { margin-top:10px; }
+.panel .item { margin-bottom:12px; background:var(--soft); padding:6px 14px 14px; border-radius:16px; }
+.panel .item label { margin:12px 0 0; }
+.panel details label textarea { resize:vertical; min-height:82px; padding:10px 12px; }
+.panel .item p { margin:10px 0 0; color:var(--brand); }
+.controls,.panel button { display:flex; align-items:center; }
+.controls strong { margin-right:auto; font-weight:600; }
+.panel button {
+  border:none; background:none; color:var(--ink); cursor:pointer; font:inherit;
+  min-height:42px; min-width:42px; justify-content:center; border-radius:12px;
+}
+.panel button:disabled { opacity:.3; cursor:default; }
+.panel .add { padding:0 14px; margin-bottom:14px; gap:6px; background:var(--soft); font-weight:550; }
+.controls button:hover:not(:disabled) { background:white; }
+.snippet { display:grid; gap:4px; padding:16px; border-radius:15px; border:1px solid var(--line); margin-bottom:10px; }
+.snippet strong { font-size:17px; font-weight:550; line-height:1.35; }
+.snippet span,.snippet small { color:#525d6d; }
+.snippet span { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.preview { background:white; margin:16px 0 24px; }
+.preview h2 { font-size:18px; margin:0 0 14px; letter-spacing:-.3px; }
+.preview p { font-size:14px; white-space:pre-line; }

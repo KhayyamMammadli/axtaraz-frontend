@@ -1,10 +1,11 @@
 type Evidence = { title: string; description: string };
 
 export function electronicsChoice(labels: readonly (readonly [string, RegExp])[]) {
-  return ({ title, description }: Evidence) => {
+  const read = ({ title, description }: Evidence) => {
     const text = `${title}. ${description}`;
     return labels.filter(([, pattern]) => pattern.test(text)).map(([label]) => label);
   };
+  return Object.assign(read, { labels: labels.map(([label]) => label) });
 }
 
 export const consolePlatform = electronicsChoice([
@@ -20,7 +21,7 @@ export const consolePlatform = electronicsChoice([
 export const cameraSystem = electronicsChoice([
   ["DSLR", /\b(?:dslr|guzgulu fotoaparat)\b/],
   ["Güzgüsüz", /\b(?:mirrorless|guzgusuz)\b/],
-  ["Kompakt", /\b(?:kompakt fotoaparat|point and shoot)\b/],
+  ["Kompakt", /\b(?:kompakt fotoaparat|point and shoot|kamera sistemi:[ \t]*kompakt)\b/],
 ]);
 
 export function watchSize({ title, description }: Evidence) {
@@ -44,7 +45,7 @@ export function tabletModel({ title }: Evidence) {
 }
 
 export const tabletConnection = electronicsChoice([
-  ["Wi-Fi", /\bwi[ -]?fi\b/], ["Mobil şəbəkə", /\b(?:cellular|sim kartli|4g|lte|5g)\b/],
+  ["Wi-Fi", /\bwi[ -]?fi\b/], ["Mobil şəbəkə", /\b(?:cellular|sim kartli|4g|lte|5g|sebeke:[ \t]*mobil sebeke)\b/],
 ]);
 
 export const accessoryConnection = electronicsChoice([
@@ -67,15 +68,16 @@ export function wifiStandard({ title, description }: Evidence) {
 
 export const printerType = electronicsChoice([
   ["Lazer", /\b(?:lazer|laser|laserjet)\b/],
-  ["Mürəkkəb püskürtməli", /\b(?:inkjet|murekkeb puskurmeli)\b/],
+  ["Mürəkkəb püskürtməli", /\b(?:inkjet|murekkeb puskur(?:t)?meli)\b/],
   ["Termal", /\b(?:termal|thermal)\b/],
 ]);
 
 export const duplexPrinting = electronicsChoice([
-  ["Bəli", /\b(?:ikiterefli cap|duplex printing)(?!\s+(?:deyil|yoxdur))\b/],
+  ["Bəli", /\b(?:ikiterefli cap|duplex printing)\b(?![ \t]*:?[ \t]*(?:deyil|yoxdur|xeyr)\b)/],
+  ["Xeyr", /\b(?:ikiterefli cap|duplex printing)[ \t]*:?[ \t]*(?:yoxdur|xeyr)\b/],
 ]);
 
 export const computerUsage = electronicsChoice([
-  ["Oyun", /\b(?:gaming pc|oyun ucun|ofis ve oyun ucun)\b/],
-  ["Ofis", /\b(?:office pc|ofis ucun|ofis ve oyun ucun)\b/],
+  ["Oyun", /\b(?:teyinat:[ \t]*oyun|gaming pc|oyun ucun|ofis ve oyun ucun)\b/],
+  ["Ofis", /\b(?:teyinat:[ \t]*ofis|office pc|ofis ucun|ofis ve oyun ucun)\b/],
 ]);

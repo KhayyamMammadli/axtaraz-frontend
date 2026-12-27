@@ -127,6 +127,12 @@ function catalogGroup(category: string, parent: string, keys: string[], values: 
   group([category], `aform_${parent}`, `a${parent}`)(keys, values, choices, true);
 }
 
+catalogGroup("111", "94", ["adx_wedding_item"], ["3932", "3938"], {
+  dress: ["3932"], shoes: ["3932"], suit: ["3938"],
+});
+catalogGroup("114", "103", ["adx_topic", "adx_wedding_item"], ["7384", "35702", "7381"], {
+  tray: ["7384", "7381"], veil: ["35702", "7381"],
+});
 catalogGroup("119", "108", ["adx_topic", "adx_door_type"], ["3876", "54726", "3880"]);
 catalogGroup("127", "116", ["adx_topic", "adx_cleaning_product"], ["38163", "38158", "38165"]);
 catalogGroup("129", "7", ["adx_topic", "adx_electric_transport"], ["4016", "4018"]);

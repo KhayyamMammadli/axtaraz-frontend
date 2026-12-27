@@ -50,9 +50,12 @@ test("F177 draft separates accounts and edits, and recovers category details wit
     plateDraft:{region:"",series:"",serial:""}, plateLayout:"long", mobileNumberDraft:{prefix:"50",digits:"1000030"},
   };
   assert.deepEqual(readListingDraft(JSON.stringify(draft)),draft);
-  for (const value of [null, "{", "[]", JSON.stringify({...draft, fieldValues:{53:1}}), JSON.stringify({...draft,coordinates:{latitude:1}})]) {
-    assert.equal(readListingDraft(value),null);
-  }
+  for (const value of [null, "{", "[]"]) assert.equal(readListingDraft(value), null);
+  for (const invalid of [
+    { fieldValues: { 53: 1 } }, { fieldValues: ["value"] }, { postingTopic: {} }, { offline: "false" },
+    { coordinates: { latitude: 1 } }, { coordinates: { latitude: 91, longitude: 48 } },
+    { coordinates: { latitude: 40, longitude: -181 } },
+  ]) assert.equal(readListingDraft(JSON.stringify({ ...draft, ...invalid })), null);
 });
 
 test("F337 listing forms do not offer a schedule that the ad API drops", () => {
@@ -87,6 +90,7 @@ test("login handoff restores once, only to the same form, and expires without a 
   Object.defineProperty(globalThis, "sessionStorage", { value: store, configurable: true });
   try {
     const draft: ListingDraft = {
+      promotion: "vip",
       data: { category:"71", title:"Mətn", price:"25", city:"1", description:"Sınaq", address:"", store:"99", lostAt:"", approximateAt:"", reward:"" },
       fieldValues:{53:"1"}, coordinates:null, subway:"", rewardEnabled:false, requestId:"9c760841-e6a1-4c8b-a09b-8b16462ce938",
       plateDraft:{region:"",series:"",serial:""}, plateLayout:"long", mobileNumberDraft:{prefix:"50",digits:"1000030"},
@@ -97,6 +101,7 @@ test("login handoff restores once, only to the same form, and expires without a 
     assert.equal(takeGuestListing(path, "bad-key", 1), null);
     assert.equal(takeGuestListing("/ad/create?type=lost", token, 1), null);
     const restored = takeGuestListing(path, token, 1);
+    assert.equal(restored?.promotion, "vip");
     assert.equal(restored?.data.title, "Mətn");
     assert.equal(restored?.data.store, "");
     assert.equal(restored?.requestId, undefined);

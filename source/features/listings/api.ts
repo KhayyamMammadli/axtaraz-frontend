@@ -1,3 +1,4 @@
+import { brandingDeadline } from "./listing-services";
 import { responseTime } from "@/features/ownerships/business-contact";
 import { callSchedule } from "./listing-editor-fields";
 import { listingAccess } from "./listing-recovery";
@@ -16,7 +17,7 @@ import { productSpecs } from "./product-detail-specs";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { isFeaturedBusiness } from "@/features/ownerships/featured-business";
 import { getOwnershipById } from "@/features/ownerships/public-ownership";
-import { businessPublicHref } from "@/features/ownerships/storefront";
+import { businessPublicHref } from "@/features/ownerships/business-address";
 import { listings as fallbackListings, type Listing, type Offer, type OfferType } from "./data";
 import { parseAdType } from "./ad-types";
 import { getPublicPlaces } from "./places-api";
@@ -40,12 +41,12 @@ type ProductsResponse = {
 const PRODUCTS_API_URL = `${AXTAR_API_BASE_URL}products`;
 
 async function getListingBusinessDetails(ids: number[]) {
-  const details = new Map<number, { name: string; featured: boolean; href: string }>();
+  const details = new Map<number, { name: string; featured: boolean; href: string; brandUntil?: number }>();
   const deadline = AbortSignal.timeout(3500);
   for (let start = 0; start < ids.length && !deadline.aborted; start += 8) {
     await Promise.all(ids.slice(start, start + 8).map(async id => {
       const business = await getOwnershipById(String(id), deadline).catch(() => null);
-      if (business) details.set(id, { name: business.title.trim(), featured: isFeaturedBusiness(business), href: businessPublicHref(business) });
+      if (business) details.set(id, { name: business.title.trim(), featured: isFeaturedBusiness(business), href: businessPublicHref(business), brandUntil: brandingDeadline(business.package) });
     }));
   }
   return details;
@@ -69,7 +70,8 @@ export async function toListings(products: ListingProduct[], { categoryId, count
     if (id !== undefined) {
       const business = businesses?.get(id);
       const name = business?.name || product.ownership?.title?.trim();
-      if (name) listing.business = { id, name, featured: business?.featured, href: business?.href };
+      const brandUntil = business?.brandUntil ?? brandingDeadline(product.ownership?.package);
+      if (name) listing.business = { id, name, featured: business?.featured, href: business?.href, ...(brandUntil !== undefined && { brandUntil }) };
       listing.sellerType = "business";
     } else if (product.ownership_id === null || (product.ownership_id === undefined && product.ownership === null)) {
       listing.sellerType = "individual";

@@ -1,3 +1,5 @@
+import { accountJson, accountSignal } from "@/features/auth/account-scope";
+
 /** Video of an ad: sent in small parts, converted by the server (silent, 1 minute max), then ready to be attached */
 
 export const maxVideoBytes = 100 * 1024 * 1024;
@@ -56,8 +58,7 @@ export function readVideoDuration(file: File): Promise<number | null> {
 }
 
 async function call<T>(url: string, init: RequestInit): Promise<T> {
-  const response = await fetch(url, { ...init, cache: "no-store" });
-  const payload = await response.json().catch(() => null);
+  const { response, payload } = await accountJson(url, init);
   if (!response.ok || !payload || payload.success === false) {
     throw new VideoUploadError(payload?.message || "Video serveri ilə əlaqə qurulmadı. Yenidən cəhd edin.");
   }
@@ -97,18 +98,36 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
   signal.addEventListener("abort", onAbort, { once: true });
 });
 
-/**
- * Uploads the video and waits until the server finished converting it.
- * `onProgress(percent, phase)`: percent of the upload while "uploading"; "processing" has no percent.
- * `onStarted(id)` gives the id as soon as the upload begins (to delete an unfinished upload on cancel).
- */
-export async function uploadVideo(file: File, options: {
+type VideoUploadOptions = {
   signal: AbortSignal;
   onProgress: (percent: number, phase: VideoPhase) => void;
   browserDuration?: number | null;
   onStarted?: (id: string) => void;
   onRetry?: (part: number, remaining: number) => void;
-}): Promise<VideoInfo> {
+};
+
+/**
+ * Uploads the video and waits until the server finished converting it.
+ * `onProgress(percent, phase)`: percent of the upload while "uploading"; "processing" has no percent.
+ * `onStarted(id)` gives the id as soon as the upload begins (to delete an unfinished upload on cancel).
+ */
+export async function uploadVideo(file: File, options: VideoUploadOptions): Promise<VideoInfo> {
+  const account = accountSignal();
+  const { signal } = options;
+  signal.throwIfAborted();
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal.addEventListener("abort", abort, { once: true });
+  account.addEventListener("abort", abort, { once: true });
+  try {
+    return await uploadParts(file, { ...options, signal: controller.signal });
+  } finally {
+    signal.removeEventListener("abort", abort);
+    account.removeEventListener("abort", abort);
+  }
+}
+
+async function uploadParts(file: File, options: VideoUploadOptions): Promise<VideoInfo> {
   const { signal, onProgress } = options;
   const started = await call<{ id: string; chunk_size: number }>("/api/uploads/videos", {
     method: "POST",
@@ -116,7 +135,8 @@ export async function uploadVideo(file: File, options: {
     body: JSON.stringify({ name: file.name, size: file.size }),
     signal,
   });
-  if (!started?.id || !Number.isSafeInteger(started.chunk_size) || started.chunk_size <= 0) {
+  signal.throwIfAborted();
+  if (typeof started?.id !== "string" || !/^[0-9a-f-]{36}$/i.test(started.id) || !Number.isSafeInteger(started.chunk_size) || started.chunk_size <= 0) {
     throw new VideoUploadError("Video yükləmə sessiyası təsdiqlənmədi.");
   }
   options.onStarted?.(started.id);
@@ -142,9 +162,11 @@ export async function uploadVideo(file: File, options: {
       }
     }
   }
+  signal.throwIfAborted();
   onProgress(100, "uploading");
 
   let video = await call<VideoInfo>(`/api/uploads/videos/${started.id}/complete`, { method: "POST", signal });
+  signal.throwIfAborted();
   onProgress(100, "processing");
 
   // The server converts the video in the background: ask for the result until it is ready
@@ -153,6 +175,7 @@ export async function uploadVideo(file: File, options: {
     await sleep(wait < 5 ? 1500 : 3000, signal);
     video = await call<VideoInfo>(`/api/uploads/videos/${started.id}`, { signal });
   }
+  signal.throwIfAborted();
   if (video.status === "failed") throw new VideoUploadError(video.error || "Video emal edilə bilmədi. Başqa video seçin.");
   return verifiedVideo(video, started.id, options.browserDuration);
 }

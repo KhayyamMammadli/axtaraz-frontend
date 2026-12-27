@@ -1,0 +1,16 @@
+.gallery { min-width: 0; width: 100%; margin-block: 10px; }
+.gallery p { color: #626b7b; font-size: 13px; line-height: 1.45; margin: 8px 0 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 154px), 1fr)); gap: 10px; }
+.tile { min-width: 0; border: 1px solid var(--line); border-radius: 15px; overflow: hidden; background: white; }
+.tile button, div.tools button { border: 0; padding: 0; cursor: pointer; color: var(--ink); display: grid; place-items: center; }
+.tile .picture { position: relative; width: 100%; height: 132px; background: var(--soft); }
+.picture img { min-width: 0; width: 100%; height: 132px; object-fit: contain; }
+.tile .picture:disabled { opacity: 1; cursor: inherit; }
+.tile .picture span, .tile button.remove { position: absolute; background: rgb(20 24 33 / 74%); color: white; border-radius: 20px; }
+.tile .picture span { left: 7px; top: 7px; min-width: 24px; padding: 4px 8px; font-size: 12px; line-height: 16px; }
+.tile button.remove { right: 5px; top: 5px; width: 34px; height: 34px; }
+div.tools { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 0; }
+div.tools button { background: transparent; flex: 1 1 44px; min-height: 44px; border-radius: 10px; max-width: 56px; }
+div.tools button:disabled { opacity: .3; cursor: default; }
+div.tools button:hover:enabled { background: var(--brand-blush); color: var(--brand-text); }
+.gallery button:focus-visible, div.tools button:focus-visible { outline: 2px solid var(--brand-logo); outline-offset: -2px; }

@@ -51,10 +51,15 @@ export const lostItemFields = fields.map(({ id, label, choices }) => ({
 export function matchesLostItem(item: Pick<Listing, "title" | "description" | "rewardEnabled">, attrs: Record<string, string[]>): boolean {
   const text = `${item.title} ${item.description ?? ""}`.normalize("NFKD").replace(/\p{M}/gu, "")
     .toLowerCase().replace(/ı/g, "i").replace(/ə/g, "e").replace(/\s+/g, " ");
-  return fields.every(({ id, choices }) => {
+  return fields.every(({ id, label, choices }) => {
     const selected = attrs[id];
     if (id === "lost_reward" && selected?.length && item.rewardEnabled !== undefined) {
       return selected.includes(item.rewardEnabled === true ? "offered" : item.rewardEnabled === false ? "none" : "unknown");
+    }
+    if (id !== "lost_reward" && selected?.length) {
+      const declared = item.description?.split("\n").find(line => line.trim().startsWith(label + ": "));
+      const exact = declared && Object.keys(choices).find(key => label + ": " + choices[key][0] === declared.trim());
+      if (exact) return selected.includes(exact);
     }
     return !selected?.length || selected.some(value => choices[value]?.[1]?.test(text));
   });

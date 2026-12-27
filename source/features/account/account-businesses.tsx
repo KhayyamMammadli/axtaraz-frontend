@@ -5,25 +5,25 @@ import { LoadingSpinner } from "@/components/loading-spinner";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Clock, EyeOff, Pencil, Plus, Star, Store } from "lucide-react";
+import { ChartColumn, Check, Clock, MessageSquareText, EyeOff, Pencil, Plus, Star, Store } from "lucide-react";
 import { BusinessPackageDialog, ChosenBusinessDialog } from "@/features/payments/service-dialogs";
 import { BusinessRemovalRequest } from "@/features/ownerships/business-removal-request";
 import { LetterPreviewButton } from "@/features/ownerships/letter-preview-button";
 import { ProfileCardButton } from "@/features/ownerships/profile-card-button";
+import { OwnerClicksDialog } from "@/features/ownerships/owner-clicks";
+import { OwnerReviewsDialog } from "@/features/ownerships/owner-reviews";
 import { BusinessCard } from "@/features/home/premium-businesses-carousel";
 import type { Ownership } from "@/features/ownerships/api";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
 import { findBusinessPackageLook } from "@/features/ownerships/business-plans";
 
 import { visibleBusinesses } from "./author-content";
+import dashboard from "./account-businesses.module.css";
 import management from "./author-content.module.css";
 import styles from "./account-cabinet.module.css";
 
 /** Package line of a business. The status is the indexed package_status of the server (a cron ends it), not a date check here. */
 function PackageState({ business, onPay }: { business: Ownership; onPay: () => void }) {
-  if (business.id === -1) return <div className={styles.packageState}>
-    <span className={styles.businessStatus}><BusinessPackageIcon tier="premium" size={14}/>Premium · Yerli önbaxış</span>
-  </div>;
   const state = business.package;
   const active = state?.status === "active";
   const look = findBusinessPackageLook(state?.title);
@@ -74,26 +74,30 @@ function BusinessDashboard({ listView }: { listView: boolean }) {
   const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set());
   const [paying, setPaying] = useState<Ownership | null>(null);
   const [choosing, setChoosing] = useState<Ownership | null>(null);
+  const [panel, setPanel] = useState<{ kind: "clicks" | "reviews"; business: Ownership }>();
   const visible = visibleBusinesses(businesses, hidden);
   function editBusiness(business: Ownership) {
     router.push(`/ownerships/${business.id}/edit`);
   }
   function businessActions(business: Ownership) {
-    return <><ProfileCardButton business={business} editor/>
+    return <>
+      <button type="button" className={management.hide} onClick={() => setPanel({ kind: "clicks", business })}><ChartColumn size={16} aria-hidden="true"/> Statistika</button>
+      <button type="button" className={management.hide} onClick={() => setPanel({ kind: "reviews", business })}><MessageSquareText size={16} aria-hidden="true"/> Rəylər</button>
+      <ProfileCardButton business={business} editor/>
       {business.status === "active" && business.id > 0 && <LetterPreviewButton businessTitle={business.title}/>}
       <button type="button" className={management.hide} aria-label={business.title + " — siyahıda müvəqqəti gizlət"}
       onClick={() => setHidden(current => new Set(current).add(business.id))}>
       <EyeOff size={16} aria-hidden="true"/> Gizlət
     </button><BusinessRemovalRequest business={business}/></>;
   }
-  return <div className={styles.businessPanel}>
+  return <div className={`${styles.businessPanel} ${dashboard.account}`}>
     <div className={styles.businessHeading}>
-      <h2>Biznes siyahısı</h2><Link prefetch={false} href="/ownerships/create"><Plus size={17}/> Yeni biznes</Link>
+      <h2>Bizneslərim</h2><Link prefetch={false} href="/ownerships/create"><Plus size={17}/> Yeni biznes</Link>
     </div>
     {loading ? <LoadingSpinner label="Bizneslər yüklənir" size="page"/> : loadError ? <p role="alert">{loadError} <button type="button" onClick={() => {
       setLoadError(""); setLoading(true); setAttempt(value => value + 1);
     }}>Yenidən cəhd et</button></p> : !businesses.length ? <div className={styles.empty}>
-      <Store size={35}/><h2>Hələ biznes yoxdur</h2><p>İlk biznesinizi əlavə edərək başlayın.</p>
+      <Store size={35}/><h2>Dərc edilmiş biznes yoxdur</h2><p>İlk biznesinizi əlavə edərək başlayın.</p>
     </div> : <>
       <p className={management.note}>Gizlətmə yalnız bu siyahıya aiddir və səhifəni yeniləyənədək qüvvədədir.
         {" "}Biznesi silmək üçün <Link prefetch={false} href="/messages?view=support&ticket=new">dəstəyə yazın</Link>.</p>
@@ -120,7 +124,7 @@ function BusinessDashboard({ listView }: { listView: boolean }) {
           </tr>)}</tbody>
         </table>
       </div> : <div className={styles.businessCards}>
-        {visible.map(business => <div key={business.id} className={styles.businessCardWrap}>
+        {visible.map(business => <div key={business.id} className={`${styles.businessCardWrap} ${dashboard.published}`}>
           <BusinessCard business={business} onEdit={() => editBusiness(business)}/>
           <PackageState business={business} onPay={() => setPaying(business)}/>
           <ChosenState business={business} onPay={() => setChoosing(business)}/>
@@ -128,6 +132,8 @@ function BusinessDashboard({ listView }: { listView: boolean }) {
         </div>)}
       </div>)}
     </>}
+    {panel?.kind === "clicks" && <OwnerClicksDialog business={panel.business} onClose={() => setPanel(undefined)}/>}
+    {panel?.kind === "reviews" && <OwnerReviewsDialog business={panel.business} onClose={() => setPanel(undefined)}/>}
     {paying && <BusinessPackageDialog business={{ id: paying.id, title: paying.title, package: paying.package }} onClose={() => setPaying(null)} onPaid={() => setAttempt(value => value + 1)}/>}
     {choosing && <ChosenBusinessDialog business={{ id: choosing.id, title: choosing.title, chosen: choosing.chosen }} onClose={() => setChoosing(null)} onPaid={() => setAttempt(value => value + 1)}/>}
   </div>;

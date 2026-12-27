@@ -1,27 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Eye, EyeOff, TriangleAlert, X } from "lucide-react";
 import { estimatedRestoreDate } from "@/features/auth/restore-period";
+import { useAccountDialog } from "@/features/account/use-account-dialog";
 import styles from "./account-cabinet.module.css";
 
 /**
  * Account deletion: shows what will happen, deletes only after the customer accepts and confirms with the password.
  */
 export function DeleteAccountDialog({ onClose, onConfirm }: { onClose: () => void; onConfirm: (password: string) => Promise<void> }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useAccountDialog();
   const lock = useRef(false);
   const [until] = useState(() => estimatedRestoreDate());
   const [accepted, setAccepted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    dialog.current?.showModal();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previousOverflow; };
-  }, []);
   const close = () => { if (!pending) onClose(); };
   return <dialog ref={dialog} className={`${styles.profileDialog} ${styles.deleteAccountDialog}`} aria-labelledby="delete-account-title" aria-busy={pending}
     onCancel={event => { event.preventDefault(); close(); }}>

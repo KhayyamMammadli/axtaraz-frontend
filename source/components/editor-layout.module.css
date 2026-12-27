@@ -105,3 +105,27 @@
   .actions button:disabled { opacity: .55; cursor: default; }
   .actions button:focus-visible, .heading a:focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 2px; }
 }
+
+@media (max-width: 640px) {
+  [data-listing-editor] .heading {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    margin-block: -14px 2px;
+    padding-block: 10px;
+    background: #f7f8fa;
+  }
+  :global(.site-header.navigation-hidden) ~ main [data-listing-editor] .heading:not(:has(:focus-visible)) {
+    transform: translateY(-100%);
+    pointer-events: none;
+  }
+  :global(.site-header.navigation-hidden) ~ main [data-listing-editor] .actions:not(:has(:focus-visible)) {
+    transform: translateY(100%);
+    pointer-events: none;
+  }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  [data-listing-editor] :is(.heading, .actions) {
+    transition: transform 240ms cubic-bezier(.22,.68,.2,1);
+  }
+}

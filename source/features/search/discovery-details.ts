@@ -1,3 +1,4 @@
+import { fictionPattern } from "./product-concepts";
 import type { DiscoveryField } from "./discovery-filters";
 
 // Refinements within real categories. Match the named part, job or product,
@@ -74,7 +75,7 @@ export const discoveryDetails: DiscoveryField[] = [
   },
   {
     categories: [133], id: "literature", label: "Kitab növü", choices: {
-      fiction: ["Bədii ədəbiyyat", /\b(?:bedii edebiyyat|roman(?:lar|i)?|hekayeler|poeziya)\b/],
+      fiction: ["Bədii ədəbiyyat", fictionPattern],
       children: ["Uşaq ədəbiyyatı", /\b(?:usaq kitab\w*|nagil(?:lar|lari)?|usaq edebiyyati)\b/],
       tests: ["Test toplusu", /\btest (?:toplusu|kitabi|banki)\b/], textbook: ["Dərslik", /\b(?:derslik\w*|dersliyi|tedris vesaiti)\b/],
       encyclopedia: ["Ensiklopediya", /\bensiklopediya\w*\b/], dictionary: ["Lüğət", /\bluget(?:ler|i)?\b/],
@@ -173,7 +174,7 @@ export const discoveryDetails: DiscoveryField[] = [
     },
   },
   {
-    categories: [8], id: "stationery", label: "Ofis ləvazimatı", choices: {
+    categories: [8, 36], id: "stationery", label: "Ofis ləvazimatı", choices: {
       folder: ["Qovluq", /\bqovlu[qg]\w*\b/], board: ["Yazı lövhəsi", /\b(?:yazi|marker|maqnitli) lovhe\w*\b/],
       stapler: ["Zımbalayıcı", /\b(?:zimbalayici|stepler)\w*\b/], set: ["Masaüstü dəst", /\bmasaustu dest\w*\b/],
     },
@@ -186,7 +187,7 @@ export const discoveryDetails: DiscoveryField[] = [
     },
   },
   {
-    categories: [6], id: "wedding_item", label: "Toy geyimi və aksesuarı", choices: {
+    categories: [6, 34, 111, 114], id: "wedding_item", label: "Toy geyimi və aksesuarı", choices: {
       dress: ["Gəlinlik", /\bgelinlik(?:ler|leri)?\b/], suit: ["Bəy kostyumu", /\bbey kostyumu\b/],
       tray: ["Xonça", /\bxonca\w*\b/], veil: ["Duvaq", /\bduva[qg]\w*\b/], shoes: ["Gəlin ayaqqabısı", /\bgelin ayaqqabi\w*\b/],
     },

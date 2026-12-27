@@ -6,7 +6,7 @@ import { BookOpen, ChevronRight, Store } from "lucide-react";
 import { useId, type KeyboardEvent, type ReactNode } from "react";
 import { BusinessResults, BlogResults } from "@/components/hybrid-directory";
 import type { Ownership } from "@/features/ownerships/api";
-import { businessPublicHref } from "@/features/ownerships/storefront";
+import { businessPublicHref } from "@/features/ownerships/business-address";
 import { getPostCategory, getPostImage, type BlogPost } from "@/features/posts/api";
 import styles from "./universal-results.module.css";
 

@@ -6,7 +6,7 @@ import { Maximize2, X } from "lucide-react";
 import styles from "./public-preview.module.css";
 
 // Give the public page a real viewport for its media queries. Draft data stays in React.
-function PreviewFrame({ children, close }: { children: ReactNode; close?: () => void }) {
+export function PreviewFrame({ children, close, className }: { children: ReactNode; className?: string; close?: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [target, setTarget] = useState<HTMLElement>();
   useEffect(() => {
@@ -37,6 +37,7 @@ function PreviewFrame({ children, close }: { children: ReactNode; close?: () => 
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         if (close) close();
+        else if (ref.current?.closest("dialog")) ref.current.closest("dialog")?.dispatchEvent(new Event("cancel"));
         else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       }
     };
@@ -50,7 +51,7 @@ function PreviewFrame({ children, close }: { children: ReactNode; close?: () => 
     };
   }, [close]);
   return <>
-    <iframe className={styles.frame} ref={ref} title="Səhifənin önbaxışı" />
+    <iframe className={className ?? styles.frame} ref={ref} title="Səhifənin önbaxışı" />
     {target && createPortal(children, target)}
   </>;
 }

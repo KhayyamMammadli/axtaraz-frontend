@@ -43,3 +43,10 @@
 .wrap[data-compact-filter] .open > svg { color: var(--brand-logo); }
 .popup[data-compact-filter] .selected { background: var(--brand-blush); color: var(--brand-logo); }
 .popup[data-compact-filter] .search:focus-within { border-color: var(--brand-logo); }
+
+.option .art, .trigger .art { display: grid; place-items: center; flex: none; width: 30px; height: 30px; }
+.art + span { flex: 1; min-width: 0; text-align: left; }
+.option:has(.art) { padding-block: 7px; min-height: 48px; color: var(--ink); }
+.option.selected:has(.art) { background: var(--brand-blush); }
+.option.selected:has(.art) > svg { color: var(--brand-logo); }
+.trigger:has(.art) { padding-block: 6px; }

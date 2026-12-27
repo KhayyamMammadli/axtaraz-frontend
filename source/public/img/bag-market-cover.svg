@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 440">
+ <defs>
+  <linearGradient id="sky" x2=".2" y2="1"><stop stop-color="#ffe3a8"/><stop offset="1" stop-color="#fff0c7"/></linearGradient>
+  <linearGradient id="fruit" x2=".7" y2="1"><stop stop-color="#ffc34e"/><stop offset="1" stop-color="#ec7028"/></linearGradient>
+  <g id="tree">
+   <path fill="#214e35" d="M-245 440Q-210 200 0 129 180 60 420 0H-245Z"/>
+   <path fill="#356747" d="M0 60Q200-28 305 67 184 127 0 60M44 81Q278 89 290 258 128 238 44 81M13 136Q120 257 24 399-30 265 13 136"/>
+   <path fill="#568253" d="M-40 84Q-99 200-32 331 23 167-40 84M96 127Q216 269 158 350 65 307 96 127M196 3Q347-44 411 69 312 93 196 3"/>
+   <circle cx="94" cy="214" r="67" fill="url(#fruit)"/><circle cx="237" cy="107" r="43" fill="url(#fruit)"/>
+   <path fill="#194432" d="M95 153Q131 75 226 125 162 160 95 153M98 155Q63 104 88 50L108 123ZM-65 131Q78 169 38 294-30 253-65 131"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H1400V440H0Z"/>
+ <circle cx="703" cy="228" r="110" fill="#fff8dc"/>
+ <path fill="#c2ca80" d="M0 250Q330 90 690 266T1400 110V440H0Z"/>
+ <path fill="#91ac64" d="M0 352Q410 380 721 261T1400 270V440H0Z"/>
+ <path fill="#598250" d="M0 276Q340 164 809 337T1400 221V440H0Z"/>
+ <path fill="#2f6345" d="M0 304Q298 232 554 363T1400 252V440H0Z"/>
+ <path fill="#214e35" d="M0 372Q340 288 600 440H0M1400 305Q1136 281 752 440H1400"/>
+ <use href="#tree" x="155"/><use href="#tree" transform="translate(1200 0) scale(-1.07 1.14)"/>
+ <path fill="#284a33" d="M644 138q21-1 27 8 14-12 28-10-17 5-26 18zm91-14q13-1 21 5 10-9 21-8-14 4-20 13z"/>
+</svg>

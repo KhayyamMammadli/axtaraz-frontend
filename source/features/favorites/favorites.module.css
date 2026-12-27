@@ -2,35 +2,6 @@
 
 @media(max-width:640px){.grid:global(.business-grid)>:global(.business-card:last-child:nth-child(odd)){display:block}}
 
-.errorToast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--mobile-navigation-offset, 0px) + 16px);
-  z-index: 190;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: max-content;
-  max-width: calc(100vw - 28px);
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #9f2440;
-  color: #fff;
-  font-size: 14px;
-  box-shadow: 0 8px 24px #17203233;
-}
-.errorToast span { overflow-wrap: anywhere; }
-.errorToast button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  padding: 3px;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
 .pagination { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 32px; }
 .pagination button {
   display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 18px;
@@ -42,15 +13,11 @@
 .pageInfo { min-width: 64px; text-align: center; color: #6e7480; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pageInfo b { color: #232833; font-weight: 700; }
 @media (max-width: 600px) { .pagination { gap: 8px; margin-top: 24px; } .pagination button { height: 38px; padding: 0 14px; } }
-.errorToast[data-error="false"]{bottom:calc(var(--mobile-navigation-offset,0px) + 118px);background:#202631;flex-wrap:wrap;gap:8px}
-.errorToast a,.errorToast button:not([aria-label]){color:white;text-decoration:underline;font-weight:600}
 .deviceNote,.savedSearches{font-size:14px;margin:12px 0 20px}
 .savedSearches summary{cursor:pointer;font-weight:500}
 .savedSearches form,.savedSearches>div{display:flex;gap:8px;align-items:center;padding:8px 0}
 .savedSearches input,.savedSearches a{flex:1;min-width:0;overflow-wrap:anywhere}
 .savedSearches input,.savedSearches button{padding:9px;border:1px solid #e4e7eb;border-radius:10px;background:white;color:inherit}
-
-.errorToast select{padding:5px;border-radius:8px;color:#202631;background:white;border:0;font:inherit;max-width:145px}
 
 .browse {
   display: inline-flex;
@@ -74,3 +41,10 @@
 .sellers a { flex: 1; padding: 12px 0; overflow-wrap: anywhere; }
 .sellers button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: transparent; }
 .sellers :is(button,a):hover { color: var(--brand-logo); }
+
+.removalHint {
+  display: flex; align-items: center; gap: 8px;
+  margin: -9px 0 16px; color: #626976; font-size: 13px; line-height: 1.45;
+}
+.removalHint svg { flex: none; color: var(--brand-logo); }
+.removalHint strong { font-weight: 580; color: var(--ink); }

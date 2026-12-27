@@ -70,7 +70,7 @@ export function ListingFilterBar({ resultCount = 0, facets: source = [], filters
   const [pending, start] = useTransition();
   // Broad category pages already expose their children. A field from just one
   // of those branches (e.g. stationery in Home) must not displace its siblings.
-  const types = navigation && !navigation.items.some(item => !item.photoKey && item.title !== "Ümumi")
+  const types = navigation && !navigation.items.some(item => !item.photoKey)
     ? productTypeStrip(config.fields, initialValues)
     : undefined;
   // Use the labels shown in the filters for both history and saved searches.

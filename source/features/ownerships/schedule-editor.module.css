@@ -13,6 +13,6 @@
 .phones button:disabled { color: var(--muted); background: var(--soft); }
 .quick { display:flex; align-items:end; flex-wrap:wrap; gap:10px; }
 .quick label { display:grid; flex:1 1 104px; gap:6px; font-size:14px; }
-.quick label input { min-width:0; width:100%; padding:8px; font:inherit; border-radius:10px; border:1px solid var(--line); background:white; min-height:44px; }
+.quick label input, .quick label select { min-width:0; width:100%; padding:8px; font:inherit; border-radius:10px; border:1px solid var(--line); background:white; min-height:44px; }
 .quick button { border:none; border-radius:10px; padding:10px 12px; font-size:14px; font-weight:550; min-height:44px; background:var(--brand-blush); color:var(--brand-logo); }
 .quick button:disabled { opacity:.55; }

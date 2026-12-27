@@ -36,3 +36,16 @@ test("F329 interleaved related links deduplicate by article and listing without 
   ]);
   assert.equal(new Set(recorded.map(event => event.eventId)).size, 4);
 });
+
+test("banner links distinguish local paths, external sites and isolated HTTPS frames", async () => {
+  const { bannerDestination, frameAddress } = await import("./banner-address");
+  assert.deepEqual(bannerDestination("/ad/42?x=1#details"), { href: "/ad/42?x=1#details", external: false });
+  assert.equal(bannerDestination("https://example.org/ad")?.external, true);
+  for (const url of ["", "//example.org", "tel:123", "https://user@example.org", "/\t/example.org"]) {
+    assert.equal(bannerDestination(url), undefined);
+  }
+  for (const url of ["https://axtar.az.", "https://AXTAR.az:443", "http://example.org", "https://user@example.org"]) {
+    assert.equal(frameAddress(url, "axtar.az"), undefined);
+  }
+  assert.equal(frameAddress("https://example.org/slot", "axtar.az"), "https://example.org/slot");
+});

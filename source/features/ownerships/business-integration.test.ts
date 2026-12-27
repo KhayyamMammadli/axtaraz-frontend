@@ -53,13 +53,9 @@ test("F237/F224 expose unique verified public numbers separately from the primar
   ] }), [{ number: "+994501112233", label: "Satış" }, { number: "+994120000000", label: "Dəstək" }]);
 });
 
-test("F162/F227/F238 suppress unsupported statistics, other owners' branches and non-Baku metro", () => {
+test("F162/F227/F238 suppress unsupported statistics and non-Baku metro", () => {
   assert.equal(responseTime({ median_minutes: 0, sufficient: false }), undefined);
   assert.equal(responseTime({ median_minutes: 0.4, sufficient: true }), "1 dəqiqədən az");
-  const branch = { id: 1, title: "A", address: "Bakı", address_verified: true };
-  assert.equal(profileTrust({ id: 1, branches: [
-    { ...branch, status: "inactive" }, { ...branch, public: false }, { ...branch, ownership_id: 2 },
-  ] }).locations.length, 0);
   const data = { latitude: 40.4, longitude: 49.8, subway: { id: 10, title: "Sahil", latitude: 40.401, longitude: 49.8, verified: true } };
   assert.equal(subwayDistance({ ...data, city: { id: 2 } }), undefined);
   assert.match(subwayDistance({ ...data, city: { id: 1 } })!, /111 m/);

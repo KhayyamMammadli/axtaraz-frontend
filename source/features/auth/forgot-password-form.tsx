@@ -16,9 +16,16 @@ import { OtpForm } from "./otp-form";
 import styles from "./login.module.css";
 
 /** Lives in the login modal: number, then the SMS code with the new password; `onReset` runs when the password is renewed */
-export function ForgotPasswordForm({ next, showLogin, onReset }: { next?: string | null; showLogin: boolean; onReset: () => void }) {
+export function ForgotPasswordForm({ next, showLogin = false, initialPhone, onReset, onBack }: {
+  next?: string | null;
+  showLogin?: boolean;
+  /** With `onBack`: a part of the ad form */
+  initialPhone?: string;
+  onReset: (phone: string) => void;
+  onBack?: (phone: string) => void;
+}) {
   const limit = useOtpLimit();
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone ?? "");
   const [challenge, setChallenge] = useState<AuthResult | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -28,9 +35,10 @@ export function ForgotPasswordForm({ next, showLogin, onReset }: { next?: string
   useEffect(() => { if (!limit.seconds) setError(""); }, [limit.seconds]);
 
   useEffect(() => {
+    if (initialPhone !== undefined) return;
     const previous = takeRecoveryPhone();
     if (previous) setPhone(previous);
-  }, []);
+  }, [initialPhone]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,6 +69,7 @@ export function ForgotPasswordForm({ next, showLogin, onReset }: { next?: string
       {pending ? <LoadingSpinner size="inline" label="Kod göndərilir"/> : limit.seconds ? `Kod göndər (${formatWait(limit.seconds)})` : "Kod göndər"}
     </button>
     <AuthFeedback error={error} wait={limit.seconds} onDismiss={() => setError("")}/>
+    {onBack && <button type="button" disabled={pending} className={styles.stepBack} onClick={() => onBack(phone)}>Girişə qayıt</button>}
     {showLogin && <div className={styles.register}>
       <span>Şifrəniz yadınızdadır?</span>
       <Link prefetch={false} href={authHref("/login", next)} onClick={event => loginViewClick(event, "login", next)}>Daxil ol</Link>

@@ -1,3 +1,4 @@
+import { courseInfo, type CourseInfo } from "./business-activity";
 import { publicNumber } from "@/features/search/public-number";
 import { AD_TYPE_VALUES, parseAdType, type AdType } from "@/features/listings/ad-types";
 import { listingScorer } from "@/features/search/search-relevance";
@@ -22,7 +23,8 @@ export type LocalOffer = Pick<ListingProduct, "title" | "description" | "categor
 
 export function localBusinessOffers(rows: LocalOffer[], filters: BusinessFilters) {
   const { items, ...summary } = filterBusinessInventory(rows, filters);
-  return { ...summary, items: items.map(row => row.card), contacts: [], discounts: [], listingViews: null };
+  return { ...summary, items: items.map(row => row.card), contacts: [], discounts: [], listingViews: null,
+    catalog: rows.map(row => row.card), groups: [], asOf: Date.now() };
 }
 
 function searchable(value: string) {
@@ -40,7 +42,13 @@ export function filterBusinessInventory<T extends ListingProduct | LocalOffer>(p
   const categoryCounts = new Map<number, number>();
   const typeCounts = new Map<AdType, number>();
   const active = products.filter(item => !item.status || item.status.toLowerCase() === "active");
+  // A home-page search must not clear the schedule or the course directory.
+  const courses: Record<number, CourseInfo> = {};
   const matches = active.filter(item => {
+    if (!("card" in item)) {
+      const course = courseInfo(item.description);
+      if (course) courses[item.id] = course;
+    }
     const id = Number(item.category_id ?? item.category?.id);
     if (Number.isSafeInteger(id) && id > 0) availableCategoryIds.add(id);
     const type = parseAdType(item.ad_type);
@@ -65,7 +73,7 @@ export function filterBusinessInventory<T extends ListingProduct | LocalOffer>(p
   const lastPage = Math.max(1, Math.ceil(matches.length / businessBatchSize));
   const currentPage = Number.isSafeInteger(page) && page > 0 ? Math.min(page, lastPage) : 1;
   return {
-    availableCategoryIds, categoryCounts, typeCounts,
+    availableCategoryIds, categoryCounts, typeCounts, courses,
     types: AD_TYPE_VALUES.filter(type => types.has(type)),
     count: active.length,
     total: matches.length,

@@ -45,3 +45,9 @@ export function takeRecoveryPhone() {
   recoveryPhone = "";
   return value;
 }
+
+/** (050) 000-00-00 and 994500000000 are the same number */
+export function samePhone(first: string, second: string) {
+  const [a, b] = [first, second].map(value => value.replace(/\D/g, "").slice(-9));
+  return a.length === 9 && a === b;
+}

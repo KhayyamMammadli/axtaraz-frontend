@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPlateCover } from "./plate-cover";
 import { createMobileNumberCover } from "./mobile-number-cover";
 import { uploadImage } from "@/features/uploads/upload-image";
-import { useDragReorder } from "@/features/uploads/use-drag-reorder";
+import { usePhotoRotation } from "@/features/uploads/photo-editor";
 import type { EditableListing } from "./edit-api";
 import { missingCopies, recordCopies } from "./listing-submission";
 import type { ListingEditorValues } from "./listing-editor-draft";
@@ -54,13 +54,16 @@ export function useListingPhotos(initialListing: EditableListing | undefined, su
     setError(issues.join(" "));
   }
 
-  const photoOrder = useDragReorder(photos, replacePhotos, submitting);
+  const rotation = usePhotoRotation(photos, (original, updated) => {
+    replacePhotos(photos.map(item => item.id === original.id ? updated : item));
+    if (original.file) URL.revokeObjectURL(original.url);
+  }, 5 * 1024 * 1024);
   function removePhoto(photo: Photo) {
     if (photo.file) URL.revokeObjectURL(photo.url);
     replacePhotos(photos.filter(item => item.id !== photo.id));
   }
 
-  async function uploadPhotos(traceId: string, editor: ListingEditorValues, checkAuthor: () => void) {
+  async function uploadPhotos(traceId: string, editor: ListingEditorValues, signal: AbortSignal) {
     const { draft: { data, plateLayout }, validPlate, mobileNumber, generatedNumberText } = editor;
     let coverPhoto: Omit<Photo, "url"> | undefined;
     if (validPlate || mobileNumber) {
@@ -68,8 +71,10 @@ export function useListingPhotos(initialListing: EditableListing | undefined, su
       if (uploadedGeneratedCover.current?.key !== key) {
         setNotice("Nömrənin üz qabığı hazırlanır…");
         const cover = validPlate ? await createPlateCover(validPlate, plateLayout) : await createMobileNumberCover(mobileNumber!);
-        checkAuthor();
-        uploadedGeneratedCover.current = { key, name: await uploadImage(traceId, cover) };
+        signal.throwIfAborted();
+        const name = await uploadImage(traceId, cover, signal);
+        signal.throwIfAborted();
+        uploadedGeneratedCover.current = { key, name };
       }
       coverPhoto = { id: key, name: generatedNumberText, uploadedName: uploadedGeneratedCover.current.name, uploadedTrace: traceId };
     }
@@ -77,16 +82,17 @@ export function useListingPhotos(initialListing: EditableListing | undefined, su
     if (copiedPhotos.current?.traceId !== traceId) copiedPhotos.current = { traceId, names: new Set() };
     const pendingCopies = missingCopies(photosToUpload, copiedPhotos.current.names);
     if (initialListing && pendingCopies.length) {
-      checkAuthor();
+      signal.throwIfAborted();
       setNotice("Elanın mövcud şəkilləri hazırlanır…");
       const response = await fetch(`/api/uploads/traces/${encodeURIComponent(traceId)}/self-files`, {
         method: "POST",
+        signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: initialListing.id, files: pendingCopies }),
       });
       const payload = await response.json();
       if (!response.ok || !Array.isArray(payload.data?.added)) throw new Error(payload.message || "Mövcud şəkillər hazırlanmadı.");
-      checkAuthor();
+      signal.throwIfAborted();
       const missingPhotos = recordCopies(pendingCopies, payload.data.added, copiedPhotos.current.names);
       if (missingPhotos.length) {
         throw new Error(`Köçürülmədi: ${missingPhotos.join(", ")}. Yenidən cəhd edin və ya yalnız həmin şəkilləri dəyişin.`);
@@ -95,7 +101,7 @@ export function useListingPhotos(initialListing: EditableListing | undefined, su
 
     const images: string[] = [];
     for (const [index, photo] of photosToUpload.entries()) {
-      checkAuthor();
+      signal.throwIfAborted();
       let name = photo.uploadedTrace === traceId ? photo.uploadedName : undefined;
       if (photo.existingName) {
         if (!copiedPhotos.current?.names.has(photo.existingName)) throw new Error(`${photo.name}: mövcud şəkil köçürülmədi.`);
@@ -104,8 +110,9 @@ export function useListingPhotos(initialListing: EditableListing | undefined, su
       if (!name) {
         if (!photo.file) throw new Error("Şəkli yenidən seçin.");
         setNotice(`Şəkillər yüklənir: ${index+1}/${photosToUpload.length}`);
-        try { name = await uploadImage(traceId, photo.file); }
+        try { name = await uploadImage(traceId, photo.file, signal); }
         catch (cause) { throw new Error(`${photo.name}: ${cause instanceof Error ? cause.message : "Şəkil yüklənmədi."}`); }
+        signal.throwIfAborted();
         setPhotos(current => current.map(item => item.id === photo.id ? {...item, uploadedName: name, uploadedTrace: traceId} : item));
       }
       images.push(name);
@@ -114,5 +121,5 @@ export function useListingPhotos(initialListing: EditableListing | undefined, su
     return images;
   }
 
-  return { photos, inputRef, addPhotos, removePhoto, photoOrder, uploadPhotos };
+  return { photos, inputRef, addPhotos, removePhoto, rotation, replacePhotos, submitting, uploadPhotos };
 }

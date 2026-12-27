@@ -1,5 +1,8 @@
 export const PHONE_CATEGORY = "65";
 export const PHONE_STORAGE_FIELD = 43;
+export const SIM_CARD_FIELD = 44;
+export const TABLET_CATEGORY = "78";
+export const noSim = /^(?:0|xeyr|yox|yoxdur|sim[- ]?kartsiz)$/;
 
 export function phoneModelName(text: string) {
   if (/\b(?:ve ya|yaxud|or)\b/.test(text)) return undefined;

@@ -58,4 +58,4 @@ export async function getOwnershipBySubdomain(subdomain: string, signal?: AbortS
   return business ? { business, paid: true } : null;
 }
 
-export { businessPublicHref } from "./storefront";
+export { businessPublicHref } from "./business-address";

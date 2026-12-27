@@ -1,18 +1,16 @@
-import { readExampleSelection, type ExampleParams } from "@/features/ownerships/business-landing-selection";
+import { withPage } from "@/features/ownerships/business-page-data";
 import { profilePosts } from "@/features/ownerships/business-showcase";
-import { localSamplesEnabled } from "@/features/search/sample-access";
 import { AD_TYPE_VALUES } from "@/features/listings/ad-types";
-import { getOfferCategories, getOwnershipOffers, type Ownership } from "@/features/ownerships/api";
+import { getOfferCategories, getOwnershipListingViews, getOwnershipOffers, type Ownership } from "@/features/ownerships/api";
 import { getPosts } from "@/features/posts/api";
 import { isBirlik, publicBusinessLocation } from "@/features/ownerships/business-contact";
 import type { BusinessFilters } from "@/features/ownerships/business-inventory";
-import { Memberships } from "@/app/ownerships/birlik/memberships";
 import { isAcademy } from "@/features/ownerships/business-cards";
 import { academyCover } from "@/app/ownerships/aveo-academy/cover";
 import { birlikCover } from "@/app/ownerships/birlik/cover";
 import { BusinessProfile } from "@/features/ownerships/business-profile";
 
-export type BusinessSearch = ExampleParams & { q?: string; page?: string; category_id?: string; ad_type?: string; preview?: string };
+export type BusinessSearch = { q?: string; page?: string; category_id?: string; ad_type?: string };
 
 /** Query string of the profile kept when the old address redirects to the new one */
 export function searchString(search: Record<string, string | string[] | undefined>) {
@@ -27,7 +25,7 @@ export function searchString(search: Record<string, string | string[] | undefine
 /** The business profile: /own/{slug} and {subdomain}.axtar.az render the same page */
 export async function BusinessPage({ business: record, search }: { business: Ownership; search: BusinessSearch }) {
   const birlik = isBirlik(record);
-  const business = birlik ? publicBusinessLocation(record) : record;
+  const business = withPage(birlik ? publicBusinessLocation(record) : record);
   const academy = isAcademy(business);
   const query = typeof search.q === "string" ? search.q.trim().slice(0, 200) : "";
   const pageNumber = Number(search.page);
@@ -46,11 +44,12 @@ export async function BusinessPage({ business: record, search }: { business: Own
     if (!showOffers) return null;
     return getOwnershipOffers(business.id, filters, business.showcase_product_ids).catch(() => null);
   }
-  const [offers, categories, posts] = await Promise.all([
+  const [offers, categories, posts, standaloneViews] = await Promise.all([
     loadOffers(),
     categoriesRequest,
     business.active_menu_links?.includes("blog") !== false
       ? getPosts().catch(() => []) : [],
+    showOffers ? null : getOwnershipListingViews(business).catch(() => null),
   ]);
   const available = offers?.availableCategoryIds;
   const menuCategories = categories
@@ -58,8 +57,6 @@ export async function BusinessPage({ business: record, search }: { business: Own
     .map(({ id, title, productCategoryIds }) => ({
       id, title, count: offers ? productCategoryIds.reduce((sum, key) => sum + (offers.categoryCounts.get(key) ?? 0), 0) : undefined,
     }));
-  const preview = localSamplesEnabled() && search.preview === "biznes";
-  return <BusinessProfile customCover={birlik ? birlikCover : academy ? academyCover : undefined}
-    homeContent={birlik && !query && !categoryId && !adType && page === 1 ? <Memberships/> : undefined}
-    example={readExampleSelection(search)} key={business.id} business={business} preview={preview} posts={profilePosts(posts, business.id, offers?.contacts ?? [])} offers={offers} query={query} page={offers?.page ?? page} categories={menuCategories} categoryId={categoryId} adType={adType}/>;
+  return <BusinessProfile listingViews={standaloneViews} customCover={birlik ? birlikCover : academy ? academyCover : undefined}
+    key={business.id} business={business} posts={profilePosts(posts, business.id, offers?.contacts ?? [])} offers={offers} query={query} page={offers?.page ?? page} categories={menuCategories} categoryId={categoryId} adType={adType}/>;
 }

@@ -5,6 +5,7 @@ import { propertyRecord, type PropertyRecord } from "@/features/search/property-
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { isImageFileName } from "@/features/uploads/image-file-name";
 import { parseAdType, type AdType } from "./ad-types";
+import { attributeId } from "./form-attributes";
 import type { VideoInfo } from "@/features/uploads/upload-video";
 
 export type ListingField = { field_id: number; value: string };
@@ -93,10 +94,12 @@ export async function getEditableListing(id: string, token: string): Promise<Edi
   const longitude = product.longitude == null ? NaN : Number(product.longitude);
   const coordinates = Number.isFinite(latitude) && Math.abs(latitude) <= 90 &&
     Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : null;
-  const fields: ListingField[] = Array.isArray(product.fields) ? product.fields.flatMap((field: { field_id?: number; value?: unknown }) =>
-    Number.isSafeInteger(field?.field_id) && (typeof field.value === "string" || typeof field.value === "number")
-      ? [{ field_id: Number(field.field_id), value: String(field.value) }]
-      : []) : [];
+  const fields: ListingField[] = Array.isArray(product.fields) ? product.fields.flatMap((field: { field_id?: number; value?: unknown }) => {
+    if (!Number.isSafeInteger(field?.field_id)) return [];
+    const id = Number(field.field_id);
+    const value = typeof field.value === "boolean" && [8, 9, 144].includes(id) ? Number(field.value) : field.value;
+    return typeof value === "string" || typeof value === "number" ? [{ field_id: id, value: String(value) }] : [];
+  }) : [];
 
   return {
     id: payload.id,
@@ -142,12 +145,12 @@ export async function getListingFieldOptions(categoryId: string, { revalidate, s
   const payload = await response.json();
   if (payload.success === false || !Array.isArray(payload.data?.form_elements)) throw new Error("Kateqoriya xüsusiyyətləri yüklənmədi.");
   type RawOption = { index?: unknown; value?: unknown; is_disabled?: unknown };
-  type RawElement = { code?: string; id?: number; title?: string; type?: string; required?: boolean; placeholder?: string | null; min?: number | null; max?: number | null; options?: RawOption[] };
+  type RawElement = { code?: string; key_name?: string; id?: number; title?: string; type?: string; required?: boolean; placeholder?: string | null; min?: number | null; max?: number | null; options?: RawOption[] };
   return (payload.data.form_elements as RawElement[]).flatMap(item =>
     // The map of the ad is the address picker, files are not typed here
     Number.isSafeInteger(item.id) && typeof item.title === "string" && typeof item.type === "string" && !["map", "file", "option"].includes(item.type) ? [{
       id: Number(item.id),
-      ...(typeof item.code === "string" ? { code: item.code } : {}),
+      ...(typeof item.code === "string" ? { code: item.code } : attributeId(item.key_name) ? { code: item.key_name } : {}),
       title: item.title,
       type: item.type,
       required: item.required === true,

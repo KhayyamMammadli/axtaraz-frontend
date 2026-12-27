@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getOwnerships } from "@/features/ownerships/api";
-import { businessPublicHref } from "@/features/ownerships/storefront";
+import { businessPublicHref } from "@/features/ownerships/business-address";
 import { publicDirectory } from "@/features/public-directory";
 import type { BlogPost } from "@/features/posts/api";
 import type { ListingProduct } from "@/features/listings/api";

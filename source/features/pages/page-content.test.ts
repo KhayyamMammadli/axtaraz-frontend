@@ -40,3 +40,12 @@ test("both current and legacy text blocks render safely and invalid media is ski
   assert.match(html, /www.youtube.com\/embed\/abcdef/);
   assert.doesNotMatch(html, /tel:|Bad link/);
 });
+
+test("video layers identify the provider by host and keep other files as direct videos", () => {
+  const layers = ["https://vimeo.com/12345", "https://www.youtube.com/shorts/abc123", "/files/youtu.be/sample.mp4"]
+    .map(url => ({ type: "video", content: { url } }));
+  const html = renderToStaticMarkup(createElement(PageLayers, { layers }));
+  assert.match(html, /player\.vimeo\.com\/video\/12345/);
+  assert.match(html, /www\.youtube\.com\/embed\/abc123/);
+  assert.match(html, /<video[^>]*src="\/files\/youtu\.be\/sample\.mp4"/);
+});

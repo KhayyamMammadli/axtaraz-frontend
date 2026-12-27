@@ -10,7 +10,7 @@ export type Schedule = {
   exceptions?: Record<string, string[]>;
 };
 
-type Business = Pick<Ownership, "work_days" | "work_day_names" | "work_schedule">;
+export type Business = Pick<Ownership, "work_days" | "work_day_names" | "work_schedule">;
 export function scheduledDays(business: Business) {
   const ids = businessDays(business.work_days ?? []);
   if (ids.length) return ids;
@@ -65,13 +65,10 @@ function clock(now: Date, timeZone: string) {
   } catch { return null; }
 }
 
-export function businessSchedule(business: Business, now: Date) {
+function calendarDays(business: Business, date: number) {
   const schedule = business.work_schedule;
   const days = scheduledDays(business);
-  const time = clock(now, schedule?.timezone ?? "Asia/Baku");
-  if (!time || (!days.length && !schedule?.days && !schedule?.exceptions)) return null;
-  const { date, minute } = time;
-  const at = (offset: number) => {
+  return (offset: number) => {
     const day = new Date(date + offset * 86400000);
     const weekday = day.getUTCDay() || 7;
     const exception = schedule?.exceptions?.[day.toISOString().slice(0, 10)];
@@ -82,6 +79,14 @@ export function businessSchedule(business: Business, now: Date) {
     const label = closed ? "İstirahət" : intervals.map(row => row.text).join(", ") || "Saatlar göstərilməyib";
     return { weekday, intervals, closed, label, exception: exception !== undefined };
   };
+}
+
+export function businessSchedule(business: Business, now: Date) {
+  const schedule = business.work_schedule;
+  const time = clock(now, schedule?.timezone ?? "Asia/Baku");
+  if (!time || (!scheduledDays(business).length && !schedule?.days && !schedule?.exceptions)) return null;
+  const { date, minute } = time;
+  const at = calendarDays(business, date);
   const today = at(0);
   const overnight = !today.exception && at(-1).intervals.find(row => row.end > minute + 1440);
   const current = overnight || today.intervals.find(row => row.start <= minute && minute < row.end);

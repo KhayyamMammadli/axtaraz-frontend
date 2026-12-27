@@ -9,7 +9,7 @@ test("generic search headings keep their scope without renaming the catalog or c
   assert.equal(searchCategory([]), undefined);
   assert.equal(searchCategory([root]), root);
   assert.equal(searchCategory([root, cars]), cars);
-  assert.deepEqual(searchCategory([root, general]), { ...general, title: "Nəqliyyat · Ümumi" });
+  assert.deepEqual(searchCategory([root, general]), { ...general, title: "Digər nəqliyyat" });
   assert.equal(searchCategory([root, cars, { ...general, title: "Digər" }])?.title, "Avtomobillər · Digər");
   assert.equal(general.title, "Ümumi");
 });

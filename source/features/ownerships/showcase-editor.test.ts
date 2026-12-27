@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { showcaseChoices, showcaseKey, showcaseOrder, showcaseSearch, moveShowcase } from "./showcase-editor";
+import { showcaseChoices, showcaseOrder, showcaseSearch, moveShowcase } from "./showcase-editor";
 
 const contacts = Array.from({length: 5}, (_, i) => ({
   id: i+1, ownerId: 21, title: "Təlim proqramı " + (i+1), slug: "elan-" + (i+1),
 }));
-const entries = showcaseChoices(21, contacts);
+const entries = showcaseChoices(21, contacts, false);
 
 test("F212 the editor accepts only usable active inventory links from the current owner", () => {
   const item = contacts[0];
   const options = showcaseChoices(21, [
     {...item,ownerId:7}, {...item,slug:"../owner"}, {...item,slug:"."}, {...item,id:0}, item, item,
-  ]);
+  ], false);
   assert.deepEqual(options, [{id:"1",title:item.title,href:"/ad/elan-1"}]);
-  assert.deepEqual(showcaseChoices(-1, contacts), []);
+  assert.deepEqual(showcaseChoices(-1, contacts, false), []);
 });
 
 test("F212 restore only unique live items, capped at four; drop closed items after refresh", () => {
@@ -36,9 +36,4 @@ test("F212 moving one position never mutates the public sequence, including boun
 test("F212 search handles Azerbaijani letters and tab drafts are scoped by account and business", () => {
   assert.deepEqual(showcaseSearch(entries,"3 telim").map(item => item.id),["3"]);
   assert.deepEqual(showcaseSearch(entries,"5"),[entries[4]]);
-  assert.equal(showcaseKey(21),undefined);
-  assert.equal(showcaseKey(21,0),undefined);
-  assert.notEqual(showcaseKey(21,4),showcaseKey(21,5));
-  assert.notEqual(showcaseKey(21,4),showcaseKey(22,4));
-  assert.notEqual(showcaseKey(21,4),showcaseKey(-1,4));
 });

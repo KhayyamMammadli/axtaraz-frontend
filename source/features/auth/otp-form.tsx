@@ -20,7 +20,7 @@ function codeDigits(value: string) {
   return value.replace(/[\s‐‑–-]/g, "");
 }
 
-export function OtpForm({ mode = "verify", initialPhone = "", initialResult, initialSentAt, onResend, onChangePhone, onReset }: {
+export function OtpForm({ mode = "verify", initialPhone = "", initialResult, initialSentAt, onResend, onChangePhone, onReset, inline }: {
   mode?: "verify" | "reset";
   initialPhone?: string;
   initialResult?: AuthResult;
@@ -28,7 +28,9 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
   onResend?: () => void;
   onChangePhone?: () => void;
   /** `reset` mode: the password is renewed */
-  onReset?: () => void;
+  onReset?: (phone: string) => void;
+  /** A part of the ad form: nothing is opened after the confirmation */
+  inline?: boolean;
 }) {
   const router = useRouter();
   const limit = useOtpLimit();
@@ -71,9 +73,9 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
 
   const [target, setTarget] = useState("");
   useEffect(() => {
-    if (mode !== "verify") return;
+    if (mode !== "verify" || inline) return;
     setTarget(destinationName(loginDestination(new URLSearchParams(window.location.search).get("next"))) ?? "");
-  }, [mode]);
+  }, [mode, inline]);
   const resendWait = Math.max(0, limit.seconds, Math.ceil((retryAt - now) / 1000));
   const remaining = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : null;
 
@@ -110,7 +112,7 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
       const result = await postAuth(mode === "reset" ? "forgot-password" : "otp/send", { mobile_number: phone });
       if (!active.current) return;
       const time = Date.now();
-      if (mode === "verify") rememberOtpChallenge(phone, result);
+      if (mode === "verify" && !inline) rememberOtpChallenge(phone, result);
       focusCode.current = true;
       setNow(time);
       setReadOnlyPhone(true);
@@ -147,6 +149,7 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
         await verifyRegistration(phone, code);
         if (!active.current) return;
         clearOtpChallenge();
+        if (inline) return;
         setCompleted(true);
         router.replace(loginDestination(new URLSearchParams(window.location.search).get("next")));
         router.refresh();
@@ -156,7 +159,7 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
         });
         if (!active.current) return;
         setCompleted(true);
-        onReset?.();
+        onReset?.(phone);
       }
     } catch (error) {
       setError(limit.handleError(error));

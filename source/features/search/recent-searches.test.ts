@@ -73,3 +73,22 @@ test("private data, invalid paths, photo tokens and broken storage stay out of h
   assert.doesNotThrow(() => search("Toyota"));
   assert.deepEqual(readRecent(key), []);
 });
+
+test("a model followed by a price range is replayable, private phone queries remain excluded", () => {
+  const term = "Bakıda JBL Flip 6 150-180 AZN";
+  search(term);
+  search("telefon 050 111 22 33");
+  search("telefon 050 111 22 33 150-180 AZN");
+  assert.deepEqual(readRecent(key).map(item => item.term), [term]);
+});
+
+test("Reading old history removes stale query parameters on disk and merges duplicate searches", () => {
+  const at = Date.now();
+  const row = { href: "/full-search?title=Prius&token=hidden", at };
+  memory.set(key, JSON.stringify([row]));
+  assert.equal(readRecent(key).length, 1);
+  assert.doesNotMatch(memory.get(key)!, /hidden/);
+  memory.set(key, JSON.stringify([row, { href: "/full-search?title=prius", at: at - 10 }]));
+  assert.equal(readRecent(key).length, 1);
+  assert.equal(JSON.parse(memory.get(key)!).length, 1);
+});

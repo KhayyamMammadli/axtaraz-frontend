@@ -6,19 +6,20 @@ import { loadCatalog } from "@/components/catalog-panel-data";
 import { CatalogPhotoIcon } from "@/components/catalog-photo-icon";
 import { getCatalogCategoryIcon } from "@/components/catalog-category-icons";
 import { SearchMark } from "@/components/search-mark";
+import { otherChoice } from "./catalog-additions";
 import type { CatalogCategory } from "./catalog-tree";
 import { postingGroups, postingIndex, findPostingCategories, type PostingCategory } from "./category-picker-data";
 import styles from "./listing-category-picker.module.css";
 
-function Picture({ id }: { id: number }) {
+function Picture({ id, topic }: { id: number; topic?: string }) {
   const Icon = getCatalogCategoryIcon(id);
   return <span className={styles.art} aria-hidden="true">
-    <CatalogPhotoIcon categoryId={id} size={41} fallback={<Icon size={24} />} />
+    <CatalogPhotoIcon categoryId={topic ? "topic-" + topic : id} size={41} fallback={<Icon size={24} />} />
   </span>;
 }
 
-export function ListingCategoryPicker({ options, value, onChange, disabled, loading }: {
-  options: PostingCategory[]; value: string; onChange: (value: string) => void; disabled: boolean; loading: boolean;
+export function ListingCategoryPicker({ options, value, topic, onChange, disabled, loading }: {
+  options: PostingCategory[]; value: string; topic?: string; onChange: (value: string, topic?: string) => void; disabled: boolean; loading: boolean;
 }) {
   const [roots, setRoots] = useState<CatalogCategory[]>();
   const [editing, setEditing] = useState(false);
@@ -27,7 +28,7 @@ export function ListingCategoryPicker({ options, value, onChange, disabled, load
   const search = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLDivElement>(null);
-  const selected = options.find(o => o.value === value);
+  const selected = options.find(o => o.value === value && o.topic === topic);
   const open = editing || !selected;
   useEffect(() => {
     let mounted = true;
@@ -46,7 +47,7 @@ export function ListingCategoryPicker({ options, value, onChange, disabled, load
     setEditing(false);
   }
   function pick(option: PostingCategory) {
-    onChange(option.value);
+    onChange(option.value, option.topic);
     reset();
     requestAnimationFrame(() => document.getElementById("listing-category")?.focus({ preventScroll: true }));
   }
@@ -62,17 +63,18 @@ export function ListingCategoryPicker({ options, value, onChange, disabled, load
     search.current?.focus({ preventScroll: true });
   }
 
+  const showHelp = query.trim() && index.some(({ option }) => otherChoice(option.label)) && (!results?.length || results.some(option => !otherChoice(option.label)));
   return <div ref={picker} className={styles.picker}>
     <select name="category" required disabled={disabled} tabIndex={-1} aria-hidden="true" value={value}
       onChange={event => onChange(event.target.value)} onInvalid={event => {
         event.preventDefault();
         if (event.currentTarget.form?.querySelector(":invalid") === event.currentTarget) search.current?.focus();
       }} className={styles.native}>
-      <option value="" />{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      <option value="" />{options.filter(o => !o.topic).map(o => <option key={o.value} value={o.value} hidden={o.currentOnly}>{o.label}</option>)}
     </select>
     {!open && selected ? <button type="button" className={styles.row} disabled={disabled} id="listing-category"
       onClick={() => { setEditing(true); requestAnimationFrame(() => search.current?.focus()); }}>
-      <Picture id={Number(selected.value)} /><span>{selected.label}</span><span className={styles.change}>Dəyiş</span>
+      <Picture id={Number(selected.value)} topic={selected.topic} /><span>{selected.label}</span><span className={styles.change}>Dəyiş</span>
     </button> : <>
       <div className={styles.search}>
         <SearchMark size={18} />
@@ -100,12 +102,12 @@ export function ListingCategoryPicker({ options, value, onChange, disabled, load
         {results ? results.map(option => {
           const parts = option.label.split(/\s*\/\s*/);
           const title = parts.pop();
-          return <button type="button" key={option.value} className={styles.row} onClick={() => pick(option)}>
-            <Picture id={Number(option.value)} />
-            <span>{title === "Ümumi" ? option.label : title}
-              {query && parts.length > 0 && title !== "Ümumi" && <small>{parts.join(" / ")}</small>}
+          return <button type="button" key={option.topic ?? option.value} className={styles.row} onClick={() => pick(option)}>
+            <Picture id={Number(option.value)} topic={option.topic} />
+            <span>{title}
+              {query && parts.length > 0 && <small>{parts.join(" / ")}</small>}
             </span>
-            {value === option.value ? <Check size={18} /> : <ChevronRight size={16} />}
+            {selected === option ? <Check size={18} /> : <ChevronRight size={16} />}
           </button>;
         }) : groups.map(({ id, title, entries }) => <button type="button" key={id} className={styles.row}
           onClick={() => {
@@ -120,8 +122,13 @@ export function ListingCategoryPicker({ options, value, onChange, disabled, load
           }}>
           <Picture id={id} /><span>{title}</span><ChevronRight size={16} />
         </button>)}
-        {!results?.length && query && <p role="status">Kateqoriya tapılmadı. Daha qısa ad yazın.</p>}
+        {query.trim() && !results?.length && <p role="status">Kateqoriya tapılmadı. Daha qısa ad yazın.</p>}
       </div>
+      {showHelp &&
+        <button type="button" className={styles.help} onClick={() => {
+          setQuery("Digər");
+          search.current?.focus({ preventScroll: true });
+        }}>Uyğun kateqoriya tapa bilmədiniz? <ChevronRight size={16} /></button>}
     </>}
   </div>;
 }

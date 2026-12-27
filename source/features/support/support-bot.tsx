@@ -8,6 +8,7 @@ import { openLoginModal } from "@/features/auth/login-modal-store";
 import { useSession } from "@/features/auth/session";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { clearSupportDraft, loadSupportTree, saveSupportDraft, type SupportNode } from "./support-tree";
+import { supportTopics } from "./support-topics";
 import styles from "./support.module.css";
 
 /** Where "Operatora bağlan" leads: the new ticket form of the messages page (the picked options are its draft) */
@@ -24,23 +25,18 @@ export function SupportBot({ onClose }: { onClose: () => void }) {
   const [tree, setTree] = useState<SupportNode[]>([]);
   const [path, setPath] = useState<SupportNode[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [reload, setReload] = useState(0);
   const body = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    void loadSupportTree(controller.signal).then(nodes => {
+    void loadSupportTree(controller.signal).catch(() => supportTopics).then(nodes => {
+      if (controller.signal.aborted) return;
       setTree(nodes);
-      setPath([]);
-      setError("");
-    }).catch(reason => {
-      if (!controller.signal.aborted) setError(reason instanceof Error && reason.message ? reason.message : "Dəstək seçimləri yüklənmədi.");
-    }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      setLoading(false);
+    });
     return () => controller.abort();
-  }, [reload]);
+  }, []);
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
@@ -53,7 +49,7 @@ export function SupportBot({ onClose }: { onClose: () => void }) {
 
   useLayoutEffect(() => {
     const element = body.current;
-    if (element) element.scrollTop = element.scrollHeight;
+    if (element) element.scrollTop = path.length ? element.scrollHeight : 0;
   }, [path.length, loading]);
 
   const current = path[path.length - 1];
@@ -77,17 +73,16 @@ export function SupportBot({ onClose }: { onClose: () => void }) {
         <button type="button" className={styles.botIcon} onClick={onClose} aria-label="Bağla"><X size={19}/></button>
       </header>
       <div ref={body} className={styles.botBody}>
-        <p className={styles.botBubble}>Salam! Sualınızla bağlı mövzunu seçin, cavab tapmasanız operatorla əlaqə saxlayın.</p>
+        <p className={styles.botBubble}>Salam! Mövzunu seçin və ya sualınızı operatora yazın.</p>
         {path.map((node, index) => (
           <div key={`${node.id}-${index}`} className={styles.botStep}>
             <p className={styles.botMine}>{node.title}</p>
             {node.answer
               ? <p className={styles.botBubble}>{node.answer}</p>
-              : node.children.length > 0 && <p className={styles.botBubble}>Aşağıdakılardan birini seçin:</p>}
+              : node.children.length > 0 && <p className={styles.botBubble}>Hansı sualınız var?</p>}
           </div>
         ))}
         {loading && <LoadingSpinner label="Seçimlər yüklənir"/>}
-        {error && <p className={styles.error} role="alert">{error} <button type="button" onClick={() => setReload(value => value + 1)}>Yenidən cəhd et</button></p>}
         {!loading && (
           <div className={styles.botOptions}>
             {options.map(node => (

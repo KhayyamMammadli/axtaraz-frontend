@@ -334,6 +334,19 @@ export function getServiceFilterFields(categoryId?: string): readonly ServiceFie
   return [...fieldsByCategory[categoryId], { id: "srv_slot", label: "Boş tarix və saat", choices: [], offersOnly: true }];
 }
 
+// Search and the description helper share one vocabulary. A missing API
+// field never receives a made-up numeric ID. Catering has no delivery field.
+function usesDescription(categoryId: string | undefined, field: ServiceField) {
+  return field.id !== "srv_slot" && (field.native === undefined || (categoryId === "101" && field.native === 9));
+}
+
+export function serviceEditorFields(categoryId?: string) {
+  return getServiceFilterFields(categoryId).filter(field => usesDescription(categoryId, field)).map(field => ({
+    id: field.id, label: field.label, offersOnly: field.offersOnly,
+    choices: Object.fromEntries(field.choices.map(([id, label]) => [id, label])),
+  }));
+}
+
 export function isServiceFilterValue(field: ServiceField, value: string) {
   if (field.id === "srv_slot") return /^\d{13}-\d{13}$/.test(value) && value.slice(0, 13) < value.slice(14);
   return field.choices.some(([key]) => key === value)
@@ -366,7 +379,8 @@ export function serviceInventory(filters: SearchFilters, catalog: readonly Listi
   const available = fields.map(field => {
     const native = catalog.find(entry => entry.id === field.native);
     const official = new Map(native?.options.filter(option => !option.disabled).map(option => [option.index, option.value]));
-    const labels = new Map(field.choices.map(([value, label]) => [value, label]));
+    const disabled = new Set(native?.options.filter(option => option.disabled).map(option => option.index));
+    const labels = new Map(field.choices.filter(([id]) => !disabled.has(id)).map(([value, label]) => [value, label]));
     official.forEach((label, value) => labels.set(value, label));
     const selected = filters.attrs?.[field.id] ?? [];
     // A shared link may outlive a temporary form outage. Only reuse its exact
@@ -379,7 +393,11 @@ export function serviceInventory(filters: SearchFilters, catalog: readonly Listi
         }
       });
     }
-    return { field, labels, official, selected, saved };
+    const entries = usesDescription(filters.categoryId, field)
+      ? new Map(field.choices.map(([id, label]) => [normalize(field.label + ": " + label), id]))
+      : undefined;
+    const declared = (isSpecialty && field.id !== "srv_slot") || native?.type === "checkbox" ? labels : official;
+    return { field, labels, declared, selected, saved, entries, disabled };
   });
 
   function values(item: ServiceListing, option: (typeof available)[number]) {
@@ -391,6 +409,11 @@ export function serviceInventory(filters: SearchFilters, catalog: readonly Listi
       return [...slots.keys()];
     }
     const raw = field.native !== undefined ? item.formFieldValues?.[field.native]?.toString().trim() : undefined;
+    if (!raw && option.entries && item.description?.includes(":")) {
+      const lines = item.description.split(/[,;\n.]+/).map(line => option.entries?.get(normalize(line)));
+      const exact = lines.filter((value): value is string => value !== undefined);
+      if (exact.length) return [...new Set(exact)];
+    }
     if (field.native === 9) {
       const value = raw ? declaredDelivery(raw) : describedDelivery(item.title, item.description ?? "");
       return value === undefined ? [] : [value ? "1" : "0"];
@@ -409,7 +432,9 @@ export function serviceInventory(filters: SearchFilters, catalog: readonly Listi
     }
     const text = `${normalize(item.title)}. ${normalize(item.description ?? "")}`;
     if (field.veto?.test(text)) return [];
-    if (isSpecialty || field.id === "srv_equipment" || field.id === SERVICE_TYPE_FIELD || field.id === "srv_certification" || filters.categoryId === "94") return specialtyMatches(field, text);
+    if (isSpecialty || field.id === "srv_equipment" || field.id === SERVICE_TYPE_FIELD || field.id === "srv_certification" || filters.categoryId === "94") {
+      return specialtyMatches(field, text).filter(value => !option.disabled.has(value));
+    }
     const matches = field.choices.filter(([, , pattern]) => pattern?.test(text)).map(([value]) => value);
     if (field.native === 8 && matches.length !== 1) return [];
     return matches;
@@ -430,8 +455,7 @@ export function serviceInventory(filters: SearchFilters, catalog: readonly Listi
             if (!option.labels.has(value)) option.labels.set(value, "Vaxt artıq əlçatan deyil");
           }
         }
-        const declared = isSpecialty && option.field.id !== "srv_slot" ? option.labels : option.official;
-        const valuesToShow = new Set([...counts.keys(), ...declared.keys(), ...option.selected]);
+        const valuesToShow = new Set([...counts.keys(), ...option.declared.keys(), ...option.selected]);
         const facets = [...valuesToShow].flatMap(value => {
           const label = option.labels.get(value) ?? option.saved.get(value);
           return label ? [{ value, label, count: counts.get(value) ?? 0 }] : [];

@@ -36,7 +36,7 @@ const districts = propertyTerritories.map(([code, label, city, names]) => {
     settlements: [...names, ...(propertyNeighborhoods[code] ?? [])].map(name => ({
       id: settlementAliases[`${id}-${placeId(name)}`] ?? `${id}-${placeId(name)}`, name, districtId: id, city,
       pattern: placePattern(name, (districtPlaceNames.has(normalizePlace(name)) || ambiguousSettlementNames.includes(normalizePlace(name)))
-        ? String.raw` (?:q|qesebe\w*|kend\w*)` : locationEnding),
+        ? String.raw` (?:q|qesebe\w*|kend\w*|erazisi)` : locationEnding),
       alternate: name === "Səngəçal" ? placePattern("Sanqaçal", locationEnding) : undefined,
     })),
   };
@@ -133,6 +133,14 @@ export function propertyGeography(item: Listing): { district?: string; settlemen
   const structuredSettlement = canonicalRegion !== item.location
     ? unambiguous(settlements.filter(place => normalizePlace(place.name) === normalizePlace(item.location)), city)
     : undefined;
+  // For an Abşeron address posted through Xırdalan, prefer the explicit
+  // settlement selected in the form over the city fallback. Ignore free prose.
+  if (structuredSettlement && item.location === "Xırdalan") {
+    const names = [...propertyLocationFields.map(id => item.formFieldValues?.[id]), item.address]
+      .map(value => String(value ?? "").split(" · ")[0].match(/^(.+) (?:q\.|ərazisi)$/)?.[1]);
+    const selected = settlements.find(place => place.city === canonicalRegion && names.includes(place.name));
+    if (selected) return { district: selected.districtId, settlement: selected.id };
+  }
   if (structuredSettlement) return { district: structuredSettlement.districtId, settlement: structuredSettlement.id };
   let inferredDistrict: string | undefined;
   for (const value of propertyLocationSources(item)) {
@@ -144,7 +152,7 @@ export function propertyGeography(item: Listing): { district?: string; settlemen
     const scope = explicit?.id ?? inferredDistrict;
     const nearby = settlements.filter(place => (!scope || place.districtId === scope) && (place.pattern.test(text) || place.alternate?.test(text)));
     const specific = nearby.filter(place => !nearby.some(other =>
-      other !== place && normalizePlace(other.name).endsWith(` ${normalizePlace(place.name)}`)));
+      other.name.length > place.name.length && ` ${normalizePlace(other.name)} `.includes(` ${normalizePlace(place.name)} `)));
     const settlement = unambiguous(specific, city);
     if (settlement) return { district: settlement.districtId, settlement: settlement.id };
     if (!inferredDistrict) {

@@ -1,0 +1,142 @@
+.comparison {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.tools, .label, .plan span, .dropdown span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tools { justify-content: space-between; margin: 0 2px 6px; }
+.tools h2 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -.025em; }
+.scroll {
+  overflow: auto;
+  max-height: clamp(280px, 64dvh, 720px);
+  border: 1px solid var(--editor-border);
+  border-radius: 18px;
+  background: white;
+  scrollbar-width: thin;
+  scroll-padding-top: 86px;
+}
+.scroll table {
+  table-layout: fixed;
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+}
+.scroll :is(th, td) {
+  text-align: center;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 8px;
+  font-weight: 450;
+}
+.scroll th:first-child { text-align: left; padding-left: 18px; }
+.scroll thead th:first-child { width: 23%; padding-right: 6px; }
+.scroll thead th {
+  background: #f6f7f9;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0;
+  font-weight: 600;
+  box-shadow: 0 2px 4px #14233304;
+}
+.scroll small { display: block; font-size: 12px; font-weight: 450; color: var(--secondary); margin-top: 2px; }
+.scroll [data-selected=true] { background: var(--brand-blush); }
+.scroll thead [data-selected=true] { box-shadow: inset 0 3px var(--brand-logo); }
+.scroll .plan, .dropdown {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 74px;
+  padding: 8px 2px;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.scroll .plan:focus-visible, .dropdown:focus-within { outline: 2px solid var(--ink); outline-offset: -3px; }
+.plan span, .dropdown span { justify-content: center; gap: 4px; }
+.plan svg { color: var(--brand-logo); }
+.scroll strong { font-size: 19px; line-height: 1.2; letter-spacing: -.025em; font-weight: 650; }
+.dropdown select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-size: 16px;
+  cursor: pointer;
+  opacity: 0;
+}
+.overview td { font-weight: 600; }
+.scroll .section {
+  background: #f6f7f9;
+  font-size: 14px;
+  font-weight: 620;
+  padding-block: 13px;
+}
+.label { gap: 10px; }
+.number, .included, .absent {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+}
+.number { height: 24px; min-width: 24px; background: var(--soft); color: var(--secondary); border-radius: 8px; font-size: 12px; }
+.included { color: var(--ink); }
+.absent { color: #959eac; }
+.scroll tbody:last-child tr:last-child > * { border-bottom: 0; }
+.note { color: var(--secondary); font-size: 13px; margin: 10px 2px 0; }
+
+@media (hover: hover) {
+  .scroll .plan:hover { background: var(--brand-blush); }
+  .scroll tbody tr:hover > * { box-shadow: inset 0 0 0 200px #18294704; }
+}
+@media (max-width: 860px) {
+  .comparison { font-size: 13px; }
+  .tools h2 { font-size: 17px; }
+  .scroll { border-radius: 15px; }
+  .scroll thead th:first-child { width: 36%; }
+  .scroll th:first-child { padding-left: 10px; }
+  .scroll :is(th, td) { padding: 11px 4px; }
+  .scroll thead th { padding: 0; }
+  .scroll strong { font-size: 17px; }
+  .scroll small { font-size: 11px; }
+  .scroll .section { font-size: 13px; }
+  .dropdown { min-height: 80px; }
+  .dropdown span { gap: 2px; }
+  .label { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .number { height: 18px; min-width: 20px; font-size: 11px; border-radius: 5px; }
+  .note { font-size: 12px; }
+}
+@media (max-width: 359px) {
+  .comparison, .dropdown { font-size: 12px; }
+  .scroll strong { font-size: 16px; }
+}
+
+.scroll .expand {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  margin-block: -10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  text-align: left;
+}
+.expand svg { flex: none; color: var(--secondary); }
+.expand[aria-expanded=true] svg { transform: rotate(180deg); }
+.scroll .detail th { font-size: 13px; color: var(--secondary); padding-left: 44px; }
+.scroll .detail > * { padding-block: 9px; }
+@media (max-width: 860px) {
+  .scroll .detail th { padding-left: 14px; font-size: 12px; }
+  .scroll .expand { margin-block: 0; align-items: flex-start; }
+  .expand svg { margin-top: 2px; }
+}

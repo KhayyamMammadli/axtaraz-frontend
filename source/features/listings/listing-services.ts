@@ -36,3 +36,16 @@ export function currentServices(services: ServiceWindow[] | undefined, legacy: u
   }
   return { levels: Array.from(active), next };
 }
+
+export type BrandingTerm = { status?: string | null; ends_at?: string | null };
+
+// Keep legacy cards when the API does not report a package term.
+export function brandingDeadline(term?: BrandingTerm | null) {
+  if (term?.status && ["expired", "inactive", "cancelled", "canceled", "ended"].includes(term.status.toLowerCase())) return 0;
+  const end = serviceTime(term?.ends_at);
+  return Number.isFinite(end) ? end : undefined;
+}
+
+export function showBrand(deadline: number | undefined, now: number | undefined) {
+  return deadline === undefined || (now !== undefined && now < deadline);
+}

@@ -51,3 +51,27 @@ test("neutral searches favour supply and retain requests, including explicit job
   assert.deepEqual(rankListings([wanted, offer], "квартира баку аренда"), [offer, wanted]);
   assert.deepEqual(rankListings([offer, wanted], wanted.title), [wanted]);
 });
+
+test("everyday names for products and services preserve qualifiers and quantities", () => {
+  for (const [phrase, equivalent] of [
+    ["otaq qapilari", "otaq qapısı"], ["3 lampalı lyustra", "3 lampalı çilçıraq"],
+    ["elektron dərəcəölçən", "elektron termometr"], ["boy ölçən", "boyölçən"],
+    ["pinq ponq dəsti", "stolüstü tennis dəsti"], ["ping-pong", "stolüstü tennis"],
+    ["ütü stolu", "ütü masası"], ["gece lampasi", "gecə işığı"],
+    ["yemək kreslosu", "qidalanma oturacağı"], ["paltar tikilişi", "paltar tikişi"],
+  ]) {
+    assert.deepEqual(searchWords(phrase), searchWords(equivalent), phrase);
+  }
+  assert.notDeepEqual(searchWords("ofis kreslosu"), searchWords("ofis stulu"));
+  assert.notDeepEqual(searchWords("tennis"), searchWords("pinq ponq"));
+});
+
+test("similar prefixes in descriptions do not turn courses into businesses or coats into livestock", () => {
+  const business = { title: "Hazır biznes satılır" };
+  const course = { title: "Biznes analizi", category: "Hazırlıq kursları", description: "Həllər hazırlayın." };
+  const goat = { title: "Keçilər satılır" };
+  const coat = { title: "Qış gödəkçəsi", description: "Su keçirməyən" };
+  assert.deepEqual(rankListings([course, business], "hazır biznes"), [business]);
+  const car = { title: "Hyundai Elantra", description: "Baxışdan keçib." };
+  assert.deepEqual(rankListings([coat, car, { title: "Keçid" }, goat], "keçi"), [goat]);
+});

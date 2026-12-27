@@ -23,7 +23,8 @@ export async function GET(request: Request){
     category: Number.isInteger(item.category?.id) && typeof item.category.title === "string"
       ? { id: item.category.id, title: item.category.title }
       : null,
-    work_day_names: item.work_day_names,
+    work_day_names: item.work_day_names, slug: item.slug, subdomain: item.subdomain, url: item.url,
+    chosen: item.chosen && typeof item.chosen === "object" ? { active: item.chosen.active === true, ends_at: item.chosen.ends_at ?? null } : null,
     // Package of the business: its status comes from the indexed package_status column of the API
     package: item.package && typeof item.package === "object" ? { id: item.package.id ?? null, title: item.package.title ?? null, status: item.package.status ?? null, ends_at: item.package.ends_at ?? null } : null,
   } : {id:item.id,title:item.title});

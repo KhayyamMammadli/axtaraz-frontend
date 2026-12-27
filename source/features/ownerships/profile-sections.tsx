@@ -1,38 +1,24 @@
 import type { ReviewAccess } from "./review-composer";
-import type { profileTrust } from "./profile-trust";
-import { ProfileTrustSections } from "./profile-trust-sections";
-import { BookOpen, Percent } from "lucide-react";
+import type { Ownership } from "./api";
+import { ProfileReviews } from "./profile-trust-sections";
 import type { Listing } from "@/features/listings/data";
-import { ListingCard } from "@/features/listings/listing-card";
+import { BusinessListingGrid } from "./business-listing-grid";
 import type { BlogPost } from "@/features/posts/api";
 import { PostCard } from "@/features/posts/post-card";
 import styles from "./business-profile.module.css";
 
-type Props = {
-  trust: ReturnType<typeof profileTrust>;
-  active: string;
-  reviewAccess: ReviewAccess;
-  preview: boolean;
-  discounts: Listing[];
-  posts: BlogPost[];
-};
+type Props = { business: Ownership; active: string; reviewAccess: ReviewAccess; discounts: Listing[]; posts: BlogPost[] };
 
-export function ProfileSections({ active, preview, discounts, posts, trust, reviewAccess }: Props) {
-  const home = active === "home";
+export function ProfileSections({ active, discounts, posts, business, reviewAccess }: Props) {
   return <>
-    {(active === "discounts" || (home && preview && !discounts.length)) && (discounts.length > 0 || preview) && <section className={styles.section} id="business-discounts">
-      <h2>Kampaniyalar {discounts.length > 0 && <span>{discounts.length}</span>}</h2>
-      {discounts.length ? <div className={`listing-grid feed-grid ${styles.offers}`}>
-        {discounts.map(item => <ListingCard key={item.id} listing={item} profileId={trust.id}/>)}
-      </div> : <div className={styles.detailBlock}><Percent size={22}/><div><small>Nümunə kampaniya</small>
-        <strong>Seçilmiş məhsullara 15% endirim</strong><p>Bu həftə sonunadək</p></div></div>}
+    {active === "discounts" && discounts.length > 0 && <section className={styles.section} id="business-discounts">
+      <h2>Kampaniyalar <span>{discounts.length}</span></h2>
+      <BusinessListingGrid items={discounts} profileId={business.id}/>
     </section>}
-    {(home || active === "posts") && (posts.length > 0 || preview) && <section className={styles.section} id="business-posts">
+    {active === "posts" && posts.length > 0 && <section className={styles.section} id="business-posts">
       <h2>Bloqlar</h2>
-      {posts.length ? <div className={styles.posts}>{posts.map(post => <PostCard key={post.id} post={post}/>)}</div>
-        : <div className={styles.detailBlock}><BookOpen size={22}/><div><small>Nümunə bloq</small>
-          <strong>Məhsul seçərkən nələrə diqqət etməli?</strong><p>Komandamızdan alış üçün üç məsləhət</p></div></div>}
+      <div className={styles.posts}>{posts.map(post => <PostCard key={post.id} post={post}/>)}</div>
     </section>}
-    <ProfileTrustSections active={active} preview={preview} trust={trust} reviewAccess={reviewAccess} />
+    {active === "ratings" && <ProfileReviews key={business.id} business={business} access={reviewAccess}/>}
   </>;
 }

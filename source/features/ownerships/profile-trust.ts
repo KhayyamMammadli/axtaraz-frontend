@@ -1,13 +1,6 @@
 // Optional public profile fields. Never infer verification from a paid package or from the preview.
 export type ProfileTrustFields = {
   id?: number;
-  branches?: { status?: string; public?: boolean; ownership_id?: number; id: number; title: string; address: string; address_verified: boolean }[] | null;
-  review_permissions?: {
-    ownership_id: number;
-    can_review?: boolean;
-    can_report?: boolean;
-    can_respond?: boolean;
-  } | null;
   reviews?: {
     id: number; ownership_id: number; verified: boolean; status: string; stars: number; text: string;
     author_name?: string; author_public?: boolean; service?: string; published_at?: string;
@@ -30,27 +23,13 @@ function reviewDate(value?: string) {
   if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== value.slice(0, 10)) return;
   const date = new Date(value);
   if (Number.isFinite(date.getTime())) return date.toLocaleDateString("az-AZ", {
-    day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Baku",
+    day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Baku",
   });
 }
 
 export function profileTrust({
-  id, branches, reviews, rating_summary: summary, review_permissions,
+  id, reviews, rating_summary: summary,
 }: ProfileTrustFields) {
-  const seen = new Set<number>();
-  const locations = (Array.isArray(branches) ? branches : []).flatMap(branch => {
-    if (branch?.address_verified !== true || !Number.isSafeInteger(branch.id) || branch.id < 1 || seen.has(branch.id)) return [];
-    if (branch.public === false || (branch.status != null && branch.status !== "active")
-      || (branch.ownership_id != null && branch.ownership_id !== id)) return [];
-    if (id !== undefined && (branch.public !== true || branch.status !== "active" || branch.ownership_id !== id)) return [];
-    const title = typeof branch.title === "string" ? branch.title.trim() : "";
-    const address = typeof branch.address === "string" ? branch.address.trim() : "";
-    if (!title || !address) return [];
-    seen.add(branch.id);
-    const params = new URLSearchParams({ api: "1", destination: address });
-    return [{ id: branch.id, title, address, directions: `https://www.google.com/maps/dir/?${params}` }];
-  });
-
   const rating = summary?.verified_only === true && Number.isSafeInteger(summary.count) && summary.count > 0
     && Number.isFinite(summary.average) && summary.average >= 1 && summary.average <= 5
     ? { average: summary.average, count: summary.count } : null;
@@ -73,12 +52,5 @@ export function profileTrust({
       published.set(review.id, item);
     }
   }
-  const grants = id && id > 0 && Number.isSafeInteger(id) && review_permissions?.ownership_id === id
-    ? review_permissions : null;
-  const permissions = {
-    reviewDenied: review_permissions != null && grants?.can_review !== true,
-    canRespond: grants?.can_respond === true,
-    canReport: grants?.can_report === true,
-  };
-  return { id, locations, rating, reviews: [...published.values()], permissions };
+  return { id, rating, reviews: [...published.values()] };
 }

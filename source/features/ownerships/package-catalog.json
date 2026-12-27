@@ -1,0 +1,667 @@
+{
+ "plans": [
+  {
+   "slug": "start",
+   "who": "Xidmətlərinizi və əlaqə məlumatlarınızı bir səhifədə toplamaq istəyirsiniz.",
+   "goal": "Adınızı, xidmətlərinizi və əlaqə məlumatlarınızı bir səhifədə toplayırsınız. Müştəri sizi tapıb birbaşa əlaqə saxlayır.",
+   "example": "Avtomobil ustası təmir xidmətlərini elan edir. Müştəri xəritədə emalatxananı tapıb ona zəng edir.",
+   "examples": "Məsələn, avtomobil ustaları, fərdi müəllimlər, dərzilər və xidmətlərini bir səhifədə tanıtmaq istəyən digər sahibkarlar.",
+   "measure": "Elana baxanlardan neçəsi nömrəni açır və ya mesaj yazır?",
+   "headline": "Biznesinizi tanıdın",
+   "highlights": [
+    {
+     "id": 1,
+     "text": "Öz biznes səhifəniz"
+    },
+    {
+     "id": 12,
+     "text": "Zəng, mesaj və sosial şəbəkələr"
+    },
+    {
+     "id": 10,
+     "text": "Xəritə və iş saatları"
+    }
+   ]
+  },
+  {
+   "slug": "plus",
+   "who": "Gördüyünüz işləri göstərmək və müştəri rəyləri ilə etibar qazanmaq istəyirsiniz.",
+   "goal": "Müştəri əvvəlki işlərinizə baxır, rəyləri oxuyur və sizə yazır.",
+   "example": "Gözəllik salonu saç boyama nümunələrini və müştəri rəylərini göstərir.",
+   "examples": "Məsələn, gözəllik salonları, toy fotoqrafları, mebel sexləri, təmir briqadaları və işini nümunələrlə göstərən digər bizneslər.",
+   "measure": "Nümunələri əlavə edəndən sonra əlaqə düymələrinə klik artırmı?",
+   "headline": "Gördüyünüz işləri göstərin",
+   "highlights": [
+    {
+     "id": 20,
+     "text": "İş nümunələri və videolar"
+    },
+    {
+     "id": 22,
+     "text": "Rəylər, ulduzlar və cavablar"
+    },
+    {
+     "id": 24,
+     "text": "Sertifikatlar və cavablı suallar"
+    }
+   ]
+  },
+  {
+   "slug": "pro",
+   "who": "Komandanızı, filiallarınızı və iş elanlarınızı göstərmək, səhifəni öz istəyinizlə düzmək istəyirsiniz.",
+   "goal": "Müştəri kiminlə işləyəcəyini və ən yaxın filialı görür. Siz ziyarətçilərin neçə faizinin əlaqə saxladığını bilirsiniz.",
+   "example": "Təlim mərkəzi müəllimlərini, iki filialını və boş iş yerlərini göstərir.",
+   "examples": "Məsələn, təlim mərkəzləri, klinikalar, hüquq şirkətləri və komandası olan digər bizneslər.",
+   "measure": "Hər 100 ziyarətçidən neçəsi əlaqə düyməsinə basır?",
+   "headline": "Komandanızı və filiallarınızı göstərin",
+   "highlights": [
+    {
+     "id": 36,
+     "text": "Komanda, tərəfdaşlar, iş elanları"
+    },
+    {
+     "id": 55,
+     "text": "3 filiala qədər ünvan və telefon"
+    },
+    {
+     "id": 44,
+     "text": "Menyunu və ana səhifəni özünüz düzün"
+    }
+   ]
+  },
+  {
+   "slug": "business",
+   "who": "Çoxlu elan yerləşdirir və bir neçə yerdə reklam verirsiniz.",
+   "goal": "Hansı reklamın müştəri gətirdiyini görür və büdcəni ona yönəldirsiniz.",
+   "example": "Ehtiyat hissələri mağazası Instagram və küçə reklamı üçün ayrı link yaradır, nəticələri müqayisə edir.",
+   "examples": "Məsələn, geyim mağazaları, ehtiyat hissələri satıcıları və reklam verən digər bizneslər.",
+   "measure": "Hansı reklam linkindən daha çox əlaqə kliki gəlir?",
+   "headline": "Reklamınızın nəticəsini görün",
+   "highlights": [
+    {
+     "id": 66,
+     "text": "Hər reklama ayrı link"
+    },
+    {
+     "id": 9,
+     "text": "1000 elana qədər"
+    },
+    {
+     "id": 58,
+     "text": "Prioritet dəstək və nişan"
+    }
+   ]
+  },
+  {
+   "slug": "premium",
+   "who": "Yadda qalan qısa ünvan və daha çox görünmək istəyirsiniz.",
+   "goal": "Müştəri səhifənizi adı ilə tapır, ana səhifədə və axtarışda sizi daha tez görür.",
+   "example": "Aptek şəbəkəsi aptekim.axtar.az ünvanını paylaşır və on filialını göstərir.",
+   "examples": "Məsələn, mağaza şəbəkələri, xidmət mərkəzləri və müştərilərinə qısa link göndərmək istəyən digər bizneslər.",
+   "measure": "Qısa linklə səhifənizə neçə nəfər gəlir?",
+   "headline": "Axtar.az-da qısa ünvanınız olsun",
+   "highlights": [
+    {
+     "id": 69,
+     "text": "biznesiniz.axtar.az ünvanı"
+    },
+    {
+     "id": 0,
+     "text": "Ana səhifədə və axtarışda önə çıxmaq"
+    },
+    {
+     "id": 55,
+     "text": "10 filial, 100 qalereya şəkli"
+    }
+   ]
+  },
+  {
+   "slug": "enterprise",
+   "who": "Çoxlu filialınız və minlərlə elanınız var.",
+   "goal": "Bütün filiallarınızı və məhsullarınızı bir səhifədə göstərirsiniz.",
+   "example": "Distribütor 25 filialını və bütün məhsullarını bir səhifədə toplayır.",
+   "examples": "Məsələn, distribütorlar, holdinqlər və filial şəbəkəsi olan digər şirkətlər.",
+   "measure": "Hansı filialın məlumatına daha çox baxılır?",
+   "headline": "Böyük şəbəkələr üçün",
+   "highlights": [
+    {
+     "id": 9,
+     "text": "5000 elana qədər"
+    },
+    {
+     "id": 55,
+     "text": "25 filiala qədər"
+    },
+    {
+     "id": 69,
+     "text": "Premium paketinin bütün imkanları"
+    }
+   ]
+  }
+ ],
+ "features": [
+  {
+   "id": 1,
+   "key": "business_page",
+   "name": "Biznes səhifəsi",
+   "benefit": "Müştəri nə iş gördüyünüzü öyrənir və elə həmin səhifədən sizinlə əlaqə saxlayır.",
+   "example": "Avtomobil ustası təmir etdiyi maşınların şəkillərini, xidmətlərini və telefon nömrəsini səhifəsinə əlavə edir. Müştəri qiymət soruşanda usta ona səhifənin keçidini göndərir.",
+   "measure": "Hər 100 profil ziyarətindən neçəsində əlaqə düyməsi sıxılır?",
+   "when": "Müştəriyə özünüzü tanıtmaq üçün hər dəfə ayrı-ayrı şəkillər, qiymətlər və telefon nömrəsi göndərirsinizsə."
+  },
+  {
+   "id": 2,
+   "key": "business_page",
+   "name": "Biznes səhifənizin linki",
+   "benefit": "Linki müştəriyə göndərin. Linkə toxunanda biznes səhifəniz açılır.",
+   "example": "Gözəllik salonu linki Instagram profilinə əlavə edir. Salon köçəndə ünvanı dəyişir, link isə eyni qalır.",
+   "measure": "Paylaşdığınız linkdən səhifəyə neçə nəfər daxil olub?",
+   "when": "Müştərilərə hər dəfə yeni qiymət siyahısı göndərmək istəməyəndə."
+  },
+  {
+   "id": 3,
+   "key": "business_page",
+   "name": "Loqo",
+   "benefit": "Loqonuz səhifədə və elanlarda görünür. Alıcı sizi daha tez tanıyır.",
+   "example": "Geyim mağazası eyni loqonu həm profilində, həm də bütün elan kartlarında göstərir. Alıcı əvvəl paltar aldığı mağazanın yeni gödəkçə elanını loqodan tanıyır.",
+   "measure": "Elan kartından biznes profilinə keçid faizi dəyişirmi?",
+   "when": "Alıcılar məhsullarınıza əsasən ümumi elan siyahısından gəlirsə."
+  },
+  {
+   "id": 4,
+   "key": "business_page",
+   "name": "Örtük şəkli",
+   "benefit": "Səhifənin yuxarısında mağazanızı, məhsulunuzu və ya gördüyünüz işi göstərin.",
+   "example": "Ailə restoranı əsas zala aid geniş bir şəkil yerləşdirir. Ad günü keçirmək istəyən müştəri zalın ona uyğun olub-olmadığını görür.",
+   "measure": "Örtük dəyişəndən sonra hər 100 ziyarətə neçə yer ayırmaq istəyən müştəri düşür?",
+   "when": "Məkanın görünüşü, işin üslubu və ya məhsulun miqyası seçimə təsir edirsə."
+  },
+  {
+   "id": 5,
+   "key": "business_page",
+   "name": "Qısa tanıtım cümləsi",
+   "benefit": "Nə iş gördüyünüzü bir cümlə ilə deyin. Müştəri doğru ünvana gəldiyini dərhal anlasın.",
+   "example": "Kondisioner ustası adının altına «Bakıda kondisionerləri elə həmin gün təmir edirik» yazır.",
+   "measure": "Xidmət sahəsinə uyğun olmayan zənglərin faizi azalırmı?",
+   "when": "Biznesin adından ixtisasınız və ya xidmət göstərdiyiniz ərazi aydın olmursa."
+  },
+  {
+   "id": 6,
+   "key": "business_page",
+   "name": "Haqqımızda",
+   "benefit": "Təcrübənizdən və necə işlədiyinizdən danışın. Müştəri sizi daha yaxından tanısın.",
+   "example": "İngilis dili kursu uşaqlara və böyüklərə ayrı dərs keçdiyini, müəllimlərin təcrübəsini və dərsin necə aparıldığını yazır.",
+   "measure": "Bölməni oxuyanlardan neçəsi kurs barədə sorğu göndərir?",
+   "when": "Alıcı qərar verməzdən əvvəl təcrübəniz və işinizin şərtləri barədə çoxlu sual verirsə."
+  },
+  {
+   "id": 7,
+   "key": "business_page",
+   "name": "Məhsullar",
+   "benefit": "Alıcı məhsullarınızı bir yerdə görür, qiymətlərinə baxıb seçim edir.",
+   "example": "Mebel mağazası divanları və kresloları ayrı göstərir. Alıcı divanların ölçüsünü və qiymətini özü müqayisə edir.",
+   "measure": "Kataloqdan məhsula, oradan əlaqəyə neçə keçid olur?",
+   "when": "Eyni məhsulun bir neçə modeli, ölçüsü və ya qiymət variantı varsa."
+  },
+  {
+   "id": 8,
+   "key": "business_page",
+   "name": "Xidmətlər",
+   "benefit": "Müştəri hansı xidmətləri göstərdiyinizi görür və istədiyi xidmət barədə sizə yazır.",
+   "example": "Gözəllik salonu saç kəsimi və rəngləmənin qiymətini, hər birinin neçə saat çəkdiyini ayrıca yazır.",
+   "measure": "Xidmət adı göstərilən müraciətlərin faizi artırmı?",
+   "when": "Oxşar adla təqdim etdiyiniz işlər həcmə, müddətə və ya qiymətə görə fərqlənirsə."
+  },
+  {
+   "id": 9,
+   "key": "listings",
+   "name": "Elan yerləşdirmək",
+   "benefit": "Hər məhsul və ya xidmət üçün ayrıca elan verin. Alıcı onu axtarışda tapa bilsin.",
+   "example": "Avtomobil satışı mərkəzi hər maşın üçün bir elan yerləşdirir. Toyota Prius axtaran şəxs birbaşa həmin maşının elanını açır.",
+   "measure": "Son 30 gündə bir aktiv elana neçə uyğun müraciət düşür?",
+   "when": "Yeni alıcıya çatmaq və ayrı-ayrı təkliflərə marağı müqayisə etmək istəyirsinizsə."
+  },
+  {
+   "id": 10,
+   "key": "map_address",
+   "name": "Ünvan və xəritə",
+   "benefit": "Müştəri ünvanınıza toxunub xəritədə sizə gələn yolu görür.",
+   "example": "Diş klinikası xəritədə binanın girişini işarələyir. Pasiyent telefonunda yolu açır.",
+   "measure": "Marşrut açılışlarının sayı və ünvanı soruşan zənglər necə dəyişir?",
+   "when": "Müştərilər ofisinizə, mağazanıza və ya xidmət məntəqənizə gəlirsə."
+  },
+  {
+   "id": 11,
+   "key": "working_hours",
+   "name": "İş saatları",
+   "benefit": "Hansı günlər və saatlarda açıq olduğunuzu göstərin. Müştəri qapıda qalmasın.",
+   "example": "Ayaqqabı mağazası şənbə günü saat 15-də bağlandığını yazır. Alıcı gəlməzdən əvvəl iş vaxtını yoxlayır.",
+   "measure": "İş saatını soruşan zənglər və bağlı vaxtda gəlişlə bağlı şikayətlər azalırmı?",
+   "when": "Həftəsonu və ya həftənin ayrı-ayrı günlərində iş rejiminiz fərqlidirsə."
+  },
+  {
+   "id": 12,
+   "key": "social_links",
+   "name": "Sosial şəbəkələr",
+   "benefit": "Müştəri səhifənizdən birbaşa sosial şəbəkə hesablarınıza keçir.",
+   "example": "Toy fotoqrafı Instagram hesabını əlavə edir. Cütlük başqa toy şəkillərinə də baxa bilir.",
+   "measure": "Hansı sosial şəbəkənin keçidinə daha çox toxunulur?",
+   "when": "Yeni işləri, videoları və müştəri təcrübələrini sosial şəbəkələrdə də paylaşırsınızsa."
+  },
+  {
+   "id": 13,
+   "key": "business_page",
+   "name": "Telefon nömrəsi",
+   "benefit": "Müştəri nömrənizi görür və bir toxunuşla sizə zəng edə bilir.",
+   "example": "Su borusu partlayan ev sahibi santexnikin profilində nömrəni açır və zəng düyməsinə toxunur.",
+   "measure": "Nömrə açılışı və zəng düyməsinə klik ayrı-ayrı neçədir? Faktiki danışıq ayrıca yoxlanmalıdır.",
+   "when": "Müştərilər təcili cavab istəyirsə və ya sifarişin detallarını telefonla dəqiqləşdirirsinizsə."
+  },
+  {
+   "id": 14,
+   "key": "business_page",
+   "name": "WhatsApp-da yazmaq",
+   "benefit": "Müştəri nömrənizi yadda saxlamadan sizə WhatsApp-da yazır.",
+   "example": "Mebel sexinə sifariş verən alıcı otağın şəklini və ölçülərini WhatsApp-la göndərir. Usta ona uyğun qiymət deyir.",
+   "measure": "WhatsApp keçidlərinin sayını gələn real sorğularla tutuşdurun. Təkcə keçid mesaj göndərildiyini göstərmir.",
+   "when": "Sifarişi qəbul etmək üçün müştəridən şəkil, sənəd və ya ölçü istəyirsinizsə."
+  },
+  {
+   "id": 15,
+   "key": "business_page",
+   "name": "Axtar.az-da yazmaq",
+   "benefit": "Müştəri ayrıca elan seçmədən Axtar.az-da birbaşa sizə yazır.",
+   "example": "Ayaqqabı mağazasının müştərisi istədiyi ölçünü elanda görmür. Səhifədən mağazaya yazıb ölçünün gələcəyi günü soruşur.",
+   "measure": "İlk cavaba qədər tipik müddət və cavabsız söhbətlərin sayı nə qədərdir?",
+   "when": "Müştərilər çox vaxt hansı məhsulun və ya xidmətin onlara uyğun olduğunu soruşursa."
+  },
+  {
+   "id": 16,
+   "key": "business_page",
+   "name": "İzləmək və paylaşmaq",
+   "benefit": "Sizi izləyənlər yeni elanlarınızı «Tövsiyə edilənlər»də görə və səhifənizi paylaşa bilərlər.",
+   "example": "Alıcı idman geyimləri mağazasını izləyir və qaçış ayaqqabılarına baxır. Mağaza yeni qaçış ayaqqabısı yerləşdirəndə həmin elan alıcının «Tövsiyə edilənlər» siyahısında önə çıxa bilər.",
+   "measure": "Yeni elana tövsiyələrdən neçə keçid gəlib? Paylaşılan keçiddən neçə ziyarət olub?",
+   "when": "Daim yeni məhsul gətirirsinizsə və ya müştərilər sizə təkrar müraciət edirsə."
+  },
+  {
+   "id": 17,
+   "key": "business_page",
+   "name": "Baxış sayı",
+   "benefit": "Səhifənizə və hər elanınıza neçə dəfə baxıldığını ayrı-ayrılıqda görürsünüz.",
+   "example": "Telefon mağazasının sahibi iki modelin baxışlarını müqayisə edir. Az baxılan elanın ilk şəklini dəyişir.",
+   "measure": "Yenilənmiş elanların gündəlik baxışı əvvəlki həftəyə görə necə dəyişib?",
+   "when": "Eyni vaxtda bir neçə elanınız varsa və hansını əvvəl təkmilləşdirəcəyinizi seçirsinizsə."
+  },
+  {
+   "id": 19,
+   "key": "support",
+   "name": "Problemi bildirmək və cavabı izləmək",
+   "benefit": "Sualınız olanda kömək üçün kimə və haradan yaza biləcəyinizi görürsünüz.",
+   "example": "Avtomobil ustası açılmayan elanın nömrəsini dəstək xidmətinə göndərir. Sonra cavabı həmin yazışmada tapır.",
+   "measure": "Problemin həllinə neçə saat və neçə təkrar müraciət sərf olunur?",
+   "when": "Səhifə və ya elanla bağlı problemi özünüz həll edə bilmirsinizsə."
+  },
+  {
+   "id": 20,
+   "key": "portfolio",
+   "name": "Gördüyümüz işlər",
+   "benefit": "Əvvəlki işlərinizi göstərin. Müştəri bəyəndiyi nümunəyə baxıb sizdən qiymət soruşa bilər.",
+   "example": "Təmir şirkəti mənzilin təmirdən əvvəlki və sonrakı şəkillərini yanaşı qoyur. İşin neçə gün çəkdiyini yazır.",
+   "measure": "Hansı layihələrdən daha çox qiymət sorğusu gəlir?",
+   "when": "İşin keyfiyyətini hazır layihə üzərində göstərmək daha asandırsa."
+  },
+  {
+   "id": 21,
+   "key": "videos",
+   "name": "Qalereyada video",
+   "benefit": "YouTube və ya Vimeo videolarınız səhifənizdə açılır. Müştəri işinizin necə görüldüyünü izləyir.",
+   "example": "Mebel sexi qısa videoda divanın necə açıldığını göstərir.",
+   "measure": "Videodan sonra əlaqə düyməsinə klik artırmı?",
+   "when": "Ölçü, material, hərəkət və ya istifadə qaydası qərara təsir edirsə."
+  },
+  {
+   "id": 22,
+   "key": "reviews",
+   "name": "Rəylər və ulduzlar",
+   "benefit": "Müştərilər sizi 1–5 ulduzla qiymətləndirir və rəy yazır. Rəylər yoxlanandan sonra görünür. Orta qiymət ilk 50 səsdən sonra göstərilir.",
+   "example": "Diş klinikasının rəhbəri uzun gözləmə ilə bağlı rəyləri görür və qəbul saatları arasında daha çox vaxt ayırır.",
+   "measure": "Eyni səbəbdən gələn mənfi rəylərin faizi növbəti ay azalırmı?",
+   "when": "Müştəri etimadı satışda vacibdirsə və xidmət keyfiyyətini izləmək istəyirsinizsə."
+  },
+  {
+   "id": 23,
+   "key": "review_reply",
+   "name": "Rəyə cavab vermək",
+   "benefit": "Rəyə cavab verin. Başqaları da müştərinin iradına necə yanaşdığınızı görsün.",
+   "example": "Çiçək mağazası gecikmə barədə rəyə cavab verir və sifarişi yenidən göndərdiyini bildirir. Cavab yoxlanandan sonra rəyin altında görünür.",
+   "measure": "Neçə rəy cavabsız qalır və ilk cavab neçə saat çəkir?",
+   "when": "Rəylərdə suallar, şikayətlər və ya dəqiqləşdirilməli məlumatlar varsa."
+  },
+  {
+   "id": 24,
+   "key": "certificates",
+   "name": "Sertifikatlar və icazələr",
+   "benefit": "Sertifikat və icazələrinizi göstərin. Müştəri sənədləri sizdən ayrıca istəməsin.",
+   "example": "Sürücülük məktəbi fəaliyyət icazəsinin şəklini, onu verən qurumu və tarixini göstərir.",
+   "measure": "Satışdan əvvəl eyni sənədi təkrar istəyənlərin sayı azalırmı?",
+   "when": "Peşə və ya fəaliyyət icazəsi müştərinin seçimində rol oynayırsa."
+  },
+  {
+   "id": 26,
+   "key": "faq",
+   "name": "Tez-tez verilən suallar",
+   "benefit": "Çox verilən sualları bir dəfə cavablandırın. Hər müştəriyə eyni izahı yazmağa vaxt sərf etməyin.",
+   "example": "Dil kursu dərs vaxtı, ödəniş və sertifikat barədə cavabları əvvəlcədən yazır.",
+   "measure": "Bu mövzularda təkrar suallar həftədə nə qədər vaxt aparır?",
+   "when": "Hər gün eyni qiymət, müddət, zəmanət və ya qəbul suallarını alırsınızsa."
+  },
+  {
+   "id": 30,
+   "key": "business_page",
+   "name": "Profilin QR kodu",
+   "benefit": "Müştəri telefonun kamerası ilə QR kodu oxudub səhifənizi açır.",
+   "example": "Kafe kodu masaya qoyur. Müştəri telefonun kamerasını ona tutub menyuya baxır və kafeni izləyir.",
+   "measure": "Çapdakı QR kod vasitəsilə səhifəni neçə dəfə açıblar?",
+   "when": "Vitrindən, masadan, qablaşdırmadan və ya stenddən müştərini səhifənizə yönəltmək istəyirsinizsə."
+  },
+  {
+   "id": 31,
+   "key": "business_page",
+   "name": "Vizit kartı",
+   "benefit": "Biznesiniz və əməkdaşlarınız üçün müxtəlif dizaynlarda vizit kartı hazırlayın. QR kod səhifənizi açır.",
+   "example": "Sərgidə stendə biznesin ümumi kartını qoyursunuz. Satış meneceri görüşdüyü müştəriyə öz adı olan korporativ kartı verir.",
+   "measure": "Kartın neçə dəfə yükləndiyini və QR koddan profilə neçə keçid olduğunu ayrı izləyin.",
+   "highlights": [
+    {
+     "title": "Biznes kartı",
+     "text": "Hər kəs kartı yükləyib şirkətin əlaqə məlumatlarını telefonunda saxlaya bilər."
+    },
+    {
+     "title": "Korporativ kart",
+     "text": "Yalnız sahibkar və ya onun icazə verdiyi şəxs karta ad, vəzifə və şəxsi nömrə əlavə edə bilər."
+    },
+    {
+     "title": "Dizayn və çap",
+     "text": "Klassik, Müasir və ya Zərif dizaynı seçin. Kartı şəkil kimi paylaşın və ya birüzlü, ikiüzlü çap üçün PDF yükləyin."
+    }
+   ],
+   "when": "Müştərinin həm şirkətin ümumi əlaqəsini, həm də görüşdüyü əməkdaşın məlumatını saxlaya bilməsini istəyirsinizsə."
+  },
+  {
+   "id": 35,
+   "key": "contact_clicks",
+   "name": "Əlaqə düymələrinə kliklər",
+   "benefit": "Müştərilərin zəng, mesaj və digər əlaqə düymələrindən hansına daha çox basdığını görürsünüz.",
+   "example": "Mebel sexi görür ki, müştərilər zəngdən çox WhatsApp düyməsinə basır. WhatsApp-a cavab verən əməkdaşı ayırır.",
+   "measure": "Hansı düyməyə daha çox basılır?",
+   "when": "Müştərilərə bir neçə əlaqə yolu təklif edir, iş vaxtını onların arasında bölürsünüzsə."
+  },
+  {
+   "id": 36,
+   "key": "team",
+   "name": "Komanda",
+   "benefit": "Müştəri işi kimin görəcəyini və həmin şəxsin hansı sahədə çalışdığını öyrənir.",
+   "example": "Diş klinikası hər həkimin hansı müalicəni apardığını göstərir. Uşağı üçün qəbul istəyən valideyn uşaq həkimini seçir.",
+   "measure": "Mütəxəssis adı ilə gələn müraciətlərin faizi artırmı?",
+   "when": "Müxtəlif işlər üzrə ixtisaslaşan əməkdaşlarınız varsa."
+  },
+  {
+   "id": 38,
+   "key": "partners",
+   "name": "Tərəfdaşlarımız",
+   "benefit": "Birlikdə işlədiyiniz şirkətləri və hansı işi birgə gördüyünüzü göstərin.",
+   "example": "Toy təşkilatçısı birgə işlədiyi restoranı, fotoqrafı və musiqi qrupunu qeyd edir. Hərəsinin hansı işi gördüyünü göstərir.",
+   "measure": "Bir neçə xidməti əhatə edən sorğuların sayı artırmı?",
+   "when": "Sifarişin bir hissəsini etibarlı tərəfdaşlarla birlikdə yerinə yetirirsinizsə."
+  },
+  {
+   "id": 39,
+   "key": "business_page",
+   "name": "Bloq və xəbərlər",
+   "benefit": "Faydalı məsləhətləri və yenilikləri paylaşın. Oxucu yazıdan biznes səhifənizə keçə bilsin.",
+   "example": "Məişət texnikası mağazası otağın ölçüsünə görə kondisioner seçimini izah edir. Yazıdan uyğun modellərə keçid verir.",
+   "measure": "Yazıdan elana keçənlərdən neçəsi müraciət edir?",
+   "when": "Alıcı modelləri, üsulları və ya xidmətləri müqayisə etməkdə çətinlik çəkirsə."
+  },
+  {
+   "id": 41,
+   "key": "jobs",
+   "name": "İş elanları",
+   "benefit": "İş axtaranlar boş yerləri və müraciət qaydasını səhifənizdə görürlər. Hər iş elanı ən çox 30 gün göstərilir.",
+   "example": "Restoran şəbəkəsi aşpaz və ofisiant vakansiyalarında filialı və növbəni göstərir.",
+   "measure": "Hər vakansiyaya neçə uyğun namizəd müraciət edir?",
+   "when": "İşə qəbul edirsinizsə, xüsusilə filial və ya növbələr arasında fərq varsa."
+  },
+  {
+   "id": 43,
+   "key": "home_blocks",
+   "name": "Ana səhifədə nə görünsün?",
+   "benefit": "Ana səhifədə hansı bölmələrin və elanların görünəcəyini özünüz seçirsiniz.",
+   "example": "Mebel ustası ana səhifədə son hazırladığı üç mətbəxi göstərir.",
+   "measure": "Seçdiyiniz işləri önə çıxarandan sonra hər 100 ziyarətə neçə müraciət düşür?",
+   "when": "Ən yaxşı işlərinizi ilk baxışdan göstərmək istəyirsinizsə."
+  },
+  {
+   "id": 44,
+   "key": "menu_order",
+   "name": "Menyunu sıralamaq və bölmələri gizlətmək",
+   "benefit": "Bölmələri istədiyiniz qaydada düzün. Lazım olmayanları gizlədin.",
+   "example": "Təlim mərkəzi qəbul dövründə kursları, dərslər başlayanda isə qrup cədvəlini yuxarı çəkir.",
+   "measure": "Ziyarətçi əsas bölməyə neçə toxunuşla və neçə saniyədə çatır?",
+   "when": "Mövsümdən asılı olaraq önə çıxarmaq istədiyiniz bölmə dəyişirsə."
+  },
+  {
+   "id": 55,
+   "key": "branches",
+   "name": "Filiallar",
+   "benefit": "Müştəri özünə yaxın filialın ünvanını, telefonunu və iş saatlarını tapır.",
+   "example": "Aptek şəbəkəsi gecə açıq olan filialları ayrıca göstərir. Müştəri özünə yaxın apteki seçir.",
+   "measure": "Yanlış filiala yönələn müraciətlərin sayı azalırmı?",
+   "when": "Bir neçə ünvanda fəaliyyət göstərirsinizsə."
+  },
+  {
+   "id": 57,
+   "key": "contact_rate",
+   "name": "Neçə ziyarətçi əlaqə düyməsinə basır?",
+   "benefit": "Hər 100 ziyarətdən neçəsində əlaqə düyməsinə basıldığını görürsünüz. Bu, baş tutmuş zənglərin sayı deyil.",
+   "example": "Telefon mağazasının səhifəsinə 100 ziyarətin 8-də əlaqə düyməsi sıxılıb. Eyni ziyarətdə üç dəfə basılsa da bir dəfə sayılır. Bu, 8 satış demək deyil.",
+   "measure": "Ən azı bir əlaqə cəhdi olan ziyarətlərin faizi neçə faizdir?",
+   "when": "Baxış çox, sorğu azdırsa və ya səhifədə etdiyiniz dəyişikliyin təsirini yoxlayırsınızsa."
+  },
+  {
+   "id": 58,
+   "key": "support:priority",
+   "name": "Dəstəkdə prioritet",
+   "benefit": "Sorğunuza adi sorğulardan əvvəl baxılır.",
+   "example": "Geyim mağazası endirim günü elanın açılmadığını bildirir. Dəstək komandası bu sorğuya adi sorğulardan əvvəl baxır.",
+   "measure": "İlk cavabı neçə dəqiqəyə aldınız?",
+   "when": "Gecikmə sifariş itkisinə səbəb ola bilərsə."
+  },
+  {
+   "id": 66,
+   "key": "ad_links",
+   "name": "Müştəri hansı reklamdan gəlib?",
+   "benefit": "Hər reklama ayrı link verin. Hansı linkdən neçə nəfərin gəldiyini və neçəsinin əlaqə düyməsinə basdığını görün.",
+   "example": "Xalça mağazası Instagram reklamı ilə küçədəki elan üçün ayrı linklər yaradır və nəticələri müqayisə edir.",
+   "measure": "Hər reklam linkindən neçə ziyarət və neçə əlaqə kliki gəlib?",
+   "when": "Bir neçə yerdə reklam verirsinizsə və müraciətin hansı mənbədən gəldiyi aydın deyilsə."
+  },
+  {
+   "id": 69,
+   "key": "subdomain",
+   "name": "Axtar.az-da qısa ünvan",
+   "benefit": "Müştərilər biznes səhifənizi yadda qalan bir linklə aça bilər. Bu imkan Premium və Enterprise paketlərinə daxildir.",
+   "example": "Dil kursu «dilkursu» adını yazır. Sistem adın boş olub-olmadığını yoxlayır. Təsdiqdən sonra kurs dilkursu.axtar.az linkini paylaşır.",
+   "measure": "Qısa linklə səhifənizə neçə nəfər gəlib? Onlardan neçəsi əlaqə düyməsinə basıb?",
+   "when": "Vizit kartında, lövhədə və ya reklamda biznes adınızla qısa link göstərmək istəyirsinizsə."
+  }
+ ],
+ "services": [
+  {
+   "name": "Biznes səhifəsi",
+   "ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "direction": "Biznesimi təqdim etmək"
+  },
+  {
+   "name": "Məhsul və xidmət kataloqu",
+   "ids": [
+    7,
+    8,
+    9
+   ],
+   "direction": "Biznesimi təqdim etmək"
+  },
+  {
+   "name": "Əlaqə imkanları",
+   "ids": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "direction": "Biznesimi təqdim etmək"
+  },
+  {
+   "name": "Ünvan və filiallar",
+   "ids": [
+    10,
+    11,
+    55
+   ],
+   "direction": "Biznesimi təqdim etmək",
+   "levels": {
+    "10": "Ünvan və iş saatları",
+    "55": "Bir neçə filial"
+   }
+  },
+  {
+   "name": "Menyu və ana səhifə",
+   "ids": [
+    43,
+    44
+   ],
+   "direction": "Biznesimi təqdim etmək"
+  },
+  {
+   "name": "Axtar.az-da qısa ünvan",
+   "ids": [
+    69
+   ],
+   "direction": "Biznesimi təqdim etmək"
+  },
+  {
+   "name": "Komanda",
+   "ids": [
+    36
+   ],
+   "direction": "Biznesimi təqdim etmək"
+  },
+  {
+   "name": "İş elanları",
+   "ids": [
+    41
+   ],
+   "direction": "Biznesimi təqdim etmək"
+  },
+  {
+   "name": "İş nümunələri və video",
+   "ids": [
+    20,
+    21
+   ],
+   "direction": "Etibar qazanmaq"
+  },
+  {
+   "name": "Tərəfdaşlar",
+   "ids": [
+    38
+   ],
+   "direction": "Etibar qazanmaq"
+  },
+  {
+   "name": "Müştəri rəyləri",
+   "ids": [
+    22,
+    23
+   ],
+   "direction": "Etibar qazanmaq"
+  },
+  {
+   "name": "Sertifikatlar",
+   "ids": [
+    24
+   ],
+   "direction": "Etibar qazanmaq"
+  },
+  {
+   "name": "Tez-tez verilən suallar",
+   "ids": [
+    26
+   ],
+   "direction": "Etibar qazanmaq"
+  },
+  {
+   "name": "Bloq və xəbərlər",
+   "ids": [
+    39
+   ],
+   "direction": "Etibar qazanmaq"
+  },
+  {
+   "name": "İzləmək və paylaşmaq",
+   "ids": [
+    16
+   ],
+   "direction": "Müştəri cəlb etmək"
+  },
+  {
+   "name": "Rəqəmsal vizit kartı və QR",
+   "ids": [
+    30,
+    31
+   ],
+   "direction": "Müştəri cəlb etmək"
+  },
+  {
+   "name": "Biznes statistikası",
+   "ids": [
+    17,
+    35,
+    57
+   ],
+   "direction": "Biznesimi inkişaf etdirmək",
+   "levels": {
+    "17": "Baxışlar",
+    "35": "Əlaqə kanalları",
+    "57": "Əlaqə düyməsinə basanlar"
+   }
+  },
+  {
+   "name": "Reklam linklərinin nəticəsi",
+   "ids": [
+    66
+   ],
+   "direction": "Biznesimi inkişaf etdirmək"
+  },
+  {
+   "name": "Dəstək",
+   "ids": [
+    19,
+    58
+   ],
+   "direction": "Biznesimi inkişaf etdirmək",
+   "levels": {
+    "19": "Standart",
+    "58": "Prioritet"
+   }
+  }
+ ]
+}

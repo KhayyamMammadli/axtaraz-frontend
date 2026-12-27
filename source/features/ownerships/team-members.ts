@@ -1,4 +1,5 @@
 import type { Ownership } from "./api";
+import { pictureAddress } from "../web-address";
 
 type TeamSource = Pick<Ownership, "id"> & { public_team?: unknown };
 type PublicMember = { id: number; name: string; role: string; bio?: string; photo?: string };
@@ -8,16 +9,6 @@ function plainText(value: unknown, limit: number) {
   const text = value.trim().replace(/\s+/g, " ");
   if (!text || text.length > limit || /[<>@]|https?:\/\/|www\.|(?:\d[ ().+-]*){7}/i.test(text)) return;
   return text;
-}
-
-function portrait(value: unknown) {
-  if (typeof value !== "string" || !value.trim()) return;
-  try {
-    const url = new URL(value);
-    if (url.protocol === "https:" && !url.username && !url.password) return url.href;
-  } catch {
-    // A missing portrait does not hide a published representative.
-  }
 }
 
 /** The public API should omit non-consenting representatives before sending the profile. */
@@ -33,7 +24,7 @@ export function publicTeam({ id, public_team }: TeamSource): PublicMember[] {
     members.set(person.id, {
       id: person.id, name, role,
       bio: plainText(person.bio, 360),
-      photo: portrait(person.photo_url),
+      photo: pictureAddress(person.photo_url),
     });
   }
   return Array.from(members.values());

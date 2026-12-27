@@ -1,3 +1,6 @@
+import { normalizeHomePhrases, russianHomeTerms } from "./home-search-terms";
+import { russianServiceTerms } from "./service-search-terms";
+
 // Product words are normalized in both the query and the listing. Preserve й
 // before NFKD folds it into и. Unsupported scripts are left untouched.
 const cyrillic: Record<string, string> = {
@@ -9,12 +12,15 @@ const cyrillic: Record<string, string> = {
 };
 
 const russian: Record<string, string> = {
+  ...russianServiceTerms, ...russianHomeTerms,
+  плейстейшен: "playstation", плейстейшн: "playstation", камри: "camry",
   номер: "nomre", номера: "nomre", мобильный: "mobil", мобильные: "mobil", телефона: "telefon",
   сим: "sim", карта: "kart", автомобильный: "avtomobil", машины: "avtomobil", госномер: "avtomobil nomre",
   автомобильные: "avtomobil", няня: "daye", грузоперевозки: "yukdasima",
   тракторы: "traktor", телефон: "telefon", телефоны: "telefon", смартфон: "telefon",
   ноутбук: "noutbuk", ноутбуки: "noutbuk", макбук: "macbook", машина: "avtomobil", автомобиль: "avtomobil",
   холодильник: "soyuducu", квартиры: "menzil", велосипед: "velosiped", телевизор: "televizor",
+  иксбокс: "xbox", серия: "series", лазерджет: "laserjet", бешик: "besik",
   жбл: "jbl", джибиэл: "jbl", джбл: "jbl", флип: "flip", колонка: "dinamik", колонки: "dinamik",
   ксиаоми: "xiaomi", редми: "redmi", галакси: "galaxy", аифон: "iphone", копия: "kopiya",
   айфон: "iphone", айфоны: "iphone", айпад: "ipad", эппл: "apple", эйрподс: "airpods",
@@ -35,6 +41,8 @@ const russian: Record<string, string> = {
   дом: "ev", квартира: "menzil", аренда: "kiraye", снять: "kiraye", комната: "otaq",
   продажа: "satis", участок: "torpaq", ремонт: "temir", баку: "baki", насими: "nesimi",
   объявление: "elan", доставка: "catdirilma", услуги: "xidmet", работа: "is", вакансия: "vakansiya",
+  электровелосипед: "elektrik velosiped", кроссовки: "krossovka", тамада: "tamada",
+  багажник: "baqaj", бош: "bosch", бизнес: "biznes", ланч: "lanç",
   курьер: "kuryer", водитель: "surucu", учитель: "muellim", свадьба: "toy", ведущий: "aparici",
   детская: "usaq", детский: "usaq", детские: "usaq", коляска: "araba", шахматы: "sahmat",
   чай: "cay", золотой: "qizil", золото: "qizil", часы: "saat", книга: "kitab",
@@ -44,7 +52,8 @@ const russian: Record<string, string> = {
 
 export function normalizeCyrillic(text: string) {
   if (!/\p{Script=Cyrillic}/u.test(text)) return text;
-  return text.toLowerCase()
+  return normalizeHomePhrases(text.toLowerCase())
+    .replace(/настольный\s+теннис(?!\p{L})/gu, "stolustu tennis")
     .replace(/(стиральная|посудомоечная)\s+машина(?!\p{L})/gu, "$1")
     .replace(/\p{Script=Cyrillic}+/gu, word => Object.hasOwn(russian, word)
       ? russian[word]

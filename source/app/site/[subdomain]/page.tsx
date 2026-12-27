@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getOwnershipBySubdomain } from "@/features/ownerships/api";
 import { BusinessPage, searchString, type BusinessSearch } from "@/features/ownerships/business-page";
-import { STOREFRONT_HEADER } from "@/features/ownerships/storefront";
+import { STOREFRONT_HEADER } from "@/features/ownerships/business-address";
 
 type Props = { params: Promise<{ subdomain: string }>; searchParams: Promise<BusinessSearch> };
 

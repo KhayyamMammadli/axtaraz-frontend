@@ -1,8 +1,8 @@
 "use client";
-import { siteContact } from "./site-contact";
+import { ContactDetails } from "./site-contact-details";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { ChevronRight, FileText, Flag, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
+import { ChevronRight, FileText, Flag, Phone, type LucideIcon } from "lucide-react";
 import type { PageLayer } from "@/features/pages/api";
 import { PageLayers } from "@/features/pages/page-layers";
 
@@ -91,25 +91,6 @@ function InfoDisclosure({ label, icon: Icon, open, toggle, children }: {
         <div className="info-disclosure-inner">{children}</div>
       </div>
     </div>
-  );
-}
-
-function ContactDetails() {
-  return (
-    <address className="info-contacts">
-      <a href={`mailto:${siteContact.email}`}>
-        <span className="info-menu-icon"><Mail size={18} aria-hidden="true" /></span>
-        <span><small>E-poçt</small><strong>{siteContact.email}</strong></span>
-      </a>
-      <a href={siteContact.telephone}>
-        <span className="info-menu-icon"><Phone size={18} aria-hidden="true" /></span>
-        <span><small>Telefon</small><strong>{siteContact.phone}</strong></span>
-      </a>
-      <div>
-        <span className="info-menu-icon"><MapPin size={18} aria-hidden="true" /></span>
-        <span><small>Ünvan</small><strong>{siteContact.address}</strong></span>
-      </div>
-    </address>
   );
 }
 

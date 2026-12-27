@@ -282,14 +282,42 @@
 .extras summary svg:last-child { margin-left: auto; }
 .extras details[open] summary svg:last-child { transform: rotate(90deg); }
 
-@media (min-width: 370px) and (max-width: 760px) {
-  .page .essentials:has(.price + .location) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 12px;
-  }
-  .essentials > :not(.price, .price + .location) { grid-column: 1/-1; }
-}
 @media (min-width: 761px) and (max-width: 940px) {
   .page .panel { padding: 16px; }
   .page .fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+.addressGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: end;
+}
+.addressGrid > * { min-width: 0; }
+.addressGrid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.mapToggle, .addressToggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+.mapToggle {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 14px;
+}
+.mapToggle svg:first-child { color: var(--brand-logo); }
+.mapToggle svg:last-child, .addressToggle svg { margin-left: auto; color: var(--editor-muted); transition: transform .18s; }
+.mapToggle[aria-expanded=true] svg:last-child, .addressToggle[aria-expanded=true] svg { transform: rotate(180deg); }
+@media (max-width: 760px) {
+  .addressGrid { grid-template-columns: minmax(0,1fr); gap: 15px; }
 }

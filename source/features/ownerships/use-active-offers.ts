@@ -1,13 +1,18 @@
 import { useEffect, useState } from "react";
 import type { Listing } from "@/features/listings/data";
 
-type Offers = { items: Listing[]; discounts: Listing[] };
+type Offers = {
+  items: Listing[]; discounts: Listing[]; catalog: Listing[];
+  groups: { start: number }[]; asOf: number;
+};
 
 export function useActiveOffers(offers: Offers | null) {
-  const [now, setNow] = useState(0);
+  const [time, setNow] = useState(0);
+  const now = Math.max(time, offers?.asOf ?? 0);
   useEffect(() => {
     if (!offers) return;
-    const ends = [...offers.items, ...offers.discounts].flatMap(row => row.campaignEnd ?? []);
+    const ends = offers.catalog.flatMap(row => row.campaignEnd ?? []);
+    for (const group of offers.groups) ends.push(group.start);
     if (!ends.length) return;
     let timer: number;
     const refresh = () => {
@@ -25,8 +30,11 @@ export function useActiveOffers(offers: Offers | null) {
     };
   }, [offers]);
   const current = (row: Listing) => row.campaignEnd == null || row.campaignEnd > now;
+  const refreshPrice = (row: Listing) => current(row) ? row : { ...row, oldPrice: undefined };
   return {
-    cards: offers?.items.map(row => current(row) ? row : { ...row, oldPrice: undefined }) ?? [],
+    now,
+    catalog: offers?.catalog.map(refreshPrice) ?? [],
+    cards: offers?.items.map(refreshPrice) ?? [],
     discounts: offers?.discounts.filter(current) ?? [],
   };
 }

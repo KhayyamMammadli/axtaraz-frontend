@@ -9,7 +9,7 @@ export type ListingDirectory = {
   complete: boolean;
   categoryTitles: Record<number, string>;
   // Keep the header payload small. Only public search terms are needed from the description.
-  listings: [id: string, title: string, slug: string, category: number, price: string, keywords: string, image: string, type: AdType, mobileNumber?: MobileNumber][];
+  listings: [id: string, title: string, slug: string, category: number, price: string, keywords: string, image: string, type: AdType, mobileNumber?: MobileNumber, location?: string, businessName?: string][];
 };
 type SearchDirectory = {
   products: Promise<ListingDirectory>;

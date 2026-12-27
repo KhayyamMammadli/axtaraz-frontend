@@ -1,0 +1,8 @@
+.reminder {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:10px;
+  margin:12px 14px; padding:14px; border:1px solid var(--line); border-radius:16px;
+  color:var(--ink); background:var(--soft); font-size:14px; overflow-wrap:anywhere;
+}
+.reminder p { color:#586171; line-height:1.5; font-size:13px; margin:4px 0 0; }
+.reminder select { width:100%; max-width:400px; min-height:44px; background:white; border:1px solid var(--line); border-radius:10px; padding:6px; font:inherit; color:inherit; margin-top:10px; }
+.reminder button { display:grid; place-items:center; width:40px; height:40px; margin:-9px; border:none; background:none; cursor:pointer; color:inherit; }

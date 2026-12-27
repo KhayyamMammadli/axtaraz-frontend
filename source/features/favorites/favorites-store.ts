@@ -1,15 +1,24 @@
 "use client";
 
+import { isLocalGuideId } from "../posts/guide-ids";
 import { useEffect, useSyncExternalStore } from "react";
 import { localProductId, localProductsKey, readLocalProducts } from "./local-products";
-import type { FavoriteChange } from "./saved-lists";
+import { hasFavorite, type FavoriteChange } from "./saved-lists";
 import { dropFromTray, pushToTray, type FavoritePreview } from "./favorite-tray-store";
 import { legacyFavoriteIds, favoriteLimit, pendingLegacyIds, emptyFavorites,favoriteKinds, normalizeFavoriteIds, validFavoriteId, type FavoriteIds, type FavoriteKind } from "./types";
 
 const legacyKey = "axtar.product-favorites.v1";
 const changeKey = "axtar.favorites.changed";
 const listeners = new Set<() => void>();
-const initial = { localProducts: [] as string[], recent: null as FavoriteChange | null, skipped: 0, deferred: 0, ids: emptyFavorites, pending: [] as string[], removing: [] as string[], ready: false, error: null as { message: string } | null };
+const localPostsKey = "axtar.local-posts.v1";
+function readLocalPosts(): number[] {
+  try {
+    const entries: unknown = JSON.parse(localStorage.getItem(localPostsKey) || "[]");
+    return Array.isArray(entries) ? [...new Set(entries.filter(isLocalGuideId))] : [];
+  } catch { return []; }
+}
+
+const initial = { localPostIds: [] as number[], localProducts: [] as string[], recent: null as FavoriteChange | null, skipped: 0, deferred: 0, ids: emptyFavorites, pending: [] as string[], removing: [] as string[], ready: false, error: null as { message: string } | null };
 let state = initial;
 let initialized = false;
 let queue: Promise<unknown> = Promise.resolve();
@@ -92,11 +101,11 @@ function initialize() {
   if (initialized) return;
   initialized = true;
   const refresh = () => { void serialize(synchronize); };
-  const refreshLocal = () => update({ localProducts: readLocalProducts() });
+  const refreshLocal = () => update({ localProducts: readLocalProducts(), localPostIds: readLocalPosts() });
   refreshLocal();
   refresh();
   window.addEventListener("focus", refresh);
-  window.addEventListener("storage", event => { if (event.key === changeKey) refresh(); else if (!event.key || event.key === localProductsKey) refreshLocal(); });
+  window.addEventListener("storage", event => { if (event.key === changeKey) refresh(); else if (!event.key || event.key === localProductsKey || event.key === localPostsKey) refreshLocal(); });
 }
 
 export function useFavorites() {
@@ -104,36 +113,37 @@ export function useFavorites() {
   return useSyncExternalStore(subscribe, () => state, () => initial);
 }
 
-export function clearFavoriteError() {
-  update({ error: null });
+export function dismissFavoriteChange() {
+  update({ error: null, recent: null });
 }
-
-export function dismissFavoriteChange() { update({recent:null}); }
 
 export function undoFavorite(change: FavoriteChange) {
   if (state.recent !== change) return Promise.resolve(false);
   dismissFavoriteChange();
-  return changeFavorite(change.kind,change.id,change.added,true);
+  return changeFavorite(change.kind, change.id, change.added, true);
 }
 
 export function changeFavorite(kind: FavoriteKind, id: number | string, remove = false, undo = false) {
   initialize();
-  if (typeof id === "string") {
-    if (kind !== "products" || !localProductId(id)) return Promise.resolve(false);
+  const localPost = kind === "posts" && isLocalGuideId(id);
+  if (localPost || (kind === "products" && localProductId(id))) {
     return serialize(async () => {
       try {
-        const rows = readLocalProducts().filter(row => row !== id);
+        const rows = (localPost ? readLocalPosts() : readLocalProducts()).filter(row => row !== id);
         if (!remove && rows.length >= favoriteLimit) {
           update({ error: { message: "Siyahı doludur. Əvvəlcə bir elanı çıxarın." } });
           return false;
         }
-        const localProducts = remove ? rows : [id, ...rows];
-        localStorage.setItem(localProductsKey, JSON.stringify(localProducts));
-        update({ localProducts, error: null });
+        const next = remove ? rows : [id, ...rows];
+        localStorage.setItem(localPost ? localPostsKey : localProductsKey, JSON.stringify(next));
+        const recent = undo ? null : { kind, id, added: !remove };
+        update(localPost
+          ? { localPostIds: readLocalPosts(), error: null, recent }
+          : { localProducts: readLocalProducts(), error: null, recent });
         if (remove) dropFromTray(kind, id);
         return true;
       } catch {
-        update({ error: { message: "Elanı bu brauzerdə saxlamaq mümkün olmadı." } });
+        update({ error: { message: "Seçimi bu brauzerdə saxlamaq mümkün olmadı." } });
         return false;
       }
     });
@@ -177,22 +187,20 @@ export function changeFavorite(kind: FavoriteKind, id: number | string, remove =
  * at the bottom of the screen (favorite-tray.tsx); toggle(event) lets the picture fly from the clicked card.
  */
 export function useFavorite(kind: FavoriteKind, rawId: number | string, preview?: FavoritePreview) {
-  const { ids, localProducts, pending, ready } = useFavorites();
+  const favorites = useFavorites();
   const id = kind === "products" && localProductId(rawId) ? rawId : Number(rawId);
-  const saved = typeof id === "string" ? localProducts.includes(id) : ids[kind].includes(id);
-  const busy = !ready || pending.includes(`${kind}:${id}`);
+  const saved = hasFavorite(favorites, kind, id);
+  const busy = !favorites.ready || favorites.pending.includes(`${kind}:${id}`);
   return {
     saved,
     busy,
     toggle: (event?: { currentTarget: EventTarget | null }) => {
       if (busy) return Promise.resolve(false);
-      if (saved) dropFromTray(kind, id);
-      else if (preview) pushToTray(kind, id, preview, event?.currentTarget);
+      if (!saved && preview) pushToTray(kind, id, preview, event?.currentTarget);
       return changeFavorite(kind, id, saved).then(ok => {
         if (!ok && !saved) dropFromTray(kind, id);
         return ok;
       });
     },
-    remove: () => changeFavorite(kind, id, true),
   };
 }

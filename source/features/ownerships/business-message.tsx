@@ -11,7 +11,7 @@ import styles from "./business-profile.module.css";
 type Props = {
   business: Pick<Ownership, "id" | "title">;
   onContact: (event: "message" | "whatsapp") => void;
-  showContacts: () => void;
+  showContacts?: () => void;
   whatsapp?: string;
   revealWhatsApp?: () => void;
   busy: boolean;
@@ -66,7 +66,7 @@ export function BusinessMessage({ business, onContact, showContacts, whatsapp, r
           : revealWhatsApp && <button type="button" className={styles.chatOption} disabled={busy}
             onClick={() => { dialog.current?.close(); revealWhatsApp(); }}>{externalLabel}</button>}
         {!internal && !hasWhatsApp && <p>Bu bizneslə yazışma aktiv deyil.</p>}
-        {!hasWhatsApp && <button type="button" className={styles.contactLink}
+        {!hasWhatsApp && showContacts && <button type="button" className={styles.contactLink}
           onClick={() => { dialog.current?.close(); showContacts(); }}>Əlaqə məlumatları</button>}
       </div>
     </dialog>

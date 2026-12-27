@@ -4,11 +4,9 @@ import { getLocalSamples } from "./local-samples";
 import { listingQuery, rankListings } from "./search-relevance";
 
 // Labels are stable fixture IDs, not search terms taken from the winning row.
-// The three generic branches without local stock have test-only examples.
+// Only the lost item is test-only. The other listings come from the development catalogue.
 const catalog = [
   ...getLocalSamples(),
-  { id: "sample-33-1", parentId: "5", categoryId: "33", title: "Nokia 3310 düyməli telefon", category: "Telefonlar" },
-  { id: "sample-37-1", parentId: "9", categoryId: "37", title: "Bosch elektrik çaydanı", category: "Məişət texnikası" },
   { id: "sample-48-1", parentId: "20", categoryId: "48", title: "İtirilmiş qəhvəyi pulqabı", category: "İtmiş əşyalar", adType: "lost" as const },
 ];
 
@@ -110,4 +108,74 @@ test("number search reads only the product number field in a mobile number listi
   assert.deepEqual(publicNumber(row), { prefix: "50", digits: "7070101" });
   assert.equal(publicNumber({ ...row, category_id: 65 }), undefined);
   assert.equal(publicNumber({ ...row, params: { fields: [{ field_id: 53, value: "0507070101" }] } }), undefined);
+});
+
+test("general sections and alternative expressions work globally and inside their own category", t => {
+  const all = getLocalSamples();
+  if (!all.length) return t.skip("local samples disabled");
+  const checks = [
+    ["29", "elektrik velosiped", "29-1"], ["31", "bağ sahəsi", "31-1"],
+    ["33", "Nokia 3310", "33-1"], ["36", "bağ çətiri", "36-1"],
+    ["37", "Bosch elektrik çaydanı", "37-1"],
+    ["100", "tamada", "100-1"], ["152", "körpə üçün yataq dəsti", "152-1"],
+    ["46", "dizayner işi", "46-2"], ["41", "peşəkar soba", "41-1"],
+    ["42", "maşın üçün baqaj", "42-2"], ["47", "krossovka", "47-1"],
+    ["54", "biznes lanç", "54-2"],
+  ];
+  for (const [category, term, id] of checks) {
+    assert.equal(rankListings(all, term)[0]?.id, "sample-" + id, term);
+    assert.equal(getLocalSamples(category, term)[0]?.id, "sample-" + id, term);
+  }
+});
+
+test("related titles preserve brand, size, service and product intent", () => {
+  const exact = { title: "Nike krossovka 42" };
+  const related = { title: "Nike idman ayaqqabısı, 42" };
+  const shoes = [{ title: "Nike idman ayaqqabısı, 43" }, { title: "Puma idman ayaqqabısı 42" }, related, exact];
+  assert.deepEqual(rankListings(shoes, "Nike krossovka 42"), [exact, related]);
+  assert.deepEqual(rankListings(shoes, "Adidas krossovka"), []);
+  for (const [term, title] of [
+    ["tamada", "Televiziya aparıcısı"], ["körpə üçün yataq dəsti", "Körpə üçün dəsmal"],
+    ["peşəkar soba", "Restoran sobası təmiri"], ["maşın üçün baqaj", "Dam baqajı rezini"],
+    ["dizayner işi", "Dizayner xidməti"], ["biznes lanç", "Səhər yeməyi menyusu"],
+    ["Nokia 3310", "Nokia 105"], ["Bosch elektrik çaydanı", "Bosch paltaryuyan"],
+    ["elektrik velosiped", "Dağ velosipedi"], ["bağ sahəsi", "Bağ evi"],
+    ["bağ çətiri", "Bağ kreslosu"],
+  ]) {
+    assert.deepEqual(rankListings([{ title }], term), [], term);
+  }
+});
+
+test("category evidence supports genre and shoe model searches without dropping qualifiers", () => {
+  const books = { categoryId: 133, title: "Harry Potter kolleksiyası, 7 kitab" };
+  const novel = { categoryId: "133", title: "Tarixi roman" };
+  const other = [
+    { categoryId: 137, title: "Harry Potter LEGO" },
+    { categoryId: 133, title: "Harry Potter boyama kitabı" },
+    { categoryId: 133, title: "Ədəbiyyat dərsliyi" },
+  ];
+  assert.deepEqual(rankListings([...other, books, novel], "bədii ədəbiyyat"), [books, novel]);
+  assert.deepEqual(rankListings([...other, books, novel], "bədii ədəbiyyat 7 kitab"), [books]);
+  const shoe = { categoryId: 111, title: "Nike Air Max 270 ayaqqabı, 42 ölçü" };
+  const trainers = { categoryId: 43, title: "Adidas Ultraboost 43" };
+  const clothing = [shoe, trainers, { categoryId: 111, title: "Nike gödəkçə" },
+    { categoryId: 111, title: "Nike Air Max üçün bağcıqlar" }, { categoryId: 57, title: "Nike Air Max" }];
+  assert.deepEqual(rankListings(clothing, "idman ayaqqabısı"), [shoe, trainers]);
+  assert.deepEqual(rankListings(clothing, "krossovka 42"), [shoe]);
+  assert.deepEqual(rankListings(clothing, "idman ayaqqabısı Nike 43"), []);
+});
+
+test("a complete aquarium with a filter ranks after a separate filter, before purchase requests", () => {
+  const kit = { title: "200 litrlik akvarium, tam komplekt", description: "Filtr, qızdırıcı, işıq və dekor ilə." };
+  const wanted = { title: "Akvarium alıram", description: "Dib filtri və dekor ilə.", adType: "wanted" as const };
+  const filter = { title: "Akvarium üçün xarici filtr" };
+  assert.deepEqual(rankListings([wanted, kit, filter], "akvarium filtri"), [filter, kit, wanted]);
+});
+
+test("generic car queries put cars before toys without changing qualified queries", () => {
+  const toy = { categoryId: 142, title: "Elektrik uşaq avtomobili" };
+  const car = { categoryId: 57, title: "Kia Rio 2019" };
+  assert.equal(rankListings([toy, car], "maşın")[0], car);
+  assert.deepEqual(rankListings([toy, car], "uşaq avtomobili"), [toy]);
+  assert.deepEqual(rankListings([toy, car], "Toyota Prius"), []);
 });

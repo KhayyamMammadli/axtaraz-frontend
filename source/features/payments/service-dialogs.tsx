@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { serviceDescriptions } from "@/features/listings/listing-level";
 import { ListingLevelIcon } from "@/features/listings/listing-level-icon";
 import { PremiumCrown } from "@/features/listings/premium-crown";
 import { X } from "lucide-react";
@@ -10,31 +11,20 @@ import { businessPlanLook, currentBalance, loadAccountBusiness } from "@/feature
 import { formatAzn, loadAnnouncementServices, loadBusinessChosenServices, packageListings, type AnnouncementService, type BusinessChosenService, type PaymentRequest } from "./api";
 import { useBusinessPackages } from "./use-business-packages";
 import { PaymentFlow } from "./payment-flow";
+import { useAccountDialog } from "@/features/account/use-account-dialog";
 import styles from "./service-dialogs.module.css";
 
-function useModal() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = overflow; };
-  }, []);
-  return dialog;
-}
-
-const serviceDescriptions = {
-  vip: "Elan VIP bölməsində göstərilir və VIP nişanı alır.",
-  premium: "Elan ana səhifədə Premium bölməsində göstərilir.",
-  urgent: "Elan Təcili bölməsində göstərilir və təcili nişanı alır.",
-};
-
-export function PromoteListingDialog({ listing, onClose, onPaid }: { listing: { id: string | number; title: string }; onClose: () => void; onPaid?: () => void }) {
+export function PromoteListingDialog({ listing, onClose, onPaid, preferred }: {
+  listing: { id: string | number; title: string };
+  preferred?: AnnouncementService["type"];
+  onClose: () => void;
+  onPaid?: () => void;
+}) {
   const [services, setServices] = useState<AnnouncementService[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [type, setType] = useState("");
+  const [type, setType] = useState<string>(preferred ?? "");
   const [optionId, setOptionId] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
@@ -48,7 +38,8 @@ export function PromoteListingDialog({ listing, onClose, onPaid }: { listing: { 
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [attempt]);
-  const service = services.find(item => item.type === type);
+  const available = !preferred || services.some(item => item.type === preferred);
+  const service = available ? services.find(item => item.type === type) : undefined;
   const option = service?.options.find(item => item.id === optionId) ?? service?.options[0];
   const request: PaymentRequest | undefined = option
     ? { purpose: "announcement_service", product_id: Number(listing.id), item_type_id: option.id }
@@ -60,6 +51,8 @@ export function PromoteListingDialog({ listing, onClose, onPaid }: { listing: { 
       <p className={styles.subject}>{listing.title}</p>
       {loading ? <LoadingSpinner label="Xidmətlər yüklənir"/> : error ? (
         <p className={styles.error} role="alert">{error} <button type="button" onClick={() => setAttempt(value => value + 1)}>Yenidən cəhd et</button></p>
+      ) : !available ? (
+        <p role="alert" className={styles.error}>Seçdiyiniz reklam xidməti hazırda əlçatan deyil. Sonra yenidən yoxlayın.</p>
       ) : service ? <>
         <h3 className={styles.fieldLabel}>Xidmət</h3>
         <div className={styles.types} role="group" aria-label="Xidmət">
@@ -97,7 +90,7 @@ export function ChosenBusinessDialog({ business, onClose, onPaid }: {
   business: { id: number; title: string; chosen?: { active: boolean; ends_at: string | null } | null };
   onClose: () => void; onPaid?: () => void;
 }) {
-  const dialog = useModal();
+  const dialog = useAccountDialog();
   const [service, setService] = useState<BusinessChosenService | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -140,7 +133,7 @@ export function BusinessPackageDialog({ business, onClose, onPaid }: {
   business: { id: number; title: string; package?: { id: number | null; status?: string | null } | null };
   onClose: () => void; onPaid?: () => void;
 }) {
-  const dialog = useModal();
+  const dialog = useAccountDialog();
   const { plans, loading, error, retry } = useBusinessPackages();
   const [planId, setPlanId] = useState<number | null>(business.package?.id ?? null);
   const [balance, setBalance] = useState<ReturnType<typeof currentBalance>>();

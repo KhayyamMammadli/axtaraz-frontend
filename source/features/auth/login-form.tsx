@@ -17,14 +17,27 @@ import { authHref, loginDestination } from "./login-destination";
 import { loginViewClick } from "./login-modal-store";
 import styles from "./login.module.css";
 
+type LoginProps = {
+  next?: string | null;
+  onDone?: () => void;
+  passwordReset?: boolean;
+  /** The form is a part of the ad form: every step stays on the page, which shows the account after signing in */
+  inline?: {
+    phone: string;
+    onRegister: (phone: string) => void;
+    onVerify: (phone: string) => void;
+    onRecover: (phone: string) => void;
+  };
+};
+
 /** `onDone` is set when the form lives in the login modal: after signing in the page stays (refreshed) unless `next` is given */
-export function LoginForm({ next: nextProp, onDone, passwordReset: resetDone = false }: { next?: string | null; onDone?: () => void; passwordReset?: boolean } = {}) {
+export function LoginForm({ next: nextProp, onDone, passwordReset: resetDone = false, inline }: LoginProps = {}) {
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [passwordReset, setPasswordReset] = useState(resetDone);
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(inline?.phone ?? "");
   const [accountDeleted, setAccountDeleted] = useState(false);
   const [restore, setRestore] = useState<{ until?: string; password: string; remember: boolean } | null>(null);
 
@@ -44,6 +57,7 @@ export function LoginForm({ next: nextProp, onDone, passwordReset: resetDone = f
   const period = restorePeriod(restore?.until);
   function nextParam() { return nextProp ?? new URLSearchParams(window.location.search).get("next"); }
   function finishLogin() {
+    if (inline) return;
     if (onDone) {
       onDone();
       if (nextProp) {
@@ -88,6 +102,10 @@ export function LoginForm({ next: nextProp, onDone, passwordReset: resetDone = f
         return;
       }
       if (error instanceof AuthError && error.verificationRequired) {
+        if (inline) {
+          inline.onVerify(phone);
+          return;
+        }
         const next = loginDestination(nextParam());
         rememberOtpChallenge(phone);
         onDone?.();
@@ -148,9 +166,11 @@ export function LoginForm({ next: nextProp, onDone, passwordReset: resetDone = f
           <input type="checkbox" name="remember" onChange={()=>setRestore(null)}/>
           <span>30 gün yadda saxla</span>
         </label>
-        <Link prefetch={false} href={authHref("/forgot-password", nextProp)} className={styles.forgot} onClick={event => { rememberRecoveryPhone(phone); loginViewClick(event, "forgot", loginDestination(nextParam())); }}>
+        {inline ? <button type="button" className={styles.forgot} disabled={pending} onClick={() => inline.onRecover(phone)}>
           Şifrəni unutmusunuz?
-        </Link>
+        </button> : <Link prefetch={false} href={authHref("/forgot-password", nextProp)} className={styles.forgot} onClick={event => { rememberRecoveryPhone(phone); loginViewClick(event, "forgot", loginDestination(nextParam())); }}>
+          Şifrəni unutmusunuz?
+        </Link>}
       </div>
 
       <p className={styles.hint}>Ortaq cihazda «30 gün yadda saxla» seçimini işarələməyin.</p>
@@ -167,8 +187,8 @@ export function LoginForm({ next: nextProp, onDone, passwordReset: resetDone = f
       </div>}
 
       <div className={styles.register}>
-        <span>Hələ də qeydiyyatdan keçməmisiniz?</span>
-        <Link prefetch={false} href={authHref("/register", nextProp)} onClick={event => loginViewClick(event, "register", loginDestination(nextParam()))}>Qeydiyyat</Link>
+        <span>{inline ? "Hesabınız yoxdur?" : "Hələ də qeydiyyatdan keçməmisiniz?"}</span>
+        {inline ? <button type="button" disabled={pending} onClick={() => inline.onRegister(phone)}>Qeydiyyat</button> : <Link prefetch={false} href={authHref("/register", nextProp)} onClick={event => loginViewClick(event, "register", loginDestination(nextParam()))}>Qeydiyyat</Link>}
       </div>
     </AuthForm>
   );

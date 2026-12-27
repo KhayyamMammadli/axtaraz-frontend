@@ -11,9 +11,10 @@ export const categoryPhrases: Record<string, string[]> = {
     "avto nömrə", "qeydiyyat nişanı", "nömrə avtomobil", "dövlət nömrəsi"],
   65: ["mobil telefon", "cib telefonu"],
   69: ["dizüstü kompüter", "noutbuk"],
+  75: ["fotoaparat"],
   77: ["masaüstü kompüter"],
   79: ["mənzil"],
-  94: ["təlim kursu"],
+  94: ["təlim kursu", "kurs"],
   104: ["dayə", "uşaq baxıcısı"],
   165: ["vakansiya", "iş elanı", "işi", "iş"],
 };

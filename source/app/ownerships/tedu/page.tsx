@@ -31,7 +31,7 @@ function Directory() {
 export default function TeduPage() {
   if (!localSamplesEnabled()) notFound();
   return <div className={styles.profile}>
-    <BusinessProfile draft localProfile="tedu" business={profile} preview={false} posts={[]} offers={null}
+    <BusinessProfile draft localProfile="tedu" business={profile} posts={[]} offers={null}
       page={1} categories={[]} query="" homeContent={<Directory/>}/>
   </div>;
 }

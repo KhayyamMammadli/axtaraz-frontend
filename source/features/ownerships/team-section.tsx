@@ -5,13 +5,13 @@ import type { Ownership } from "./api";
 import { publicTeam } from "./team-members";
 import styles from "./team-section.module.css";
 
-export function TeamSection({ business }: { business: Ownership }) {
+export function TeamSection({ business, title }: { business: Ownership; title?: string }) {
   const heading = useId();
   const members = publicTeam(business);
   if (!members.length) return null;
 
   return <section className={styles.section} aria-labelledby={heading}>
-    <h3 id={heading}>Komandamız</h3>
+    {title ? <h2 id={heading}>{title}</h2> : <h3 id={heading}>Komandamız</h3>}
     <ul className={styles.grid}>
       {members.map(person => <li key={person.id}>
         <div className={styles.identity}>

@@ -22,6 +22,17 @@ const salt = process.env.CONTACT_REVEAL_SALT?.trim() || fromEnvFiles("CONTACT_RE
 if (!salt) {
   if (production) throw new Error("CONTACT_REVEAL_SALT is not set: \"Nömrəni göstər\" would not work");
   console.warn("[contact-reveal] CONTACT_REVEAL_SALT is not set");
+  // An unconfigured development build cannot request protected numbers.
+  writeFileSync(join(root, "features/contact-reveal/core.generated.js"), `
+export function createContactCore() {
+  return {
+    async reveal() {
+      return { status: "error", message: "Bu mühitdə nömrəni göstərmək mümkün deyil." };
+    }
+  };
+}
+`);
+  process.exit(0);
 }
 
 const source = readFileSync(join(root, "features/contact-reveal/core.src.js"), "utf8").replace("__CONTACT_REVEAL_SALT__", salt);
@@ -36,7 +47,9 @@ const result = JavaScriptObfuscator.obfuscate(source, {
   identifierNamesGenerator: "hexadecimal",
   numbersToExpressions: true,
   renameGlobals: false,
-  selfDefending: true,
+  // Next dev reformats modules during hot reload. A byte-sensitive check
+  // blocks the UI on import in that environment. Keep it for release builds.
+  selfDefending: production,
   simplify: true,
   splitStrings: true,
   splitStringsChunkLength: 4,

@@ -5,15 +5,14 @@ import Link from "next/link";
 import { Megaphone, Eye, MessageCircle, Heart, Store, Rss, RefreshCw, Mail, Send, Inbox, Wallet, CalendarRange } from "lucide-react";
 import { formatAzn } from "@/features/payments/api";
 import { periodChange, validActiveDays, levelInquiries, hasCurrentPeriod, comparableTotal, validCount, inquiriesPerActiveListing, previousPeriod, ratio, periodBreakdown, dailyComparison, medianDuration } from "./report-values";
-import { BusinessAnalytics } from "@/features/ownerships/profile-analytics";
-import { type OwnerMetrics } from "@/features/ownerships/profile-metrics";
+import { OwnerClicksPanel } from "@/features/ownerships/owner-clicks";
 import { costKeywordLabel } from "./account-costs";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import styles from "./account-statistics.module.css";
 
 type Day = { date: string; views: number; messages: number; favorites: number; announcements: number };
 type TopAnnouncement = { active_days?: number; peer_daily_views?: number; calls?: number; id: number; id_slug: string; title: string; image: string | null; status: string; level: string; views: number; favorites: number; discussions: number };
-type BusinessItem = OwnerMetrics & { inquiries?: number; active_announcements?: number; id: number; title: string; status: string; subdomain: string | null; image: string | null; announcements: number; views: number; favorites: number };
+type BusinessItem = { inquiries?: number; active_announcements?: number; id: number; title: string; status: string; subdomain: string | null; image: string | null; announcements: number; views: number; favorites: number };
 type TopPost = { listing_clicks?: number; contact_clicks?: number; id: number; title: string; slug: string; status: string; image: string | null; views: number; favorites: number };
 export type AccountStatistics = {
   period: { days: number; from: string; to: string };
@@ -117,6 +116,8 @@ function StatusBadge({ status, map }: { status: string; map: Record<string, { la
 }
 
 export function AccountStatistics() {
+  // The report of a business is loaded when it is opened
+  const [opened, setOpened] = useState<ReadonlySet<number>>(() => new Set());
   const [comparison, setComparison] = useState(false);
   const [previous, setPrevious] = useState<Day[] | null>(null);
   const [days, setDays] = useState(30);
@@ -250,9 +251,9 @@ export function AccountStatistics() {
           {perActive !== undefined && <div><dt>Müraciət / aktiv elan</dt><dd>{perActive}</dd></div>}
           <div><dt>Elan</dt><dd>{fmt(item.announcements)}</dd></div>
         </dl>
-        <details className={styles.businessReport}>
+        <details className={styles.businessReport} onToggle={event => { if (event.currentTarget.open) setOpened(current => new Set(current).add(item.id)); }}>
           <summary>{item.title} · Ətraflı statistika</summary>
-          <BusinessAnalytics data={item} />
+          {opened.has(item.id) && <OwnerClicksPanel business={item} days={data.period.days}/>}
         </details>
       </li>;
       })}</ul> : <p className={styles.empty}>Hələ biznes yoxdur. <Link prefetch={false} href="/ownerships/create">Biznes yarat</Link></p>}

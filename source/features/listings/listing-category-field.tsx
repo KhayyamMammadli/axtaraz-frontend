@@ -1,3 +1,4 @@
+import { binaryAttribute, binaryValue, numericAttribute } from "./editor-attributes";
 import { ScheduleEditor } from "@/features/ownerships/schedule-editor";
 import { editorKey, scheduleValue } from "./listing-editor-fields";
 import { salaryLabel, salaryPeriods } from "./listing-facts";
@@ -17,7 +18,7 @@ export function ListingCategoryField({ option, values, onChange, onScheduleChang
   onChange: (value: string) => void;
   onScheduleChange: () => void;
 }) {
-  const { draft: { data, fieldValues }, apartmentRental, periodLabel, checked, selectedIndex } = values;
+  const { draft: { data, fieldValues }, propertyRental, periodLabel, checked, selectedIndex } = values;
   const id = `listing-field-${option.id}`;
   const mark = option.required && <em>*</em>;
   const key = editorKey(data.category, option);
@@ -60,7 +61,7 @@ export function ListingCategoryField({ option, values, onChange, onScheduleChang
         options={options} value={key === "salary_period" ? periodLabel ?? "" : fieldValues[option.id] ?? ""} onChange={onChange}/>
     </div>;
   }
-  if (apartmentRental && option.id === RENT_PERIOD_FIELD && !option.options.length) {
+  if (propertyRental && option.id === RENT_PERIOD_FIELD && !option.options.length) {
     const current = fieldValues[option.id] ?? "";
     const options = current && !rentalPeriodOptions.some(option => option.value === current)
       ? [...rentalPeriodOptions, { value: current, label: current }] : rentalPeriodOptions;
@@ -69,13 +70,32 @@ export function ListingCategoryField({ option, values, onChange, onScheduleChang
         value={current} onChange={onChange} options={options} />
     </div>;
   }
+  const flag = binaryAttribute(option);
+  if (flag) {
+    const options = [{ value: "1", label: flag.yes }, { value: "0", label: flag.no }];
+    if (!option.required) options.unshift({ value: "", label: "Seçilməyib" });
+    return <div><label htmlFor={id}>{flag.label} {mark}</label>
+      <CustomSelect id={id} name={`field_${option.id}`} label={flag.label} required={option.required}
+        options={options} value={binaryValue(option, fieldValues[option.id])} onChange={onChange}/>
+    </div>;
+  }
+  const attribute = values.attributes.get(option.id);
+  const format = numericAttribute(option)
+    ?? (attribute && !attribute.input && !option.options.length ? attribute.integer ? "integer" : "decimal" : undefined);
+  if (format) return <label>{option.title} {mark}
+    <input id={id} type="text" required={option.required} inputMode={format === "decimal" ? "decimal" : "numeric"}
+      placeholder={option.placeholder || option.title} value={fieldValues[option.id] ?? ""}
+      onChange={event => {
+        if (isNumericFilterDraft(event.target.value, format)) onChange(event.target.value);
+      }}/>
+  </label>;
   if (option.type === "checkbox") return <label className={styles.check}>
     <input id={id} type="checkbox" checked={checked(option)} onChange={event => onChange(event.target.checked ? "1" : key === "condition" ? "0" : "")}/>{option.title} {mark}
   </label>;
   if (option.options.length) return <div><label htmlFor={id}>{option.title} {mark}</label>
     <CustomSelect id={id} name={`field_${option.id}`} label={option.title} required={option.required}
       value={selectedIndex(option)} onChange={onChange}
-      options={option.options.filter(item => !item.disabled || item.index === selectedIndex(option)).map(item => ({ value: item.index, label: key === "salary_period" ? salaryLabel(item.value) ?? item.value : item.value }))}/>
+      options={[...(option.required ? [] : [{ value: "", label: "Seçilməyib" }]), ...option.options.filter(item => !item.disabled || item.index === selectedIndex(option)).map(item => ({ value: item.index, label: key === "salary_period" ? salaryLabel(item.value) ?? item.value : item.value }))]}/>
   </div>;
   return <label>{option.title} {mark}<input id={id} required={option.required} maxLength={option.max && option.max > 0 ? option.max : undefined}
     placeholder={option.placeholder || `${option.title} daxil edin`} value={fieldValues[option.id] ?? ""} onChange={event => onChange(event.target.value)}/></label>;

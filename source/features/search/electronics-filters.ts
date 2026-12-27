@@ -3,8 +3,8 @@ import type { ListingFieldOption } from "@/features/listings/edit-api";
 import { AD_TYPES } from "@/features/listings/ad-types";
 import type { SearchFilters } from "./api";
 import { AUDIO_VIDEO_CATEGORY } from "./audio-product-types";
-import { laptopGraphics, laptopProcessor, laptopProcessorLabel, laptopScreenSize } from "./laptop-specs";
-import { PHONE_CATEGORY, PHONE_STORAGE_FIELD, phoneCondition, phoneMemory, phoneModelName, publishedPhoneRam } from "./phone-specs";
+import { laptopGraphics, laptopProcessor, laptopProcessorCode, laptopProcessorLabel, laptopScreenSize } from "./laptop-specs";
+import { PHONE_CATEGORY, PHONE_STORAGE_FIELD, SIM_CARD_FIELD, TABLET_CATEGORY, noSim, phoneCondition, phoneMemory, phoneModelName, publishedPhoneRam } from "./phone-specs";
 import { MOBILE_NUMBERS_CATEGORY, MOBILE_OPERATOR_FIELD } from "@/features/listings/mobile-numbers";
 import { declaredDelivery, describedDelivery } from "./listing-delivery";
 import {
@@ -45,11 +45,16 @@ const deviceBrands: readonly (readonly [string, RegExp])[] = [
   ["JBL", /\bjbl\b/], ["Sony", /\bsony\b/], ["Canon", /\bcanon\b/], ["Nikon", /\bnikon\b/],
   ["Logitech", /\blogitech\b/], ["TP-Link", /\btp[ -]?link\b/],
 ];
-const otherBrands = ["Acer", "Alienware", "Bose", "Google", "Honor", "Huawei", "MSI", "Motorola", "Nokia", "Nothing", "OnePlus", "OPPO", "Panasonic", "Philips", "Realme", "Sennheiser", "TCL", "Toshiba", "Vivo", "ZTE"];
+const otherBrands = ["Acer", "Alienware", "AOC", "BenQ", "Brother", "D-Link", "Epson", "Fujifilm", "Gigabyte", "Kingston", "MikroTik", "Olympus", "Razer", "Tenda", "Xerox",
+  "Bose", "Google", "Honor", "Huawei", "MSI", "Motorola", "Nokia", "Nothing", "OnePlus", "OPPO", "Panasonic", "Philips", "Realme", "Sennheiser", "TCL", "Toshiba", "Vivo", "ZTE"];
 const brands = (text: string) => [...named(text, deviceBrands), ...listed(text, otherBrands)];
 const brand = (native?: number): Field => ({
   id: "el_brand", label: "Marka", native,
-  read: ({ title }) => brands(title),
+  read: ({ title, description }) => {
+    const declared = description.match(/^marka:[ \t]*(.+)$/m)?.[1];
+    const labels = declared ? brands(declared) : [];
+    return labels.length ? labels : brands(title);
+  },
   readNative: text => {
     const recognized = brands(clean(text));
     return recognized.length ? recognized : found(text);
@@ -71,9 +76,11 @@ const capacityOnly = (text: string) => found(capacity(clean(text), /^\s*(\d+(?:[
 const memoryPair = /\b(\d{1,3})\s*\/\s*(\d{1,4}(?:[.,]\d+)?)\s*(gb|tb)?(?=\W|$)/;
 function storageValue({ title, description }: Evidence, kind: "mobile" | "computer" | "gaming") {
   const text = `${title}. ${description}`;
+  const declared = capacity(description, /^yaddas:[ \t]*(\d+(?:[.,]\d+)?)[ \t]*(gb|tb)[ \t]*$/m);
+  if (declared) return declared;
   const pair = kind === "gaming" ? null : text.match(memoryPair);
   if (pair && Number(pair[1]) <= 128 && (pair[3] || Number(pair[2]) >= 32)) return amountLabel(pair[2], pair[3] ?? "GB");
-  if (kind !== "computer") return capacity(text, /\b(\d+(?:[.,]\d+)?)\s*(gb|tb)\b(?!\s*ram\b)/);
+  if (kind !== "computer") return capacity(text.replace(/\bram\s*:\s*\d+\s*gb\b/g, ""), /\b(\d+(?:[.,]\d+)?)\s*(gb|tb)\b(?!\s*ram\b)/);
   return capacity(text, /\b(\d+(?:[.,]\d+)?)\s*(gb|tb)\s*(?:ssd|hdd|nvme)\b/)
     ?? capacity(text, /\b(?:ssd|hdd|nvme)\s*:?\s*(\d+(?:[.,]\d+)?)\s*(gb|tb)\b/);
 }
@@ -87,6 +94,8 @@ const ram: Field = {
   id: "el_ram", label: "RAM", advanced: true,
   read: ({ title, description }) => {
     const text = `${title}. ${description}`;
+    const declared = capacity(description, /^ram:[ \t]*(\d{1,3})[ \t]*(gb)[ \t]*$/m);
+    if (declared) return [declared];
     const pair = text.match(memoryPair);
     if (pair && Number(pair[1]) <= 128 && (pair[3] || Number(pair[2]) >= 32)) return found(amountLabel(pair[1], "GB"));
     return found(capacity(text, /\b(\d{1,3})\s*(gb)\s*ram\b/) ?? capacity(text, /\bram\s*:?\s*(\d{1,3})\s*(gb)\b/));
@@ -144,7 +153,9 @@ function productType(native: number, choices: readonly (readonly [string, RegExp
 
 const screen: Field = {
   id: "el_screen", label: "Diaqonal", native: 58,
-  read: ({ title }) => {
+  read: ({ title, description }) => {
+    const declared = description.match(/^ekran olcusu:[ \t]*(\d{2,3}(?:[.,]\d+)?)[ \t]*(?:duym|′′)[ \t]*$/m);
+    if (declared) return [declared[1].replace(",", ".") + "″"];
     if (/\d\s*[-–—]\s*\d+\s*(?:"|″|duym)/.test(title)) return [];
     const value = title.match(/\b(\d{2,3}(?:[.,]\d+)?)\s*(?:"|″|duym\b)/);
     return value ? found(`${value[1].replace(",", ".")}″`) : [];
@@ -155,20 +166,10 @@ const screen: Field = {
   },
 };
 const cpu: Field = {
-  id: "el_cpu", label: "Prosessor", advanced: true,
-  read: ({ title }) => {
-    const value = title.match(/\b(?:intel\s+)?(?:core\s+)?(i[3579])(?:\s*[- ]\s*\d{4,5}[a-z]{0,2})?\b/)
-      ?? title.match(/\b(ryzen\s+[3579])\b/)
-      ?? title.match(/\bmacbook\b.*?\b(m[1-5](?:\s+(?:pro|max|ultra))?)\b/);
-    return found(value?.[1].replace(/^ryzen/, "Ryzen").replace(/^m(?=\d)/, "M"));
-  },
+  id: "el_cpu", label: "Prosessor", advanced: true, read: laptopProcessor, display: laptopProcessorLabel,
 };
 const gpu: Field = {
-  id: "el_gpu", label: "Videokart", advanced: true,
-  read: ({ title }) => {
-    const value = title.match(/\b((?:rtx|gtx)\s?\d{4}(?:\s+ti)?|rx\s?\d{4}(?:\s+xt)?)\b/);
-    return found(value?.[1].toUpperCase().replace(/([A-Z])(\d)/, "$1 $2"));
-  },
+  id: "el_gpu", label: "Videokart", advanced: true, read: laptopGraphics,
 };
 const tvPanel: Field = {
   id: "el_panel", label: "Ekran növü", native: 56, advanced: true,
@@ -193,6 +194,17 @@ export const ELECTRONICS_ROOT_CATEGORY = "2";
 export const televisionFields = new Set(["el_screen", "el_panel", "el_resolution", "el_smart"]);
 
 const declared = (id: string, label: string, native: number): Field => ({ id, label, native, advanced: true, read: () => [] });
+// SIM is a free-text field in the phone and tablet forms. A numeric entry
+// here is a count, not a select-option ID.
+const simCard: Field = {
+  ...declared("el_sim", "SIM-kart", SIM_CARD_FIELD),
+  readNative: value => {
+    if (noSim.test(clean(value))) return ["Yoxdur"];
+    if (/^[12]$/.test(value)) return [value + " SIM"];
+    return /^\d+$/.test(value) ? [] : [value];
+  },
+};
+
 const connection: Field = {
   id: "el_connection", label: "Qoşulma", native: 47, advanced: true,
   read: audioConnection, readNative: nativeAudioConnection,
@@ -201,16 +213,14 @@ const model = (native: number, read: Field["read"]): Field => ({ id: "el_model",
 const electronicsFields: Record<string, readonly Field[]> = {
   [PHONE_CATEGORY]: [
     phoneBrand, phoneModel, storage("mobile", PHONE_STORAGE_FIELD), { ...ram, advanced: false }, phoneConditionField,
-    declared("el_color", "Rəng", 42), declared("el_sim", "SIM-kart", 44),
+    declared("el_color", "Rəng", 42), simCard,
   ],
   [LAPTOP_CATEGORY]: [
     brand(50), storage("computer"), { ...ram, advanced: false },
-    { ...cpu, read: laptopProcessor, display: laptopProcessorLabel },
-    { id: "el_cpucode", label: "Prosessor kodu", advanced: true, read: ({ title, description }) => {
-      const code = (title + " " + description).match(/\b(?:i[3579][- ]?\d{4,5}[a-z]{0,3}|ryzen [3579] \d{4,5}[a-z]{0,3})\b/i)?.[0];
-      return found(code?.toUpperCase().replace(/^I([3579])[- ]?/, "i$1-").replace(/^RYZEN/, "Ryzen"));
-    } },
-    { ...gpu, read: laptopGraphics },
+    cpu,
+    { id: "el_cpucode", label: "Prosessor kodu", advanced: true,
+      read: ({ title, description }) => found(laptopProcessorCode(title + " " + description)) },
+    gpu,
     { id: "el_screen", label: "Ekran ölçüsü", advanced: true, read: laptopScreenSize },
     condition,
   ],
@@ -234,11 +244,17 @@ const electronicsFields: Record<string, readonly Field[]> = {
       readNative: value => watchSize({ title: /^\d+$/.test(value) ? `${value} mm` : value, description: "" }) },
     condition, declared("el_color", "Korpus rəngi", 64),
   ],
-  "78": [
+  [TABLET_CATEGORY]: [
     productType(66, [["Planşetlər", /\b(?:planset|ipad|tablet)\b/], ["Elektron kitablar", /\b(?:kindle|elektron kitab)\b/]]),
     brand(35), model(67, tabletModel), storage("mobile", 52), { ...ram, advanced: false },
-    { id: "el_connection", label: "Şəbəkə", read: tabletConnection },
-    condition, declared("el_color", "Rəng", 68), declared("el_sim", "SIM-kart", 44),
+    { id: "el_connection", label: "Şəbəkə", read: evidence => {
+      const labels = tabletConnection(evidence);
+      const sim = clean(String(evidence.item.formFieldValues?.[SIM_CARD_FIELD] ?? ""));
+      if (noSim.test(sim)) return labels.filter(label => label !== "Mobil şəbəkə");
+      if (/^(?:[12]|beli|var|(?:[12]|nano|mini|micro|e)?[- ]?sim)$/.test(sim) && !labels.includes("Mobil şəbəkə")) labels.push("Mobil şəbəkə");
+      return labels;
+    } },
+    condition, declared("el_color", "Rəng", 68), simCard,
   ],
   "67": [
     productType(48, [["Monitorlar və ekranlar", /\bmonitor\b/], ["Videokartlar", /\b(?:videokart|gpu)\b/], ["Prosessorlar (CPU)", /\b(?:prosessor|cpu)\b/]]),
@@ -276,7 +292,7 @@ const deliveryFields = Object.fromEntries(Object.entries(electronicsFields).map(
 // Old catalogue branches have no model-specific form contract. Reuse the
 // text readers without assuming that a native field belongs to these ads.
 const legacyPhones = [brand(), storage("mobile"), ram, condition];
-const legacyComputers = [brand(), storage("computer"), ram, { ...cpu, read: laptopProcessor, display: laptopProcessorLabel }, { ...gpu, read: laptopGraphics }, condition];
+const legacyComputers = [brand(), storage("computer"), ram, cpu, gpu, condition];
 const relatedDeviceFields: Readonly<Record<string, readonly Field[]>> = {
   "5": legacyPhones, "33": legacyPhones, "7": legacyComputers, "35": legacyComputers,
 };
@@ -308,23 +324,25 @@ export function electronicsInventory(filters: SearchFilters, catalog: readonly L
   const fields = getElectronicsFilterFields(filters.categoryId);
   const selected = fields.filter(field => filters.attrs?.[field.id]?.length);
   const isPhone = filters.categoryId === PHONE_CATEGORY;
+  const storageField = isPhone ? PHONE_STORAGE_FIELD : filters.categoryId === TABLET_CATEGORY ? 52 : undefined;
 
   function inspect(item: Device) {
     const evidence: Evidence = { item, title: clean(item.title), description: clean(item.description ?? "") };
     const phoneBrands = isPhone ? labelsFor(phoneBrand, evidence, catalog) : undefined;
     if (phoneBrands?.length === 1) evidence.phoneBrand = phoneBrands[0];
     const otherTvType = filters.categoryId === TV_CATEGORY && !labelsFor(tvType, evidence, catalog).some(label => slug(label) === "televizorlar");
-    const rawStorage = isPhone ? item.formFieldValues?.[PHONE_STORAGE_FIELD]?.toString().trim() : undefined;
-    const options = rawStorage ? catalog.find(field => field.id === PHONE_STORAGE_FIELD)?.options : undefined;
+    const rawStorage = storageField ? item.formFieldValues?.[storageField]?.toString().trim() : undefined;
+    const options = rawStorage ? catalog.find(field => field.id === storageField)?.options : undefined;
     const storage = options?.find(option => option.index === rawStorage)?.value ?? rawStorage;
-    const memory = isPhone ? phoneMemory(evidence.title, evidence.description, clean(storage ?? "")) : undefined;
+    // A tablet may store both values in the single capacity field (e.g. 8/128 GB).
+    const memory = isPhone || /[+/]/.test(storage ?? "") ? phoneMemory(evidence.title, evidence.description, clean(storage ?? "")) : undefined;
     const values = new Map(fields.map(field => {
       if (phoneBrands && field === phoneBrand) return [field.id, phoneBrands];
       if (memory && field.id === "el_storage") return [field.id, found(memory.storage)];
       if (memory && field.id === "el_ram") return [field.id, found(memory.ram)];
       return [field.id, televisionFields.has(field.id) && otherTvType ? [] : labelsFor(field, evidence, catalog)];
     }));
-    if (memory && !memory.hasRamEvidence && item.adType === "offer") {
+    if (isPhone && memory && !memory.hasRamEvidence && item.adType === "offer") {
       values.set("el_ram", found(publishedPhoneRam(values.get("el_brand")?.[0], values.get("el_model")?.[0], memory.storage)));
     }
     return values;

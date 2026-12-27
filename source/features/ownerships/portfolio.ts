@@ -1,3 +1,4 @@
+import { pictureAddress, webAddress } from "../web-address";
 export type PortfolioFields = {
   portfolio_clients?: unknown;
   portfolio_projects?: unknown;
@@ -13,6 +14,7 @@ type Project = {
   duration?: string;
   result?: string;
   source?: string;
+  image?: string;
 };
 export type Portfolio = { clients: Client[]; projects: Project[]; clientSource?: string };
 
@@ -23,13 +25,8 @@ function plain(value: unknown, max: number) {
 }
 
 function secureLink(value: unknown) {
-  if (typeof value !== "string") return;
-  try {
-    const url = new URL(value);
-    if (url.protocol === "https:" && !url.username && !url.password) return url.href;
-  } catch {
-    return;
-  }
+  const url = webAddress(value);
+  return url?.protocol === "https:" ? url.href : undefined;
 }
 
 function publishedRows(owner: number, rows: unknown) {
@@ -51,7 +48,7 @@ export function publicPortfolio({ id, portfolio_clients, portfolio_projects }: P
     if (!title || !description || projects.has(row.id) || !clients.has(row.client_id)) continue;
     projects.set(row.id, {
       id: row.id, clientId: row.client_id, title, description,
-      duration: plain(row.duration, 64), result: plain(row.result, 500), source: secureLink(row.source_url),
+      duration: plain(row.duration, 64), result: plain(row.result, 500), source: secureLink(row.source_url), image: pictureAddress(row.image_url),
     });
   }
   return { clients: [...clients.values()], projects: [...projects.values()] };

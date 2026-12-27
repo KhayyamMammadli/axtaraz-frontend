@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { STOREFRONT_HEADER } from "@/features/ownerships/storefront";
+import { STOREFRONT_HEADER } from "@/features/ownerships/business-address";
 
 /**
  * {subdomain}.axtar.az: the own site of a business whose package gives the subdomain.

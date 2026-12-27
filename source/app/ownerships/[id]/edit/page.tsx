@@ -8,5 +8,5 @@ export default async function BusinessEditPage({ params }: { params: Promise<{ i
   const { id } = await params;
   if (!/^[1-9]\d*$/.test(id)) notFound();
   if (!await getSessionCustomer()) return <LoginGate next={`/ownerships/${id}/edit`}/>;
-  return <BusinessEdit id={id}/>;
+  return <BusinessEdit key={id} id={id}/>;
 }

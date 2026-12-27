@@ -55,3 +55,16 @@
   .review, .composer form, .saved { padding: 16px; }
   .controls button { padding-inline: 12px; }
 }
+.saved strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.overview { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; max-width: 680px; padding: 22px; border: 1px solid var(--b-line); border-radius: 18px; }
+.overview strong { display: block; font-size: 38px; line-height: 1.1; font-weight: 600; }
+.overview strong small { display: inline; font-size: 16px; font-weight: 400; }
+.overview .stars { margin-top: 6px; }
+.overview ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.overview li { display: grid; grid-template-columns: 30px minmax(0, 1fr) 40px; align-items: center; gap: 10px; font-size: 14px; }
+.overview li > span { display: inline-flex; align-items: center; gap: 3px; }
+.overview li svg { color: var(--b-accent); }
+.overview li small { margin: 0; text-align: right; }
+.overview i { height: 7px; overflow: hidden; border-radius: 99px; background: var(--b-line); }
+.overview b { display: block; height: 100%; border-radius: 99px; background: var(--b-accent); }
+@media (max-width: 480px) { .overview { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; } }

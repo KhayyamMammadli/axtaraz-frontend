@@ -1,0 +1,69 @@
+.trigger, .list button, .controls button, .fixed {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  color: var(--ink); background: transparent; border: none; font: inherit; padding: 0;
+}
+.trigger {
+  cursor: pointer; color: var(--brand-text); font-size: 14px; font-weight: 550;
+  border-radius: 12px; padding: 0 12px; min-height: 42px; background: var(--brand-blush);
+}
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; align-items: center; min-height: 60px; }
+.list li + li { border-top: 1px solid var(--line); }
+.icon { background: var(--soft); width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; }
+.label { margin-inline: 12px auto; font-weight: 530; font-size: 15px; }
+.fixed { padding-inline-end: 4px; font-size: 13px; color: #646b79; }
+.list li[data-hidden=true] :is(.label, .icon) { color: #737987; }
+.list button { flex: 0 0 42px; height: 44px; border-radius: 12px; }
+.list button:disabled { cursor: default; color: #d4d7dd; }
+.list [role=switch] { margin-left: 10px; flex-basis: 46px; }
+.list [role=switch] span {
+  width: 42px; border-radius: 25px; padding: 3px; background: #c6cbd3;
+  display: flex; justify-content: flex-start;
+}
+.list [role=switch] span::before {
+  content: ""; width: 20px; height: 20px; background: white; border-radius: 50%; box-shadow: 0 1px 3px #19223729;
+}
+.list [aria-checked=true] span { background: var(--brand-logo); }
+.list [aria-checked=true] span::before { transform: translateX(16px); }
+.controls { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.controls button { font-size: 14px; min-height: 44px; border-radius: 14px; font-weight: 550; }
+.controls button:last-child { background: var(--brand); color: white; padding-inline: 24px; }
+.hint { color: #646b79; font-size: 13px; margin: 0 0 12px; }
+.hint[role=alert] { color: var(--brand-text); }
+@media (hover:hover) {
+  .list button:enabled:hover { background: var(--soft); }
+  .trigger:hover, .controls button:first-child:hover { color: var(--brand); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .list [role=switch] span::before { transition: transform .16s; }
+}
+@media (max-width:420px) {
+  .list button { flex-basis: 40px; }
+  .list [role=switch] { margin-left: 2px; }
+  .label { font-size: 14px; margin-left: 8px; }
+  .controls button:last-child { padding-inline: 16px; }
+  .trigger { font-size: 13px; }
+}
+@media (max-width:350px) {
+  .icon { display:none; }
+  .label { margin-left: 0; }
+}
+
+
+.list .nested, .list .schedule { min-height: 46px; padding: 6px 0 8px 46px; gap: 6px; font-size: 14px; }
+.list .nested { display: flex; justify-content: space-between; align-items: center; }
+.list .schedule { color: var(--b-muted, #646b79); font-size: 13px; line-height: 1.5; }
+.schedule details { width: 100%; }
+.schedule summary { cursor: pointer; color: var(--brand-text); padding-block: 8px; }
+.schedule .nested { padding-left: 0; color: var(--ink); overflow-wrap: anywhere; }
+.nested small { display: block; color: #646b79; font-size: 12px; }
+@media (max-width: 420px) {
+  .list .nested, .list .schedule { padding-left: 12px; }
+}
+.description { margin: 12px 0; line-height: 1.5; font-size: 14px; color: #646b79; }
+.picker > div, .list .picker > button { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--line); }
+.picker span { font-size: 13px; color: var(--ink); margin-right: auto; overflow-wrap: anywhere; }
+.list .picker button { flex-basis: 34px; min-height: 40px; height: auto; }
+.list .picker > button { width: 100%; text-align: left; padding: 6px 0; color: var(--brand-text); border-radius: 0; }
+.picker input { margin: 8px 0; width: 100%; padding: 10px; font-size: 16px; border-radius: 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); }
+.picker p { margin: 8px 0; }

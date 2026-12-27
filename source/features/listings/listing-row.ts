@@ -1,7 +1,7 @@
 // Client-safe: one row of the product / search APIs -> a listing card. Used by the server (features/listings/api.ts)
 // and by the browser (search results loaded straight from api.axtar.az, features/search/browser-results.tsx).
 import { readServiceSlots } from "@/features/search/service-slots";
-import { serviceWindows } from "./listing-services";
+import { serviceWindows, type BrandingTerm } from "./listing-services";
 import { listingPriceAmount, salaryAmount, salaryFields, salaryPeriod, rewardFields, type ExtraFacts } from "./listing-facts";
 import { lostRewardLabel } from "./listing-submission";
 import { normalizeCatalogTitle } from "./catalog-title";
@@ -15,6 +15,7 @@ import { getTransportFilterFields } from "@/features/search/transport-filter-fie
 import { getElectronicsFilterFields } from "@/features/search/electronics-filters";
 import { getServiceFilterFields } from "@/features/search/service-filters";
 import type { Listing, ListingVideo } from "./data";
+import { attributeLine } from "./form-attributes";
 import { parseAdType } from "./ad-types";
 import { plateFromListing, REGISTRATION_PLATES_CATEGORY } from "./registration-plates";
 import { mobileNumberFromListing, MOBILE_NUMBER_FIELD, MOBILE_NUMBERS_CATEGORY } from "./mobile-numbers";
@@ -43,9 +44,9 @@ export type ListingProduct = PropertyFields & ExtraFacts & {
   price_before?: number | string | null;
   discount_ends_at?: string | null;
   ownership_id?: number | string | null;
-  fields?: { field_id: number; value: string | number }[];
+  fields?: { field_id: number; value: string | number; title?: string | null; key_name?: string | null; type?: string | null }[];
   params?: PropertyFields & ExtraFacts & { reward_enabled?: boolean | null; reward_amount?: number | string | null; service_slots?: unknown; fields?: ListingProduct["fields"]; address?: string | null };
-  ownership?: { id: number; title?: string | null } | null;
+  ownership?: { id: number; title?: string | null; package?: BrandingTerm | null } | null;
   video?: { poster_url?: string | null; preview_url?: string | null; url?: string | null; autoplay?: boolean } | null;
 };
 
@@ -97,6 +98,7 @@ export function toListing(product: ListingProduct, location: string, searchCateg
   ]);
   if (categoryId === MOBILE_NUMBERS_CATEGORY) filterIds.add(MOBILE_NUMBER_FIELD);
   const fieldValues: Record<number, string | number> = {};
+  const fieldLines = new Set<string>();
   let audioTypeFieldValue: string | number | undefined;
   for (const fields of [product.params?.fields, product.fields]) {
     if (!Array.isArray(fields)) continue;
@@ -104,6 +106,8 @@ export function toListing(product: ListingProduct, location: string, searchCateg
       const id = Number(field?.field_id);
       const value = typeof field?.value === "boolean" ? Number(field.value) : field?.value;
       if (typeof value !== "number" && typeof value !== "string") continue;
+      const line = attributeLine(field);
+      if (line) fieldLines.add(line);
       if (id === AUDIO_PRODUCT_TYPE_FIELD) audioTypeFieldValue = value;
       if (filterIds.has(id) || (catalogForm && Number.isSafeInteger(id) && id > 0)) fieldValues[id] = value;
     }
@@ -121,6 +125,7 @@ export function toListing(product: ListingProduct, location: string, searchCateg
     salaryPeriod: salaryPeriod(salary.salary_period),
     audioTypeFieldValue,
     ...(Object.keys(fieldValues).length ? { formFieldValues: fieldValues } : {}),
+    ...(fieldLines.size ? { fieldLines: [...fieldLines].join("\n") } : {}),
     oldPrice: before !== undefined ? formatPrice(before) : undefined,
     location,
     subwayId: Number.isSafeInteger(subwayId) && subwayId > 0 ? subwayId : undefined,

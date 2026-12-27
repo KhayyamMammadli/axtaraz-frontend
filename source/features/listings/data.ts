@@ -18,6 +18,8 @@ export type Listing = {
   property?: import("@/features/search/property-record").PropertyRecord;
   searchExcerpt?: { before: string; match: string; after: string };
   formFieldValues?: Record<number, string | number>;
+  /** Optional attributes of the form as "Label: value" lines, read by the search filters (form-attributes.ts) */
+  fieldLines?: string;
   registrationPlate?: PlateNumber;
   mobileNumber?: MobileNumber;
   oldPrice?: string;
@@ -54,7 +56,7 @@ export type Listing = {
   /** `href` tells the kind of the seller (/ownerships/{id} = a business), `publicHref` is where a business opens */
   seller?: { id: number; name: string; image?: string; href: string; publicHref?: string; memberSince?: string; listingCount?: number; responseTime?: string };
   /** The business (ownership) the ad belongs to: its name is shown under the title of the list card */
-  business?: { id: number; name: string; featured?: boolean; href?: string };
+  business?: { id: number; name: string; featured?: boolean; href?: string; brandUntil?: number };
   breadcrumb?: { id: number; title: string; slug?: string | null }[];
   /** Paid ad services from the panel "Service prices" (item_types): days and price in AZN of each offer */
   offers?: Partial<Record<OfferType, Offer[]>>;
@@ -101,8 +103,8 @@ export const cabinetListings: Listing[] = listings.slice(0, 8).map((listing, ind
 export const feedTabs = [
   { id: "premium", label: "Premium", icon: "crown" },
   { id: "vip", label: "VIP", icon: "vip" },
+  { id: "latest", label: "Son elanlar", icon: "clock" },
   { id: "urgent", label: "Təcili", icon: "urgent" },
   { id: "sale", label: "Endirimlər", icon: "tag" },
   { id: "recommended", label: "Tövsiyə edilənlər", icon: "sparkles" },
-  { id: "latest", label: "Son elanlar", icon: "clock" },
 ] as const;

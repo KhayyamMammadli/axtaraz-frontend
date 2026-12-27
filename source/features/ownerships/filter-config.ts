@@ -4,10 +4,11 @@ import { businessEntry, rankEntries } from "@/features/search/universal-search";
 import { scheduledDays, interval } from "./business-schedule";
 import type { Ownership } from "./api";
 import { businessCards, type LocalPreview } from "./business-cards";
+import { activityLabels, publishedAreas } from "./business-areas";
 import { isFeaturedBusiness } from "./featured-business";
 
 export type BusinessQuery = Record<string, string | string[] | undefined>;
-export type BusinessFacets = { category: string; delivery: boolean; daily: boolean; credit: boolean; discount: boolean };
+export type BusinessFacets = { category: string; activities: string[]; delivery: boolean; daily: boolean; credit: boolean; discount: boolean };
 const flags = { delivery: "Çatdırılma var", daily: "Hər gün işləyir", credit: "Kredit var", discount: "Endirim var" };
 const flagKeys = Object.keys(flags) as (keyof typeof flags)[];
 
@@ -20,7 +21,7 @@ function facetsOf(business: Ownership): BusinessFacets {
     return rows === undefined ? days.includes(day) : Array.isArray(rows) && rows.some(value => interval(value));
   });
   return {
-    category: business.category?.title?.trim() ?? "", daily,
+    category: business.category?.title?.trim() ?? "", activities: activityLabels(publishedAreas(business)), daily,
     delivery: business.delivery_available === true,
     credit: business.credit_available === true, discount: business.has_active_discount === true,
   };
@@ -31,7 +32,7 @@ function directoryConfig(rows: BusinessFacets[], query: BusinessQuery): FilterCo
     const raw = query[key];
     return rows.some(row => row[key]) || (Array.isArray(raw) ? raw.includes(flags[key]) : raw === flags[key]);
   });
-  const categories = [...new Set(rows.map(row => row.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "az"));
+  const categories = [...new Set(rows.flatMap(row => [row.category, ...row.activities]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "az"));
   const fields: FilterField[] = [
     { key: "category", label: "Biznes kateqoriyaları", icon: "category", multiple: true, expandable: true,
       searchable: categories.length > 7, options: ["Hamısı", ...categories] },
@@ -44,7 +45,7 @@ function directoryConfig(rows: BusinessFacets[], query: BusinessQuery): FilterCo
 }
 
 export function matchesBusinessFilters(row: BusinessFacets, values: FilterValues) {
-  return (!values.category?.length || values.category.includes(row.category))
+  return (!values.category?.length || values.category.includes(row.category) || row.activities.some(title => values.category?.includes(title)))
     && flagKeys.every(key => !values[key]?.length || row[key]);
 }
 
