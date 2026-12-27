@@ -1,7 +1,6 @@
 import { webAddress } from "../web-address";
 import { bakuDate } from "./business-time";
 import type { ExtraRow, Picture } from "./business-form";
-import { businessPhoneNumber } from "./business-contact";
 
 export function pictureKey(picture: Picture) {
   const file = picture.file;
@@ -20,7 +19,6 @@ export function externalLink(value: string, video = false) {
 }
 
 export function sectionIssue(key: string, row: ExtraRow) {
-  if (key === "branches" && row.phone && !businessPhoneNumber(row.phone)) return "Filialın telefon nömrəsini yoxlayın.";
   if (key === "partners" && row.link && !externalLink(row.link)) return "Tərəfdaşın linki https:// ilə başlamalıdır.";
   if (key === "partners" && row.consent === false) return "Tərəfdaşın adını göstərmək üçün razılığını təsdiqləyin.";
   if (key === "team" && row.consent === false) return "Əməkdaşı göstərmək üçün razılığını təsdiqləyin.";

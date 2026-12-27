@@ -291,14 +291,10 @@ export function BusinessProfile({ setup, draftHome, draft = false, localProfile,
   const median = responseTime(business.response_stats);
   const hasContacts = Boolean(contacts.length || business.status === "active" || phones.length || phoneHref || hiddenPhone || business.address?.trim() || storefrontHref || socials.length || questions.length || hiddenChannels.length);
   const trust = profileTrust(business);
-  // A revealed branch number takes the place of its mask
   const rows: ProfileRows = draftRows ?? { ...business.page?.sections, team: undefined };
-  if (revealedContacts && rows.branches) rows.branches = rows.branches.map(row => ({ ...row,
-    phone: revealedContacts.phones.find(item => item.label === row.title)?.number ?? row.phone }));
   const birlik = isBirlik(business) || (local && localProfile === "birlik");
   const suggested = birlik ? "association" : defaultSector(business);
   const areas = selectedAreas(menuSettings, suggested);
-  const branchPhones = !revealedContacts && rows.branches?.some(row => row.phone_mask);
   const sector = sectorOf(areas[0]);
   const education = areas.some(area => sectorOf(area) === "education");
   const directory = offers?.contacts ?? emptyDirectory;
@@ -631,15 +627,14 @@ export function BusinessProfile({ setup, draftHome, draft = false, localProfile,
         </p>}
       </section>}
       {atHome && homeContent}
-      {atHome && <StorefrontView rows={rows} onPhone={hiddenPhone || branchPhones ? () => void loadPhone(false) : undefined} blocks={homeBlocks.visible} sections={sections} business={business}
+      {atHome && <StorefrontView rows={rows} blocks={homeBlocks.visible} sections={sections} business={business}
         intro={intro} featured={homeListings.featured} discounts={homeListings.discounts} catalogCount={catalog.length}
         groups={visibleGroups} portfolio={portfolio} partners={localPortfolio || undefined} reviews={trust.reviews}
         posts={posts} gallery={gallery} open={selectSection} preview={setPreview}/>}
       {currentLabel && isSection(active) && <section id={"business-" + active} className={styles.section}>
         <h2>{currentLabel}</h2>
         {active === "faq" ? <QuestionsPreview rows={rows.faq ?? []}/>
-          : <SectionList section={active} rows={rows[active] ?? []} onPhone={() => void loadPhone(false)} onImage={setCertificate}/>}
-        {active === "branches" && phoneError && <p role="alert">{phoneError}</p>}
+          : <SectionList section={active} rows={rows[active] ?? []} onImage={setCertificate}/>}
       </section>}
       {currentLabel && (active === "membership" || active === "events") && <section id={`business-${active}`} className={styles.section}>
         <h2>{currentLabel}</h2>

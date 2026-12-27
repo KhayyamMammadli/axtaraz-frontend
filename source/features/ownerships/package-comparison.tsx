@@ -20,7 +20,6 @@ function overview(plans: PackageQuote[]): ComparisonRow[] {
     { label: "Qalereya şəkli", values: plans.map(p => p.gallery || false) },
     { label: "Xidmət sayı", values: plans.map(p => p.count) },
     { label: "Funksiya sayı", values: plans.map(p => p.ids.size) },
-    { label: "Filial sayı", values: plans.map(p => p.branches || false) },
   ];
 }
 

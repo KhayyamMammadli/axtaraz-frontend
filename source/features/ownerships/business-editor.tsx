@@ -169,7 +169,7 @@ export function BusinessEditor({ initialPlan, initialPeriod, edit }: BusinessSel
   const rules = Object.fromEntries((Object.keys(sectionLimits) as SectionKey[]).map(key => {
     const saved = edit?.page.sections[key];
     const allowed = saved ? saved.allowed : has(sectionFeatures[key]);
-    const max = saved ? saved.max : key === "branches" ? Number(packageFeature(chosenPlan, "branches")?.value) || 0 : sectionLimits[key];
+    const max = saved ? saved.max : sectionLimits[key];
     return [key, { allowed, max }];
   })) as Record<SectionKey, SectionRule>;
   const allows = (key: SectionKey) => rules[key].allowed;
@@ -298,8 +298,6 @@ export function BusinessEditor({ initialPlan, initialPeriod, edit }: BusinessSel
   }
 
   function reviewIssue() {
-    if (allows("branches") && blocks.branches.length > Math.max(rules.branches.max, initial.blocks.branches.length))
-      return "Bu paketdə " + rules.branches.max + " filial göstərmək olar. Filial sayını azaldın və ya paketi dəyişin.";
     if (allows("works") && works.some(row => !validWork(row))) return "Portfolioda müştərini, razılığı, layihəni və görülən işi yoxlayın.";
     const issueRow = allows("faq") && questionIssue(blocks.faq);
     if (issueRow) return issueRow.message;

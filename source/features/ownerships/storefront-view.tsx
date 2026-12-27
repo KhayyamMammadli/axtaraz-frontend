@@ -23,7 +23,6 @@ const benefits = [
 
 type Props = {
   rows: ProfileRows;
-  onPhone?: () => void;
   blocks: MenuItem[];
   sections: MenuItem[];
   business: Ownership;
@@ -41,7 +40,7 @@ type Props = {
   preview: (image: string) => void;
 };
 
-export function StorefrontView({ rows, onPhone, blocks, sections, business, intro, featured, discounts, catalogCount, groups,
+export function StorefrontView({ rows, blocks, sections, business, intro, featured, discounts, catalogCount, groups,
   portfolio, partners, reviews, posts, gallery, open, preview }: Props) {
   const menu = new Map(sections.map(item => [item.id, item.label]));
   const target = menu.has("inventory") ? "inventory" : menu.has("catalog") ? "catalog" : menu.has("membership") ? "membership" : "inventory";
@@ -62,7 +61,7 @@ export function StorefrontView({ rows, onPhone, blocks, sections, business, intr
     }
     const items = rows[id as keyof ProfileRows];
     if (items?.length) return panel(id, "Hamısına bax", id === "faq" ? <QuestionsPreview rows={items.slice(0, 4)}/>
-      : <SectionList section={id as keyof ProfileRows} rows={items.slice(0, 3)} onPhone={onPhone}/>);
+      : <SectionList section={id as keyof ProfileRows} rows={items.slice(0, 3)}/>);
     switch (id) {
       case "intro": return panel("about", "Ətraflı", <p className={styles.intro}>{intro}</p>);
       case "featured": return panel(target, more + " (" + count + ")", <BusinessListingGrid items={featured} profileId={business.id}/>);

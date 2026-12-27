@@ -6,7 +6,6 @@ export function PackageMetrics({ plan }: { plan: PackageQuote }) {
   return <div className={styles.metrics}>
     <div><strong>{plan.ads || "—"}</strong>Elan limiti</div>
     <div><strong>{plan.gallery || "—"}</strong>Qalereya şəkli</div>
-    <div><strong>{plan.branches || "—"}</strong>Filial</div>
   </div>;
 }
 

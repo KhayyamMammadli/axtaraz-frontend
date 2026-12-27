@@ -8,7 +8,7 @@ import { profileTrust } from "./profile-trust";
 
 const page: BusinessPage = {
   features: ["reviews"], menu: { order: ["about"], hidden: ["gallery"] }, home: null, activity_areas: ["94"],
-  sections: { faq: [], videos: [], certificates: [], partners: [], branches: [], jobs: [], works: [], team: [{ title: "Ad", detail: "Vəzifə", note: "" }] },
+  sections: { faq: [], videos: [], certificates: [], partners: [], jobs: [], works: [], team: [{ title: "Ad", detail: "Vəzifə", note: "" }] },
   delivery_available: true, credit_available: false, reviews_enabled: true, profile_views: 4, products_views_sum: 6,
   rating_summary: { visible: false, threshold: 50, average: null, count: null, stars: null },
   reviews: [{ id: 3, stars: 4, text: "Yaxşı", author_name: "Ülvü", published_at: "2026-02-14", reply: "Təşəkkürlər", replied_at: null }],

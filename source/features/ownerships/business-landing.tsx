@@ -20,8 +20,7 @@ import styles from "./business-landing.module.css";
 
 const faqs = [
   ["Paketdəki xidmətləri dəyişə bilərəm?", "Hər paketin tərkibi sabitdir. Başqa imkanlar lazımdırsa, paketləri müqayisə edib uyğun olanı seçin."],
-  ["Filial nədir?", "Filial eyni biznesin ayrıca ünvanı, iş saatları və telefon nömrəsi olan məntəqəsidir. Paketdən asılı olaraq bir neçə filial göstərə bilərsiniz."],
-  ["Yazdığım məlumatlar nə vaxt görünür?", "Yeni biznes yoxlanandan sonra açılır. Sonra əlavə etdiyiniz suallar, sertifikatlar, komanda, filiallar və digər bölmələr də yoxlanandan sonra görünür. O vaxtadək səhifədə əvvəlki məlumat qalır."],
+  ["Yazdığım məlumatlar nə vaxt görünür?", "Yeni biznes yoxlanandan sonra açılır. Sonra əlavə etdiyiniz suallar, sertifikatlar, komanda və digər bölmələr də yoxlanandan sonra görünür. O vaxtadək səhifədə əvvəlki məlumat qalır."],
   ["Ulduzların orta qiyməti niyə dərhal görünmür?", "Hər qeydiyyatlı istifadəçi bir biznesə bir dəfə ulduz verə bilər. Orta qiymət ilk 50 səsdən sonra göstərilir."],
   ["Paketi uzun müddətə alsam, nə qədər qənaət edərəm?", "Seçilən müddətin ümumi qiymətini eyni paketi hər 30 gündən bir yeniləməyin dəyəri ilə müqayisə edirik. Ödəniş seçdiyiniz müddət üçün birdəfəlik edilir."],
   ["Paketimi necə dəyişə bilərəm?", "«Bizneslərim» bölməsində «Paketi dəyiş» seçin. Eyni paketi alsanız, müddət cari paketin sonuna əlavə olunur. Başqa paket seçsəniz, onun tam qiyməti ödənilir və yeni paket dərhal başlayır."],

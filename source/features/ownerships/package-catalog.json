@@ -48,20 +48,20 @@
   },
   {
    "slug": "pro",
-   "who": "Komandanızı, filiallarınızı və iş elanlarınızı göstərmək, səhifəni öz istəyinizlə düzmək istəyirsiniz.",
-   "goal": "Müştəri kiminlə işləyəcəyini və ən yaxın filialı görür. Siz ziyarətçilərin neçə faizinin əlaqə saxladığını bilirsiniz.",
-   "example": "Təlim mərkəzi müəllimlərini, iki filialını və boş iş yerlərini göstərir.",
+   "who": "Komandanızı və iş elanlarınızı göstərmək, səhifəni öz istəyinizlə düzmək istəyirsiniz.",
+   "goal": "Müştəri kiminlə işləyəcəyini görür. Siz ziyarətçilərin neçə faizinin əlaqə saxladığını bilirsiniz.",
+   "example": "Təlim mərkəzi müəllimlərini və boş iş yerlərini göstərir.",
    "examples": "Məsələn, təlim mərkəzləri, klinikalar, hüquq şirkətləri və komandası olan digər bizneslər.",
    "measure": "Hər 100 ziyarətçidən neçəsi əlaqə düyməsinə basır?",
-   "headline": "Komandanızı və filiallarınızı göstərin",
+   "headline": "Komandanızı göstərin",
    "highlights": [
     {
      "id": 36,
      "text": "Komanda, tərəfdaşlar, iş elanları"
     },
     {
-     "id": 55,
-     "text": "3 filiala qədər ünvan və telefon"
+     "id": 57,
+     "text": "Neçə ziyarətçinin əlaqə saxladığı"
     },
     {
      "id": 44,
@@ -96,7 +96,7 @@
    "slug": "premium",
    "who": "Yadda qalan qısa ünvan və daha çox görünmək istəyirsiniz.",
    "goal": "Müştəri səhifənizi adı ilə tapır, ana səhifədə və axtarışda sizi daha tez görür.",
-   "example": "Aptek şəbəkəsi aptekim.axtar.az ünvanını paylaşır və on filialını göstərir.",
+   "example": "Aptek şəbəkəsi aptekim.axtar.az ünvanını paylaşır.",
    "examples": "Məsələn, mağaza şəbəkələri, xidmət mərkəzləri və müştərilərinə qısa link göndərmək istəyən digər bizneslər.",
    "measure": "Qısa linklə səhifənizə neçə nəfər gəlir?",
    "headline": "Axtar.az-da qısa ünvanınız olsun",
@@ -110,27 +110,23 @@
      "text": "Ana səhifədə və axtarışda önə çıxmaq"
     },
     {
-     "id": 55,
-     "text": "10 filial, 100 qalereya şəkli"
+     "id": 9,
+     "text": "2500 elan, 100 qalereya şəkli"
     }
    ]
   },
   {
    "slug": "enterprise",
-   "who": "Çoxlu filialınız və minlərlə elanınız var.",
-   "goal": "Bütün filiallarınızı və məhsullarınızı bir səhifədə göstərirsiniz.",
-   "example": "Distribütor 25 filialını və bütün məhsullarını bir səhifədə toplayır.",
-   "examples": "Məsələn, distribütorlar, holdinqlər və filial şəbəkəsi olan digər şirkətlər.",
-   "measure": "Hansı filialın məlumatına daha çox baxılır?",
-   "headline": "Böyük şəbəkələr üçün",
+   "who": "Minlərlə elanınız var.",
+   "goal": "Bütün məhsullarınızı bir səhifədə göstərirsiniz.",
+   "example": "Distribütor bütün məhsullarını bir səhifədə toplayır.",
+   "examples": "Məsələn, distribütorlar, holdinqlər və çoxlu məhsulu olan digər şirkətlər.",
+   "measure": "Hansı məhsullara daha çox baxılır?",
+   "headline": "Böyük şirkətlər üçün",
    "highlights": [
     {
      "id": 9,
      "text": "5000 elana qədər"
-    },
-    {
-     "id": 55,
-     "text": "25 filiala qədər"
     },
     {
      "id": 69,
@@ -429,9 +425,9 @@
    "key": "jobs",
    "name": "İş elanları",
    "benefit": "İş axtaranlar boş yerləri və müraciət qaydasını səhifənizdə görürlər. Hər iş elanı ən çox 30 gün göstərilir.",
-   "example": "Restoran şəbəkəsi aşpaz və ofisiant vakansiyalarında filialı və növbəni göstərir.",
+   "example": "Restoran şəbəkəsi aşpaz və ofisiant vakansiyalarında iş yerini və növbəni göstərir.",
    "measure": "Hər vakansiyaya neçə uyğun namizəd müraciət edir?",
-   "when": "İşə qəbul edirsinizsə, xüsusilə filial və ya növbələr arasında fərq varsa."
+   "when": "İşə qəbul edirsinizsə, xüsusilə iş yerləri və ya növbələr arasında fərq varsa."
   },
   {
    "id": 43,
@@ -450,15 +446,6 @@
    "example": "Təlim mərkəzi qəbul dövründə kursları, dərslər başlayanda isə qrup cədvəlini yuxarı çəkir.",
    "measure": "Ziyarətçi əsas bölməyə neçə toxunuşla və neçə saniyədə çatır?",
    "when": "Mövsümdən asılı olaraq önə çıxarmaq istədiyiniz bölmə dəyişirsə."
-  },
-  {
-   "id": 55,
-   "key": "branches",
-   "name": "Filiallar",
-   "benefit": "Müştəri özünə yaxın filialın ünvanını, telefonunu və iş saatlarını tapır.",
-   "example": "Aptek şəbəkəsi gecə açıq olan filialları ayrıca göstərir. Müştəri özünə yaxın apteki seçir.",
-   "measure": "Yanlış filiala yönələn müraciətlərin sayı azalırmı?",
-   "when": "Bir neçə ünvanda fəaliyyət göstərirsinizsə."
   },
   {
    "id": 57,
@@ -530,16 +517,14 @@
    "direction": "Biznesimi təqdim etmək"
   },
   {
-   "name": "Ünvan və filiallar",
+   "name": "Ünvan və iş saatları",
    "ids": [
     10,
-    11,
-    55
+    11
    ],
    "direction": "Biznesimi təqdim etmək",
    "levels": {
-    "10": "Ünvan və iş saatları",
-    "55": "Bir neçə filial"
+    "10": "Ünvan və iş saatları"
    }
   },
   {

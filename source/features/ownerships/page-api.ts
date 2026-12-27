@@ -2,7 +2,7 @@ import { accountJson } from "@/features/auth/account-scope";
 import type { MenuSettings } from "./profile-menu";
 
 /** Sections the owner fills. Each one is opened by the package and is shown after the admin approves it. */
-export const pageSections = ["faq", "videos", "certificates", "partners", "team", "branches", "jobs", "works"] as const;
+export const pageSections = ["faq", "videos", "certificates", "partners", "team", "jobs", "works"] as const;
 export type SectionKey = typeof pageSections[number];
 export type PageRow = Record<string, string | boolean | null | undefined>;
 export type OwnerSection = {

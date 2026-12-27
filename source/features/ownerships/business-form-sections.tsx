@@ -42,7 +42,6 @@ export function FormSections({ value, onChange, photos, rules, states }: {
       return <details key={key} id={"extra-" + key}>
         <summary>{title} {rows.length > 0 && <small>{rows.length}</small>}<ChevronDown size={16}/></summary>
         <SectionState section={states?.[key]}/>
-        {key === "branches" && <p>{rows.length} / {max} filial · {full ? "Paket limiti dolub" : "Hər filial üçün ayrıca əlaqə nömrəsi yaza bilərsiniz."}</p>}
         {key === "jobs" && <p>Son gündən sonra iş elanı səhifədən özü çıxır. Müddət ən çox {jobDays} gündür.</p>}
         {rows.map((row, index) => {
           const update = (name: keyof ExtraRow, text: string | boolean) => onChange({ ...value,
@@ -51,8 +50,6 @@ export function FormSections({ value, onChange, photos, rules, states }: {
           return <div key={index} className={styles.row}>
             <label>{field} *<input value={row.title} maxLength={key === "team" ? 100 : 120} onChange={e => update("title", e.target.value)}/></label>
             <label>{detail} *<input value={row.detail} maxLength={key === "videos" ? 250 : key === "team" ? 100 : 180} onChange={e => update("detail", e.target.value)}/></label>
-            {key === "branches" && <label>Filialın telefonu<input inputMode="tel" type="tel" value={row.phone ?? ""} maxLength={22}
-              onChange={e => update("phone", e.target.value.replace(/[^+0-9 ()-]/g,""))}/></label>}
             {key === "partners" && <label>Saytın linki<input type="url" placeholder="https://" value={row.link ?? ""} maxLength={350} onChange={e => update("link", e.target.value)}/></label>}
             {key === "certificates" && <label>Verilmə tarixi<input type="date" value={row.date ?? ""} max={bakuDate()} onChange={e => update("date", e.target.value)}/></label>}
             {key === "jobs" && <>

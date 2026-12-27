@@ -13,14 +13,13 @@ export type Picture = { id: string; url: string; name: string; file?: File; uplo
 export type Pictures = Record<"logo" | "cover" | "gallery", Picture[]>;
 export type ExtraRow = {
   title: string; detail: string; note: string;
-  phone?: string; link?: string; end?: string; date?: string; salary?: string; consent?: boolean; image?: string;
+  link?: string; end?: string; date?: string; salary?: string; consent?: boolean; image?: string;
 };
 export const sectionLabels = {
   faq: ["Tez-tez verilən suallar", "Sual", "Cavab", ""],
   videos: ["Videolar", "Videonun adı", "YouTube və ya Vimeo linki", "Qısa təsvir"],
   certificates: ["Sertifikatlar", "Sənədin adı", "Verən qurum", "Əlavə məlumat"],
   team: ["Komanda", "Ad və soyad", "Vəzifə", "Haqqında"],
-  branches: ["Filiallar", "Filialın adı", "Ünvan", "İş saatları"],
   partners: ["Tərəfdaşlar", "Qurumun adı", "Əməkdaşlıq sahəsi", "Əlavə məlumat"],
   jobs: ["İş elanları", "Vəzifə", "İş yeri və qrafik", "İşin təsviri və müraciət qaydası"],
 } as const;
@@ -33,11 +32,11 @@ export const consentKeys: SectionKey[] = ["partners", "team", "works"];
 export const jobDays = 30;
 /** Feature of the package that opens a section */
 export const sectionFeatures: Record<SectionKey, string> = {
-  faq: "faq", videos: "videos", certificates: "certificates", partners: "partners", team: "team", branches: "branches", jobs: "jobs", works: "portfolio",
+  faq: "faq", videos: "videos", certificates: "certificates", partners: "partners", team: "team", jobs: "jobs", works: "portfolio",
 };
 export const sectionTitle = (key: SectionKey) => key === "works" ? "Portfolio" : sectionLabels[key][0];
 export type SectionRule = { allowed: boolean; max: number };
-export const sectionLimits: Record<SectionKey, number> = { faq: 30, videos: 20, certificates: 30, partners: 30, team: 50, branches: 25, jobs: 30, works: 50 };
+export const sectionLimits: Record<SectionKey, number> = { faq: 30, videos: 20, certificates: 30, partners: 30, team: 50, jobs: 30, works: 50 };
 
 export const networks = Object.keys(socialLabels) as Network[];
 export type FormData = Record<Network, string> & {
@@ -74,7 +73,7 @@ function existing(urls: (string | undefined | null)[] = [], files: (string | und
 }
 
 const text = (value: unknown) => typeof value === "string" ? value : "";
-const optional = ["phone", "link", "end", "date", "salary", "image"] as const;
+const optional = ["link", "end", "date", "salary", "image"] as const;
 function savedRow(row: PageRow): ExtraRow {
   return {
     title: text(row.title), detail: text(row.detail), note: text(row.note),

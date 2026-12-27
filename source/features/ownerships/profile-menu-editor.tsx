@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import {
-  BookOpen, Building2, CalendarDays, GraduationCap, Users, Ticket, Handshake, ChevronDown, ChevronUp, House, Images, Info, Layers,
+  BookOpen, CalendarDays, GraduationCap, Users, Ticket, Handshake, ChevronDown, ChevronUp, House, Images, Info, Layers,
   Video, FileBadge, BriefcaseBusiness, CircleHelp, Store, LockKeyhole, Percent, Phone, RotateCcw, SlidersHorizontal, Star,
 } from "lucide-react";
 import { changeAreas, selectedAreas, type Area } from "./sector-selection";
@@ -16,7 +16,7 @@ const icons: Record<string, typeof House> = {
   featured: Star, intro: Info, benefits: Handshake, upcoming: CalendarDays, inventory: Store, catalog: BookOpen, schedule: CalendarDays, trainers: GraduationCap, team: Users, membership: Handshake, events: Ticket,
   home: House, about: Info, portfolio: Layers, gallery: Images, discounts: Percent,
   videos: Video, certificates: FileBadge, partners: Handshake, jobs: BriefcaseBusiness, faq: CircleHelp,
-  ratings: Star, contact: Phone, posts: BookOpen, branches: Building2,
+  ratings: Star, contact: Phone, posts: BookOpen,
 };
 
 type Props = {

@@ -8,7 +8,7 @@ export type PackageFeature = {
 export type PackageService = { id: number; name: string; direction: string; members: PackageFeature[]; levels?: Partial<Record<string, string>> };
 
 /** Numbers shown on their own lines, not as a service */
-const capacities = new Set(["listings", "gallery", "support", "branches"]);
+const capacities = new Set(["listings", "gallery", "support"]);
 const promotion = "Öndə görünmək";
 const texts = new Map(catalog.plans.map(plan => [plan.slug, plan]));
 const known: PackageFeature[] = catalog.features;
@@ -70,7 +70,7 @@ export function packageQuotes(plans: BusinessPackage[], days: number) {
     return {
       source, id: source.id, slug: source.slug, name: source.title, notice: source.notice, tier, days, price, standardPrice,
       discount: Math.round((standardPrice - price) * 100 / standardPrice),
-      ads: number("listings"), gallery: number("gallery"), branches: number("branches"),
+      ads: number("listings"), gallery: number("gallery"),
       items, eligible, ids, lower, count: items.length, services,
       headline: text?.headline ?? source.title, highlights: text?.highlights ?? [],
       who: text?.who, goal: text?.goal, example: text?.example, examples: text?.examples, measure: text?.measure,
@@ -84,6 +84,6 @@ export function manat(amount: number) {
   return (Number.isInteger(amount) ? amount : amount.toFixed(2)) + " ₼";
 }
 
-export function capacityLabels(plan: Pick<PackageQuote, "ads" | "gallery" | "branches">) {
-  return [plan.ads && plan.ads + " elan", plan.gallery && plan.gallery + " qalereya şəkli", plan.branches && plan.branches + " filial"].filter(Boolean);
+export function capacityLabels(plan: Pick<PackageQuote, "ads" | "gallery">) {
+  return [plan.ads && plan.ads + " elan", plan.gallery && plan.gallery + " qalereya şəkli"].filter(Boolean);
 }

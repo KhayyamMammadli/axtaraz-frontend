@@ -22,7 +22,7 @@ export function profileTemplate(value?: string | null) {
 }
 
 // The public navigation stays stable across cover layouts. Generic businesses have a dedicated inventory tab.
-const profileOrder = ["home", "inventory", "catalog", "membership", "schedule", "trainers", "events", "team", "about", "portfolio", "gallery", "discounts", "ratings", "contact", "posts", "branches", "statistics"];
+const profileOrder = ["home", "inventory", "catalog", "membership", "schedule", "trainers", "events", "team", "about", "portfolio", "gallery", "discounts", "ratings", "contact", "posts", "statistics"];
 
 export function orderedSections<T extends { id: string }>(items: T[]) {
   const rank = (id: string) => id.startsWith("catalog-") ? profileOrder.indexOf("catalog") : profileOrder.includes(id) ? profileOrder.indexOf(id) : profileOrder.length;

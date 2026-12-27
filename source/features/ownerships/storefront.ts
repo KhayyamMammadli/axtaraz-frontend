@@ -45,7 +45,7 @@ export function storefrontSections(data: {
     ...row("videos"), ...row("partners"),
     { id: "ratings", label: "Müştəri rəyləri", available: data.reviews },
     { id: "posts", label: "Son bloqlar", available: data.posts },
-    ...row("faq"), ...row("branches"),
+    ...row("faq"),
     { id: "contact", label: "Əlaqə", available: data.contact },
   ].filter(item => item.available);
   return { available: sections, visible: arrangeMenu(sections, settings) };
