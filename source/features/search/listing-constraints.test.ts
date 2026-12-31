@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { combinedPrices, listingConstraints } from "./listing-constraints";
+import { combinedPrices, listingConstraints, withoutPrice } from "./listing-constraints";
 import { rankListings } from "./search-relevance";
 
 test("A typed price supplements explicit filters without consuming a model, a year or a size", () => {
@@ -66,4 +66,45 @@ test("A measured quantity must belong to the requested unit without relaxing the
     assert.equal(rankListings([row], hit).length, 1, hit);
     assert.equal(rankListings([row], miss).length, 0, miss);
   }
+});
+
+test("A price phrase is taken out of the words; numbers without a currency stay", () => {
+  for (const [typed, words] of [
+    ["150 -180 manatliq velosiped", "velosiped"],
+    ["150-180 manatlıq velosiped", "velosiped"],
+    ["150-150 manatliq velosiped", "velosiped"],
+    ["150 180 manat velosiped", "velosiped"],
+    ["velosiped 150-180 azn", "velosiped"],
+    ["velosiped 150 - 180 MANATLIQ", "velosiped"],
+    ["velosiped 150-180azn", "velosiped"],
+    ["150₼-180₼ velosiped", "velosiped"],
+    ["150 manatdan 180 manata qədər velosiped", "velosiped"],
+    ["150-dən 180-ə velosiped", "velosiped"],
+    ["150-dən 180-ə qədər velosiped", "velosiped"],
+    ["velosiped 200 manata qədər", "velosiped"],
+    ["200 manatdan ucuz velosiped", "velosiped"],
+    ["max 200 azn velosiped", "velosiped"],
+    ["200 manatlıq velosiped", "velosiped"],
+    ["1 500-2 000 azn noutbuk", "noutbuk"],
+    ["noutbuk 1 500-2 000 azn", "noutbuk"],
+    ["1 500 azn noutbuk", "noutbuk"],
+    ["1.500-2.000 manat noutbuk", "noutbuk"],
+    ["500-1 000 azn noutbuk", "noutbuk"],
+    ["2-3 min manat noutbuk", "noutbuk"],
+    ["2-3 min manatlıq noutbuk", "noutbuk"],
+    ["iphone 15 pro 1500 azn", "iphone 15 pro"],
+    ["iphone 15 1500 azn", "iphone 15"],
+    ["Flip 6 150-180 manat", "Flip 6"],
+    ["велосипед 150-180 манат", "велосипед"],
+    ["от 150 до 180 манат велосипед", "велосипед"],
+    ["180-150 manat velosiped", "velosiped"],
+    ["200 azn", "200 azn"],
+    ["2 otaqlı mənzil", "2 otaqlı mənzil"],
+    ["iphone 13 128 gb", "iphone 13 128 gb"],
+    ["manat sikkə 1992", "manat sikkə 1992"],
+    ["BMW 2010-2015", "BMW 2010-2015"],
+    ["BMW 2010-dan 2015-ə qədər", "BMW 2010-dan 2015-ə qədər"],
+    ["205/55 R16", "205/55 R16"],
+    ["Manatlı 5 dənə", "Manatlı 5 dənə"],
+  ]) assert.equal(withoutPrice(typed), words, typed);
 });

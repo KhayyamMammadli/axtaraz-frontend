@@ -14,6 +14,30 @@ const ceiling = new RegExp(String.raw`(?:^|\s)${number}\s*${currency}\s*-?(?:ad�
 const bound = new RegExp(String.raw`(?:^|\s)(maksimum|max|ən çox|en cox|minimum|ən az|en az|до|от)\s+${number}\s*${currency}${end}`, "iu");
 const amount = (digits: string, unit?: string) => Number(digits.replace(/[.,]/g, "")) * (unit ? 1000 : 1);
 
+// The price phrase is only taken out of the words, it is not a filter ("150-180 manatlıq velosiped" -> "velosiped").
+// Same rules as api.axtar.az / search.axtar.az QueryWords::withoutPrice: change all of them together.
+const plainNumber = String.raw`(?:\d{1,3}(?:[.,]\d{3})+|\d{1,9})(?:\s*(?:min|k|тыс\.?)(?!\p{L}))?`;
+const groupedNumber = String.raw`(?:\d{1,3}(?:[ .,]\d{3})+|\d{1,9})(?:\s*(?:min|k|тыс\.?)(?!\p{L}))?`;
+const money = "(?:azn|manat|₼|манат(?:а|ов)?)";
+const limitWord = String.raw`(?:(?:maksimum|max|ən çox|en cox|minimum|ən az|en az|до|от)\s+)?`;
+const before = String.raw`(?<![\p{L}\p{N}])`, after = String.raw`(?![\p{L}\p{N}])`;
+const priceEnding = String.raw`(?:\s*-?\s*(?:a?d[əe]k|[aə]?\s*q[əe]d[əe]r|a\s+kimi|aras[ıi](?:nda)?|l[ıiuü][qkğ]|лык|[aəe]|d[aəe]n(?:\s+(?:aşağı|asagi|ucuz|yuxarı|yuxari|baha|çox|cox|az))?))?`;
+const price = money + priceEnding + after;
+const year = String.raw`(?:19|20)\d{2}`;
+const pricePhrases: [RegExp, string][] = [
+  [String.raw`${before}(\d{1,3}) (\d{3}\s*[-–—~]\s*\d{1,3} \d{3}\s*${money})`, "$1$2"],
+  [String.raw`${before}${limitWord}${plainNumber}\s*${money}?\s*(?:[-–—~]|-?d[aəe]n(?!\p{L})|ilə|ile|до)\s*${groupedNumber}\s*${price}`, " "],
+  [String.raw`${before}(?!${year}\s*-?d[aəe]n\s+${year}(?!\d))${plainNumber}\s*-?d[aəe]n\s+${groupedNumber}\s*-?(?:a?d[əe]k|y?[aəe](?:\s*(?:q[əe]d[əe]r|kimi))?)${after}`, " "],
+  [String.raw`^\s*${plainNumber}\s+${plainNumber}\s*${price}`, " "],
+  [String.raw`${before}${limitWord}${plainNumber}\s*${price}`, " "],
+].map(([pattern, replacement]) => [new RegExp(pattern, "giu"), replacement]);
+
+export function withoutPrice(words: string) {
+  const text = pricePhrases.reduce((result, [pattern, replacement]) => result.replace(pattern, replacement), words)
+    .replace(/\s+/g, " ").trim();
+  return /[\p{L}\p{N}]/u.test(text) ? text : words;
+}
+
 // These districts have no independent city ID in the listing form.
 // Keep their names searchable in addresses and titles, including locative forms.
 const textRegions = new Set(["Abşeron", "Babək", "Kəngərli", "Sədərək"]);

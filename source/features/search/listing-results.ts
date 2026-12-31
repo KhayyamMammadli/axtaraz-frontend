@@ -3,7 +3,7 @@ import { cache } from "react";
 import { comparePrices, isJobCategory, priceMatchesRange } from "./price-range";
 import { mergePublishedListings } from "@/features/listings/merge-published";
 import { frontendInventory } from "./frontend-inventory";
-import { combinedPrices, listingConstraints } from "./listing-constraints";
+import { combinedPrices, listingConstraints, withoutPrice } from "./listing-constraints";
 import { listingQuery, orderListingMatches, rankListings } from "./search-relevance";
 import { withFieldLines } from "@/features/listings/form-attributes";
 import { hasDiscoveryFilters, withoutDiscoveryFilters, matchesDiscovery } from "./discovery-filters";
@@ -219,7 +219,7 @@ export async function getListingResults(
     if (Number(prices.priceFrom) > Number(prices.priceTo)) return { items: [], count: 0 };
     filters = { ...filters, ...prices };
   }
-  term = query.text;
+  term = withoutPrice(query.text);
   const hasCategoryIntent = filters.attrs?.property_intent?.length || filters.attrs?.transport_intent?.length;
   const adTypes = filters.adTypes ?? (query.type && !hasCategoryIntent ? [query.type] : undefined);
   const discovery = filters;

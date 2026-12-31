@@ -7,6 +7,7 @@ import { useHybridList } from "@/components/hybrid-list";
 import { listingBusinessId, toListing, type ListingProduct } from "@/features/listings/listing-row";
 import type { Listing } from "@/features/listings/data";
 import { RelaxSearch, RetrySearch } from "./search-feedback";
+import { withoutPrice } from "./listing-constraints";
 import { descriptionHit, listingQuery, orderListingMatches } from "./search-relevance";
 import { fetchSearchFacets, fetchSearchPage, type SearchRow } from "./browser-search";
 import type { SearchFacet, SearchFilters } from "./filter-params";
@@ -35,6 +36,8 @@ export function BrowserSearchResults({ term, filters, scope, cities, filterBar, 
   heading?: ReactNode;
 }) {
   const { text, type } = listingQuery(term);
+  // The typed words go to the api as they are (search logs), it takes the price phrase out by itself
+  const words = withoutPrice(text);
   const searchFilters: SearchFilters = filters.adTypes || !type ? filters : { ...filters, adTypes: [type] };
   const key = JSON.stringify([text, searchFilters]);
   const [state, setState] = useState<State>({ scope: key, items: [], total: 0, page: 0, lastPage: 1, status: "loading" });
@@ -56,9 +59,9 @@ export function BrowserSearchResults({ term, filters, scope, cities, filterBar, 
       } else if (product.ownership_id === null || (product.ownership_id === undefined && product.ownership === null)) {
         listing.sellerType = "individual";
       }
-      return { ...listing, searchExcerpt: descriptionHit(listing, text) };
+      return { ...listing, searchExcerpt: descriptionHit(listing, words) };
     });
-    return searchFilters.sortBy ? cards : orderListingMatches(cards, text);
+    return searchFilters.sortBy ? cards : orderListingMatches(cards, words);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, cities]);
 
