@@ -10,7 +10,7 @@ const page: BusinessPage = {
   features: ["reviews"], menu: { order: ["about"], hidden: ["gallery"] }, home: null, activity_areas: ["94"],
   sections: { faq: [], videos: [], certificates: [], partners: [], jobs: [], works: [], team: [{ title: "Ad", detail: "Vəzifə", note: "" }] },
   delivery_available: true, credit_available: false, reviews_enabled: true, profile_views: 4, products_views_sum: 6,
-  rating_summary: { visible: false, threshold: 50, average: null, count: null, stars: null },
+  rating_summary: { visible: false, average: null, count: 0, stars: null },
   reviews: [{ id: 3, stars: 4, text: "Yaxşı", author_name: "Ülvü", published_at: "2026-02-14", reply: "Təşəkkürlər", replied_at: null }],
 };
 const business = { id: 7, title: "Ad", status: "active", recommended: false, level: "simple", page } as Ownership;
@@ -25,9 +25,9 @@ test("team, reviews and views of the API page reach the profile", () => {
   assert.equal(withPage({ ...business, page: null }).public_team, undefined);
 });
 
-test("the average appears only when the API opens it", () => {
-  const summary = { visible: true, threshold: 50, average: 4.3, count: 50, stars: { 5: 50 } };
-  assert.equal(profileTrust(withPage({ ...business, page: { ...page, rating_summary: summary } })).rating?.average, 4.3);
+test("the average appears from the first approved rating", () => {
+  const summary = { visible: true, average: 4, count: 1, stars: { 4: 1 } };
+  assert.equal(profileTrust(withPage({ ...business, page: { ...page, rating_summary: summary } })).rating?.average, 4);
 });
 
 test("menu settings have defaults and ad link codes are checked", () => {

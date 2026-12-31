@@ -56,7 +56,7 @@ export type OwnerReview = {
 };
 export type OwnerReviews = {
   data: OwnerReview[]; allowed: boolean; can_reply: boolean;
-  summary: { visible: boolean; threshold: number; average: number | null; count: number | null; stars: Record<string, number> | null };
+  summary: { visible: boolean; average: number | null; count: number | null; stars: Record<string, number> | null };
   meta: { current_page: number; last_page: number; total: number };
 };
 export const loadOwnerReviews = (id: number, page: number, signal?: AbortSignal) =>

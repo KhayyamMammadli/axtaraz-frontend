@@ -1,0 +1,133 @@
+/* A shop window: striped awning on top, the page mockup standing on the floor. Never taller than 45% of the screen. */
+.promo {
+  --awning: 28px;
+  --floor: 30px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  height: min(45vh, 420px);
+  height: min(45svh, 420px);
+  margin: 16px 0 24px;
+  padding-top: var(--awning);
+  overflow: hidden;
+  border-radius: 24px;
+  background: linear-gradient(to top, #ffdce1 var(--floor), var(--brand-blush) var(--floor));
+}
+.promo::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--awning);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 28' preserveAspectRatio='none'%3E%3Cpath fill='%23fa3a4d' d='M0 0h28v16a14 12 0 0 1-28 0z'/%3E%3Cpath fill='%23fff' d='M28 0h28v16a14 12 0 0 1-28 0z'/%3E%3Cpath opacity='.05' d='M0 15h56v1a14 12 0 0 1-28 0a14 12 0 0 1-28 0z'/%3E%3Cpath fill='%23d1273c' d='M0 0h56v4H0z'/%3E%3C/svg%3E") 0 0 / 56px 100% round no-repeat;
+  filter: drop-shadow(0 5px 5px #7a1c2a26);
+}
+.text { align-self: center; padding: 0 0 var(--floor) 40px; }
+.text h1 { margin: 0; font-weight: 650; font-size: clamp(30px, 3.5vw, 44px); line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
+.text p { margin: 12px 0 0; max-width: 44ch; color: #535b6a; font-size: 16px; line-height: 1.45; text-wrap: pretty; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 18px; }
+.promo .actions > :is(a, button) { display: inline-flex; align-items: center; min-height: 46px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.promo .actions button { gap: 8px; padding: 0 22px; border-radius: 24px; background: var(--brand-logo); color: white; }
+.price { min-height: 20px; margin-top: 12px; color: #535b6a; font-size: 14px; line-height: 20px; }
+.price strong { color: var(--ink); font-weight: 650; }
+.window { container-type: size; display: grid; place-items: end; min-width: 0; min-height: 0; margin: 18px 18px 8px 0; }
+/* The 2:1 mockup as large as the window allows; the chips are placed relative to it */
+.stage { position: relative; width: min(100cqw, 200cqh); aspect-ratio: 2; }
+.stage img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.laptop { clip-path: polygon(0 0, 76.5% 0, 76.5% 91.875%, 82.4% 91.875%, 82.4% 100%, 0 100%); }
+.phone { clip-path: inset(0 0 8.2% 77.3% round 0 0 0 2.25% / 0 0 0 4.5%); }
+.event {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 8px 22px #4a142133;
+  color: #535b6a;
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.event > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--brand-logo); color: white; }
+.event strong { display: block; color: var(--ink); font-size: 13px; font-weight: 650; }
+.event:nth-of-type(1) { left: 1%; top: 20%; }
+.event:nth-of-type(2) { right: 0; top: 2%; }
+.event:nth-of-type(2) > span { background: #159a5b; }
+.event:nth-of-type(3) { left: 46%; top: 58%; }
+.event:nth-of-type(3) > div { color: #d98a00; }
+.event:nth-of-type(3) > span { background: #f0a818; }
+
+/* The shop opens once: the awning rolls down, the page comes up. Then only the awning, the phone and the chips keep moving. */
+@media (prefers-reduced-motion: no-preference) {
+  .promo::before { transform-origin: top; animation: unroll .7s cubic-bezier(.2,.9,.3,1) backwards, sway 3.6s .7s ease-in-out infinite alternate; }
+  .text > * { animation: rise .6s cubic-bezier(.2,.8,.3,1) backwards; }
+  .text > :nth-child(2) { animation-delay: .08s; }
+  .text > :nth-child(3) { animation-delay: .16s; }
+  .laptop { animation: rise .8s .15s cubic-bezier(.2,.8,.3,1) backwards; }
+  .phone { animation: rise .8s .4s cubic-bezier(.2,.8,.3,1) backwards, float 2.4s 1.2s ease-in-out infinite alternate; }
+  .event { animation: pop 9s 1.4s infinite both; }
+  .event:nth-of-type(2) { animation-delay: 4.4s; }
+  .event:nth-of-type(3) { animation-delay: 7.4s; }
+  .actions svg { animation: nudge 1.8s 1.5s ease-in-out infinite; }
+}
+@keyframes unroll { from { translate: 0 -100%; } }
+@keyframes sway { to { transform: scaleY(1.16); } }
+@keyframes rise { from { opacity: 0; translate: 0 28px; } }
+@keyframes float { to { transform: translateY(-3.5%); } }
+@keyframes nudge { 0%, 60%, 100% { transform: none; } 80% { transform: translateX(4px); } }
+@keyframes pop {
+  0% { opacity: 0; transform: translateY(14px) scale(.85); animation-timing-function: cubic-bezier(.2,1.5,.4,1); }
+  5%, 31% { opacity: 1; transform: none; }
+  36%, 100% { opacity: 0; transform: translateY(-8px) scale(.96); }
+}
+@media (hover: hover) {
+  .promo .actions button:not(:disabled):hover { background: var(--brand-dark); }
+  .actions a:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (max-width: 1000px) {
+  .text { padding-left: 28px; }
+}
+/* Low desktop windows: 45% leaves no room for the smaller lines */
+@media (min-width: 861px) and (max-height: 700px) {
+  .promo { --awning: 22px; --floor: 20px; }
+  .text h1 { font-size: 30px; }
+  .text p { margin-top: 8px; font-size: 14px; }
+  .actions { margin-top: 10px; }
+  .price { display: none; }
+}
+@media (min-width: 861px) and (max-height: 520px) {
+  .text p { display: none; }
+}
+@media (max-width: 860px) {
+  .promo {
+    --awning: 20px;
+    --floor: 20px;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    margin: 12px 0 18px;
+    border-radius: 18px;
+  }
+  .promo::before { background-size: 40px 100%; }
+  .text { padding: 14px 16px 0; text-align: center; }
+  .text h1 { font-size: clamp(22px, 6.6vw, 30px); }
+  .text p { margin: 6px auto 0; max-width: 38ch; font-size: 14px; line-height: 1.4; text-wrap: balance; }
+  .actions { justify-content: center; gap: 0 14px; margin-top: 10px; }
+  .promo .actions > :is(a, button) { min-height: 44px; font-size: 13px; }
+  .promo .actions button { padding: 0 16px; }
+  .price { display: none; }
+  .window { place-items: end center; margin: 8px 12px 6px; }
+  .event { gap: 7px; padding: 5px 10px 5px 5px; border-radius: 12px; font-size: 10px; }
+  .event > span { width: 24px; height: 24px; }
+  .event svg { width: 13px; }
+  .event strong { font-size: 11px; }
+}
+/* Small phones, then phones on their side */
+@media (max-width: 860px) and (max-height: 620px) {
+  .text p { display: none; }
+}
+@media (max-width: 860px) and (max-height: 440px) {
+  .promo { --awning: 14px; grid-template-rows: 1fr; }
+  .text { padding-block: 0; }
+  .actions { margin-top: 4px; }
+  .window { display: none; }
+}

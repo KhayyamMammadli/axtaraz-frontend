@@ -37,6 +37,8 @@ export type PaymentStart = { transaction: PaymentTransaction; quote: PaymentQuot
 
 export type BusinessPackage = {
   id: number; title: string; slug: string; level: string; parent_id: number | null; notice: string | null;
+  /** Set in the panel */
+  image?: string | null;
   prices: { days: number; price: string }[];
   features: { feature_id: number; key: string; title: string; value_type: "boolean" | "number" | "text"; value: string | null; explain: string | null; inherited: boolean }[];
 };

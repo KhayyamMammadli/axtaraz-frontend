@@ -11,7 +11,7 @@ import { previousPage } from "@/features/listings/previous-page";
 import { useBusinessPackages } from "@/features/payments/use-business-packages";
 import { BusinessDialog } from "./business-dialog";
 import { businessSelectionHref, type BusinessSelection } from "./business-landing-selection";
-import { PackageArtwork } from "./package-artwork";
+import { BusinessPromo } from "./business-promo";
 import { PackageChoices } from "./package-switcher";
 import { PackageComparison } from "./package-comparison";
 import { capacityLabels, manat, packagePeriods, packageQuotes } from "./package-match";
@@ -21,7 +21,7 @@ import styles from "./business-landing.module.css";
 const faqs = [
   ["Paketdəki xidmətləri dəyişə bilərəm?", "Hər paketin tərkibi sabitdir. Başqa imkanlar lazımdırsa, paketləri müqayisə edib uyğun olanı seçin."],
   ["Yazdığım məlumatlar nə vaxt görünür?", "Yeni biznes yoxlanandan sonra açılır. Sonra əlavə etdiyiniz suallar, sertifikatlar, komanda və digər bölmələr də yoxlanandan sonra görünür. O vaxtadək səhifədə əvvəlki məlumat qalır."],
-  ["Ulduzların orta qiyməti niyə dərhal görünmür?", "Hər qeydiyyatlı istifadəçi bir biznesə bir dəfə ulduz verə bilər. Orta qiymət ilk 50 səsdən sonra göstərilir."],
+  ["Ulduz və rəylər nə vaxt görünür?", "Hər qeydiyyatlı istifadəçi bir biznesə bir dəfə ulduz verə bilər. Ulduz və rəy yoxlanıb təsdiqlənən kimi səhifədə görünür və orta qiymətə daxil olur."],
   ["Paketi uzun müddətə alsam, nə qədər qənaət edərəm?", "Seçilən müddətin ümumi qiymətini eyni paketi hər 30 gündən bir yeniləməyin dəyəri ilə müqayisə edirik. Ödəniş seçdiyiniz müddət üçün birdəfəlik edilir."],
   ["Paketimi necə dəyişə bilərəm?", "«Bizneslərim» bölməsində «Paketi dəyiş» seçin. Eyni paketi alsanız, müddət cari paketin sonuna əlavə olunur. Başqa paket seçsəniz, onun tam qiyməti ödənilir və yeni paket dərhal başlayır."],
   ["Paket bitəndə məlumatlarım silinir?", "Xeyr. Paketə daxil olan bölmələr səhifədə gizlənir, yazdıqlarınız isə saxlanır. Paketi yeniləyəndə yenidən görünür."],
@@ -67,8 +67,6 @@ function Intro() {
         </li>)}
       </ol>
     </div>
-    <h1>Biznes səhifənizi yaradın</h1>
-    <p>Ayrıca sayt qurmadan, domen almadan səhifənizi öz saytınız kimi idarə edin.</p>
   </div>;
 }
 
@@ -94,13 +92,10 @@ export function BusinessLanding({ initialPlan, initialPeriod, initialComparing =
 
   return <div className={editor.editor + " page-shell " + styles.page} data-business-editor data-business-landing>
     <Intro/>
+    <BusinessPromo days={days} from={quotes.length ? Math.min(...quotes.map(plan => plan.price)) : undefined} onStart={chosen && start}/>
     {packages.loading ? <LoadingSpinner label="Paketlər yüklənir" size="page"/> : !chosen ? <p role="alert">
       {packages.error || "Hazırda paket yoxdur."} <button type="button" onClick={packages.retry}>Yenidən cəhd et</button>
     </p> : <>
-      <div className={styles.actions}>
-        <button type="button" className={styles.start} onClick={start}>Yeni biznes yerləşdir <ArrowRight size={16} aria-hidden/></button>
-        <Link prefetch={false} href="/account/businesses">Bizneslərim</Link>
-      </div>
       <div className={styles.toolbar}>
         <PackageChoices plan={chosen} quotes={quotes} select={plan => select(plan.slug, days)}
           days={days} periods={periods} onDays={next => select(chosen.slug, next)}
@@ -113,7 +108,7 @@ export function BusinessLanding({ initialPlan, initialPeriod, initialComparing =
         {quotes.map(plan => {
           const selected = plan.slug === chosen.slug;
           return <article key={plan.slug} className={styles.card} data-selected={selected}>
-            <div className={styles.art}><PackageArtwork tier={plan.slug}/></div>
+            {plan.source.image && <div className={styles.art}><img src={plan.source.image} alt="" width={112} height={100}/></div>}
             <h2><button type="button" aria-label={plan.name + " paketini seç"} aria-pressed={selected} onClick={() => select(plan.slug, days)}>
               <span>{selected && <Check size={15} strokeWidth={3}/>}</span>{plan.name}
             </button></h2>

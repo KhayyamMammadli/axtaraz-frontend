@@ -68,7 +68,7 @@ export function OwnerReviewsDialog({ business, onClose }: { business: { id: numb
     {!state ? !error && <p role="status">Rəylər yüklənir…</p> : !state.allowed ? <p>Rəylər bölməsi paketinizə daxil deyil və ya paket aktiv deyil. Plus və daha yuxarı paketlərdə açılır.</p> : <>
       <p className={styles.note}>{summary?.visible && summary.average != null
         ? `Orta qiymət ${summary.average.toLocaleString("az-AZ")} / 5 · ${summary.count} qiymət`
-        : `Ulduz statistikası ${summary?.threshold ?? 50} nəfər qiymət verəndən sonra görünəcək.`}</p>
+        : "Hələ təsdiqlənmiş qiymət yoxdur."}</p>
       {!state.data.length && <p>Hələ yazılı rəy yoxdur.</p>}
       {state.data.map(review => <article key={review.id} className={styles.item}>
         <header><strong>{review.author_name || "İstifadəçi"}</strong><Stars value={review.stars}/></header>

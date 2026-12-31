@@ -320,7 +320,7 @@
    "id": 22,
    "key": "reviews",
    "name": "Rəylər və ulduzlar",
-   "benefit": "Müştərilər sizi 1–5 ulduzla qiymətləndirir və rəy yazır. Rəylər yoxlanandan sonra görünür. Orta qiymət ilk 50 səsdən sonra göstərilir.",
+   "benefit": "Müştərilər sizi 1–5 ulduzla qiymətləndirir və rəy yazır. Ulduz və rəylər yoxlanandan sonra görünür və orta qiymətə daxil olur.",
    "example": "Diş klinikasının rəhbəri uzun gözləmə ilə bağlı rəyləri görür və qəbul saatları arasında daha çox vaxt ayırır.",
    "measure": "Eyni səbəbdən gələn mənfi rəylərin faizi növbəti ay azalırmı?",
    "when": "Müştəri etimadı satışda vacibdirsə və xidmət keyfiyyətini izləmək istəyirsinizsə."

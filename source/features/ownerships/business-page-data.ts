@@ -5,7 +5,7 @@ import type { SectionRow } from "./section-list";
 import { readMenu, type MenuSettings } from "./profile-menu";
 
 type SavedMenu = { order: string[]; hidden: string[]; picks?: string[] } | null;
-export type RatingSummary = { visible: boolean; threshold: number; average: number | null; count: number | null; stars: Record<string, number> | null };
+export type RatingSummary = { visible: boolean; average: number | null; count: number | null; stars: Record<string, number> | null };
 export type PublicReview = { id: number; stars: number; text: string; author_name: string | null; published_at: string | null; reply: string | null; replied_at: string | null };
 /** `page` of ownerships/{id}: only what the running package shows */
 export type BusinessPage = {

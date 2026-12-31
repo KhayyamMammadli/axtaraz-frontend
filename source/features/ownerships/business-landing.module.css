@@ -7,13 +7,10 @@
 .page :is(button, summary, a):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .page button { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; }
 .page button:disabled { opacity: .55; cursor: default; }
-.intro { text-align: center; }
 .nav { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); padding: 12px 0; }
 .back { width: 40px; height: 40px; display: grid; place-items: center; background: var(--soft); border-radius: 50%; flex: none; }
 .wordmark { display: flex; align-items: center; }
 .wordmark img { object-fit: contain; }
-.intro h1 { margin: 22px 0 6px; font-weight: 635; font-size: clamp(30px, 3vw, 38px); line-height: 1.16; letter-spacing: -.043em; text-wrap: balance; }
-.intro p { margin: 0 auto; max-width: 65ch; color: var(--secondary); font-size: 16px; line-height: 1.5; text-wrap: balance; }
 .footerLinks { display: flex; flex-wrap: wrap; column-gap: 24px; }
 .intro ol { padding: 0; margin: 0 0 0 auto; list-style: none; display: flex; align-items: center; }
 .intro ol li { display: flex; align-items: center; font-size: 13px; font-weight: 500; color: var(--secondary); gap: 7px; }
@@ -23,31 +20,6 @@
 .intro ol li[aria-current] span:first-child { background: var(--brand-logo); color: white; }
 .intro ol li span:last-child { display: none; }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0 18px;
-  margin-top: 14px;
-}
-.actions > :is(a,button) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 14px;
-  font-weight: 550;
-  color: var(--secondary);
-}
-.actions button.start {
-  padding: 0 20px;
-  border-radius: 24px;
-  gap: 8px;
-  background: var(--brand-logo);
-  color: white;
-  font-weight: 600;
-}
-.actions > :is(a,button:not(.start)):hover { text-decoration: underline; text-underline-offset: 4px; }
 .drafts a {
   display: flex;
   align-items: center;
@@ -90,7 +62,7 @@
 }
 
 .art { position: absolute; right: 5%; top: 12px; width: min(26%, 85px); pointer-events: none; }
-.art svg { display: block; width: 100%; filter: drop-shadow(0 6px 5px #25354c16); }
+.art img { display: block; width: 100%; height: auto; aspect-ratio: 1.12; object-fit: contain; filter: drop-shadow(0 6px 5px #25354c16); }
 .card h2 { margin: 0; font-size: 20px; letter-spacing: -.035em; font-weight: 630; }
 .card h2 button { display: flex; align-items: center; gap: 10px; letter-spacing: inherit; }
 .card h2 button::after { position: absolute; inset: 0; content: ""; border-radius: 20px; }
@@ -130,16 +102,11 @@
   .page[data-business-landing] { max-width: 560px; padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
   .nav { gap: 10px; padding: 10px 0; }
   .wordmark { display: none; }
-  .intro h1 { font-size: clamp(23px, 6.55vw, 29px); margin: 16px auto 5px; }
-  .intro p { font-size: 14px; line-height: 1.43; max-width: 38ch; }
   .intro ol { flex: 1; min-width: 0; justify-content: space-between; }
   .intro ol li { font-size: clamp(10px, 3vw, 12px); gap: 4px; }
   .intro ol li + li { flex: 1; }
   .intro ol li + li::before { flex: 1; width: auto; margin: 0 2px; }
   .intro ol li span:first-child { width: 20px; height: 20px; }
-  .actions { margin-top: 10px; gap: 0 14px; }
-  .actions > :is(a,button) { font-size: 13px; }
-  .actions button.start { padding: 0 15px; }
   .card[data-selected=false] { display: none; }
   .card { padding: 19px 21px; }
   .card h2 { font-size: 19px; min-height: 32px; display: flex; align-items: center; }

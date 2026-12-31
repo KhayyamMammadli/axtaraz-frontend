@@ -10,11 +10,11 @@ import styles from "./business-profile.module.css";
 
 const count = (value: number) => value.toLocaleString("az-AZ");
 
-/** Average and distribution of the stars. The API sends them only after enough people have voted. */
+/** Average and distribution of the stars. The API counts only the approved ones. */
 export function RatingOverview({ summary }: { summary?: RatingSummary | null }) {
   if (!summary) return null;
   if (!summary.visible || summary.average == null || !summary.count) {
-    return <p className={panel.empty}>Ulduz statistikası {summary.threshold} nəfər qiymət verəndən sonra görünəcək.</p>;
+    return <p className={panel.empty}>Hələ qiymət yoxdur.</p>;
   }
   const total = summary.count;
   return <div className={panel.overview}>

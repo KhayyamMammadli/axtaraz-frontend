@@ -8,10 +8,10 @@ import { loadMyReview, removeMyReview, saveMyReview, type MyReview } from "./pag
 import styles from "./review-panel.module.css";
 
 const states = {
-  none: "Ulduzunuz qeydə alınıb.",
-  pending: "Ulduzunuz qeydə alınıb. Rəyiniz yoxlanandan sonra görünəcək.",
-  approved: "Rəyiniz səhifədə görünür.",
-  rejected: "Rəyiniz təsdiqlənmədi.",
+  none: "Qiymətiniz yoxlanandan sonra görünəcək.",
+  pending: "Qiymətiniz yoxlanandan sonra görünəcək.",
+  approved: "Qiymətiniz təsdiqlənib və hesablanır.",
+  rejected: "Qiymətiniz təsdiqlənmədi.",
 };
 
 export function Stars({ value }: { value: number }) {
@@ -90,7 +90,7 @@ function ReviewEditor({ id }: { id: number }) {
         <textarea maxLength={1500} rows={4} placeholder="Bu bizneslə təcrübəniz necə oldu?" value={text}
           onChange={event => setText(event.target.value)}/>
       </label>
-      <small>Yazılı rəy yoxlanandan sonra görünür.</small>
+      <small>Ulduz və rəy yoxlanandan sonra görünür.</small>
       <div className={styles.controls}>
         <button type="submit" className={styles.write} disabled={busy || !valid}>{busy ? "Göndərilir…" : "Göndər"}</button>
         <button type="button" className={styles.cancel} disabled={busy} onClick={() => show(saved)}>Ləğv et</button>
