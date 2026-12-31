@@ -79,7 +79,9 @@ export function HomeListings({ initial, newest, initialTab, banner, numberPrevie
    setPending(true);
    setError("");
    try {
-     const response = await fetch(`/api/home-feed?tab=${target}&page=${page}`, { signal: controller.signal });
+     // The next pages of a random tab continue the order of its first page
+     const seed = target !== "latest" && page > 1 && group?.seed ? `&seed=${group.seed}` : "";
+     const response = await fetch(`/api/home-feed?tab=${target}&page=${page}${seed}`, { signal: controller.signal });
      const payload = await response.json();
      if (!response.ok || !Array.isArray(payload.items) || payload.page !== page) throw new Error();
      if (controller.signal.aborted) return;

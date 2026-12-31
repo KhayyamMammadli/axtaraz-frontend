@@ -35,14 +35,15 @@ test("cold start uses follows, saved categories refine the result and other sell
   })), [2]);
 });
 
-test("new followed ads enter only recommended, one per business with other results between them", () => {
-  const source = feed([ad(1, 25), ad(2, 25), ad(3, 25), ad(4, 25), ad(5, 25)], 1, 2);
-  const latest = feed([ad(8), ad(9, 7), ad(10, 6, "32")]);
+test("new followed ads enter only recommended, one per business, at the place of their date", () => {
+  const source = feed([ad(20, 25), ad(18, 25), ad(16, 25)], 1, 2);
+  const latest = feed([ad(21, 25), ad(19), ad(12, 7), ad(10, 6, "32")]);
   const result = priorityFeed("recommended", source, latest, [], interests);
-  assert.deepEqual(ids(result.items), [8, 1, 2, 3, 9, 4, 5]);
+  // 12 is older than the last loaded ad: it waits for the next page
+  assert.deepEqual(ids(result.items), [20, 19, 18, 16]);
   assert.deepEqual(result.next, { tab: "recommended", page: 2 });
-  const more = appendPage(source, feed([ad(8), ad(11, 25)], 2, 2));
-  assert.deepEqual(ids(priorityFeed("recommended", more, latest, [], interests).items), [8, 1, 2, 3, 9, 4, 5, 11, 10]);
+  const more = appendPage(source, feed([ad(14, 25), ad(11, 25)], 2, 2));
+  assert.deepEqual(ids(priorityFeed("recommended", more, latest, [], interests).items), [20, 19, 18, 16, 14, 12, 11, 21, 10]);
   for (const tab of ["premium", "sale", "latest", "vip", "urgent"] as const) {
     assert.deepEqual(priorityFeed(tab, source, latest, [], interests), priorityFeed(tab, source, latest));
   }
