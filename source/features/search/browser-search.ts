@@ -1,5 +1,6 @@
 "use client";
 
+import type { AdType } from "@/features/listings/ad-types";
 import { publicEndpoints } from "@/features/public-endpoints";
 import { filterParams, type SearchFacet, type SearchFilters } from "./filter-params";
 
@@ -18,7 +19,7 @@ async function searchGet<T>(service: "api" | "search", path: string, params: URL
 
 type Suggestion = { id: number; title: string; highlight: string };
 export type Suggestions = {
-  items: { id: number; slug?: string; title: string; highlight: string; price: number | string | null; image: string; category: string }[];
+  items: { id: number; slug?: string; title: string; highlight: string; price: number | string | null; image: string; category: string; adType?: AdType }[];
   references: Suggestion[];
   categories: Suggestion[];
 };
@@ -39,6 +40,7 @@ export async function fetchSuggestions(query: string, signal?: AbortSignal): Pro
     price: typeof item.price === "number" || typeof item.price === "string" ? item.price : null,
     image: typeof item.image === "string" ? item.image : "",
     category: (item.category as { title?: string } | null)?.title ?? "",
+    adType: (["offer", "wanted", "lost"] as const).find(type => type === item.ad_type),
   }));
   const words = (value: unknown, limit: number) => list(value)
     .map(item => ({ id: Number(item.id), title: String(item.title ?? "").trim(), highlight: String(item.highlight_title ?? item.title ?? "") }))

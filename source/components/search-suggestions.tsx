@@ -13,15 +13,16 @@ import { categoryScopeIds, flattenCategories } from "@/features/listings/catalog
 import { loadCatalog, type CatalogCategory } from "./catalog-panel-data";
 import { useSearchDirectory } from "./search-directory";
 import { queryIntent } from "@/features/search/category-intent";
-import { listingConstraints } from "@/features/search/listing-constraints";
+import { listingConstraints, withoutPrice } from "@/features/search/listing-constraints";
 import { listingScorer, searchWords, topSuggestions } from "@/features/search/search-relevance";
 import { SearchMark } from "./search-mark";
+import type { AdType } from "@/features/listings/ad-types";
 import { fetchSuggestions } from "@/features/search/browser-search";
 import styles from "./search-discovery.module.css";
 
 type Suggestion = { id: number; title: string };
 type Suggestions = {
-  items: (Suggestion & { slug?: string; price: number | string | null; image: string; category: string })[];
+  items: (Suggestion & { slug?: string; price: number | string | null; image: string; category: string; adType?: AdType })[];
   references: Suggestion[];
   categories: Suggestion[];
 };
@@ -163,14 +164,15 @@ export function SearchSuggestions({ id, query, categoryId, categoryTitle, search
   }, [loadedCatalog, categoryId, globalDirectory, hasQuery]);
   const preview = useListingCategoryScope()?.preview;
   const { text, type, locations, from, to } = useMemo(() => listingConstraints(word), [word]);
-  const constrained = locations.length > 0 || from !== undefined || to !== undefined;
+  // A typed price is only taken out of the words (the api does the same), it does not hide the hints
+  const constrained = locations.length > 0;
   const current = new URLSearchParams(searchHref("").split("?")[1]);
   const scoped = [...current.keys()].some(key => !["title", "category", "sort"].includes(key));
   // Scoped rows have already passed the page's predicates. Never substitute global matches.
   const pageDirectory = categoryId && preview?.scope === previewScope(current) ? preview : undefined;
   const directory = scoped ? pageDirectory
     : categoryId && !globalDirectory?.complete ? pageDirectory ?? globalDirectory : globalDirectory;
-  const score = useMemo(() => listingScorer(text), [text]);
+  const score = useMemo(() => listingScorer(withoutPrice(text)), [text]);
   const local = useMemo(() => {
     if (word.length < 2 || !directory) return [];
     const allowed = categoryScopeIds(catalog, Number(categoryId));
@@ -227,12 +229,11 @@ export function SearchSuggestions({ id, query, categoryId, categoryTitle, search
       return { title: item.title, href: `/full-search?${params}` };
     }),
   ];
-  // The remote suggestions API has no guaranteed ad type. Never guess on an explicit intent.
-  const remote = constrained || type || directory?.complete ? [] : (live?.items ?? []).map(item => ({
-    ...item, rank: score(item), sample: false,
-  })).filter(item => item.rank > 0);
-  const provisional = pending && !local.length && !type ? (result?.data?.items ?? [])
-    .map(item => ({ ...item, rank: score(item), sample: false })).filter(item => item.rank > 0) : [];
+  // "itib", "satılır", "alıram": only the ads of that type
+  const ranked = (items: Suggestions["items"]) => items.filter(item => !type || item.adType === type)
+    .map(item => ({ ...item, rank: score(item), sample: false })).filter(item => item.rank > 0);
+  const remote = constrained || directory?.complete ? [] : ranked(live?.items ?? []);
+  const provisional = pending && !local.length ? ranked(result?.data?.items ?? []) : [];
   const products = topSuggestions([...local.slice(0, 4), ...remote, ...provisional]);
   const knownCount = directory?.complete && !scoped && !categoryId && word.length >= 2 ? local.length : undefined;
   const searchUrl = searchHref(word);
