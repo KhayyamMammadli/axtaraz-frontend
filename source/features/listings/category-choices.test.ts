@@ -88,7 +88,7 @@ test("a topic survives draft recovery, publication payload, search and edit with
     const values = listingEditorValues(editorDraft(draft), "offer", []);
     const result = listingPayload(values, {
       traceId: "test", images: ["photo"], normalizedPrice: "10",
-      videoValue: { video: null, autoplay: false, busy: false, removed: false },
+      videoValue: { video: null, busy: false, removed: false },
     });
     assert.equal(result.category_id, id);
     assert.deepEqual(readPostingTopic(String(id), result.description), { topic: key, description: draft.data.description });

@@ -50,3 +50,9 @@
 .option.selected:has(.art) { background: var(--brand-blush); }
 .option.selected:has(.art) > svg { color: var(--brand-logo); }
 .trigger:has(.art) { padding-block: 6px; }
+
+.list:first-child { margin-top: 0; }
+.list:focus-visible { outline: none; }
+.list:focus-visible .active { outline: 2px solid var(--brand-logo); outline-offset: -2px; }
+
+.menuTitle { padding: 7px 11px 2px; color: #586375; font-size: 13px; font-weight: 550; }

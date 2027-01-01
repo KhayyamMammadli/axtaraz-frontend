@@ -1,26 +1,38 @@
-.picker {
-  border:0; margin:0; padding:0; min-width:0; container-type:inline-size;
-}
-.picker legend { padding:0; margin:0 0 15px; font-size:17px; font-weight:600; line-height:1.4; }
-.options { display:grid; gap:9px; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.picker { border:0; margin:0; padding:0; min-width:0; container-type:inline-size; }
+.picker legend { padding:0; margin:0 0 5px; font-size:16px; font-weight:500; line-height:1.5; }
+.context { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; color:#596273; font-size:13px; line-height:1.5; }
+.context strong { color:var(--ink); font-weight:500; overflow-wrap:anywhere; }
+.context button { border:0; background:none; color:var(--brand-text); font:inherit; cursor:pointer; }
+.days { margin:14px 0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); padding:3px; border-radius:14px; background:#f4f5f7; }
+.days button { background:none; border:0; border-radius:11px; color:#515968; font:inherit; font-size:14px; font-weight:500; min-height:42px; padding:0 2px; cursor:pointer; }
+.days button[aria-pressed=true] { background:white; color:var(--ink); box-shadow:0 1px 4px #1118271a; }
+.options { display:grid; gap:7px; font-variant-numeric:tabular-nums; }
 .picker .options .option {
-  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
-  gap:7px; min-height:84px; border-radius:14px; border:1px solid var(--line); padding:10px 3px;
-  font-size:14px; font-weight:550; color:var(--ink); cursor:pointer; background:white;
+  position:relative; display:grid; grid-template-columns:21px minmax(0,1fr) auto 17px; align-items:center; gap:3px 9px; min-height:52px;
+  border-radius:14px; border:1px solid var(--line); padding:8px 13px;
+  font-size:15px; font-weight:450; color:var(--ink); cursor:pointer; background:white;
 }
-.picker .option input[type=radio] {
-  position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer;
-}
-.option>span { display:grid; place-items:center; height:23px; color:#667185; }
-.option>span :global(.listing-service-icon) { font-size:21px; }
-.option i { position:absolute; right:7px; top:7px; border:1px solid #cbd1da; width:16px; height:16px; border-radius:50%; display:grid; place-items:center; }
+.picker .option input[type=radio] { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+.option>span[aria-hidden] { display:grid; place-items:center; width:21px; color:#667185; }
+.option>span :global(.listing-service-icon) { font-size:19px; }
+.option .name { font:inherit; color:inherit; }
+.option .benefit { grid-column:2/-1; white-space:pre-line; font-size:12.5px; font-weight:400; color:#555f70; line-height:1.4; text-wrap:pretty; }
+.option strong { margin-left:auto; font-weight:550; white-space:nowrap; }
+.option del { color:#677080; font-size:13px; font-weight:400; margin-right:8px; }
+.option i { border:1px solid #b7bfcb; width:17px; height:17px; border-radius:50%; display:grid; place-items:center; flex:none; }
 .picker .option:has(:checked) { background:var(--brand-blush); border-color:var(--brand); }
 .option:has(:checked) i { color:white; background:var(--brand); border-color:var(--brand); }
-.option:has(:focus-visible) { outline:2px solid var(--ink); outline-offset:2px; }
+.option:has(:focus-visible),.days button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
 .picker p { margin:12px 0 0; font-size:13px; line-height:1.55; color:#596273; }
-@container (max-width:440px) {
-  .options { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .picker .options .option { flex-direction:row; padding:8px 10px; min-height:52px; justify-content:flex-start; font-size:13px; }
-  .option i { position:static; margin-left:auto; flex:none; }
+
+@container (max-width:360px) {
+  .picker .options .option { padding:8px 10px; gap:3px 7px; font-size:14px; }
+  .days button { font-size:13px; }
+  .option .benefit { font-size:12px; }
 }
-.picker p small { display:block; margin-top:6px; font-size:12px; }
+@container (max-width:290px) {
+  .option del { display:block; margin:0; text-align:right; font-size:12px; }
+  .days button { font-size:12px; }
+}
+.picker .option:has(:disabled) { color:var(--muted); background:var(--soft); }
+.picker .option input:disabled { cursor:not-allowed; }

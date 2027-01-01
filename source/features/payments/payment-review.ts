@@ -1,5 +1,5 @@
 import { checkedCredit } from "./ad-credit";
-import type { PaymentQuote, PaymentStart, PaymentTransaction } from "./api";
+import type { PaymentRequest, PaymentQuote, PaymentStart, PaymentTransaction } from "./api";
 import { currentBalance, loadAccountBusiness } from "../ownerships/business-plans";
 
 const bakuTime = new Intl.DateTimeFormat("az-AZ", {
@@ -40,9 +40,15 @@ export function gatewayDestination(value: string | null, origin: string) {
   }
 }
 
-export function checkedQuote(quote: PaymentQuote, purpose: string) {
+export function checkedQuote(quote: PaymentQuote, expected: string | PaymentRequest) {
+  const purpose = typeof expected === "string" ? expected : expected.purpose;
+  if (typeof expected !== "string" && expected.purpose === "announcement_service" &&
+      (quote?.item_id !== expected.product_id || quote.service_id !== expected.item_type_id)) {
+    throw new Error("Elan və ya reklam xidməti uyğun gəlmir. Seçimi yenidən yoxlayın.");
+  }
   if (!quote || quote.purpose !== purpose || quote.currency !== "AZN" ||
       typeof quote.amount_azn !== "string" || !/^\d+(?:\.\d{1,2})?$/.test(quote.amount_azn) ||
+      !Number.isSafeInteger(quote.amount) || quote.amount < 0 || Math.round(Number(quote.amount_azn) * 100) !== quote.amount ||
       (quote.purchase_blocked !== undefined && typeof quote.purchase_blocked !== "boolean") ||
       !quote.service_title || !quote.item_title || !Number.isSafeInteger(quote.days) || quote.days < 0) {
     throw new Error("Ödəniş məlumatları natamamdır. Seçimi yenidən yoxlayın.");
@@ -71,10 +77,21 @@ export function checkedQuote(quote: PaymentQuote, purpose: string) {
   };
 }
 
+// Compare the price of the service before the advertising balance is spent.
+// A zero cash payment does not imply a free service.
+export function promotionDifference(review: { credit?: ReturnType<typeof checkedCredit>; amountAzn: string; promo?: { originalAzn: string } }, estimate: number) {
+  const confirmed = review.credit ? review.credit.tariff - review.credit.discount
+    : Math.round(Number(review.promo?.originalAzn ?? review.amountAzn) * 100);
+  const expected = Math.round(estimate * 100);
+  return confirmed === expected ? undefined : { confirmed: confirmed / 100, higher: confirmed > expected };
+}
+
 export function checkTransaction(transaction: PaymentTransaction, expected: PaymentStart) {
   const { quote } = expected;
   if (!transaction?.transaction_id || transaction.transaction_id !== expected.transaction.transaction_id ||
       transaction.purpose !== quote.purpose || transaction.keyword !== quote.keyword ||
+      (quote.item_id !== undefined && transaction.item_id !== quote.item_id) ||
+      (quote.service_id !== undefined && transaction.service_id !== quote.service_id) ||
       transaction.currency !== quote.currency ||
       transaction.days !== quote.days || transaction.amount !== quote.amount ||
       typeof transaction.amount_azn !== "string" || Number(transaction.amount_azn) !== Number(quote.amount_azn)) {

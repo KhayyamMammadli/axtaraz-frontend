@@ -1,3 +1,4 @@
+export const minTempImageBytes = 3 * 1024;
 export const maxTempImageBytes = 10 * 1024 * 1024;
 // Leave space for multipart headers under the upload server's 1 MiB request limit.
 export const maxTempUploadBytes = 1000 * 1024;

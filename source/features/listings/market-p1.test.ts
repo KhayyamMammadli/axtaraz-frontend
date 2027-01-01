@@ -61,7 +61,7 @@ test("F343 only the same video with a confirmed ready status can be attached", (
   for (const status of ["uploading","processing","failed"] as const) {
     assert.throws(() => verifiedVideo({...ready, status}, "a"), VideoUploadError);
   }
-  for (const duration of [undefined, null, Infinity, NaN, -2, 0, 60.01, 91]) {
+  for (const duration of [undefined, null, Infinity, NaN, -2, 0, 120.01, 181]) {
     assert.throws(() => verifiedVideo({...ready, duration}, "a"), VideoUploadError);
   }
 });

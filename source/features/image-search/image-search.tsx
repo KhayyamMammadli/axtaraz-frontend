@@ -1,5 +1,6 @@
 "use client";
 
+import { ImagePicker } from "@/features/uploads/image-picker";
 import { SearchMark } from "@/components/search-mark";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -20,7 +21,7 @@ export function ImageSearch({ onOpen, triggerClassName = "", searchFilters, cate
   const router = useRouter();
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const [choosing, setChoosing] = useState(false);
   const search = useRef<AbortController | null>(null);
   const [preview, setPreview] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -46,6 +47,7 @@ export function ImageSearch({ onOpen, triggerClassName = "", searchFilters, cate
     try {
       await image.decode();
       if (selected !== version.current) { URL.revokeObjectURL(candidate); return; }
+      setChoosing(false);
       setFile(file);
       setPreview(candidate);
       setCrop(fullCrop);
@@ -85,6 +87,7 @@ export function ImageSearch({ onOpen, triggerClassName = "", searchFilters, cate
     setAllCategories(false);
     search.current?.abort();
     setPending(false);
+    setChoosing(false);
     setPreview("");
     setFile(null);
     setCrop(fullCrop);
@@ -103,12 +106,7 @@ export function ImageSearch({ onOpen, triggerClassName = "", searchFilters, cate
           <h2 id={titleId}>Şəkillə axtar</h2>
           <button type="button" aria-label="Bağla" onClick={() => dialog.current?.close()}><X size={21}/></button>
         </header>
-        <input ref={input} type="file" accept="image/*" hidden onChange={event => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          select(file);
-        }}/>
-        {preview ? <>
+        {preview && !choosing ? <>
           <div className={styles.scanArea}>
             <CropEditor key={preview} src={preview} crop={crop} onChange={setCrop}
               disabled={pending} onError={() => { clear(); setError("Şəkil açılmadı. Başqa bir şəkil seç."); }}/>
@@ -123,19 +121,22 @@ export function ImageSearch({ onOpen, triggerClassName = "", searchFilters, cate
             {categoryTitle} ilə məhdudlaşmadan bütün kateqoriyalarda axtar
           </label>}
           <div className={styles.cropActions}>
-            <button type="button" className={styles.secondary} disabled={pending} onClick={() => input.current?.click()}><ImagePlus size={17}/> Başqa şəkil</button>
+            <button type="button" className={styles.secondary} disabled={pending} onClick={() => { setError(""); setChoosing(true); }}><ImagePlus size={17}/> Başqa şəkil</button>
             <button type="button" className={styles.secondary} disabled={pending || isFullCrop(crop)}
               onClick={() => setCrop(fullCrop)}><RotateCcw size={16}/> Bütün şəkil</button>
             <button type="button" className={styles.primary} disabled={pending || decoding} onClick={() => void runSearch()}>
               <SearchMark size={17}/> {isFullCrop(crop) ? "Şəkillə axtar" : "Seçilən hissəni axtar"}
             </button>
           </div>
-        </> : <button type="button" className={styles.upload} onClick={() => input.current?.click()}
-          onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; }}
-          onDrop={event => { event.preventDefault(); select(event.dataTransfer.files[0]); }}>
-          <ImagePlus size={26} aria-hidden="true"/>
-          <span><strong>Şəkil seç</strong><small>və ya şəkli bura sürüklə · JPG, PNG, WebP · 20 MB-dək</small></span>
-        </button>}
+        </> : <>
+          <ImagePicker accept="image/*" hint="JPG, PNG, WebP · 20 MB-dək" onSelect={files => void select(files[0])}/>
+          {preview && <button type="button" className={styles.backToPhoto} onClick={() => {
+            version.current++;
+            setChoosing(false);
+            setDecoding(false);
+            setError("");
+          }}>Əvvəlki şəklə qayıt</button>}
+        </>}
         {decoding && <p role="status" className={styles.tip}>Şəkil hazırlanır…</p>}
         {error && <p className={styles.error} role="alert">{error}</p>}
       </div>

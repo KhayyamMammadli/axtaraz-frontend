@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type PaymentQuote, type PaymentStart } from "./api";
 import { beginPayment, paymentAttemptKey, unresolvedAttempt } from "./payment-attempt";
-import { paidPackageBalance, extensionNotice, checkedQuote, checkTransaction, gatewayDestination, paymentPath, paymentTime } from "./payment-review";
+import { promotionDifference, paidPackageBalance, extensionNotice, checkedQuote, checkTransaction, gatewayDestination, paymentPath, paymentTime } from "./payment-review";
 
 const origin = "https://axtar.az";
 const target = { purpose: "announcement_service", product_id: 12, item_type_id: 6 } as const;
 const quote: PaymentQuote = {
-  purpose: target.purpose, keyword: "premium", days: 7, service_title: "Premium", item_title: "JBL",
+  item_id: 12, service_id: 6, purpose: target.purpose, keyword: "premium", days: 7, service_title: "Premium", item_title: "JBL",
   amount: 900, amount_azn: "9.00", currency: "AZN", notice: null, extends: true,
   starts_at: "2026-12-15T21:00:00Z", ends_at: "2026-12-22T21:00:00Z",
 };
@@ -182,4 +182,23 @@ test("F356 listing return carries only the extension comparison, never a package
   rememberReview(1,target,redirect,storage);
   const paid = {...start.transaction,status:"paid"};
   assert.deepEqual(returnedReview(1,paid,storage),{end:quote.ends_at,plan:undefined});
+});
+
+test("promotion price compares net cost before balance, including zero cash and partial credit", () => {
+  for (const debit of [0,200,332]) {
+    const review = checkedQuote({ ...quote, amount:332-debit, amount_azn:((332-debit)/100).toFixed(2),
+      ad_credit:{tariff:400,discount:68,before:debit,debit,remaining:0} },target.purpose);
+    assert.equal(promotionDifference(review,3.32),undefined);
+    assert.deepEqual(promotionDifference(review,2.48),{confirmed:3.32,higher:true});
+  }
+  assert.deepEqual(promotionDifference({amountAzn:"10.00"},3.32),{confirmed:10,higher:true});
+  assert.equal(promotionDifference({amountAzn:"3.00",promo:{originalAzn:"4.00"}},4),undefined);
+  assert.deepEqual(promotionDifference({amountAzn:"1.00"},2),{confirmed:1,higher:false});
+});
+
+test("an ad quote and its receipt must reference the same listing, service and amount", () => {
+  for (const mismatch of [{item_id: 13}, {service_id: 7}, {amount: 80}]) {
+    assert.throws(() => checkedQuote({...quote, ...mismatch}, target));
+    assert.throws(() => checkTransaction({...start.transaction, ...mismatch}, start));
+  }
 });

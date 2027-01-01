@@ -68,6 +68,7 @@ export async function productSpecs(category: string, title: string, fields: unkn
       else specs.push({ label: "Vəziyyət", value });
       continue;
     }
+    if (input.id === 154 && (raw === "free" || value === "Pulsuz")) value = "Ödənişsiz";
     if (input.code === "salary_period") value = salaryLabel(value) ?? value;
     if (label) specs.push({ label, value });
   }

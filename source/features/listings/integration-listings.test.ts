@@ -49,7 +49,7 @@ test("F156 F157 confirmed model, condition, delivery and warranty win over descr
   const declared = publishedFacts("65", {model:"Galaxy S23",condition:"used",delivery_fee:0,warranty_months:12}, []);
   const facts = productFacts("65","Samsung Galaxy S22","Yeni. Zəmanət yoxdur. Çatdırılma yoxdur.",declared,"offer");
   for (const fact of declared) assert.equal(facts.filter(item => item.label === fact.label).length, 1);
-  assert.deepEqual(declared.map(item => item.value),["Galaxy S23","İşlənmiş","12 ay","Pulsuz"]);
+  assert.deepEqual(declared.map(item => item.value),["Galaxy S23","İşlənmiş","12 ay","Ödənişsiz"]);
   assert.deepEqual(publishedFacts("65",{delivery_fee:null,warranty_months:""},[]),[]);
   assert.equal(publishedFacts("65",{delivery_fee:5},[])[0].value,"5 ₼");
 });
@@ -104,8 +104,8 @@ test("F343 an unreadable duration requires a measured server value", () => {
   const video = {id:"a",status:"ready" as const};
   assert.throws(() => verifiedVideo(video, "a", null));
   assert.equal(verifiedVideo(video, "a", 59),video);
-  assert.throws(() => verifiedVideo({...video,duration:60.1}, "a", 59));
-  assert.equal(verifiedVideo({...video,duration:60},"a",null).duration,60);
+  assert.throws(() => verifiedVideo({...video,duration:120.1}, "a", 59));
+  assert.equal(verifiedVideo({...video,duration:120},"a",null).duration,120);
 });
 
 test("F121 floor indices resolve independently of numeric labels and legacy deed aliases", () => {

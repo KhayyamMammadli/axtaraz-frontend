@@ -26,6 +26,7 @@ export function editorKey(category: string, field: Pick<ListingFieldOption, "tit
 }
 
 export function editorSelectedIndex(category: string, field: ListingFieldOption, raw: string) {
+  if (field.code === "attr_delivery_fee" && ["Ödənişsiz", "Pulsuz"].includes(raw) && field.options.some(o => o.index === "free")) return "free";
   const exact = field.options.find(item => item.index === raw) ?? field.options.find(item => item.value === raw);
   if (exact) return exact.index;
   const period = editorKey(category, field) === "salary_period" && salaryLabel(raw);
@@ -119,11 +120,11 @@ export function editorProblem(category: string, options: ListingFieldOption[], v
   if (floor && height && Number(floor) > Number(height)) return "Mənzilin mərtəbəsi binanın mərtəbə sayından çox ola bilməz.";
   const status = normalizeCatalogText(selected.get("deed") ?? "");
   const document = normalizeCatalogText(selected.get("document_type") ?? "");
-  if (["yoxdur", "yox", "0", "no", "false"].includes(status) && ["cixaris", "kupca", "deed"].includes(document)) {
+  if (["yoxdur", "yox", "0", "no", "false"].includes(status) && ["cixaris", "cixaris var", "kupca", "deed"].includes(document)) {
     return "Çıxarış statusunu və sənəd növünü yoxlayın.";
   }
   const fee = selected.get("delivery_fee");
-  if (fee && amount(fee.replace(",", ".")) === undefined) return "Çatdırılma haqqını manatla yazın. Pulsuzdursa, 0 daxil edin.";
+  if (fee && amount(fee.replace(",", ".")) === undefined) return "Çatdırılma haqqını manatla yazın. Ödənişsizdirsə, 0 daxil edin.";
   const months = selected.get("warranty_months");
   if (months && (!/^\d+$/.test(months) || !Number.isSafeInteger(Number(months)))) return "Zəmanət müddətini tam aylarla yazın. Zəmanət yoxdursa, 0 daxil edin.";
   const schedule = selected.get("call_schedule");

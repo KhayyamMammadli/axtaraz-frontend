@@ -31,7 +31,8 @@ test("editor choices and measurements are found by the corresponding discovery f
 
 test("no silent truncation, duplicate lines, incompatible delivery or invalid floor", () => {
   const field = descriptionAttributes("79", {}, "offer", []).find(field => field.id === "floor")!;
-  assert.equal(appendAttribute("X".repeat(198), field, "1").next, undefined);
+  const full = "Ə".repeat(3000);
+  assert.equal(appendAttribute(full, field, "1").next, full + "\nMərtəbə: 1");
   assert.equal(appendAttribute("Mərtəbə: 3", field, "1").next, undefined);
   assert.equal(appendAttribute("", field, "0").next, undefined);
   assert.equal(appendAttribute("Mənzil", field, "2").next, "Mənzil\nMərtəbə: 2");

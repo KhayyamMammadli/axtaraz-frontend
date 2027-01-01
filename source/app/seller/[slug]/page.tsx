@@ -6,6 +6,9 @@ import { SearchButton } from "@/components/search-button";
 import { SearchMark } from "@/components/search-mark";
 import { getIndividualSellerListing } from "@/features/listings/api";
 import { ListingCard } from "@/features/listings/listing-card";
+import { sampleSellerInventory } from "@/features/listings/sample-seller";
+import { sampleCatalog } from "@/features/search/sample-catalog";
+import { localSamplesEnabled } from "@/features/search/sample-access";
 import { sellerInventory } from "@/features/listings/seller-inventory";
 import { publicInventory } from "@/features/search/public-search";
 import styles from "./seller.module.css";
@@ -19,11 +22,13 @@ type Props = {
 
 export default async function SellerPage({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  if (!/^[1-9]\d*$/.test(slug) || !Number.isSafeInteger(Number(slug))) notFound();
+  const sample = localSamplesEnabled() && /^sample-\d+-\d+$/.test(slug);
+  if (!sample && (!/^[1-9]\d*$/.test(slug) || !Number.isSafeInteger(Number(slug)))) notFound();
   const term = typeof query.title === "string" ? query.title.trim().slice(0, 120) : "";
   const ad = typeof query.ad === "string" ? query.ad : "";
   const page = typeof query.page === "string" && /^[1-9]\d?$/.test(query.page) ? Number(query.page) : 1;
-  const result = await sellerInventory(Number(slug), ad, term, page, await publicInventory(), getIndividualSellerListing);
+  const result = sample ? sampleSellerInventory(slug, await sampleCatalog(), term, page)
+    : await sellerInventory(Number(slug), ad, term, page, await publicInventory(), getIndividualSellerListing);
   if (!result) notFound();
   const { seller, products, origin, hasMore, incomplete } = result;
   const path = `/seller/${slug}`;
@@ -35,7 +40,7 @@ export default async function SellerPage({ params, searchParams }: Props) {
     <header className={styles.profile}>
       <span className={styles.avatar}><UserRound size={28} aria-hidden="true" /></span>
       <div>
-        <small>Fərdi satıcı</small>
+        <small>{"business" in result && result.business ? "Biznes" : "Fərdi satıcı"}</small>
         <h1>{seller.name}</h1>
         {seller.responseTime && <small>Tipik cavab müddəti · {seller.responseTime}</small>}
         {!term && (seller.listingCount !== undefined || (!incomplete && page === 1 && products.length > 0)) &&

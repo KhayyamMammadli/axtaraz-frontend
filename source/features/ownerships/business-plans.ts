@@ -51,9 +51,9 @@ export function priceComparison(plan: BusinessPackage, days: number) {
   if (savings > 0) return { savings: savings / 100, perPeriod: total / periods };
 }
 
-type AccountBusiness = {
+export type AccountBusiness = {
   id: number;
-  package?: { status?: string | null; id?: number | null; ends_at?: string | null } | null;
+  package?: { title?: string | null; slug?: string | null; status?: string | null; id?: number | null; ends_at?: string | null } | null;
   listings?: { remaining?: number | null; limit?: number | null } | null;
 };
 

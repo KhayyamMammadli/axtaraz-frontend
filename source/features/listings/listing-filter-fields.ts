@@ -214,6 +214,8 @@ export function listingFilterFields(filters: SearchFilters, source: SearchFacet[
   const phoneRoot = filters.categoryId === "5" || filters.categoryId === "33";
   // Older phone facets contain numeric test values. Preserve existing indexed links.
   if (phoneRoot) replacedNativeKeys.add(2);
+  // The legacy electronics catch-all indexes test fields that its form never offers.
+  if (filters.categoryId === "30") replacedNativeKeys.add(1).add(2);
   if (audioTypeKey === "audioType") replacedNativeKeys.add(AUDIO_PRODUCT_TYPE_FIELD);
   if (serviceCategory) {
     // The service index also includes legacy color and operating-system data with no service form field.

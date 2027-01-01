@@ -1,0 +1,58 @@
+.player { position: relative; color: #fff; background: #12151b; }
+.player video { min-height: 156px; object-fit: contain; }
+.player[data-editing] video { max-height: min(69dvh, 94dvh - 164px); }
+.player .cover, .editor button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  min-width: 40px;
+  border-radius: 24px;
+  padding: 0;
+  border: 0;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -.15px;
+  background: #ffffff14;
+  cursor: pointer;
+}
+.player .cover {
+  position: absolute;
+  top: 10px;
+  right: 58px;
+  padding: 0 13px;
+  background: rgb(18 21 27 / 83%);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px #ffffff24, 0 2px 10px #0002;
+}
+.player .cover[aria-expanded=true] { color: #15181d; background: white; }
+.editor { padding: 0 16px 16px; }
+.editor input { display: block; width: 100%; height: 38px; margin: 0; padding: 0; accent-color: white; cursor: pointer; }
+.controls, .actions { display: flex; gap: 8px; align-items: center; }
+.controls span { flex: 1; font-size: 14px; font-variant-numeric: tabular-nums; text-align: center; color: #f2f3f5; }
+.actions { margin-top: 14px; }
+.actions button { padding: 0 14px; min-height: 46px; border-radius: 14px; }
+.actions .save { flex: 1; background: var(--brand-logo); color: white; font-weight: 600; font-size: 15px; }
+.editor button:disabled, .cover:disabled { opacity: .52; cursor: default; }
+.player button:focus-visible, .editor input:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.player p[role=alert] { padding: 12px; color: white; }
+@media (pointer:coarse) {
+  .player .cover { right: 62px; }
+  .player .cover, .controls button { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 375px) {
+  .editor { padding: 0 10px 10px; }
+  .controls { gap: 4px; }
+  .controls span { font-size: 12px; }
+  .actions button { padding: 0 9px; }
+}
+
+@media (min-width: 640px) {
+  .editor { display: grid; grid-template-columns: 1fr auto; gap: 0 24px; }
+  .editor input { grid-column: 1 / -1; }
+  .actions { margin-top: 0; }
+  .actions .save { padding: 0 24px; white-space: nowrap; }
+  .player[data-editing] video { max-height: min(74dvh, 94dvh - 110px); }
+}

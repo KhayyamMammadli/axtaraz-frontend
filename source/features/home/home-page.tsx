@@ -8,6 +8,8 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PremiumBusinesses } from "./premium-businesses";
 import { getHomeData } from "./home-api";
+import { readVipPage } from "./vip-feed";
+import { discountPreview } from "./discount-preview";
 import { getHomeFeed } from "./feed-api";
 import { HomeListings } from "./home-listings";
 import { getOwnerships } from "@/features/ownerships/api";
@@ -17,10 +19,11 @@ import { HomeCategoryShortcuts } from "./home-category-shortcuts";
 import { homeCategories } from "./home-categories";
 import { getListingCatalog } from "@/features/listings/catalog-api";
 import { publishedBusinessListings } from "@/features/search/frontend-inventory";
-import { getNumberCardPreview } from "@/features/search/local-samples";
+import { trialSlug, withTrialPrice } from "@/features/search/sample-discount";
+import { getLocalSampleDetail, getNumberCardPreview } from "@/features/search/local-samples";
 import styles from "./home-page.module.css";
 
-type HomeProps = { showNumberPreview: boolean; latest: boolean };
+type HomeProps = { showNumberPreview: boolean; showDiscountPreview: boolean; tab: "premium" | "latest" | "vip" | "sale" };
 
 /**
  * Root categories with their API images for the first screen. The catalog is Redis-cached in api.axtar.az; a slow
@@ -42,10 +45,16 @@ export async function HomePage(props: HomeProps) {
   </div>;
 }
 
-async function HomeContent({ showNumberPreview, latest }: HomeProps) {
-  const [{ feed: listings, posts: homePosts, ownerships }, directory, newest] = await Promise.all([
+async function HomeContent({ showNumberPreview, showDiscountPreview, tab }: HomeProps) {
+  const [{ feed: listings, posts: homePosts, ownerships }, directory, newest, selected] = await Promise.all([
     getHomeData(), getOwnerships(), getHomeFeed("latest").catch(() => null),
+    showDiscountPreview ? discountPreview() : tab === "vip" || tab === "sale" ? getHomeFeed(tab).catch(() => null) : null,
   ]);
+  const first = tab === "vip" && selected && listings
+    ? await readVipPage(1, null, async source => source === "vip" ? selected : listings)
+    : tab === "sale" ? selected : tab === "vip" ? null : listings;
+  const trial = getLocalSampleDetail(trialSlug);
+  const samples = trial ? (await withTrialPrice([trial])).filter(row => row.priceDropAt) : [];
   const posts = withLocalGuides(homePosts);
   // The home API curates its own list, so also include any eligible businesses from the public directory.
   const homeBusinesses = new Map(ownerships.map(business => [business.id, business]));
@@ -54,8 +63,8 @@ async function HomeContent({ showNumberPreview, latest }: HomeProps) {
   return (
     <>
       <PremiumBusinesses businesses={[...homeBusinesses.values()]} />
-      <HomeListings key={latest ? "latest" : "premium"} initialTab={latest ? "latest" : "premium"}
-        initial={listings} newest={newest} local={publishedBusinessListings(directory)} numberPreview={showNumberPreview ? getNumberCardPreview() : undefined} banner={
+      <HomeListings key={showDiscountPreview ? "sale-preview" : tab} initialTab={tab} first={first} asOf={Date.now()} salePreview={showDiscountPreview}
+        initial={listings} newest={newest} local={[...samples, ...publishedBusinessListings(directory)]} numberPreview={showNumberPreview ? getNumberCardPreview() : undefined} banner={
       <section key="home-feed-promo" className="infinity-promo-banner">
         <div className="infinity-promo-banner__content">
           <h2>Axtar.az&apos;da elan yerləşdir, satışların artsın.</h2>

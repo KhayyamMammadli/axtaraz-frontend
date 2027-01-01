@@ -125,15 +125,12 @@ export function RegisterForm({ next, initialPhone = "", onVerify, onLogin }: Reg
   return (
     <AuthForm className={styles.form} onSubmit={handleSubmit} aria-busy={pending}>
       {!onVerify && <p className={styles.hint}>{details ? "2 / 2 · Ad və soyad" : "1 / 2 · Əlaqə və şifrə"}</p>}
+      {onLogin && <div className={styles.existingAccount}>
+        <span>Hesabınız var?</span>
+        <button type="button" disabled={pending} onClick={() => onLogin(phone)}>Mövcud hesabla daxil ol</button>
+      </div>}
       <div hidden={details} className={onVerify ? styles.embeddedFields : undefined}>
         {onVerify ? <>{nameFields}{emailField}{phoneField}</> : <>{phoneField}{emailField}</>}
-        {onLogin && mobileNumberPattern.test(phone) && (
-          <div className={styles.existingAccount}>
-            <button type="button" disabled={pending} onClick={() => onLogin(phone)}>
-              Mövcud hesabla daxil ol
-            </button>
-          </div>
-        )}
         <label className={styles.field}>
           <span>Şifrə</span>
           <span className={styles.inputWrap}>

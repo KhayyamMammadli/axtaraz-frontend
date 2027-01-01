@@ -22,6 +22,8 @@ export type Listing = {
   mobileNumber?: MobileNumber;
   oldPrice?: string;
   campaignEnd?: number;
+  priceDropAt?: number;
+  discountPercent?: number;
   savings?: string;
   publishedAt?: string;
   updatedDate?: string;
@@ -33,7 +35,7 @@ export type Listing = {
   services?: import("./listing-services").ServiceWindow[];
   callSchedule?: import("../ownerships/business-schedule").Schedule;
   adType?: AdType;
-  /** Video of the ad: lists use the silent 10 second preview (it plays by itself only when `autoplay`: premium + allowed by the owner), the ad page the full video */
+  /** Video of the ad: cards may play a short silent preview, the ad page plays the full video on request */
   video?: ListingVideo;
   description?: string;
   category?: string;
@@ -61,7 +63,7 @@ export type Listing = {
   inactive?: { status: string; label: string; reason: string };
 };
 
-export type ListingVideo = { posterUrl: string; previewUrl: string; url?: string; autoplay: boolean };
+export type ListingVideo = { position?: number; posterTime?: number; posterUrl: string; previewUrl: string; url?: string; autoplay: boolean };
 
 export type OfferType = "vip" | "premium" | "urgent";
 export type Offer = { id: number; day: number; azn: number };

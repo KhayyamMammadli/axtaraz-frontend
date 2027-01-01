@@ -48,3 +48,14 @@
 }
 .removalHint svg { flex: none; color: var(--brand-logo); }
 .removalHint strong { font-weight: 580; color: var(--ink); }
+
+.priceAlerts {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  margin: 12px 0;
+  background: var(--brand-blush);
+  border-radius: 14px;
+  font-size: 14px;
+}
+.priceAlerts a { color: inherit; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+import { deliveryLine } from "@/features/listings/delivery-options";
 import { otherLabel, postingTopics } from "../listings/catalog-additions";
 import { normalizeFilterNumber } from "./filter-number";
 import { marketDelivery, deliveryAvailable } from "./market-delivery";
@@ -95,7 +96,12 @@ export function withoutDiscoveryFilters(filters: SearchFilters): SearchFilters {
   };
 }
 
-export function matchesDiscovery(item: Pick<Listing, "title" | "description" | "adType" | "priceAmount" | "salaryPeriod" | "formFieldValues">, filters: SearchFilters) {
+export type DiscoveryEvidence = {
+  answers: ReadonlyMap<string, string>;
+  defaults?: Readonly<Record<string, string>>;
+};
+
+export function matchesDiscovery(item: Pick<Listing, "title" | "description" | "adType" | "priceAmount" | "salaryPeriod" | "formFieldValues">, filters: SearchFilters, evidence?: DiscoveryEvidence) {
   if (!hasDiscoveryFilters(filters)) return true;
   const text = normalizeCatalogText(`${item.title}. ${item.description ?? ""}`);
   // The editor appends ordinary, user-visible "Label: value" lines to legacy descriptions.
@@ -108,16 +114,41 @@ export function matchesDiscovery(item: Pick<Listing, "title" | "description" | "
     const prefix = field.label + ": ";
     return lines.find(line => line.startsWith(prefix))?.slice(prefix.length);
   }
+  function hasTopicDetail(topic: string) {
+    const id = detailsByTopic[topic];
+    if (!id || (!lines.length && !evidence?.answers.has(id))) return false;
+    const detail = fields.find(entry => entry.id === id);
+    if (!detail?.choices) return false;
+    const value = evidence?.answers.get(id) ?? declaredValue(detail);
+    return !!value && Object.values(detail.choices).some(([label]) => label === value);
+  }
   return fields.every(field => {
     const key = `dx_${field.id}`;
     const selected = filters.attrs?.[key];
     const range = filters.ranges?.[key];
     if (!selected?.length && !range) return true;
-    const declared = declaredValue(field);
-    const choice = declared && field.choices && Object.keys(field.choices).find(id => field.choices![id][0] === declared);
+    const stored = evidence?.answers.get(field.id);
+    const declared = stored ?? declaredValue(field);
+    const fallback = evidence?.defaults?.[field.id];
+    const choices = Object.entries(field.choices ?? {});
+    const choice = choices.find(([id, [label]]) => label === declared || (stored !== undefined && id === stored))?.[0];
     if ((key === "dx_delivery_fee" || key === "dx_delivery_method") && selected?.length) {
       if (item.adType && item.adType !== "offer") return false;
-      return selected.some(value => (choice ? choice === value : field.choices?.[value]?.[1].test(text)) && (value === "pickup" || deliveryAvailable(item)));
+      const native = item.formFieldValues?.[key === "dx_delivery_fee" ? 154 : 155];
+      const line = deliveryLine((item.description ?? "").split("\nMövzu: ")[0]);
+      if (line && deliveryAvailable(item)) {
+        if (key === "dx_delivery_method" && selected.some(value =>
+          (value === "city" && line.includes("Şəhərdaxili")) ||
+          (value === "regions" && line.toLowerCase().includes("bölgələrə")))) return true;
+        if (key === "dx_delivery_fee" && !native && line.includes(" · ")) {
+          return selected.includes(line.endsWith("Ödənişsiz") ? "free" : "paid");
+        }
+      }
+      const raw = String(native ?? declared ?? "");
+      const answer = choices.find(([id, [label]]) => raw === id || raw === label)?.[0]
+        ?? (key === "dx_delivery_fee" && raw === "Pulsuz" ? "free" : choice);
+      return selected.some(value => (answer ? answer === value : field.choices?.[value]?.[1].test(text))
+        && (value === "pickup" || deliveryAvailable(item)));
     }
     if (key === "dx_appliance_type" && selected?.length && item.formFieldValues?.[105] != null) {
       const stored = String(item.formFieldValues[105]);
@@ -130,32 +161,32 @@ export function matchesDiscovery(item: Pick<Listing, "title" | "description" | "
     if (selected?.length) return selected.some(value => {
       if (key === "dx_topic" && value === "other" && otherLabel(Number(filters.categoryId))) {
         if (choice) return choice === "other";
-        return !Object.entries(field.choices ?? {}).some(([id, [, re]]) => id !== "other" && re.test(text));
+        return !choices.some(([id, [, re]]) => id !== "other" && (hasTopicDetail(id) || re.test(text)));
       }
       const pattern = field.choices?.[value]?.[1];
       if (!pattern) return false;
       // A precise editor choice also implies its topic, even when its label
       // differs from the phrases used to recognize older descriptions.
-      if (key === "dx_topic" && !choice && lines.length) {
-        const detail = fields.find(entry => entry.id === detailsByTopic[value]);
-        if (detail?.choices) {
-          const answer = declaredValue(detail);
-          if (answer && Object.values(detail.choices).some(([label]) => label === answer)) return true;
-        }
-      }
+      if (key === "dx_topic" && !choice && hasTopicDetail(value)) return true;
       if (sim && (key === "dx_sim_format" || (key === "dx_features" && value === "esim"))) {
         if (noSim.test(sim)) return false;
         if (key === "dx_sim_format" && /\b(?:mini|micro|nano)[- ]?sim\b/.test(sim)) return pattern.test(sim);
         if (key === "dx_features" && /\be[- ]?sim\b/.test(sim)) return pattern.test(sim);
       }
-      return choice ? choice === value : pattern.test(text);
+      if (choice) return choice === value;
+      if (pattern.test(text)) return true;
+      // A seller's specification or an explicit denial overrides the factory default.
+      if (!fallback || declared || choices.some(([, [, re]]) => re.test(text))) return false;
+      if (field.id === "mobile_network" && /\b(?:[345]g|lte)\b/.test(text)) return false;
+      if (field.id === "connector" && /\b(?:usb|lightning|type[- ]?c)\b/.test(text)) return false;
+      return field.choices?.[value]?.[0] === fallback;
     });
     if (!range || !field.measure) return true;
     const suffix = field.unit ? " " + field.unit : "";
-    const number = declared?.endsWith(suffix) ? declared.slice(0, declared.length - suffix.length) : undefined;
+    const number = stored ?? (declared?.endsWith(suffix) ? declared.slice(0, declared.length - suffix.length) : undefined);
     const exact = normalizeFilterNumber(number, field.integer ? "integer" : "decimal");
     if (exact !== undefined) return Number(exact) >= Number(range.min ?? 0) && Number(exact) <= Number(range.max ?? Infinity);
-    const raw = text.match(field.measure)?.[1];
+    const raw = text.match(field.measure)?.[1] ?? (!declared ? fallback : undefined);
     if (raw === undefined) return false;
     // Only integer patterns that explicitly capture grouped thousands accept a separator.
     const value = Number(field.integer && /^\d{1,3}[ .]\d{3}$/.test(raw) ? raw.replace(/[ .]/, "") : raw.replace(",", "."));

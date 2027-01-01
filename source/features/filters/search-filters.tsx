@@ -7,7 +7,7 @@ import { metroLine } from "@/features/search/place-search";
 import { wheelMeasurements } from "@/features/search/wheel-measurements";
 import { SearchMark } from "@/components/search-mark";
 import { LoadingSpinner } from "@/components/loading-spinner";
-import { startTransition, useEffect, useId, useOptimistic, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { startTransition, useEffect, useId, useOptimistic, useRef, useState, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, SlidersHorizontal, X, ArrowDownWideNarrow, Percent, Truck, Tag, Folder, MapPin, UserRound, Flame } from "lucide-react";
 import styles from "./search-filters.module.css";
@@ -28,7 +28,8 @@ const icons = { sort: ArrowDownWideNarrow, credit: Percent, delivery: Truck, dis
  * initialValues / initialRanges: the selection to start from (e.g. read from the URL).
  * onApply: called with the selection when an option of a toolbar menu is picked, and when the drawer is applied or reset.
  */
-export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig, showDesktopCount = false, initialValues, initialRanges, onApply, getPreviewCount, priceFormParams }: {
+export function SearchFilterBar({ renderResults, resultCount = 0, config = listingFilterConfig, showDesktopCount = false, initialValues, initialRanges, onApply, getPreviewCount, priceFormParams }: {
+  renderResults?: (sort: ReactNode) => ReactNode;
   resultCount?: number;
   showDesktopCount?: boolean;
   config?: FilterConfig;
@@ -510,7 +511,7 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
             if (target) { event.preventDefault(); target.focus(); target.scrollIntoView({ block: "nearest", inline: "nearest" }); }
           }}>
             <div className={styles.chips}>
-              {orderedToolbarFields.map(field => toolbarField(field))}
+              {orderedToolbarFields.map(field => renderResults && field === sortField ? null : toolbarField(field))}
             </div>
           </div>
           <button type="button" disabled={!canRight} className={`${styles.arrow} ${styles.rightArrow}`} aria-label="Filtrləri sağa sürüşdür" onClick={() => scrollRef.current?.scrollBy({left:320,behavior:"smooth"})}><ChevronRight size={24}/></button>
@@ -538,11 +539,12 @@ export function SearchFilterBar({ resultCount = 0, config = listingFilterConfig,
         </ul>
         <button type="button" className={styles.appliedReset} onClick={resetFilters}>Filtrləri sıfırla ({activeFilterCount})</button>
       </div>}
-      {mobileListings && <div className={`${styles.listingResults}${showDesktopCount ? ` ${styles.desktopCount}` : ""}${sortInResults ? ` ${styles.desktopResultsSort}` : ""}`}>
+      {mobileListings && !renderResults && <div className={`${styles.listingResults}${showDesktopCount ? ` ${styles.desktopCount}` : ""}${sortInResults ? ` ${styles.desktopResultsSort}` : ""}`}>
         <p className={styles.resultCount} aria-live="polite">{formatCount(resultCount)} elan</p>
         {sortField && toolbarField(sortField, true)}
       </div>}
     </div>
+    {renderResults?.(sortField && <div className={styles.resultSort}>{toolbarField(sortField, true)}</div>)}
     {menu && activeField && <FilterMenu key={menu.key} menu={menu} activeField={activeField}
       values={values} setActive={setMenu} setValue={setValue} hasMobileListings={hasMobileListings} />}
     {priceField && priceFormParams && <QuickPriceFilter

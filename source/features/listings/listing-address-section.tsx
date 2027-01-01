@@ -67,7 +67,7 @@ export function ListingAddressSection({ cities, draft, setDraft, placement, comp
         onClick={() => setExpanded(open => !open)}>Ətraflı ünvan <ChevronDown size={16}/></button>}
       {showDetails && <>
         {placement && !pending ? <PropertyLocationFields location={placement} onChange={updateAddress} metro={metro}/> : metro}
-        <label htmlFor="listing-address">Küçə və bina {required && <em>*</em>}
+        <label data-floating htmlFor="listing-address"><span>Küçə və bina {required && <em>*</em>}</span>
           <input id="listing-address" type="text" autoComplete="street-address"
             placeholder="Küçə, bina və ya ərazi" required={required} maxLength={placement?.streetLimit}
             disabled={pending} value={street} onChange={event => {

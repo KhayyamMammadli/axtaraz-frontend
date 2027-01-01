@@ -19,11 +19,12 @@ export function PlateNumberFields({ plate, onChange, hintId }: {
         const { key, label, validation, length, rejected } = part;
         const inputId = `${id}-${key}`;
         return (
-          <div key={key} className={styles.numberField}>
+          <div data-floating key={key} className={styles.numberField}>
             <label htmlFor={inputId}>{label}</label>
             <div className={styles.numberControl}>
               <input
                 id={inputId}
+                placeholder=" "
                 ref={input => { inputs.current[key] = input; }}
                 required
                 pattern={validation}

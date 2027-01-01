@@ -9,3 +9,6 @@
 .add { justify-content: center; border: 0; border-radius: 14px; padding: 0 16px; background: var(--brand-blush); }
 .add:disabled { opacity: .6; cursor: default; }
 @media (max-width: 760px) { .row { grid-template-columns: minmax(0,1fr); } }
+.tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.tags button { display: inline-flex; align-items: center; gap: 8px; background: #f8f9fb; color: var(--ink); border: 1px solid var(--editor-border); padding: 8px 12px; border-radius: 12px; font-size: 14px; overflow-wrap: anywhere; }
+.tags svg { flex: none; color: var(--editor-muted); }

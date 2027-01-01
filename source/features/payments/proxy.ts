@@ -22,9 +22,11 @@ export async function proxyMy(request: Request, path: string, options: { method:
     body = JSON.stringify(Object.fromEntries((options.allowed ?? []).filter(key => input[key] !== undefined).map(key => [key, input[key]])));
   }
   try {
+    const attempt = path === "my/payments" ? request.headers.get("Idempotency-Key") : null;
     const upstream = await fetch(`${AXTAR_API_BASE_URL}${path}`, {
       method: options.method,
-      headers: { Accept: "application/json", Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      headers: { ...(attempt && /^[a-f0-9-]{36}$/i.test(attempt) ? { "Idempotency-Key": attempt } : {}),
+        Accept: "application/json", Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
       ...(body ? { body } : {}),
       cache: "no-store",
       signal: AbortSignal.timeout(20000),

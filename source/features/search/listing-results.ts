@@ -30,6 +30,7 @@ import { getServiceFilterFields, serviceInventory, withoutServiceFilters, type S
 const pageSize = 60;
 
 type ListingResults = {
+  moreHighlights?: Promise<Listing[]>;
   nextPage?: number;
   items: Listing[];
   count: number;
@@ -186,7 +187,7 @@ async function filterListingInventory(
 
 export async function getListingResults(
   term: string, filters: SearchFilters, locations: string[],
-  { countOnly = false, metros = [], signal, page = 1 }: { countOnly?: boolean; metros?: string[]; signal?: AbortSignal; page?: number } = {},
+  { countOnly = false, metros = [], signal, page = 1, highlights = false }: { highlights?: boolean; countOnly?: boolean; metros?: string[]; signal?: AbortSignal; page?: number } = {},
 ): Promise<ListingResults> {
   const pages = listingPages(signal, countOnly);
   const query = listingConstraints(term);
@@ -211,10 +212,11 @@ export async function getListingResults(
   // The public backend treats a zero price bound as an empty filter.
   const hasZeroPriceCeiling = Number(filters.priceTo) === 0;
   const salaryBounds = isJobCategory(filters.categoryId) && Boolean(filters.priceFrom || filters.priceTo);
-  const matchesScope = (item: Listing) => (!adTypes?.length || Boolean(item.adType && adTypes.includes(item.adType)))
+  const matchesBase = (item: Listing) => (!adTypes?.length || Boolean(item.adType && adTypes.includes(item.adType)))
     && (!sellerType || item.sellerType === sellerType)
-    && matchesDiscovery(item, discovery) && matchesLocation(item) && (!(hasZeroPriceCeiling || salaryBounds) || matchesPrice(item, filters));
+    && matchesLocation(item) && (!(hasZeroPriceCeiling || salaryBounds) || matchesPrice(item, filters));
   const needsCompleteInventory = Boolean(adTypes?.length || discoveryActive || sellerType || metros.length || hasZeroPriceCeiling || locations.length);
+  const matchesScope = (item: Listing) => matchesBase(item) && matchesDiscovery(item, discovery);
   if (hasCatalogSelection(filters)) {
     const fields = await getCatalogFilters(filters.categoryId);
     const base = withoutCatalogFilters({ ...filters, priceFrom: undefined, priceTo: undefined });
@@ -258,7 +260,7 @@ export async function getListingResults(
     const numberFilter = filters.mobileNumber;
     const typedNumber = filters.categoryId === MOBILE_NUMBERS_CATEGORY ? parseMobileNumber(term) : undefined;
     const hasLocalSelection = Boolean(numberFilter || typedNumber || filters.audioType || electronicsFields.some(field => filters.attrs?.[field.id]?.length));
-    const catalog = countOnly && !hasLocalSelection ? [] : await getElectronicsCatalog(filters.categoryId, signal);
+    const catalog = countOnly && !hasLocalSelection && !discoveryActive ? [] : await getElectronicsCatalog(filters.categoryId, signal);
     const electronics = electronicsInventory(filters, catalog);
     const base = withoutElectronicsFilters({ ...filters, audioType: undefined, priceFrom: undefined, priceTo: undefined });
     const audio = filters.categoryId === AUDIO_VIDEO_CATEGORY;
@@ -268,7 +270,7 @@ export async function getListingResults(
           || (numberFilter && !mobileNumberMatches(item.mobileNumber, numberFilter))
           || (typedNumber && !mobileNumberMatches(item.mobileNumber, typedNumber)))) return false;
         return electronics.matches(item) && matchesAudioType(item, filters.audioType);
-      }, matchesScope, countOnly, pages);
+      }, item => matchesBase(item) && (!discoveryActive || matchesDiscovery(item, discovery, electronics.discovery(item))), countOnly, pages);
       return {
         items, count,
         electronicsOptions: countOnly ? undefined : electronics.options(inventory),
@@ -299,6 +301,7 @@ export async function getListingResults(
   }
 
   const limit = countOnly && !locations.length && !salaryBounds ? 1 : pageSize;
+  let moreHighlights: Promise<Listing[]> | undefined;
   let result: { items: Listing[]; total: number; nextPage?: number };
   if (needsCompleteInventory) {
     const inventory = term
@@ -308,9 +311,15 @@ export async function getListingResults(
     const rows = term ? await withFrontendInventory(inventory, filters, term) : inventory;
     result = { items: rows, total: rows.length };
   } else {
-    const read: ReadPage = term
+    const fetchPage: ReadPage = term
       ? index => searchProducts(term, limit, filters, undefined, { page: index, signal, countOnly })
       : pages(filters, limit);
+    const loaded = new Map<number, Promise<ListingPage>>();
+    const read: ReadPage = index => {
+      const batch = loaded.get(index) ?? fetchPage(index);
+      loaded.set(index, batch);
+      return batch;
+    };
     const remote: ListingPage & { nextPage?: number } = countOnly ? await read(1)
       : await remotePrefix(read, Number.isSafeInteger(page) && page > 0 ? page : 1);
     const rows = await withFrontendInventory(remote.items, filters, term);
@@ -321,6 +330,16 @@ export async function getListingResults(
       total: remote.total + rows.length - remote.items.length,
       nextPage: remote.nextPage,
     };
+    // Keep normal paging fast. Stream only eligible additional cards, using
+    // the same scoped reader (including sort, query, price and attributes).
+    if (highlights && remote.nextPage) {
+      const seen = new Set(result.items.map(item => item.id));
+      moreHighlights = completeInventory(read, pageSize, signal).then(all => {
+        if (!all) return [];
+        return all.filter(item => !seen.has(item.id) && matchesScope(item) &&
+          (item.oldPrice || item.services?.length || ["vip", "premium", "urgent"].includes(item.level ?? "")));
+      }).catch(() => []);
+    }
   }
   const items = result.items.filter(matchesScope);
   // Only correct the salary total when all matches are available. Never substitute
@@ -338,5 +357,6 @@ export async function getListingResults(
     items: countOnly ? [] : items,
     count: needsCompleteInventory || completeSalary ? items.length : result.total,
     ...(result.nextPage ? { nextPage: result.nextPage } : {}),
+    ...(moreHighlights ? { moreHighlights } : {}),
   };
 }

@@ -35,7 +35,7 @@ export function MobileNumberFields({ number, onChange, hintId }: {
   }
 
   return <div className={styles.fields}>
-    <div>
+    <div data-floating>
       <label htmlFor={`${id}-prefix`}>Prefiks</label>
       <select id={`${id}-prefix`} required value={number.prefix}
         onChange={event => onChange({ ...number, prefix: event.target.value })}>
@@ -43,9 +43,9 @@ export function MobileNumberFields({ number, onChange, hintId }: {
         {mobilePrefixes.map(prefix => <option key={prefix} value={prefix}>0{prefix}</option>)}
       </select>
     </div>
-    <div>
+    <div data-floating>
       <label htmlFor={`${id}-digits`}>Son 7 rəqəm</label>
-      <input id={`${id}-digits`} value={number.digits} required type="text"
+      <input id={`${id}-digits`} value={number.digits} placeholder=" " required type="text"
         inputMode="numeric" autoComplete="off" spellCheck={false}
         aria-describedby={hintId} maxLength={7} pattern="[0-9]{7}" onPaste={paste}
         onChange={event => {

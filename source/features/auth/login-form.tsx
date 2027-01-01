@@ -143,6 +143,7 @@ export function LoginForm({ next: nextProp, onDone, inline }: LoginProps = {}) {
             type={showPassword ? "text" : "password"}
             name="password"
             autoComplete="current-password"
+            placeholder={inline ? " " : undefined}
             required
             aria-label="Şifrə" onChange={() => setRestore(null)}
           />

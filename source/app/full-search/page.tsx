@@ -12,10 +12,9 @@ import { RelaxSearch, RetrySearch } from "@/features/search/search-feedback";
 import { applicableFacets, recoveryOptions } from "@/features/search/search-recovery";
 import { descriptionHit, listingQuery, searchWords } from "@/features/search/search-relevance";
 import type { Metadata } from "next";
-import { HybridListings } from "@/components/hybrid-listings";
 import { getSearchFacets, searchProducts, type SearchFacet, type SearchFilters } from "@/features/search/api";
 import { filtersToQuery, parseFilters, type UrlParams } from "@/features/search/filter-url";
-import { matchesDiscovery, withoutDiscoveryFilters } from "@/features/search/discovery-filters";
+import { hasDiscoveryFilters, matchesDiscovery, withoutDiscoveryFilters } from "@/features/search/discovery-filters";
 import { topics, topicLinks } from "@/features/search/discovery-topics";
 import { catalogMatcher, hasCatalogSelection, withoutCatalogFilters } from "@/features/search/catalog-filters";
 import { getCatalogFilters, getElectronicsCatalog, getListingResults, getServiceCatalog, listingLocationMatcher, listingSearchContext, matchesPrice, searchContinuation } from "@/features/search/listing-results";
@@ -173,7 +172,7 @@ async function PhotoSearch({ token, term, context, match, locations, metros, fil
   const electronicsOptions = electronics.options(items);
   const serviceOptions = service.options(items);
   const audioTypes = filters.categoryId === AUDIO_VIDEO_CATEGORY ? audioProductTypeOptions(items) : undefined;
-  items = items.filter(item => matchesDiscovery(item, filters) && matchesPrice(item, filters));
+  items = items.filter(item => matchesDiscovery(item, filters, hasDiscoveryFilters(filters) ? electronics.discovery(item) : undefined) && matchesPrice(item, filters));
   if (filters.adTypes?.length) items = items.filter(item => item.adType && filters.adTypes?.includes(item.adType));
   if (filters.sellerType) items = items.filter(item => item.sellerType === filters.sellerType);
   if (filters.audioType) items = items.filter(item => matchesAudioType(item, filters.audioType));
@@ -200,7 +199,7 @@ async function PhotoSearch({ token, term, context, match, locations, metros, fil
       <div className="search-results">
         <h1 className="sr-only">Şəkillə axtarış{term ? `: ${term}` : ""}</h1>
         {(filterFailed || facetsFailed) && <RetrySearch filtersOnly />}
-        {result ? !filterFailed && <PhotoSearchResults originalCount={originalCount} withoutPhoto={withoutPhoto} token={token} keyword={term} match={match} items={items}/>
+        {result ? !filterFailed && <PhotoSearchResults asOf={Date.now()} originalCount={originalCount} withoutPhoto={withoutPhoto} token={token} keyword={term} match={match} items={items}/>
           : <div className="empty-state" role="alert" style={{ display: "grid", justifyItems: "center", gap: 10, padding: "48px 16px", textAlign: "center" }}>
             <ImageOff size={34} aria-hidden="true"/>
             <strong>{failed ? "Şəkillə axtarış hazırda işləmir. Bir az sonra yenidən cəhd edin."
@@ -287,7 +286,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
     return null;
   });
   const [found, breadcrumbs, catalog] = await Promise.allSettled([
-    getListingResults(term, filters, locations, { metros, page }), getHeadingPath(filters.categoryId), getCatalogFilters(filters.categoryId),
+    getListingResults(term, filters, locations, { metros, page, highlights: true }), getHeadingPath(filters.categoryId), getCatalogFilters(filters.categoryId),
   ]);
   if (found.status === "rejected") console.error("Search failed:", found.reason);
   const result = found.status === "fulfilled" ? found.value : null;
@@ -332,6 +331,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const listings = <>
       <Suspense>
         <ListingFilterBar navigation={category && categoryNavigation(categoryBack, category, searchParamsString)}
+          results={result && items.length ? { scope, items, total: result.count, nextPage: result.nextPage,
+            asOf: Date.now(), moreHighlights: result.moreHighlights } : undefined}
           subscription={subscription}
           linkedTopicKeys={linkedTopicKeys} catalogFields={catalogFields} resultCount={result?.count}
           facets={facets} filters={filters} categoryTitle={category?.title} audioTypes={result?.audioTypes}
@@ -342,16 +343,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
       </Suspense>
       {result && (catalog.status === "rejected" ? <RetrySearch filtersOnly />
         : <Suspense><FacetWarning request={facetRequest} /></Suspense>)}
-      <div className="search-results">
-        {!category && !matches && <h1 className="sr-only">{term ? `${term} elanları` : "Elanlar"}</h1>}
-        {/* Banners of the panel placement "list_feed" after every N ads */}
-        {result && items.length > 0 && <HybridListings key={scope} scope={scope} items={items} total={result.count} nextPage={result.nextPage} />}
+      {(!result || !items.length) && <div className="search-results">
         {!result && <RetrySearch />}
         {result && !items.length && <div className="empty-state" role="status">
           {emptyMessage}
           <RelaxSearch key={searchParamsString.toString()} options={recoveryOptions(searchParamsString, catalogFields)} />
         </div>}
-      </div>
+      </div>}
   </>;
 
   return (
@@ -359,6 +357,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
       {category && <ListingCategoryScope id={category.id} title={category.title} back={categoryBack} preview={preview} />}
       {!category && searchTools}
       {result && filters.categoryId && <DiscoveryTracker category={filters.categoryId} />}
+      {!category && !matches && <h1 className="sr-only">{term ? `${term} elanları` : "Elanlar"}</h1>}
       {matches && <h1 className="sr-only">“{term}” üzrə nəticələr</h1>}
       {matches ? <Suspense fallback={listings}>
         <CombinedSearch term={term} matches={matches} count={result?.count}>{listings}</CombinedSearch>

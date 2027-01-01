@@ -2,7 +2,7 @@ import { checkedQuote, checkTransaction } from "./payment-review";
 import { PaymentRequestError, startPayment, type PaymentRequest } from "./api";
 
 // Keep only the opaque retry key, never a gateway URL, token or payment details.
-// The payment API still needs to enforce idempotency across devices.
+// An uncertain retry reuses the server-side attempt key.
 export function paymentAttemptKey(target: PaymentRequest, customerId: number) {
   const ids = target.purpose === "business_package"
     ? [target.ownership_id, target.package_id, target.days]
@@ -38,7 +38,7 @@ export async function beginPayment(target: PaymentRequest, path: string, key: st
   try {
     const result = await startPayment(target, path, id);
     if (!result?.transaction?.transaction_id) throw new Error("Ödəniş nömrəsi alınmadı.");
-    const review = checkedQuote(result.quote, target.purpose);
+    const review = checkedQuote(result.quote, target);
     checkTransaction(result.transaction, result);
     if (!["paid", "pending", "failed", "cancelled", "expired"].includes(result.transaction.status)) {
       throw new Error("Ödənişin statusunu «Xərclər» bölməsində yoxlayın.");
@@ -51,7 +51,8 @@ export async function beginPayment(target: PaymentRequest, path: string, key: st
     return { result, review };
   } catch (error) {
     // Transport failures can hide a successful start. Do not retry them automatically.
-    if (!previous && error instanceof PaymentRequestError && [400, 401, 403, 404, 422].includes(error.status)) remember(key);
+    if (error instanceof PaymentRequestError && (error.status === 409 ||
+        (!previous && [400, 401, 403, 404, 422].includes(error.status)))) remember(key);
     throw error;
   } finally {
     inFlight.delete(key);

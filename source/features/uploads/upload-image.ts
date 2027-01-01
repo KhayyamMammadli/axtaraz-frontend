@@ -1,5 +1,5 @@
 import { accountJson, accountSignal } from "@/features/auth/account-scope";
-import { isImageFileName, maxTempUploadBytes } from "./image-file-name";
+import { isImageFileName, maxTempUploadBytes, minTempImageBytes } from "./image-file-name";
 
 export async function prepareImage(file: File): Promise<File> {
   if (file.size <= maxTempUploadBytes) return file;
@@ -16,7 +16,7 @@ export async function prepareImage(file: File): Promise<File> {
         canvas.height = Math.max(1, Math.round(bitmap.height * scale));
         context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
         const result = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, file.type, 0.85));
-        if (result && result.type === file.type && result.size <= maxTempUploadBytes) {
+        if (result && result.type === file.type && result.size >= minTempImageBytes && result.size <= maxTempUploadBytes) {
           return new File([result], file.name, { type: file.type });
         }
       }

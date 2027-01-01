@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { HybridListings, type SearchGrid } from "@/components/hybrid-listings";
 import { searchSubscriptionsEnabled } from "@/features/plus/availability";
 import { SubscriptionEditor } from "@/features/plus/subscription-editor";
 import { Subscribe, type ListingSubscription } from "@/features/plus/subscription";
@@ -37,8 +38,9 @@ function useListingFacets(source: SearchFacet[] | Promise<SearchFacet[]>) {
 
 /** Static and dynamic listing filters. The URL keeps the applied selection for both text and photo search. */
 export function ListingFilterBar({ resultCount = 0, facets: source = [], filters: appliedFilters = {},
-  categoryTitle, navigation, subscription, children, previewAvailable = true, ...sources
+  categoryTitle, navigation, subscription, children, results, previewAvailable = true, ...sources
 }: ListingFilterSources & {
+  results?: SearchGrid;
   resultCount?: number;
   facets?: SearchFacet[] | Promise<SearchFacet[]>;
   filters?: SearchFilters;
@@ -130,7 +132,8 @@ export function ListingFilterBar({ resultCount = 0, facets: source = [], filters
     </div>}
     {children}
     {editId && <SubscriptionEditor key={editId + target?.href} id={editId} target={target} search={subscription} pending={pending}/>}
-    <SearchFilterBar key={currentQuery}
+    <SearchFilterBar key={results?.scope ?? currentQuery}
+      renderResults={results ? sort => <div className="search-results"><HybridListings {...results} sort={sort}/></div> : undefined}
       resultCount={resultCount} config={config} showDesktopCount={Boolean(filters.categoryId) && previewAvailable}
       initialValues={initialValues} initialRanges={initialRanges} onApply={apply}
       priceFormParams={[...searchParams.entries()].filter(([key]) => key !== "price_from" && key !== "price_to")}

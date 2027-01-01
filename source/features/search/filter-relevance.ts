@@ -51,7 +51,7 @@ games(["adx_console_format", "ael_storage", "adx_wireless", "adx_optical_drive",
 games(["ael_platform"], ["oyun-konsollari", "3970", "konsollar-ucun-oyunlar", "3971", "aksesuarlar", "7428", "oyun-hesablari", "7427"]);
 
 const television = group(["72"], "ael_type", "a55");
-television(["adx_display_features", "rdx_frequency", "adx_wireless", "rdx_hdmi_count", "adx_tv_os", "rdx_audio_power"], ["televizorlar", "25784"]);
+television(["ael_panel", "ael_resolution", "ael_smart", "ael_screen", "adx_display_features", "rdx_frequency", "adx_wireless", "rdx_hdmi_count", "adx_tv_os", "rdx_audio_power"], ["televizorlar", "25784"]);
 
 const network = group(["73"], "ael_type", "a60");
 const routers = ["routerler", "41337", "modemler", "41336", "giris-noqteleri", "41338"];
@@ -155,14 +155,31 @@ group(["118"], "adx_topic")(["adx_furniture_use"], ["custom", "salon", "restaura
   restaurant: ["custom", "restaurant"], salon: ["custom", "salon"], medical: ["custom", "salon"],
 }, true);
 
+// Local and indexed catalogues use different field names for the same switch.
+// An unselected parent must still permit direct searches by fee or pickup.
+const deliveryParents = ["ael_delivery", "asrv_delivery", "aform_9", "a9"];
+function deliveryRequirements(key: string): Requirement[] | undefined {
+  if (key !== "adx_delivery_fee" && key !== "adx_delivery_method") return;
+  return deliveryParents.map(parent => {
+    const yes = parent === "ael_delivery" ? "var" : "1";
+    const no = parent === "ael_delivery" ? "yoxdur" : "0";
+    return key === "adx_delivery_fee"
+      ? { key: parent, values: [yes], allowEmpty: true }
+      : { key: parent, values: [yes, no], choices: { city: [yes], regions: [yes], pickup: [no] }, allowEmpty: true };
+  });
+}
+
 export function filterRequirement(categoryId: string | undefined, fieldKey: string, availableKeys?: readonly string[]) {
-  return rules.get(categoryId ?? "")?.get(fieldKey)?.find(rule => !availableKeys || availableKeys.includes(rule.key));
+  return (deliveryRequirements(fieldKey) ?? rules.get(categoryId ?? "")?.get(fieldKey))?.find(rule => !availableKeys || availableKeys.includes(rule.key));
 }
 
 export function clearIrrelevantFilters(filters: SearchFilters) {
   const category = rules.get(filters.categoryId ?? "");
-  if (!category) return;
-  for (const [field, requirements] of category) {
+  const requirementsByField = new Map(category);
+  for (const key of ["adx_delivery_fee", "adx_delivery_method"]) {
+    if (filters.attrs?.[key.slice(1)]?.length) requirementsByField.set(key, deliveryRequirements(key)!);
+  }
+  for (const [field, requirements] of requirementsByField) {
     const id = field.slice(1);
     const selections = filters.attrs?.[id];
     if (!selections && !filters.ranges?.[id]) continue;

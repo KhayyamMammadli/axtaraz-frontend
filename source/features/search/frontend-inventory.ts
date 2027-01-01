@@ -2,6 +2,7 @@ import { membershipOffers } from "@/app/ownerships/birlik/membership-listings";
 import type { Listing } from "@/features/listings/data";
 import type { Ownership } from "@/features/ownerships/api";
 import { isBirlik } from "@/features/ownerships/business-contact";
+import { withTrialPrice } from "./sample-discount";
 import { getLocalSamples } from "./local-samples";
 import { publicBusinesses } from "./public-entries";
 import { rankListings } from "./search-relevance";
@@ -26,7 +27,7 @@ export function publishedBusinessListings(businesses: Ownership[]) {
 }
 
 export async function frontendInventory(categoryId?: string, term = "") {
-  const samples = getLocalSamples(categoryId, term);
+  const samples = await withTrialPrice(getLocalSamples(categoryId, term));
   const scoped = businessOffers.filter(item => !categoryId || item.categoryId === categoryId || item.parentId === categoryId);
   const matches = term.trim() ? rankListings(scoped, term) : scoped;
   if (!matches.length) return samples;

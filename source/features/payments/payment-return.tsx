@@ -8,8 +8,11 @@ import { formatAzn, loadPayment, PAYMENT_RETURN_PARAM, type PaymentTransaction }
 import { paymentEvent } from "./simulation-status";
 import { Receipt } from "./receipt";
 import { extensionNotice, paymentTime } from "./payment-review";
+import { CreditRows } from "./credit-rows";
+import { checkedCredit } from "./ad-credit";
 import { PaidBalance } from "./paid-balance";
 import { returnedReview, forgetReview } from "./return-review";
+import { clearPaidIntent } from "../listings/promotion-intent";
 import { useSession } from "@/features/auth/session";
 import styles from "./payment-flow.module.css";
 
@@ -47,12 +50,17 @@ export function PaymentReturn() {
 
   // The id whose status is loading / shown. The request is NOT tied to the effect: removing the parameter from the
   // address re-runs the effect, and a cleanup abort there would leave the modal loading forever.
+  useEffect(() => {
+    if (customerId && transaction) clearPaidIntent(customerId, transaction);
+  }, [customerId, transaction]);
+
   const current = useRef("");
   const read = useCallback((id: string) => {
     setError("");
     loadPayment(id).then(data => {
       if (current.current !== id) return;
       if (data?.transaction_id !== id) throw new Error("Ödəniş nömrəsi təsdiqlənmədi.");
+      checkedCredit(data.ad_credit, data.amount, data.amount_azn);
       setTransaction(data);
       if (data.status === "paid") router.refresh();
     }).catch(reason => {
@@ -143,7 +151,8 @@ export function PaymentReturn() {
         {paid && transaction.starts_at && transaction.ends_at && <div><dt>Qüvvədədir</dt><dd>{paymentTime(transaction.starts_at)} — {paymentTime(transaction.ends_at)}</dd></div>}
         {paid && !transaction.starts_at && transaction.ends_at && <div><dt>Bitmə vaxtı</dt><dd>{paymentTime(transaction.ends_at)}</dd></div>}
         {event?.time && <div><dt>{paid ? "Ödəniş tarixi" : "Statusun dəyişmə vaxtı"}</dt><dd>{event.time}</dd></div>}
-        <div className={styles.total}><dt>{paid ? "Ödənildi" : "Məbləğ"}</dt><dd>{formatAzn(transaction.amount_azn)} {transaction.currency}</dd></div>
+        {paid && <CreditRows credit={transaction.ad_credit ?? undefined}/>}
+        <div className={styles.total}><dt>{paid ? transaction.ad_credit ? "Əlavə ödənildi" : "Ödənildi" : "Məbləğ"}</dt><dd>{formatAzn(transaction.amount_azn)} {transaction.currency}</dd></div>
       </dl>
       {extensionWarning && <p role="alert" className={styles.error}>{extensionWarning}</p>}
       {review?.plan && <PaidBalance key={transaction.transaction_id} {...review.plan} expectedEnd={transaction.ends_at}/>}

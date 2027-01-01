@@ -1,3 +1,5 @@
+import { cataloguePhoneModel } from "@/features/listings/phone-specifications";
+import { electronicsAttributes } from "./electronics-attributes";
 import type { Listing } from "@/features/listings/data";
 import type { ListingFieldOption } from "@/features/listings/edit-api";
 import { AD_TYPES } from "@/features/listings/ad-types";
@@ -127,9 +129,10 @@ const delivery: Field = {
 const phoneBrand = brand(41);
 const phoneModel: Field = {
   id: "el_model", label: "Model", native: 13,
-  read: ({ title }) => found(phoneModelName(title)),
+  read: ({ title, phoneBrand }) => found(phoneModelName(title) ?? (phoneBrand && cataloguePhoneModel(phoneBrand, title))),
   readNative: (text, { phoneBrand }) => {
     const model = clean(text);
+    if (phoneBrand && cataloguePhoneModel(phoneBrand, model)) return [phoneModelName(model) ?? text];
     const prefix = phoneBrand === "Apple" ? "iphone" : phoneBrand === "Samsung" ? "galaxy" : phoneBrand === "Xiaomi" ? "redmi" : undefined;
     return found(phoneModelName(model) ?? (prefix && phoneModelName(`${prefix} ${model}`)) ?? text);
   },
@@ -160,11 +163,13 @@ const screen: Field = {
     const value = title.match(/\b(\d{2,3}(?:[.,]\d+)?)\s*(?:"|″|duym\b)/);
     return value ? found(`${value[1].replace(",", ".")}″`) : [];
   },
-  readNative: text => {
-    const value = clean(text).match(/^(\d{2,3}(?:[.,]\d+)?)\s*(?:"|″|duym)?$/);
-    return value ? found(`${value[1].replace(",", ".")}″`) : [];
-  },
+  readNative: nativeScreen,
 };
+
+function nativeScreen(text: string) {
+  const value = clean(text).match(/^(\d{1,3}(?:[.,]\d+)?)\s*(?:"|′′|duym)?$/);
+  return value ? found(value[1].replace(",", ".") + "″") : [];
+}
 const cpu: Field = {
   id: "el_cpu", label: "Prosessor", advanced: true, read: laptopProcessor, display: laptopProcessorLabel,
 };
@@ -323,10 +328,15 @@ function labelsFor(field: Field, evidence: Evidence, catalog: readonly ListingFi
 export function electronicsInventory(filters: SearchFilters, catalog: readonly ListingFieldOption[]) {
   const fields = getElectronicsFilterFields(filters.categoryId);
   const selected = fields.filter(field => filters.attrs?.[field.id]?.length);
+  const attributes = electronicsAttributes(filters.categoryId, fields, catalog);
   const isPhone = filters.categoryId === PHONE_CATEGORY;
   const storageField = isPhone ? PHONE_STORAGE_FIELD : filters.categoryId === TABLET_CATEGORY ? 52 : undefined;
 
+  // Filtering, result totals and available choices share the same extraction.
+  const observations = new WeakMap<Device, Map<string, string[]>>();
   function inspect(item: Device) {
+    const previous = observations.get(item);
+    if (previous) return previous;
     const evidence: Evidence = { item, title: clean(item.title), description: clean(item.description ?? "") };
     const phoneBrands = isPhone ? labelsFor(phoneBrand, evidence, catalog) : undefined;
     if (phoneBrands?.length === 1) evidence.phoneBrand = phoneBrands[0];
@@ -338,14 +348,34 @@ export function electronicsInventory(filters: SearchFilters, catalog: readonly L
     const memory = isPhone || /[+/]/.test(storage ?? "") ? phoneMemory(evidence.title, evidence.description, clean(storage ?? "")) : undefined;
     const values = new Map(fields.map(field => {
       if (phoneBrands && field === phoneBrand) return [field.id, phoneBrands];
+      const answer = attributes.answer(item.formFieldValues, field.id);
+      if (answer) {
+        if (field.id === "el_ram" || field.id === "el_storage") return [field.id, capacityOnly(answer)];
+        if (field.id === "el_screen") return [field.id, nativeScreen(answer)];
+        if (field.id === "el_cpu") {
+          const cpu = laptopProcessor({ title: clean(answer), description: "" });
+          if (cpu.length) return [field.id, cpu];
+        }
+        return [field.id, [answer]];
+      }
       if (memory && field.id === "el_storage") return [field.id, found(memory.storage)];
       if (memory && field.id === "el_ram") return [field.id, found(memory.ram)];
       return [field.id, televisionFields.has(field.id) && otherTvType ? [] : labelsFor(field, evidence, catalog)];
     }));
-    if (isPhone && memory && !memory.hasRamEvidence && item.adType === "offer") {
+    if (isPhone && memory && !memory.hasRamEvidence && !values.get("el_ram")?.length && item.adType === "offer") {
       values.set("el_ram", found(publishedPhoneRam(values.get("el_brand")?.[0], values.get("el_model")?.[0], memory.storage)));
     }
+    observations.set(item, values);
     return values;
+  }
+
+  function discovery(item: Device) {
+    if (!isPhone && filters.categoryId !== TABLET_CATEGORY) return attributes.discovery(item.formFieldValues, item.title);
+    const values = inspect(item);
+    const brands = values.get("el_brand");
+    const model = item.formFieldValues?.[isPhone ? 13 : 67];
+    return attributes.discovery(item.formFieldValues, item.title, brands?.length === 1 ? brands[0] : undefined,
+      model ? String(model) : values.get("el_model")?.[0]);
   }
 
   function matches(item: Device) {
@@ -392,7 +422,7 @@ export function electronicsInventory(filters: SearchFilters, catalog: readonly L
       a.label.localeCompare(b.label, "az", { numeric: true }))]));
   }
 
-  return { matches, options, hasSelected: selected.length > 0 };
+  return { matches, options, discovery, hasSelected: selected.length > 0 };
 }
 
 export function withoutElectronicsFilters(filters: SearchFilters): SearchFilters {
