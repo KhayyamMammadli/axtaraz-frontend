@@ -8,10 +8,11 @@ function cameraProblem(error: unknown) {
   return "Kamera açılmadı. Yenidən cəhd edin.";
 }
 
-/** Shows the live camera in `video` until the component goes away. No sound is taken: the site keeps none. */
-export function useCameraStream(width: number, height: number) {
+/** Shows the live camera in `video` until the component goes away. Only video recording requests a microphone. */
+export function useCameraStream(width: number, height: number, microphone = false, paused = false) {
   const video = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
+  const [withSound, setWithSound] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
@@ -21,12 +22,24 @@ export function useCameraStream(width: number, height: number) {
     const stop = () => stream?.getTracks().forEach(track => track.stop());
     setReady(false);
     setError("");
-    navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: "environment" }, width: { ideal: width }, height: { ideal: height } },
-    }).then(async result => {
+    setWithSound(false);
+    if (paused) return;
+    const camera = { facingMode: { ideal: "environment" }, width: { ideal: width }, height: { ideal: height } };
+    async function open() {
+      try {
+        return await navigator.mediaDevices.getUserMedia({ video: camera, audio: microphone });
+      } catch (problem) {
+        if (!microphone || cancelled) throw problem;
+        // A denied, missing or occupied microphone must not prevent silent recording.
+        return navigator.mediaDevices.getUserMedia({ video: camera, audio: false });
+      }
+    }
+    open().then(async result => {
       stream = result;
       if (cancelled || !video.current) { stop(); return; }
+      const audio = result.getAudioTracks()[0];
+      setWithSound(!!audio && audio.readyState === "live");
+      if (audio) audio.onended = () => { if (!cancelled) setWithSound(false); };
       video.current.srcObject = result;
       await video.current.play();
     }).catch(problem => {
@@ -34,9 +47,9 @@ export function useCameraStream(width: number, height: number) {
       if (!cancelled) setError(cameraProblem(problem));
     });
     return () => { cancelled = true; stop(); };
-  }, [attempt, width, height]);
+  }, [attempt, width, height, microphone, paused]);
 
   const onPlaying = useCallback(() => setReady(true), []);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
-  return { video, ready, error, setError, onPlaying, retry };
+  return { video, ready, withSound, error, setError, onPlaying, retry };
 }

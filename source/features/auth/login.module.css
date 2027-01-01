@@ -333,13 +333,13 @@
 .listingAccess .form:not(:first-child) { margin-top: 20px; }
 .embeddedFields:not([hidden]) { display: grid; gap: 16px; }
 .listingAccess .field { margin: 0; font-size: 14px; font-weight: 500; }
-.listingAccess .inputWrap { min-height: 48px; min-width: 0; border-radius: 12px; gap: 9px; padding: 0 12px; }
-.listingAccess .inputWrap input { height: 44px; font-size: 15px; }
+.listingAccess .inputWrap { min-height: 58px; min-width: 0; border-radius: 14px; gap: 9px; padding: 0 12px; background: #f8f9fb; }
+.listingAccess .inputWrap input { height: 56px; padding: 18px 0 0; font-size: 16px; }
 .listingAccess .inputWrap:focus-within { border-color: var(--brand-logo); box-shadow: 0 0 0 3px var(--brand-blush); }
 .listingAccess .submit { background: var(--brand-logo); color: white; min-height: 48px; font-size: 15px; font-weight: 600; border-radius: 13px; cursor: pointer; }
 .listingAccess .submit:disabled { opacity: .65; cursor: default; }
 .listingAccess .register, .listingAccess .options { margin: 0; flex-wrap: wrap; }
-.existingAccount { display: flex; justify-content: flex-end; margin-block: -10px; font-size: 14px; }
+.existingAccount { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
 .existingAccount button { min-height: 40px; }
 .existingAccount button, .listingAccess .register button, .listingAccess button.forgot {
   border: 0; padding: 6px 0; font: inherit; font-weight: 600; cursor: pointer; background: transparent; color: var(--brand-logo);
@@ -353,5 +353,22 @@
 @media (max-width: 760px) {
   .listingAccess { padding: 19px 17px; }
   .listingAccess h2 { font-size: 17px; }
-  .listingAccess .inputWrap input { font-size: 16px; }
 }
+
+/* Inline account step in the listing editor. */
+.listingAccess .field:has(.inputWrap) { position: relative; }
+.listingAccess .field:has(.inputWrap) > span:first-child {
+  position: absolute;
+  top: 8px;
+  left: 41px;
+  pointer-events: none;
+  color: #606a7a;
+  line-height: 16px;
+  font-size: 12px;
+}
+.listingAccess .field:not(:focus-within):has(.inputWrap input:placeholder-shown) > span:first-child {
+  top: 21px;
+  font-size: 15px;
+}
+.listingAccess .inputWrap:not(:focus-within) input::placeholder { opacity: 0; }
+.listingAccess .inputWrap > svg { flex: none; }

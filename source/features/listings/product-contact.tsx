@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Check, MessageCircle, Phone, Plus, UserRound } from "lucide-react";
 import { profileLogoSources } from "@/features/auth/types";
 import { FollowSeller } from "@/features/favorites/seller-controls";
@@ -34,7 +34,28 @@ function FollowBusiness({ seller }: { seller: Seller }) {
   );
 }
 
-export function SellerProfile({ seller, own = false, fallbackName }: { seller?: Seller; own?: boolean; fallbackName: string }) {
+function SampleFollow({ id }: { id: number }) {
+  const key = "axtar.sample.follow." + id;
+  const [following, setFollowing] = useState(false);
+  useEffect(() => {
+    try { setFollowing(sessionStorage.getItem(key) === "1"); } catch { /* tab storage unavailable */ }
+  }, [key]);
+  function toggle() {
+    try {
+      if (following) sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, "1");
+    } catch { /* The control still works for this page. */ }
+    setFollowing(!following);
+  }
+  return <button type="button" className={styles.follow} aria-pressed={following} onClick={toggle}>
+    {following ? <Check size={16}/> : <Plus size={16}/>}
+    {following ? "İzlənir" : "İzlə"}
+  </button>;
+}
+
+export function SellerProfile({
+  seller, own = false, sample = false, fallbackName, business = seller?.href.startsWith("/ownerships/"),
+}: { seller?: Seller; own?: boolean; sample?: boolean; fallbackName: string; business?: boolean }) {
   const [index, setIndex] = useState(0);
   if (!seller) {
     return <div className={styles.sellerProfile}>
@@ -45,7 +66,6 @@ export function SellerProfile({ seller, own = false, fallbackName }: { seller?: 
     </div>;
   }
   const src = seller.image && profileLogoSources(seller.image)[index];
-  const business = seller.href.startsWith("/ownerships/");
   return (
     <div className={styles.sellerProfile}>
       <Link className={styles.sellerIdentity} href={seller.publicHref ?? seller.href} prefetch={false}>
@@ -65,7 +85,7 @@ export function SellerProfile({ seller, own = false, fallbackName }: { seller?: 
           {seller.responseTime && <small className={styles.membership}>Tipik cavab müddəti · {seller.responseTime}</small>}
         </span>
       </Link>
-      {!own && (business ? <FollowBusiness seller={seller} />
+      {!own && (sample ? <SampleFollow id={seller.id} /> : business ? <FollowBusiness seller={seller} />
         : <FollowSeller seller={seller} className={styles.follow} />)}
       <Link className={styles.sellerLink} href={seller.publicHref ?? seller.href} prefetch={false}>
         {seller.listingCount ? `Bütün elanlar (${seller.listingCount})` : business ? "Bütün elanlarına bax" : "Satıcının elanları"}
@@ -83,6 +103,7 @@ export function ProductContact({
   error = "",
   messageHref,
   messageLabel = "Mesaj yaz",
+  onSampleContact,
   mobile = false,
   revealed,
   onReveal,
@@ -96,6 +117,7 @@ export function ProductContact({
   error?: string;
   messageHref: string;
   messageLabel?: string;
+  onSampleContact?: () => void;
   mobile?: boolean;
   revealed: boolean;
   /** call: the mobile "Zəng et" button, which dials as soon as the number is loaded */
@@ -115,10 +137,13 @@ export function ProductContact({
           {mobile ? "Zəng et" : "Nömrəni göstər"}
         </button>
       ))}
-      <Link prefetch={false} href={messageHref}>
+      {onSampleContact ? <button type="button" onClick={onSampleContact}>
         <MessageCircle size={18} />
         {messageLabel}
-      </Link>
+      </button> : <Link prefetch={false} href={messageHref}>
+        <MessageCircle size={18} />
+        {messageLabel}
+      </Link>}
       {error && <small className={styles.contactError} role="alert">{error}</small>}
     </div>
   );

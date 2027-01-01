@@ -1,12 +1,7 @@
+import { DEFAULT_VIDEO_SECONDS, videoLimitError, type VideoLimit } from "./video-duration";
 import { accountJson, accountSignal } from "@/features/auth/account-scope";
-
-/** Video of an ad: sent in small parts, converted by the server (silent, 1 minute max), then ready to be attached */
-
-export const maxVideoBytes = 100 * 1024 * 1024;
-export const maxVideoSeconds = 60;
-/** What a phone records and a browser plays */
-export const videoAccept = "video/mp4,video/quicktime,video/webm,video/3gpp,.mp4,.m4v,.mov,.webm,.3gp";
-const videoExtensions = ["mp4", "m4v", "mov", "webm", "3gp", "3gpp"];
+import { checkVideoFile, maxChunkBytes, receivedChunk, type ChunkReceipt } from "./video-contract";
+export { checkVideoFile, maxVideoBytes, videoAccept } from "./video-contract";
 
 export type VideoInfo = {
   id: string;
@@ -16,6 +11,7 @@ export type VideoInfo = {
   url?: string | null;
   preview_url?: string | null;
   poster_url?: string | null;
+  position?: number;
   autoplay?: boolean;
   autoplay_active?: boolean;
   size_full?: number | null;
@@ -25,16 +21,7 @@ export type VideoInfo = {
 export type VideoPhase = "uploading" | "processing";
 
 export class VideoUploadError extends Error {}
-
-export function checkVideoFile(file: File): string | null {
-  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!videoExtensions.includes(extension) && !file.type.startsWith("video/")) {
-    return "Yalnız telefonla çəkilən standart video formatları qəbul edilir: MP4, MOV, WebM, 3GP.";
-  }
-  if (file.size > maxVideoBytes) return "Video 100 MB-dan böyük ola bilməz.";
-  if (file.size === 0) return "Video faylı boşdur.";
-  return null;
-}
+class TemporaryServerError extends VideoUploadError {}
 
 /** The browser reads the length when it can play the file; a file it can not read is judged by the server */
 export function readVideoDuration(file: File): Promise<number | null> {
@@ -60,20 +47,23 @@ export function readVideoDuration(file: File): Promise<number | null> {
 async function call<T>(url: string, init: RequestInit): Promise<T> {
   const { response, payload } = await accountJson(url, init);
   if (!response.ok || !payload || payload.success === false) {
-    throw new VideoUploadError(payload?.message || "Video serveri ilə əlaqə qurulmadı. Yenidən cəhd edin.");
+    const Failure = response.status >= 500 ? TemporaryServerError : VideoUploadError;
+    throw new Failure(payload?.message || "Video serveri ilə əlaqə qurulmadı. Yenidən cəhd edin.");
   }
+  if (!payload.data || typeof payload.data !== "object") throw new VideoUploadError("Video serverindən cavab alınmadı.");
   return payload.data as T;
 }
 
 /** One part with real progress (fetch can not report the progress of an upload) */
-function sendChunk(url: string, bytes: Blob, onProgress: (loaded: number) => void, signal: AbortSignal): Promise<void> {
+function sendChunk(url: string, bytes: Blob, onProgress: (loaded: number) => void, signal: AbortSignal): Promise<ChunkReceipt> {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.open("POST", url);
     request.responseType = "json";
     request.upload.onprogress = event => { if (event.lengthComputable) onProgress(event.loaded); };
     request.onload = () => {
-      if (request.status >= 200 && request.status < 300 && request.response?.success !== false) resolve();
+      if (request.status >= 500 || request.status === 408) reject(new Error("network"));
+      else if (request.status >= 200 && request.status < 300 && request.response?.success === true) resolve(request.response.data);
       else reject(new VideoUploadError(request.response?.message || "Videonun hissəsi göndərilmədi."));
     };
     request.onerror = () => reject(new Error("network"));
@@ -99,6 +89,8 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
 });
 
 type VideoUploadOptions = {
+  posterTime?: number;
+  maxSeconds?: VideoLimit;
   signal: AbortSignal;
   onProgress: (percent: number, phase: VideoPhase) => void;
   browserDuration?: number | null;
@@ -128,11 +120,14 @@ export async function uploadVideo(file: File, options: VideoUploadOptions): Prom
 }
 
 async function uploadParts(file: File, options: VideoUploadOptions): Promise<VideoInfo> {
-  const { signal, onProgress } = options;
-  const started = await call<{ id: string; chunk_size: number }>("/api/uploads/videos", {
+  const { signal, onProgress, browserDuration, maxSeconds = DEFAULT_VIDEO_SECONDS } = options;
+  const problem = checkVideoFile(file);
+  if (problem) throw new VideoUploadError(problem);
+  if (browserDuration != null && browserDuration > maxSeconds) throw new VideoUploadError(videoLimitError(maxSeconds));
+  const started = await call<{ id: string; chunk_size: number; max_seconds?: number; max_size?: number }>("/api/uploads/videos", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: file.name, size: file.size }),
+    body: JSON.stringify({ name: file.name.slice(-255), size: file.size, poster_time: options.posterTime }),
     signal,
   });
   signal.throwIfAborted();
@@ -141,6 +136,15 @@ async function uploadParts(file: File, options: VideoUploadOptions): Promise<Vid
   }
   options.onStarted?.(started.id);
 
+  if (started.chunk_size > maxChunkBytes || (started.max_size != null && file.size > started.max_size)) {
+    throw new VideoUploadError("Video serverin qəbul etdiyi ölçüdən böyükdür. Daha kiçik video seçin.");
+  }
+  const serverLimit = started.max_seconds;
+  const effectiveLimit = typeof serverLimit === "number" && Number.isFinite(serverLimit) && serverLimit > 0
+    ? Math.min(serverLimit, maxSeconds) : maxSeconds;
+  if (browserDuration != null && browserDuration > effectiveLimit) {
+    throw new VideoUploadError(`Server hazırda ən çox ${effectiveLimit} saniyəlik video qəbul edir.`);
+  }
   const chunkSize = started.chunk_size;
   const total = Math.ceil(file.size / chunkSize);
   for (let index = 0; index < total; index++) {
@@ -148,12 +152,15 @@ async function uploadParts(file: File, options: VideoUploadOptions): Promise<Vid
     for (let attempt = 1; ; attempt++) {
       try {
         signal.throwIfAborted();
-        await sendChunk(`/api/uploads/videos/${started.id}/chunks?index=${index}`, part, loaded => {
+        const receipt = await sendChunk(`/api/uploads/videos/${started.id}/chunks?index=${index}`, part, loaded => {
           onProgress(Math.min(99, Math.floor(((index * chunkSize + loaded) / file.size) * 100)), "uploading");
         }, signal);
+        if (!receivedChunk(receipt, index + 1, index * chunkSize + part.size)) {
+          throw new VideoUploadError("Video hissəsi tam qəbul edilmədi. Yenidən cəhd edin.");
+        }
         break;
       } catch (error) {
-        // A part which did not arrive is sent again (the server accepts a repeated part once); an answer from the server is final
+        // A repeated index is safe on network errors. Validation errors are final.
         if (error instanceof VideoUploadError || (error instanceof DOMException && error.name === "AbortError") || attempt >= 4) {
           throw error instanceof Error && error.message === "network" ? new VideoUploadError("Bağlantı kəsildi. Videonu yenidən yükləyin.") : error;
         }
@@ -169,38 +176,38 @@ async function uploadParts(file: File, options: VideoUploadOptions): Promise<Vid
   signal.throwIfAborted();
   onProgress(100, "processing");
 
-  // The server converts the video in the background: ask for the result until it is ready
+  // A temporary network interruption must not discard a conversion already running on the server.
+  let missedPolls = 0;
   for (let wait = 0; video.status === "processing" || video.status === "uploading"; wait++) {
     if (wait > 300) throw new VideoUploadError("Videonun emalı çox çəkdi. Bir az sonra yenidən yoxlayın.");
     await sleep(wait < 5 ? 1500 : 3000, signal);
-    video = await call<VideoInfo>(`/api/uploads/videos/${started.id}`, { signal });
+    try {
+      video = await call<VideoInfo>(`/api/uploads/videos/${started.id}`, { signal });
+      missedPolls = 0;
+    } catch (error) {
+      signal.throwIfAborted();
+      if (!(error instanceof TypeError || error instanceof TemporaryServerError) || ++missedPolls >= 4) throw error;
+    }
   }
   signal.throwIfAborted();
   if (video.status === "failed") throw new VideoUploadError(video.error || "Video emal edilə bilmədi. Başqa video seçin.");
-  return verifiedVideo(video, started.id, options.browserDuration);
+  verifiedVideo(video, started.id, browserDuration, effectiveLimit);
+  return video.duration == null ? { ...video, duration: browserDuration } : video;
 }
 
-export function verifiedVideo(video: VideoInfo, expectedId: string, browserDuration?: number | null) {
+export function verifiedVideo(video: VideoInfo, expectedId: string, browserDuration?: number | null, maxSeconds: number = DEFAULT_VIDEO_SECONDS) {
   if (video?.status !== "ready" || video.id !== expectedId) throw new VideoUploadError("Videonun emalı təsdiqlənmədi.");
   const duration = video.duration ?? browserDuration;
   if (duration == null) throw new VideoUploadError("Video müddətini yoxlamaq mümkün olmadı. Başqa fayl seçin.");
-  if ((browserDuration != null && browserDuration > maxVideoSeconds) ||
-      typeof duration !== "number" || !Number.isFinite(duration) || duration <= 0 || duration > maxVideoSeconds) {
-    throw new VideoUploadError("Videonun müddəti düzgün deyil və ya 1 dəqiqədən çoxdur.");
+  if ((browserDuration != null && browserDuration > maxSeconds) ||
+      typeof duration !== "number" || !Number.isFinite(duration) || duration <= 0 || duration > maxSeconds) {
+    throw new VideoUploadError(videoLimitError(maxSeconds));
   }
   return video;
 }
 
 export async function deleteVideo(id: string): Promise<void> {
   await fetch(`/api/uploads/videos/${encodeURIComponent(id)}`, { method: "DELETE", cache: "no-store" }).catch(() => undefined);
-}
-
-export async function setVideoAutoplay(listingId: number | string, autoplay: boolean): Promise<VideoInfo> {
-  return call<VideoInfo>(`/api/my/ads/${listingId}/video-autoplay`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ autoplay }),
-  });
 }
 
 export function formatBytes(bytes: number): string {

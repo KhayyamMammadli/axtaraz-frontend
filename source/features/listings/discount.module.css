@@ -1,0 +1,19 @@
+.badge {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  z-index: 2;
+  pointer-events: none;
+  color: var(--brand);
+  background: rgba(255,255,255,.96);
+  border-radius: 8px;
+  padding: 5px 8px;
+  box-shadow: 0 1px 5px #12151e16;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 16px;
+  letter-spacing: -.1px;
+}
+@media(max-width:600px) {
+  .badge { font-size: 11px; padding: 3px 6px; top: 7px; left: 7px; }
+}

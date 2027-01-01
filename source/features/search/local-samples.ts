@@ -8,12 +8,13 @@ import { sampleGroups } from "./local-sample-data";
 function buildSamples(): FrontendListing[] {
   return sampleGroups.flatMap(([id, parent, categoryName, rows]) => rows.map<FrontendListing>(([title, price, description, fields, city], index) => {
     const slug = `sample-${id}-${index + 1}`;
+    const photos = slug === "sample-65-2" ? ["/img/product/sample-phone-front.svg", "/img/product/sample-phone-back.svg"] : undefined;
     const mobileNumber = String(id) === MOBILE_NUMBERS_CATEGORY ? parseMobileNumber(String(fields?.[54])) : undefined;
     const registrationPlate = String(id) === REGISTRATION_PLATES_CATEGORY ? parsePastedPlate(title) ?? undefined : undefined;
     return {
       id: slug, slug, href: `/sample-ad/${slug}`, title, description,
       categoryId: String(id), parentId: String(parent), categoryName, category: categoryName,
-      image: "", age: "Bu gün", price: `${price.toLocaleString("az-AZ")} ₼`, priceAmount: price,
+      image: photos?.[0] ?? "", images: photos, age: "Bu gün", price: `${price.toLocaleString("az-AZ")} ₼`, priceAmount: price,
       location: city ?? (index % 2 ? "Gəncə" : "Bakı"), adType: "offer",
       sellerType: index % 2 && id !== 135 ? "business" : "individual",
       formFieldValues: fields, mobileNumber, registrationPlate,

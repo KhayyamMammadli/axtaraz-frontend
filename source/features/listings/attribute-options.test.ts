@@ -57,7 +57,7 @@ test("a topic chosen with the category is sent as a field and restored on edit",
   draft.data = { ...draft.data, city: "1", description: "Ekran" };
   const values = listingEditorValues(draft, "offer", [topic, part]);
   assert.deepEqual(ids(values.editorFieldOptions), [501]);
-  const payload = listingPayload(values, { images: [], traceId: "t", normalizedPrice: "1", videoValue: { video: null, autoplay: false, removed: false, busy: false } });
+  const payload = listingPayload(values, { images: [], traceId: "t", normalizedPrice: "1", videoValue: { video: null, removed: false, busy: false } });
   assert.equal(payload.description, "Ekran");
   assert.deepEqual(payload.fields, [{ field_id: 500, value: "phone-parts" }]);
   const saved = { categoryId: 30, description: "Ekran", fields: [{ field_id: 500, value: "Telefon ehtiyat hissələri" }] };

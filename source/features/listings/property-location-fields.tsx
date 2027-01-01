@@ -7,7 +7,7 @@ export function PropertyLocationFields({ location, onChange, metro }: { location
   function select(key: PlaceChoice, label: string, options: LocationEditor["districtOptions"]) {
     if (!options.length) return null;
     const id = "listing-" + key;
-    return <div>
+    return <div data-floating>
       <label htmlFor={id}>{label}</label>
       <CustomSelect id={id} label={label} options={options} value={location.selected[key] ?? ""}
         clearLabel="Seçimi sil" onChange={value => onChange(location.change(key, value))} />

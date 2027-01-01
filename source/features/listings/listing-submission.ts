@@ -1,4 +1,4 @@
-import type { ListingLevel } from "./listing-level";
+import type { Promotion, PromotionDays } from "./promotion-tariffs";
 import { serviceTime } from "./service-time";
 import type { Coordinates } from "./address-picker";
 import type { MobileNumber } from "./mobile-numbers";
@@ -14,11 +14,14 @@ export function validLostInterval(start: string, end: string, now = Date.now()) 
 }
 
 export type ListingDraft = {
-  promotion?: ListingLevel;
+  promotion?: Promotion;
+  promotionDays?: PromotionDays;
   offline?: boolean;
   requestId?: string;
   data: DraftFields;
   postingTopic?: string;
+  deliveryNote?: string;
+  attributeLines?: string[];
   fieldValues: Record<number, string>;
   subway: string;
   coordinates: Coordinates | null;
@@ -50,6 +53,8 @@ export function readListingDraft(raw: string | null): ListingDraft | null {
         !["short", "long"].includes(draft.plateLayout) ||
         typeof draft.subway !== "string" || typeof draft.rewardEnabled !== "boolean" ||
         (draft.postingTopic !== undefined && typeof draft.postingTopic !== "string") ||
+        (draft.attributeLines !== undefined && (!Array.isArray(draft.attributeLines) ||
+          !draft.attributeLines.every((line: unknown) => typeof line === "string" && !/[\r\n]/.test(line)))) ||
         (draft.offline !== undefined && typeof draft.offline !== "boolean") ||
         !draft.fieldValues || typeof draft.fieldValues !== "object" || Array.isArray(draft.fieldValues) ||
         !Object.entries(draft.fieldValues).every(([key, value]) => /^\d+$/.test(key) && typeof value === "string") ||
@@ -75,14 +80,17 @@ export function draftStorage(key: string, value?: ListingDraft | null) {
 }
 
 export type SubmissionResult =
-  | { state: "confirmed" }
+  | { state: "confirmed"; productId?: number }
   | { state: "unknown" }
   | { state: "rejected"; message: string };
 
 /** The proxy may time out after the upstream has already accepted the ad. */
 export async function listingResult(response: Response): Promise<SubmissionResult> {
   const payload = await response.json().catch(() => null);
-  if (response.ok && payload?.success === true) return { state: "confirmed" };
+  if (response.ok && payload?.success === true) {
+    const id = payload.data?.id;
+    return Number.isSafeInteger(id) && id > 0 ? { state: "confirmed", productId: id } : { state: "confirmed" };
+  }
   // A duplicate/in-progress response may refer to a successfully saved first attempt.
   if (response.status >= 500 || [408, 409, 425].includes(response.status) || (response.ok && payload?.success !== false)) {
     return { state: "unknown" };

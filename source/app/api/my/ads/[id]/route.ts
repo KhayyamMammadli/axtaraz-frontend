@@ -21,7 +21,7 @@ async function mutateListing(request: Request, { params }: { params: Promise<{ i
   const updating = request.method === "PUT";
   if (updating) {
     const data = await request.json().catch(() => null);
-    const { category_id, city_id, title_product, description, price, trace_id, images, fields, subway_id, ownership_id, latitude, longitude, video_id, video_autoplay, video_remove, address, lost_at, estimated_at, reward_enabled, reward_amount } = data ?? {};
+    const { category_id, city_id, title_product, description, price, trace_id, images, fields, subway_id, ownership_id, latitude, longitude, video_id, video_position, video_autoplay, video_remove, address, lost_at, estimated_at, reward_enabled, reward_amount } = data ?? {};
     if ((video_id != null && (typeof video_id !== "string" || !videoIdPattern.test(video_id))) ||
         [video_autoplay, video_remove].some(value => value != null && typeof value !== "boolean")) {
       return Response.json({ message: "Video məlumatını yoxlayın." }, { status: 422, headers });
@@ -51,7 +51,7 @@ async function mutateListing(request: Request, { params }: { params: Promise<{ i
     body = JSON.stringify({
       category_id, city_id, title_product, description, price, trace_id, images,
       fields: fields.map(({ field_id, value }) => ({ field_id, value })), subway_id, ownership_id,
-      ...(video_id ? { video_id, video_autoplay: video_autoplay === true } : {}),
+      ...(video_id ? { video_id, video_position, video_autoplay: video_autoplay === true } : {}),
       ...(video_remove === true ? { video_remove: true } : {}),
       ...(hasCoordinates ? { latitude: latitude.toFixed(12), longitude: longitude.toFixed(12) } : {}),
       address: typeof address === "string" && address.trim() ? address.trim() : null,

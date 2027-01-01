@@ -1,4 +1,5 @@
 import { editorProblem } from "./listing-editor-fields";
+import { MAX_LISTING_PHOTOS } from "./listing-media";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ListingFieldOption } from "./edit-api";
@@ -11,7 +12,7 @@ function field(id: number, code: string, overrides: Partial<ListingFieldOption> 
 }
 
 const videoValue = { video: { id: "v1", url: "clip.mp4", status: "ready" as const },
-  autoplay: true, busy: false, removed: false };
+  busy: false, removed: false };
 const upload = { traceId: "trace", normalizedPrice: "40", images: ["cover", "second"], videoValue };
 const preview = { photos: upload.images.map(url => ({ url })), cityLabel: "Bakı", stations: [{ id: 4, title: "Nizami" }],
   categoryLabel: "", contactPhone: "", accountName: "", videoValue };
@@ -41,7 +42,7 @@ test("preview and submission agree on metro, schedule, video and visible fields"
   assert.equal(payload.subway_id, 4);
   assert.deepEqual(listing.video, { url: "clip.mp4", previewUrl: "clip.mp4", posterUrl: "cover", autoplay: false });
   assert.equal(payload.video_id, "v1");
-  assert.equal(payload.video_autoplay, true);
+  assert.equal(payload.video_autoplay, false);
   assert.deepEqual(payload.fields.map(({ field_id }) => field_id), [1, 2, 3, 4]);
   const moved = listingEditorValues({ ...draft, data: { ...draft.data, city: "2" } }, "offer", fields);
   assert.equal(listingPreview(moved, preview).subway, undefined);
@@ -53,6 +54,10 @@ test("an existing video stays untouched unless removed or replaced", () => {
   const edit = { ...upload, initialListing: { video: videoValue.video } };
   const unchanged = listingPayload(values, edit);
   assert.equal("video_id" in unchanged || "video_remove" in unchanged || "ad_type" in unchanged, false);
+  const moved = listingPayload(values, { ...edit, videoValue: { ...videoValue, position: 0 } });
+  assert.equal(moved.video_position, 0);
+  assert.equal(moved.video_id, "v1");
+  assert.equal(moved.video_autoplay, true);
   const removed = listingPayload(values, { ...edit, videoValue: { ...videoValue, video: null, removed: true } });
   assert.equal(removed.video_remove, true);
   const processing = { ...videoValue, video: { id: "v2", status: "processing" as const }, busy: true };
@@ -110,12 +115,151 @@ test("area decimals normalize, out-of-range numbers are rejected, size labels re
 test("promotion choice survives recovery without changing the submitted ad or granting paid status", () => {
   const draft = initialEditorDraft([], undefined, "31");
   const ordinary = listingEditorValues(draft, "offer", []);
-  for (const promotion of ["urgent", "vip", "premium"] as const) {
-    const restored = editorDraft({ ...draft, promotion });
+  for (const promotion of ["bump", "urgent", "vip", "premium"] as const) {
+    const restored = editorDraft({ ...draft, promotion, promotionDays: 15 });
+    assert.equal(restored.promotionDays, 15);
     assert.equal(restored.promotion, promotion);
     const chosen = listingEditorValues(restored, "offer", []);
     assert.deepEqual(listingPayload(chosen, upload), listingPayload(ordinary, upload));
     assert.deepEqual(listingPreview(chosen, preview), listingPreview(ordinary, preview));
   }
   assert.equal(editorDraft(JSON.parse(JSON.stringify({ ...draft, promotion: "bogus" }))).promotion, undefined);
+});
+
+test("delivery details stay out of the form, preview and submission until enabled", () => {
+  const draft = initialEditorDraft([], undefined, "65");
+  const toggle = field(9, "delivery", { type: "checkbox" });
+  const method = field(155, "attr_delivery_method");
+  const fee = field(154, "attr_delivery_fee");
+  const options = [toggle, fee, method];
+  const editor = () => listingEditorValues(draft, "offer", options);
+  assert.deepEqual(editor().editorFieldOptions, [toggle]);
+  draft.fieldValues = { 9: "1", 154: "free", 155: "regions" };
+  const enabled = listingPayload(editor(), upload).fields;
+  assert.equal(enabled.length, 3);
+  for (const no of ["0", "Yoxdur", "false"]) {
+    draft.fieldValues[9] = no;
+    assert.deepEqual(editor().editorFieldOptions, [toggle]);
+    assert.deepEqual(listingPayload(editor(), upload).fields, [{ field_id: 9, value: "0" }]);
+    assert.ok(!listingPreview(editor(), preview).specs?.some(spec => spec.value === "regions" || spec.value === "free"));
+  }
+  draft.fieldValues[9] = "Var";
+  assert.deepEqual(listingPayload(editor(), upload).fields, enabled);
+  delete draft.fieldValues[9];
+  assert.deepEqual(editor().editorFieldOptions, options);
+  draft.fieldValues = {};
+  assert.deepEqual(listingEditorValues(draft, "offer", [method, fee]).editorFieldOptions, [method, fee]);
+  fee.required = true;
+  assert.ok(editor().editorFieldOptions.includes(fee));
+});
+
+test("pickup is an independent confirmation when shipping is unavailable", () => {
+  const draft = initialEditorDraft([], undefined, "65");
+  const choices = (entries: string[][]) => entries.map(([index,value]) => ({index,value,disabled:false}));
+  const fields = [field(9, "delivery", { type: "checkbox" }),
+    field(155, "attr_delivery_method", { type:"select", options: choices([["pickup","Ünvandan götürmə"],["regions","Bölgələrə çatdırılma"]]) }),
+    field(154, "attr_delivery_fee", { type:"select", options: choices([["free","Pulsuz"],["paid","Ödənişli"]]) })];
+  const editor = () => listingEditorValues(draft,"offer",fields);
+  const answers = () => listingPayload(editor(),upload).fields.map(f=>f.value);
+  draft.fieldValues = {9:"0",155:"regions",154:"free"};
+  assert.deepEqual(answers(),["0"]);
+  draft.fieldValues[155] = "pickup";
+  assert.deepEqual(answers(),["0","pickup"]);
+  draft.fieldValues[9] = "1";
+  assert.deepEqual(answers(),["1","free"]);
+  draft.fieldValues[155] = "regions";
+  assert.deepEqual(answers(),["1","regions","free"]);
+  assert.equal(listingPreview(editor(),preview).specs?.at(-1)?.value,"Ödənişsiz");
+});
+
+test("guest video can be previewed locally and only the completed upload ID is posted", () => {
+  const editor = listingEditorValues(initialEditorDraft([], undefined, "65"), "offer", []);
+  const pending = { file: new File(["clip"], "local.mp4"), url: "blob:local-clip", duration: 10 };
+  const local = { ...videoValue, video: null, pending, position: 2 };
+  const listing = listingPreview(editor, { ...preview, videoValue: local });
+  assert.equal(listing.video?.position, 2);
+  assert.deepEqual(listing.images, upload.images);
+  assert.equal(listing.video?.url, pending.url);
+  assert.equal(listing.video?.previewUrl, pending.url);
+  const posted = listingPayload(editor, upload);
+  assert.equal(posted.video_id, videoValue.video.id);
+  assert.equal(posted.video_autoplay, false);
+  assert.doesNotMatch(JSON.stringify(posted), /blob:|local\.mp4/);
+});
+
+test("video first requests a silent card clip and retains the selected photo fallback", () => {
+  const editor = listingEditorValues(initialEditorDraft([], undefined, "65"), "offer", []);
+  const selected = { ...videoValue, position: 0, video: { ...videoValue.video, preview_url: "short.mp4" } };
+  const listing = listingPreview(editor, { ...preview, videoValue: selected });
+  assert.equal(listing.video?.position, 0);
+  assert.equal(listing.video?.autoplay, true);
+  assert.equal(listing.image, "cover");
+  const payload = listingPayload(editor, { ...upload, videoValue: selected });
+  assert.equal(payload.video_autoplay, true);
+  assert.deepEqual(payload.images, ["cover", "second"]);
+  assert.equal(listingPayload(editor, { ...upload, videoValue: { ...selected, position: 2 } }).video_autoplay, false);
+});
+
+test("video poster stays off the photo list, even at time zero and at the photo limit", () => {
+  const editor = listingEditorValues(initialEditorDraft([], undefined, "65"), "offer", []);
+  const images = Array.from({ length: MAX_LISTING_PHOTOS }, (_, i) => `photo-${i}.jpg`);
+  const photos = images.map(url => ({ url }));
+  for (const position of [0, 1, 2]) {
+    const frame = { url: "blob:frame", time: 0 };
+    const selected = { ...videoValue, position, frame, video: { ...videoValue.video, poster_url: "old.jpg" } };
+    const listing = listingPreview(editor, { ...preview, photos, videoValue: selected });
+    assert.equal(listing.image, images[0]);
+    assert.deepEqual(listing.images, images);
+    assert.equal(listing.video?.posterUrl, frame.url);
+    assert.equal(listing.video?.posterTime, 0);
+    assert.equal(listing.video?.position, position);
+    const posted = listingPayload(editor, { ...upload, images, videoValue: selected });
+    assert.deepEqual(posted.images, images);
+    assert.equal(posted.video_autoplay, position === 0);
+    assert.doesNotMatch(JSON.stringify(posted), /blob:frame|posterTime/);
+    const cleared = listingPreview(editor, { ...preview, photos, videoValue: { ...selected, frame: undefined } });
+    assert.equal(cleared.video?.posterUrl, "old.jpg");
+    assert.deepEqual(cleared.images, images);
+  }
+});
+
+test("3000 seller characters survive preview, recovery and editing with additional fields", () => {
+  const draft = initialEditorDraft([], undefined, "30");
+  draft.data.description = "Şəkil ".repeat(499) + "ekran.";
+  assert.equal(draft.data.description.length, 3000);
+  draft.attributeLines = ["Rəng: Qara", "Material: Dəri"];
+  draft.deliveryNote = "\nÇatdırılma: Şəhərdaxili · Ödənişsiz";
+  draft.postingTopic = "phone-cases";
+  const values = listingEditorValues(editorDraft(draft), "offer", []);
+  const description = listingPayload(values, upload).description;
+  assert.equal(description, draft.data.description + "\n\nXüsusiyyətlər:\nRəng: Qara\nMaterial: Dəri" + draft.deliveryNote + "\nMövzu: Telefon aksesuarları");
+  assert.equal(listingPreview(values, preview).description, description);
+  const restored = initialEditorDraft([], {
+    id: 1, categoryId: 30, cityId: 1, title: "Telefon qabı", price: 40, description,
+    address: "", coordinates: null, photos: [], fields: [], adType: "offer", lostAt: "",
+    estimatedAt: "", rewardEnabled: false, rewardAmount: "", video: null, level: "",
+  });
+  assert.equal(restored.data.description, draft.data.description);
+  assert.deepEqual(restored.attributeLines, draft.attributeLines);
+  assert.equal(listingPayload(listingEditorValues(restored, "offer", []), upload).description, description);
+});
+
+test("listing descriptions preserve 3000 characters in all original leaves, including mobile numbers", () => {
+  for (let id = 28; id <= 166; id++) {
+    const draft = initialEditorDraft([], undefined, String(id));
+    draft.data.description = "Ə".repeat(3000);
+    const values = listingEditorValues(draft, "offer", []);
+    assert.equal(listingPayload(values, upload).description, draft.data.description);
+    assert.equal(listingPreview(values, preview).description, draft.data.description);
+  }
+});
+
+test("the saved video slot stays in range when photos disappear after a draft is recovered", () => {
+  const editor = listingEditorValues(initialEditorDraft([], undefined, "65"), "offer", []);
+  const selected = { ...videoValue, position: 40 };
+  const posted = listingPayload(editor, { ...upload, videoValue: selected });
+  const shown = listingPreview(editor, { ...preview, videoValue: selected });
+  assert.equal(posted.video_position, 2);
+  assert.equal(shown.video?.position, posted.video_position);
+  assert.equal(posted.video_autoplay, false);
 });

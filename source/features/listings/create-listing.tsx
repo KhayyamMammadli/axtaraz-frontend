@@ -2,8 +2,13 @@
 
 import { useClientReady } from "@/components/use-client-ready";
 import { PublicPreview } from "@/components/public-preview";
+import { DescriptionPicker } from "./description-picker";
+import { ListingGuestAccess } from "./listing-guest-access";
+import { ListingDescriptionField } from "./listing-description-field";
+import { descriptionLimit } from "./listing-description";
 import { ProductDetail } from "./product-detail";
 import { editorDefaults, editorProblem } from "./listing-editor-fields";
+import { discountTerms } from "./discount";
 import { isJobCategory } from "@/features/search/price-range";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -19,33 +24,43 @@ import { PlatePreview } from "./plate-preview";
 import { PlateLayoutControl } from "./plate-viewer";
 import { MobileNumberFields } from "./mobile-number-fields";
 import { MobileNumberPreview } from "./mobile-number-preview";
-import { MOBILE_OPERATOR_FIELD } from "./mobile-numbers";
-import { ListingPhotoEditor } from "./listing-photo-editor";
+import { electronicsLayout } from "./electronics-posting";
+import { phoneDefaults } from "./phone-specifications";
+import { listingMediaCount } from "./listing-media";
+import { ListingMediaEditor } from "./listing-photo-editor";
 import { CustomSelect } from "@/components/custom-select";
 import type { EditableListing, ListingFieldOption } from "./edit-api";
 import { AD_TYPES, type AdType } from "./ad-types";
 import { useUploadTrace } from "@/features/uploads/use-upload-trace";
-import { VideoField, emptyVideoValue, type VideoValue } from "@/features/uploads/video-field";
+import { deleteVideo, uploadVideo } from "@/features/uploads/upload-video";
+import { listingVideoLimit, videoLimitError } from "@/features/uploads/video-duration";
 import { accountSignal } from "@/features/auth/account-scope";
 import { useSession } from "@/features/auth/session";
 import { samePhone } from "@/features/auth/phone";
 import { isNumericFilterDraft, normalizeFilterNumber } from "@/features/search/filter-number";
 import { listingContact } from "./listing-contact";
 import { validLostInterval, draftStorage, listingResult } from "./listing-submission";
-import { ArrowLeft, ArrowRight, Video, Eye, ChevronRight, Gift, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, ChevronRight, Gift, X } from "lucide-react";
 import Link from "next/link";
 import { listingEditorValues, listingPayload, listingPreview } from "./listing-editor-draft";
 // Load shared editor styles before the category field imports the listing-specific styles.
 import editor from "@/components/editor-layout.module.css";
 import styles from "./create-listing.module.css";
+import { DeliveryPicker } from "./delivery-picker";
+import { deliverySchema, readDelivery, writeDelivery } from "./delivery-options";
 import { postingChoices } from "./category-choices";
 import { ListingCategoryPicker } from "./listing-category-picker";
 import { ListingCategoryField } from "./listing-category-field";
+import { attributeKey, documentPair, fieldText, groupPostingFields, hasOptionalDetails, postingDestination, postingDetailsTitle, saleChange, splitSaleFields, suggestedTitle, visiblePostingFields } from "./posting-fields";
+import { postingCombination, postingDetailGroups, withPostingTitle } from "./posting-steps";
+import { CombinedChoice, DocumentChoice, SuggestedValue } from "./posting-controls";
+import { modelSuggestions, phoneSuggestions } from "./posting-models";
+import { promotionLabels } from "./promotion-tariffs";
+import { useListingBusiness } from "../ownerships/use-listing-business";
+import { usePromotionCatalog } from "./use-promotion-catalog";
 import { PromotionPicker } from "./promotion-picker";
 import { updateIntent } from "./promotion-intent";
 import { useListingDraft } from "./use-listing-draft";
-import { useListingPhotos } from "./use-listing-photos";
-import { ListingGuestAccess } from "./listing-guest-access";
 
 
 /** A stable default: a new [] on every render would restart the loading of the category inputs */
@@ -63,7 +78,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef<AbortController | null>(null);
   const ready = useClientReady();
-  const { customer } = useSession();
+  const { customer, loading: sessionLoading } = useSession();
   const loggedIn = Boolean(customer);
   const customerId = customer?.id;
   const account = accountSignal();
@@ -78,20 +93,29 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const { draft, setDraft, dirty, requestId, draftKey, savedDraft, unconfirmed, setUnconfirmed,
-    recoveryRef, recoverDraft, openLogin } = useListingDraft({
+    recoveryRef, recoverDraft, openLogin, loadingDraft, status, gallery, videoValue, setVideoValue, editingTitle,
+    setEditingTitle, markSending, clearDraft, uncertain, stored } = useListingDraft({
     variant, initialCategory, initialListing, initialFieldOptions, resume, customerId, ownerChanged,
-    submitting, submitLock, setNotice,
+    submitting, submitLock, setNotice, setError, sessionLoading,
   });
-  const { data, fieldValues, subway, rewardEnabled, plateDraft, plateLayout, mobileNumberDraft } = draft;
-  const gallery = useListingPhotos(initialListing, submitting, setError, setNotice, () => { dirty.current = true; });
-  const { photos, inputRef, uploadPhotos } = gallery;
+  const { data, subway, rewardEnabled, plateDraft, plateLayout, mobileNumberDraft } = draft;
+  const { photos, pickerRef, uploadPhotos } = gallery;
   const [mobileViewport, setMobileViewport] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [accessVisible, setAccessVisible] = useState(false);
   const guest = !initialListing && !loggedIn;
+  const [showAccess, setShowAccess] = useState(false);
   function showAccount() {
+    if (!guest) return openLogin();
+    if (showAccess) focusAccount();
+    else setShowAccess(true);
+  }
+  useEffect(() => {
+    if (guest && showAccess) focusAccount();
+  }, [guest, showAccess]);
+  function focusAccount() {
     const panel = document.getElementById("listing-access");
-    if (!panel) { openLogin(); return; }
+    if (!panel) return;
     panel.scrollIntoView({ block: "center" });
     const input = Array.from(panel.querySelectorAll<HTMLInputElement>("input:enabled"))
       .find(item => item.getClientRects().length > 0);
@@ -139,14 +163,29 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   }
   const { traceId, error: traceError, retry: retryTrace } = useUploadTrace(loggedIn);
   // Video: uploaded in parts with a progress bar and converted by the server before the ad is sent
-  const [videoValue, setVideoValue] = useState<VideoValue>(() => initialListing?.video
-    ? { video: initialListing.video, autoplay: Boolean(initialListing.video.autoplay), removed: false, busy: false }
-    : emptyVideoValue);
+  const videoLimit = listingVideoLimit(data.category, draft.postingTopic, draft.fieldValues);
+  const pendingUrl = videoValue.pending?.url;
+  useEffect(() => () => { if (pendingUrl) URL.revokeObjectURL(pendingUrl); }, [pendingUrl]);
+  const frameUrl = videoValue.frame?.url;
+  useEffect(() => () => { if (frameUrl) URL.revokeObjectURL(frameUrl); }, [frameUrl]);
+  const videoDuration = videoValue.pending?.duration ?? videoValue.video?.duration ?? 0;
+  const invalidVideo = videoDuration > videoLimit &&
+    (!!videoValue.pending || videoValue.video?.id !== initialListing?.video?.id);
   const [categoryFields, setFieldOptions] = useState(initialFieldOptions);
-  const values = listingEditorValues(draft, variant, categoryFields);
+  const phone = useMemo(() => initialListing || variant !== "offer"
+    ? undefined : phoneDefaults(data.category, categoryFields, draft.fieldValues),
+    [initialListing, variant, data.category, categoryFields, draft.fieldValues]);
+  const answers = phone?.count ? { ...draft.fieldValues, ...phone.defaults } : draft.fieldValues;
+  const sale = splitSaleFields(categoryFields);
+  const deliveryToggle = deliverySchema([...sale.delivery, ...sale.shipping])?.toggle;
+  // New offers default to no delivery. Never overwrite an unanswered field in a legacy ad.
+  const fieldValues = !initialListing && variant === AD_TYPES.OFFER && deliveryToggle &&
+    !answers[deliveryToggle] && !answers[155] && !answers[154] && !draft.deliveryNote
+    ? { ...answers, [deliveryToggle]: "0" } : answers;
+  const values = withPostingTitle(listingEditorValues({ ...draft, fieldValues }, variant, categoryFields), !!initialListing || editingTitle);
   const { typeConfig, isLost, priceLabel, plateCategory, mobileNumberCategory, shortMobileForm,
     generatedCover, validPlate, mobileNumber, fieldOptions, periodField, selectedIndex,
-    operatorField, editorFieldOptions, requiredMobileOptions, optionalMobileOptions, valueForField, topicText, attributeError } = values;
+    operatorField, editorFieldOptions, valueForField, attributeError } = values;
 
   const [fieldsLoading, setFieldsLoading] = useState(false);
   const [fieldError, setFieldError] = useState("");
@@ -204,7 +243,6 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   }, [categories.options, data.category, initialListing]);
   const stations = usePlaces("subways/1", data.city === "1" && Boolean(subway));
   const categoryLabel = categoryOptions.find(option => option.value === data.category && option.topic === draft.postingTopic)?.label || "";
-  const descriptionMax = 200 - topicText.length;
   const storeOptions = [{ value: "personal", label: "Şəxsi elan" }, ...stores.map(store => ({ value: String(store.id), label: store.title }))];
   if (initialListing?.ownershipId && !storeOptions.some(store => store.value === String(initialListing.ownershipId))) {
     storeOptions.push({ value: String(initialListing.ownershipId), label: `Biznes №${initialListing.ownershipId}` });
@@ -221,6 +259,9 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const quotaBusiness = !initialListing && customerId && stores.some(item => String(item.id) === data.store)
     ? Number(data.store) : undefined;
 
+  const promotionCatalog = usePromotionCatalog();
+  const businessInfo = useListingBusiness(quotaBusiness, customerId);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (gallery.rotation.busy || ownerChanged || account.aborted || submitLock.current || savedDraft || unconfirmed) return;
@@ -236,16 +277,27 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     const normalizedPrice = isLost ? String(initialListing?.price ?? 0) : normalizeFilterNumber(data.price, "decimal");
     const reward = normalizeFilterNumber(data.reward, "decimal");
     if (normalizedPrice === undefined) { setError(isJobCategory(data.category) ? "Maaşı rəqəmlə daxil edin." : "Qiyməti rəqəmlə daxil edin."); return; }
-    if (!generatedCover && !photos.length) { setError("Minimum 1 şəkil əlavə edin."); inputRef.current?.focus(); return; }
+    if (!generatedCover && !photos.length) { setError("Minimum 1 şəkil əlavə edin."); pickerRef.current?.focus(); return; }
+    if (invalidVideo) { setError(videoLimitError(videoLimit)); return; }
+    if (videoValue.pending?.soundError) { setError("Videonun səsini saxlamağı təsdiqləyin və ya başqa video seçin."); return; }
     if (videoValue.busy) { setError("Video hələ yüklənir və ya emal olunur. Hazır olanda elanı göndərin."); return; }
 
-    if (data.description.length > descriptionMax) { setError(`Təsviri ${descriptionMax} simvola qədər qısaldın.`); return; }
+    if (data.description.length > descriptionLimit) { setError(`Təsviri ${descriptionLimit} simvola qədər qısaldın.`); return; }
     if (!categoryLabel || !cities.options.some(option => option.value === data.city)) { setError("Kateqoriya və şəhər seçin."); return; }
     if (isLost && !validLostInterval(data.lostAt, data.approximateAt)) { setError("İtmə vaxtı Bakı vaxtı ilə gələcəkdə ola bilməz. Aralığın sonu başlanğıcdan əvvəl olmamalıdır."); return; }
     if (isLost && rewardEnabled && !(Number(reward) > 0)) { setError("Mükafat məbləğini daxil edin."); return; }
     if (fieldsLoading || fieldError) { setError(fieldError || "Kateqoriya xüsusiyyətləri yüklənir, bir az gözləyin."); return; }
     const validation = editorProblem(data.category, fieldOptions, fieldValues) ?? attributeError;
-    if (validation) { setError(validation); return; }
+    if (validation) {
+      const details = editorRef.current?.querySelector<HTMLDetailsElement>("[data-attributes]");
+      if (details) {
+        details.open = true;
+        details.querySelectorAll("details").forEach(group => { group.open = true; });
+        details.scrollIntoView({ block: "center" });
+      }
+      setError(validation);
+      return;
+    }
     const missing = fieldOptions.filter(option => option.required && !valueForField(option));
     if (missing.length) {
       setError(`Doldurulmalı sahələr: ${missing.map(option => option === placement?.field ? "Ünvan" : option.title).join(", ")}`);
@@ -263,7 +315,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     setError("");
     let completed = false;
     let awaitingConfirmation = false;
-    draftStorage(draftKey, { requestId: requestId.current, ...draft });
+    draftStorage(draftKey, { ...draft, offline: true });
     const slowRequest = window.setTimeout(() => {
       setNotice("Göndəriş davam edir. Təkrar göndərməyə ehtiyac yoxdur.");
     }, 8000);
@@ -274,7 +326,35 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         if (remaining === 0) throw new Error("Bu biznesin elan limiti bitib. Paketi yeniləyin və ya başqa biznes seçin.");
       }
       const images = await uploadPhotos(traceId, values, signal);
+      signal.throwIfAborted();
+      let submittedVideo = videoValue;
+      if (videoValue.pending) {
+        const { file, duration } = videoValue.pending;
+        let started: string | undefined;
+        window.clearTimeout(slowRequest);
+        setNotice("Video yüklənir…");
+        try {
+          const video = await uploadVideo(file, {
+            signal, maxSeconds: videoLimit, browserDuration: duration, posterTime: generatedCover ? undefined : videoValue.frame?.time,
+            onStarted: id => { started = id; },
+            onRetry: (part, remaining) => setNotice(`Videonun ${part}-ci hissəsi yenidən göndərilir. Qalan cəhd: ${remaining}`),
+            onProgress: (percent, phase) => {
+              if (!signal.aborted) setNotice(phase === "processing" ? "Video hazırlanır…" : `Video yüklənir · ${percent}%`);
+            },
+          });
+          signal.throwIfAborted();
+          const { original, hasAudio } = videoValue.pending;
+          submittedVideo = { ...videoValue, pending: undefined, video, draftSource: { file, duration, original, hasAudio } };
+          // A retry after a rejected listing must reuse the completed upload.
+          setVideoValue(submittedVideo);
+        } catch (error) {
+          if (started && !account.aborted) void deleteVideo(started);
+          throw error;
+        }
+      }
       setNotice(initialListing ? "Dəyişikliklər saxlanılır…" : "Elan göndərilir…");
+      signal.throwIfAborted();
+      await markSending();
       signal.throwIfAborted();
       awaitingConfirmation = true;
       const response = await fetch(initialListing ? `/api/my/ads/${initialListing.id}` : "/api/my/ads", {
@@ -282,7 +362,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
         headers: { "Content-Type": "application/json", "Idempotency-Key": requestId.current },
         body: JSON.stringify(listingPayload(values, {
-          initialListing, images, traceId, normalizedPrice, reward, videoValue,
+          initialListing, images, traceId, normalizedPrice, reward, videoValue: submittedVideo,
         })),
       });
       const result = await listingResult(response);
@@ -299,9 +379,9 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       }
       completed = true;
       dirty.current = false;
-      draftStorage(draftKey, null);
+      await clearDraft().catch(() => undefined);
       const reminderFailed = !initialListing && author && draft.promotion &&
-        !updateIntent(author, requestId.current, { title: values.listingTitle, level: draft.promotion });
+        !updateIntent(author, requestId.current, { productId: result.productId, title: values.listingTitle, businessId: quotaBusiness ?? null, level: draft.promotion, days: draft.promotionDays ?? 1 });
       router.replace(initialListing ? "/account/listings?updated=1" :
         "/account/listings?created=1" + (reminderFailed ? "&reminder=failed" : ""));
       router.refresh();
@@ -329,8 +409,10 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     verifyingPhone.current = "";
     if (confirmed) editorRef.current?.requestSubmit();
   }, [sessionPhone, formReady]);
+  const answersByCategory = useRef(new Map<string, Pick<typeof draft, "fieldValues" | "deliveryNote" | "attributeLines">>());
   const choosingCategory = !initialListing && !data.category;
-  const categoryField = <div className={styles.full}><label htmlFor="listing-category" className="sr-only">Kateqoriya seçimi <em>*</em></label><ListingCategoryPicker value={data.category} topic={draft.postingTopic} onChange={(value, topic) => {
+  const categoryField = <div className={styles.full}><label htmlFor="listing-category" className="sr-only">Kateqoriya seçimi <em>*</em></label><ListingCategoryPicker value={data.category} topic={draft.postingTopic} onChange={(choice, topic) => {
+    const value = choice === data.category ? choice : postingDestination(choice, categoryOptions);
     if (value === data.category) {
       if (topic !== draft.postingTopic) {
         dirty.current = true;
@@ -341,9 +423,13 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     const titles = fieldOptions.filter(option => valueForField(option)).map(option => option.title);
     if (titles.length && !window.confirm(`Yeni kateqoriyada yalnız uyğun xüsusiyyətlər göstəriləcək. Geri qayıtsanız, seçimləriniz bərpa ediləcək: ${titles.join(", ")}. Davam edirsiniz?`)) return;
     dirty.current = true;
-    setDraft(current => ({ ...current, data: { ...current.data, category: value }, postingTopic: topic }));
+    // Different product types reuse IDs for unrelated models, sizes and variants.
+    setEditingTitle(false);
+    answersByCategory.current.set(data.category, { fieldValues: draft.fieldValues, deliveryNote: draft.deliveryNote, attributeLines: draft.attributeLines });
+    const previousAnswers = answersByCategory.current.get(value);
+    setDraft(current => ({ ...current, data: { ...current.data, category: value }, postingTopic: topic,
+      fieldValues: previousAnswers?.fieldValues ?? {}, attributeLines: previousAnswers?.attributeLines, deliveryNote: previousAnswers?.deliveryNote }));
     if (choosingCategory) window.scrollTo({ top: 0, behavior: "instant" });
-    // IDs are shared between categories. Only currently visible fields are submitted.
     setFieldOptions([]);
     setFieldError("");
     setFieldAttempt(0);
@@ -359,14 +445,44 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const selectedCity = cityOptions.find(city => city.value === data.city);
   const cityLabel = selectedCity?.label ?? "";
   const placement = propertyLocationEditor(draft, fieldOptions, selectedCity?.region ?? cityLabel);
-  const characteristics = editorFieldOptions.filter(option => option !== placement?.field);
+  const { product: characteristics, terms, shipping, condition, delivery: toggles } = splitSaleFields(editorFieldOptions.filter(
+    option => option !== placement?.field && !(shortMobileForm && option === operatorField)
+  ));
+  const pair = documentPair(characteristics, data.category);
+  const { main, extra } = groupPostingFields(characteristics.filter(f => f !== pair?.status), data.category);
+  const visibleMain = visiblePostingFields(data.category, main, valueForField);
+  const combination = postingCombination(values, visibleMain);
+  const { basic, sections } = postingDetailGroups(data.category, extra);
+  const device = electronicsLayout(data.category);
+  const detailNames = device ? [...basic.map(f => f.title), ...sections.map(section => section.title)]
+    : extra.map(f => f === pair?.document ? "Sənəd" : f.title);
+  const wideFirst = ["Cins", "Məhsul kateqoriyası", "Fəaliyyət sahəsi"].includes(visibleMain[0]?.title);
+  const visiblePeriod = periodField && (data.category !== "166" || periodField.required || data.price.trim() || valueForField(periodField))
+    ? periodField : undefined;
+  const brand = characteristics.find(f => f.title === "Marka");
+  const model = characteristics.find(f => f.title === "Model" && !f.options.length);
+  const brandText = fieldText(values, brand);
+  const models = modelSuggestions(data.category, brandText);
+  const automaticTitle = !generatedCover && !data.title && values.listingTitle;
+  const suggestion = !automaticTitle && suggestedTitle(values, cityLabel);
+  const extraCount = extra.filter(f => valueForField(f) || (f === pair?.document && valueForField(pair.status))).length;
+  const compactAddress = !placement || (!isLost && !placement.field?.required && hasOptionalDetails(data.category));
   const addressSection = <ListingAddressSection key={data.category} cities={{ ...cities, options: cityOptions }} draft={draft} setDraft={setDraft}
-    placement={placement} compact={shortMobileForm} pending={fieldsLoading || !!fieldError}
+    placement={placement} compact={shortMobileForm || (!initialListing && compactAddress)} pending={fieldsLoading || !!fieldError}
     onEdit={() => { dirty.current = true; }}/>;
-  const storeField = storeOptions.length > 1 || storesError || storesLoading ? <div><label htmlFor="listing-store">Biznes</label><CustomSelect id="listing-store" name="store" label="Biznes" value={data.store} onChange={value => updateData({ store: value })} disabled={storesLoading} options={storeOptions}/>{quotaBusiness && <ListingAllowanceHint key={customerId + "-" + quotaBusiness} businessId={quotaBusiness}/>}{storesError && <p role="alert">{storesError} <button type="button" onClick={() => setStoresAttempt(value => value + 1)}>Yenidən cəhd et</button></p>}</div> : null;
-  const videoField = !loggedIn ? (
-    <button type="button" className={styles.guestVideo} onClick={showAccount}>Video əlavə etmək üçün daxil olun</button>
-  ) : <VideoField value={videoValue} onChange={setVideoValue} disabled={submitting} listingId={initialListing?.id} savedVideoId={initialListing?.video?.id} premium={initialListing?.level === "premium"}/>;
+  const descriptionPicker = data.category && !fieldsLoading && !fieldError && (!isLost || ["48", "116"].includes(data.category))
+    ? <DescriptionPicker lines={draft.attributeLines} key={draft.postingTopic ?? data.category} topic={draft.postingTopic} category={data.category} values={fieldValues}
+        variant={variant} nativeIds={fieldOptions.map(option => option.id)}
+        nativeKeys={new Set(categoryFields.flatMap(f => [f.title, attributeKey(f, data.category) ?? ""]))}
+        description={data.description} onChange={attributeLines => { dirty.current = true; setDraft(current => ({ ...current, attributeLines })); }}/>
+    : null;
+  const storeField = storeOptions.length > 1 || storesError || storesLoading ? <div data-floating><label htmlFor="listing-store">Biznes</label><CustomSelect id="listing-store" name="store" label="Biznes" value={data.store} onChange={value => updateData({ store: value })} disabled={storesLoading} options={storeOptions}/>{quotaBusiness && <ListingAllowanceHint info={businessInfo}/>}{storesError && <p role="alert">{storesError} <button type="button" onClick={() => setStoresAttempt(value => value + 1)}>Yenidən cəhd et</button></p>}</div> : null;
+  const mediaField = <>
+    {invalidVideo && <p role="alert">{videoLimitError(videoLimit)}</p>}
+    <ListingMediaEditor gallery={gallery} generatedCover={generatedCover} maxSeconds={videoLimit} value={videoValue}
+      onChange={next => { dirty.current = true; setVideoValue(next); }} disabled={submitting}
+      savedVideoId={initialListing?.video?.id}/>
+  </>;
   const fieldsStatus = fieldsLoading ? <LoadingSpinner label="Xüsusiyyətlər yüklənir"/>
     : fieldError ? <p role="alert">{fieldError} <button type="button" onClick={() => { setFieldError(""); setFieldAttempt(current => current + 1); }}>Yenidən cəhd et</button></p> : null;
   const traceStatus = !traceId && (traceError
@@ -401,19 +517,76 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const newPrice = data.price.replace(",", ".");
   const delta = previousPrice != null && newPrice && Number.isFinite(Number(newPrice)) ? Number(newPrice) - Number(previousPrice) : 0;
   const priceChange = delta !== 0 && Number.isFinite(delta) && <small>Əvvəl {previousPrice} ₼ · fərq {delta > 0 ? "+" : ""}{Number(delta.toFixed(2))} ₼</small>;
+  const discountHint = delta < 0 && Number(newPrice) > 0 && variant === "offer" && !isJobCategory(data.category) &&
+    <p className={`${styles.full} ${styles.help}`}>Endirim nişanı pulsuzdur. Əvvəlki qiymət ən azı 72 saat qüvvədə olmalıdır.
+      Yeni qiymət son 30 günün ən aşağı qiymətindən ən azı {discountTerms(data.category)}% və 1 ₼ aşağı olduqda nişan 7 günədək görünür.</p>;
   const publishControls = <>
     {notice && <p className={styles.info} role="status">{notice}</p>}
     <button className={styles.submit} type={loggedIn ? "submit" : "button"} onClick={loggedIn ? undefined : openLogin}
       disabled={publishDisabled} aria-busy={submitting}>{publishText} <ArrowRight size={21}/></button>
   </>;
 
-  function renderCategoryField(option: ListingFieldOption) {
-    return <ListingCategoryField key={option.id} option={option} values={values}
-      onScheduleChange={() => { dirty.current = true; }}
-      onChange={value => setDraft(current => ({
-        ...current, fieldValues: { ...current.fieldValues, [option.id]: value },
-      }))} />;
+  function changeAnswers(answers: Record<number, string>) {
+    dirty.current = true;
+    setDraft(current => ({ ...current, fieldValues: { ...current.fieldValues, ...answers } }));
   }
+
+  function renderCategoryField(option: ListingFieldOption) {
+    if (pair && option === pair.document) {
+      return <DocumentChoice key={option.id} pair={pair} editor={values} change={changeAnswers}/>;
+    }
+    const suggestions = option === model ? models : phoneSuggestions(data.category, option.id);
+    if (!option.options.length && suggestions?.length) {
+      return <SuggestedValue key={option.id + (option === model ? brandText : "")} field={option} suggestions={suggestions} value={fieldValues[option.id] ?? ""}
+        onChange={text => changeAnswers({ [option.id]: text })}/>;
+    }
+    const roomRental = data.category === "79" && attributeKey(option, data.category) === "topic" && option.options.length === 1;
+    const label = roomRental ? "Kirayə növü" : data.category === "30" && option.id === 151 ? "Məhsul növü" : undefined;
+    return <ListingCategoryField key={option.id} option={label ? { ...option, title: label } : option}
+      modelResolution={option.id === 271 && option.title === "Qətnamə" ? phone?.pixels : undefined} values={values}
+      onScheduleChange={() => { dirty.current = true; }}
+      onChange={value => changeAnswers({
+        ...saleChange(option, value, categoryFields),
+        ...(option === brand && model && brandText && value !== selectedIndex(option) ? { [model.id]: "" } : {}),
+      })}/>;
+  }
+
+  const schema = deliverySchema([...toggles, ...sale.shipping]);
+  const selection = schema && readDelivery(schema, fieldValues, draft.deliveryNote);
+  const saleFields = (terms.length > 0 || shipping.length > 0) && (
+    <div className={styles.saleFields} data-sale-terms role="group" aria-label="Satış şərtləri">
+      {schema && selection ? <div className={styles.primaryFields}>
+        {condition.map(renderCategoryField)}
+        <DeliveryPicker key={data.category} value={selection.choice} legacy={selection.legacy} onChange={choice => {
+          const { answers, note } = writeDelivery(schema, choice);
+          dirty.current = true;
+          setDraft(current => ({ ...current, deliveryNote: note, fieldValues: { ...current.fieldValues, ...answers } }));
+        }}/>
+      </div> : <>
+        {terms.length > 0 && <div className={styles.primaryFields}>{terms.map(renderCategoryField)}</div>}
+        {shipping.length > 0 && <div className={styles.primaryFields} data-shipping>{shipping.map(renderCategoryField)}</div>}
+      </>}
+    </div>
+  );
+
+  const extraFields = extra.length > 0 && <details key={data.category} data-attributes data-device={!!device || undefined} className={styles.moreFields}>
+    <summary>
+      <span>{postingDetailsTitle(data.category)}
+        <small aria-live="polite">{phone?.count
+          ? `${phone.count} xana avtomatik dolduruldu`
+          : detailNames.slice(0, 3).join(", ") + (detailNames.length > 3 ? " və s." : "")}</small>
+      </span>
+      {!!extraCount && extraCount !== phone?.count && <b>{extraCount}</b>}<ChevronRight size={18} aria-hidden="true"/>
+    </summary>
+    {!!basic.length && <div className={styles.fields}>{basic.map(renderCategoryField)}</div>}
+    {sections.map(({ title, fields }) => {
+      const filled = fields.filter(valueForField).length;
+      return <details key={title} className={styles.detailGroup}>
+        <summary><span>{title}</span>{filled > 0 && <b>{filled}</b>}<ChevronRight size={16} aria-hidden="true"/></summary>
+        <div className={styles.fields}>{fields.map(renderCategoryField)}</div>
+      </details>;
+    })}
+  </details>;
 
   if (ownerChanged) return <div className={styles.page}>
     <section className={styles.panel} role="alert">
@@ -421,6 +594,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       <Link prefetch={false} href="/account/listings">Elanlarıma qayıt</Link>
     </section>
   </div>;
+  if (loadingDraft) return <LoadingSpinner label="Qaralama yoxlanılır"/>;
   return <div className={`${styles.page} ${editor.editor}`} data-listing-editor data-choosing={choosingCategory || undefined} data-short-number-form={shortMobileForm || undefined}><div className="page-shell">
     {error && <div className={styles.editToast}>
       <span role="alert">{error}</span>
@@ -429,30 +603,46 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     <div className={choosingCategory ? styles.pickerHeading : editor.heading} inert={mobileViewport && previewOpen}><Link prefetch={false} href={initialListing ? "/account/listings" : "/"} aria-label="Geri qayıt"
       onClick={event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        if (submitting || (dirty.current && !window.confirm("Formadan çıxmaq istəyirsiniz? Saxlanmamış məlumatlar itəcək."))) event.preventDefault();
+        if (submitting || (dirty.current && (status !== "saved" || videoValue.busy || gallery.rotation.busy) && !window.confirm("Formadan çıxmaq istəyirsiniz? Saxlanmamış məlumatlar itəcək."))) event.preventDefault();
       }}><ArrowLeft size={22}/></Link><h1>{editorTitle}</h1></div>
+    {status === "failed" && <p className={styles.error} role="alert">Qaralamanı tam saxlamaq mümkün olmadı. Cihazda boş yeri və brauzerin yaddaş icazəsini yoxlayın.</p>}
+    {!savedDraft && !unconfirmed && !submitting && (status === "saved" || status === "saving") &&
+      <div className={styles.saveStatus} role="status" data-save-state={status}>
+        {status === "saved" && !videoValue.busy && !gallery.rotation.busy
+          ? "Qaralama bu cihazda saxlanıldı" : "Qaralama saxlanılır…"}
+      </div>}
     {(unconfirmed || savedDraft) && (
       <section ref={recoveryRef} className={styles.recovery} tabIndex={-1} aria-label="Elan qaralaması">
-        <strong>{unconfirmed ? "Göndəriş təsdiqlənmədi" : savedDraft?.offline ? "Şəbəkə kəsiləndə qaralama saxlanılıb" : "Əvvəlki göndərişdən qaralama qalıb"}</strong>
-        {!savedDraft?.offline && <p>Elan qeydə alınmış ola bilər. Təkrar göndərməzdən əvvəl elanlarınızı yoxlayın.</p>}
+        <strong>{unconfirmed || uncertain ? "Göndəriş təsdiqlənmədi" : "Yarımçıq elanınız var"}</strong>
+        {savedDraft && <p>{[savedDraft.data.title || categoryOptions.find(o => o.value === savedDraft.data.category)?.label,
+          savedDraft.data.price && savedDraft.data.price + " ₼",
+          stored && listingMediaCount(stored.media.photos.length, !!stored.media.clip)].filter(Boolean).join(" · ")}</p>}
+        {unconfirmed || uncertain ? <p>Elan qeydə alınmış ola bilər. Təkrar göndərməzdən əvvəl elanlarınızı yoxlayın.</p> :
+          <p>Qaralama bu brauzerdə son dəyişiklikdən sonra {guest ? 7 : 30} gün saxlanılır.</p>}
         <div>
-          <Link prefetch={false} href="/account/listings" target="_blank" rel="noopener noreferrer">Elanlarım</Link>
-          {savedDraft && <button type="button" onClick={() => recoverDraft(true)}>Qaralamanı bərpa et</button>}
-          <button type="button" onClick={() => recoverDraft(false)}>{savedDraft ? "Qaralamanı sil" : "Yoxladım, redaktəyə qayıt"}</button>
+          {(unconfirmed || uncertain) && <Link href="/account/listings" target="_blank" rel="noopener noreferrer">Elanlarım</Link>}
+          {savedDraft && <button type="button" onClick={() => recoverDraft(true)}>Qaralamaya davam et</button>}
+          <button type="button" onClick={() => recoverDraft(false)}>{savedDraft ? initialListing ? "Qaralamanı sil" : "Yeni elan yarat" : "Yoxladım, redaktəyə qayıt"}</button>
         </div>
       </section>
     )}
-    {choosingCategory ? <section className={styles.pickerPanel} aria-label="Kateqoriya seçimi">{categoryField}</section> :
+    {savedDraft ? null : choosingCategory ? <section className={styles.pickerPanel} aria-label="Kateqoriya seçimi">{categoryField}</section> :
     <div className={styles.layout} inert={!ready} aria-busy={!ready}>
       <div className={styles.form} inert={mobileViewport && previewOpen}>
-      <form onChangeCapture={event => { if ((event.target as HTMLElement).id !== "listing-category") dirty.current = true; }} ref={editorRef} id="listing-editor-form" className={`${styles.form} ${editor.form}`} onSubmit={submit} inert={submitting || (mobileViewport && previewOpen)}>
+      <form onInvalidCapture={event => {
+        let group = (event.target as HTMLElement).closest("details");
+        while (group) {
+          group.open = true;
+          group = group.parentElement?.closest("details") ?? null;
+        }
+      }} onChangeCapture={event => { if ((event.target as HTMLElement).id !== "listing-category") dirty.current = true; }} ref={editorRef} id="listing-editor-form" className={`${styles.form} ${editor.form}`} onSubmit={submit} inert={submitting || (mobileViewport && previewOpen)}>
         {shortMobileForm ? <>
           <section className={`${styles.panel} ${styles.mobileNumberPanel}`}>
             <h2>Nömrə və qiymət</h2>
             <div className={`${styles.fields} ${styles.mobileNumberFields}`}>
               {numberField}
               {operatorField && renderCategoryField(operatorField)}
-              <label className={styles.mobileListingPrice} htmlFor="mobile-listing-price">Qiymət, ₼ <em>*</em>
+              <label data-floating htmlFor="mobile-listing-price"><span>Qiymət, ₼ <em>*</em></span>
                 <input id="mobile-listing-price" disabled={!ready} required type="text" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?"
                   placeholder="Məbləğ" value={data.price} onChange={event => {
                     const price = event.currentTarget.value;
@@ -460,23 +650,27 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
                   }} />
                 {priceChange}
               </label>
-              {requiredMobileOptions.filter(option => option.id !== MOBILE_OPERATOR_FIELD).map(renderCategoryField)}
+              {storeField}
+              {discountHint}
+              {main.map(renderCategoryField)}
+              {!fieldsStatus && saleFields}
             </div>
             {fieldsStatus}
           </section>
           {addressSection}
           <section className={`${styles.panel} ${styles.mobileNumberPanel}`}>
+            {extra.length > 0 && <details className={styles.mobileListingDetails} data-attributes data-device>
+              <summary>Əlavə məlumat <small>{extra.filter(valueForField).length || "İstəyə bağlı"}</small><ChevronRight size={17} aria-hidden="true"/></summary>
+              <div className={styles.fields}>{extra.map(renderCategoryField)}</div>
+            </details>}
             <details className={styles.mobileListingDetails}>
-              <summary>Əlavə məlumat <small>{optionalMobileOptions.filter(valueForField).length + [data.description.trim(), videoValue.video, business].filter(Boolean).length || "İstəyə bağlı"}</small><ChevronRight size={17} aria-hidden="true"/></summary>
+              <summary>Qeyd <small>{[data.description.trim() || draft.attributeLines?.length].filter(Boolean).length || "İstəyə bağlı"}</small><ChevronRight size={17} aria-hidden="true"/></summary>
               <div className={styles.fields}>
-                <label className={styles.full}>Qeyd
-                  <textarea maxLength={200} placeholder="Nömrə haqqında əlavə məlumat" {...field("description")}/>
-                </label>
-                {optionalMobileOptions.map(renderCategoryField)}
-                {storeField}
-                <div className={styles.full}>{videoField}</div>
+                <ListingDescriptionField label="Qeyd" {...field("description")}/>
+                {descriptionPicker}
               </div>
             </details>
+            {mediaField}
             <details className={styles.mobileListingDetails}>
               <summary>Kateqoriyanı dəyiş <ChevronRight size={17} aria-hidden="true"/></summary>
               {categoryField}
@@ -485,34 +679,72 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         </> : <>
         <section className={styles.panel} aria-label={typeConfig.panelTitle}>{loggedIn && traceStatus}<div className={styles.fields}>
           {categoryField}
-          {!generatedCover && <ListingPhotoEditor gallery={gallery} />}
+          {fieldsStatus ?? (visibleMain.length > 0 &&
+            <div className={styles.primaryFields} data-wide={wideFirst || undefined}>
+              {visibleMain.map(option => {
+                if (combination && option === combination.second) return null;
+                if (combination && option === combination.first) {
+                  return <CombinedChoice key={data.category} pair={combination} change={changeAnswers}>
+                    {renderCategoryField(combination.first)}
+                    {renderCategoryField(combination.second)}
+                  </CombinedChoice>;
+                }
+                return renderCategoryField(option);
+              })}
+            </div>)}
+          {!fieldsStatus && saleFields}
           {plateCategory ? <div className={styles.full}>
             <fieldset className={styles.plateFieldset}>
               <legend>Qeydiyyat nişanı <em>*</em></legend>
               <PlateNumberFields plate={plateDraft} onChange={value => { dirty.current = true; setDraft(current => ({ ...current, plateDraft: value })); }} hintId="listing-plate-hint" />
               <p id="listing-plate-hint" className={styles.help}>Tam nömrəni də yapışdıra bilərsiniz. Elanın adı nömrədən yaranır.</p>
             </fieldset>
-          </div> : mobileNumberCategory ? numberField : <label className={styles.full}>Elanın adı <em>*</em><input required maxLength={100} placeholder={isLost ? "Məsələn, itmiş açar dəsti" : "Elanın adını yazın"} {...field("title")}/></label>}
-          {!isLost && <label className={periodField || storeField ? undefined : styles.full}>{priceLabel} <em>*</em><input required type="text" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?"
+          </div> : mobileNumberCategory ? numberField : null}
+          {!isLost && <label data-floating className={visiblePeriod || storeField ? undefined : styles.full}><span>{priceLabel}, ₼ <em>*</em></span>
+            <input required type="text" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?"
             placeholder="Məbləğ, ₼" value={data.price} onChange={event => {
               const price = event.currentTarget.value;
               if (isNumericFilterDraft(price, "decimal")) updateData({ price });
             }}/>{priceChange}
             {initialListing?.salaryNegotiable && isJobCategory(data.category) && <small>Əvvəlki maaş razılaşma yolu ilə idi. Redaktəni saxlamaq üçün məbləğ tələb olunur.</small>}
           </label>}
-          {periodField && renderCategoryField(periodField)}
+          {visiblePeriod && renderCategoryField(visiblePeriod)}
           {storeField}
+          {discountHint}
           {isLost && <>
-            <label>İtmə vaxtı (Bakı vaxtı) <em>*</em><input required type="datetime-local" {...field("lostAt")}/></label>
-            <label>Təxmini aralığın sonu (istəyə bağlı)<input type="datetime-local" {...field("approximateAt")}/></label>
+            <label data-floating><span>İtmə vaxtı (Bakı vaxtı) <em>*</em></span><input required type="datetime-local" {...field("lostAt")}/></label>
+            <label data-floating><span>Təxmini aralığın sonu (istəyə bağlı)</span><input type="datetime-local" {...field("approximateAt")}/></label>
           </>}
-          <label className={styles.full}>{typeConfig.descriptionLabel} <em>*</em><div className={styles.textarea}><textarea required maxLength={descriptionMax} placeholder="Ətraflı məlumat əlavə edin" {...field("description")}/><span>{data.description.length}/{descriptionMax}</span></div></label>
+        </div>
+          {!fieldsStatus && extraFields}
+        </section>
+        {addressSection}
+        <section className={styles.panel} aria-label="Elan mətni və şəkillər">
+          <div className={styles.fields}>
+          {!generatedCover && <>
+            {automaticTitle ? <div className={styles.autoTitle}>
+              <div><small>Elanın adı</small><strong>{automaticTitle}</strong></div>
+              <button type="button" aria-label="Elanın adını dəyiş" onClick={() => {
+                setEditingTitle(true);
+                updateData({ title: automaticTitle });
+                requestAnimationFrame(() => document.getElementById("listing-title")?.focus());
+              }}>Dəyiş</button>
+            </div> : <label data-floating className={styles.full}><span>Elanın adı <em>*</em></span>
+              <input id="listing-title" required maxLength={100} placeholder={isLost ? "Məsələn, itmiş açar dəsti" : "Elanın adını yazın"}
+                value={data.title} onChange={event => { setEditingTitle(true); updateData({ title: event.target.value }); }}/>
+            </label>}
+            {suggestion && !data.title.trim() && <button type="button" className={styles.suggestion}
+              onClick={() => { dirty.current = true; updateData({ title: suggestion }); }}>Ad kimi istifadə et · {suggestion}</button>}
+          </>}
+          <ListingDescriptionField label={typeConfig.descriptionLabel} required {...field("description")}/>
+          {descriptionPicker}
+          {mediaField}
         </div>
           {isLost && <div className={styles.reward}>
             <Gift className={styles.rewardIcon} size={44}/>
             <div className={styles.rewardBody}><div className={styles.rewardHeading}><strong>Tapan şəxsə mükafat verilir</strong><button type="button" role="switch" aria-checked={rewardEnabled} aria-label="Tapan şəxsə mükafat verilir" className={`${styles.switch} ${rewardEnabled ? styles.switchOn : ""}`} onClick={() => { dirty.current = true; setDraft(current => ({ ...current, rewardEnabled: !current.rewardEnabled })); }}><span/></button></div>
               <p>Mükafat təklif edirsinizsə, məbləği daxil edin.</p>
-              {rewardEnabled && <label>Mükafat məbləği (AZN) <em>*</em><input type="text" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" required
+              {rewardEnabled && <label data-floating><span>Mükafat məbləği (AZN) <em>*</em></span><input type="text" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" required
                 placeholder="Məsələn, 300" value={data.reward} onChange={event => {
                   const reward = event.currentTarget.value;
                   if (isNumericFilterDraft(reward, "decimal")) updateData({ reward });
@@ -520,10 +752,6 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
             </div>
           </div>}
         </section>
-        {data.category && (fieldsLoading || fieldError || characteristics.length > 0) && <section className={styles.panel}><h2>Xüsusiyyətlər</h2>
-          {fieldsStatus ?? <div className={styles.fields}>{characteristics.map(renderCategoryField)}</div>}
-        </section>}
-        {addressSection}
         {plateCategory ? <section className={styles.panel}>
           <h2>Nömrənin görünüşü</h2>
           <div className={styles.plateLayouts}><PlateLayoutControl layout={plateLayout} onChange={value => { dirty.current = true; setDraft(current => ({ ...current, plateLayout: value })); }} /></div>
@@ -532,15 +760,15 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           <h2>Nömrənin üz qabığı</h2>
           <div className={styles.plateCover}>{mobileNumber ? <MobileNumberPreview number={mobileNumber} /> : <p>Nömrəni daxil etdikdə burada görünəcək.</p>}</div>
         </section> : null}
-        <section className={`${styles.panel} ${styles.extras}`} aria-label="Əlavə məlumatlar">
-          <details open={!!initialListing?.video}>
-            <summary><Video size={19}/> Video <ChevronRight size={17}/></summary>
-            {videoField}
-          </details>
-        </section>
         </>}
-        {!initialListing && <section className={styles.panel}>
-          <PromotionPicker value={draft.promotion} onChange={promotion => setDraft(current => ({ ...current, promotion }))}/>
+        {!initialListing && <section className={styles.panel + " " + styles.extras} aria-label="Əlavə imkanlar">
+          <details>
+            <summary>Elanı önə çıxar <small>{draft.promotion ? promotionLabels[draft.promotion] : "İstəyə bağlı"}</small><ChevronRight size={17}/></summary>
+            <PromotionPicker catalog={promotionCatalog} value={draft.promotion} days={draft.promotionDays ?? 1} businessName={business?.title} info={businessInfo} onChange={(promotion, promotionDays) => {
+              dirty.current = true;
+              setDraft(current => ({ ...current, promotion, promotionDays }));
+            }}/>
+          </details>
         </section>}
         {!guest && <section className={styles.panel}>
           <h2>Əlaqə məlumatları</h2>
@@ -549,7 +777,10 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           {publishControls}
         </section>}
       </form>
-      {guest && <ListingGuestAccess onVisibility={setAccessVisible} onVerifying={rememberVerifying}/>}
+      {guest && (showAccess ? <ListingGuestAccess onVisibility={setAccessVisible} onVerifying={rememberVerifying}/> :
+        <button type="button" className={styles.continueButton} onClick={showAccount} disabled={publishDisabled}>
+          Əlaqə məlumatlarına keç <ArrowRight size={18}/>
+        </button>)}
       </div>
       <div className={editor.actions} inert={previewOpen}>
         <button ref={previewTrigger} type="button" aria-label="Elanın önbaxışını aç" aria-expanded={previewOpen} aria-controls="listing-mobile-preview" onClick={() => { editorScroll.current = window.scrollY; setPreviewOpen(true); }}><Eye size={19}/>Önbaxış</button>

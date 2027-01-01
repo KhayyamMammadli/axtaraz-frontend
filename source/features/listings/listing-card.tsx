@@ -2,15 +2,17 @@
 
 import { academyProgram } from "@/features/ownerships/academy-programs";
 import { ListingTypeBadge } from "./listing-type-badge";
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import Link from "next/link";
 import { Heart, Pencil, Play, Rocket, Trash2 } from "lucide-react";
-import type { Listing, ListingVideo } from "./data";
+import type { Listing } from "./data";
 import "./listing-video.css";
-import { observePreview } from "./listing-preview-playback";
+import { AutoplayPreview } from "./listing-video-preview";
 import { useListingServices } from "./use-listing-services";
 import { ListingLevelIcon, listingLevelLabels } from "./listing-level-icon";
 import { AD_TYPE_CONFIG, parseAdType } from "./ad-types";
+import { useDiscount, discountLabel } from "./use-discount";
+import saleStyles from "./discount.module.css";
 import { ListingAmount } from "./listing-amount";
 import { useFavorite } from "@/features/favorites/favorites-store";
 import { SampleArtwork } from "./sample-artwork";
@@ -25,19 +27,6 @@ type ListingCardProps = { listing: Listing; profileId?: number; badges?: string[
   /** The card is in the first screen (first home feed cards): its photo is the LCP image, it loads at once */
   priority?: boolean };
 
-/**
- * The silent 10 second preview of a premium ad's video, a loop over the photo. It plays only while the card is on the
- * screen (and not when the visitor asked the system for less motion); the click goes to the ad under it.
- */
-function AutoplayPreview({ video }: { video: ListingVideo }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const element = ref.current;
-    if (element) return observePreview(element);
-  }, [video.previewUrl]);
-  return <video ref={ref} className="listing-video-preview" src={video.previewUrl} poster={video.posterUrl} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} />;
-}
-
 export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseAdType(listing.adType)].badge ? [AD_TYPE_CONFIG[parseAdType(listing.adType)].badge!] : [], premiumBox = true, onEdit, onDelete, onPromote, preview: previewOptions, priority = false }: ListingCardProps) {
   const sample = process.env.NODE_ENV === "development" && /^sample-\d+-\d+$/.test(listing.slug);
   // Local samples use the standard detail page with browser-only favorites. Other previews remain non-interactive.
@@ -48,6 +37,7 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
   const target = program ? "_self" : "_blank";
   const visibleBadges = sample ? ["Sınaq elanı"] : badges;
   const { saved, busy, toggle } = useFavorite("products", listing.id, { title: listing.title, image: listing.image || listing.images?.[0], href: localHref });
+  const priced = useDiscount(listing);
   const { levels, business } = useListingServices(listing);
   /** Hover gallery: moving the mouse left-right over the photo shows the ad's first 5 images */
   const photos = Array.from(new Set([listing.image, ...(listing.images || [])].filter(Boolean))).slice(0, 5);
@@ -61,11 +51,12 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
     if (event.pointerType !== "mouse" || photos.length < 2) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const index = Math.min(photos.length - 1, Math.max(0, Math.floor(((event.clientX - rect.left) / rect.width) * photos.length)));
-    if (index !== photoIndex) setPhotoIndex(index);
+    if (index !== photoIndex) { setViewingPhotos(true); setPhotoIndex(index); }
   }
   const start = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   function movePhoto(delta: number) {
+    setViewingPhotos(true);
     setPhotoIndex(index => (index + delta + photos.length) % photos.length);
   }
   function openListing(event: MouseEvent<HTMLAnchorElement>) {
@@ -80,16 +71,18 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
   }
   // Premium ads get their own box and the word "Premium" in every list but the home page (there they come first instead)
   const boxed = premiumBox && levels.includes("premium");
-  const playing = Boolean(listing.video?.autoplay);
-  const gallery = !playing && !numberArtwork && photos.length > 1;
+  const gallery = !numberArtwork && photos.length > 1;
+  const [viewingPhotos, setViewingPhotos] = useState(false);
+  const videoCover = !viewingPhotos && listing.video?.position === 0
+    ? listing.video.posterUrl : undefined;
   // Generated artwork uses the same media slot as an uploaded listing photo.
   const cover = numberArtwork ? <div className={plateStyles.listingVisual} data-mobile-number={mobileNumber && !plate || undefined}>{numberArtwork}</div>
-    : sample ? <SampleArtwork categoryId={Number(listing.slug.split("-")[1])} />
-    : <img src={photos[photoIndex] || listing.image} alt={listing.title} width={350} height={304} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} />;
+    : sample && !listing.image ? <SampleArtwork categoryId={Number(listing.slug.split("-")[1])} />
+    : <img src={videoCover || photos[photoIndex] || listing.image} alt={listing.title} width={350} height={304} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} />;
   return <article className={boxed ? "listing-card listing-card--premium" : levels.includes("vip") ? "listing-card listing-card--vip" : "listing-card"}>
     {!preview && <Link className="listing-hit-area" href={href} prefetch={false} tabIndex={-1} aria-hidden="true"
       target={target} rel="noopener noreferrer" onClick={openListing} />}
-    <div className="listing-photo" onPointerMove={playing || numberArtwork ? undefined : pickPhoto} onPointerLeave={event => { if (event.pointerType === "mouse") setPhotoIndex(0); }}>
+    <div className="listing-photo" onPointerMove={gallery ? pickPhoto : undefined} onPointerLeave={event => { if (event.pointerType === "mouse") { setViewingPhotos(false); setPhotoIndex(0); } }}>
       {preview ? cover : <Link href={href} prefetch={false} target={target} rel="noopener noreferrer" onClick={openListing}
         style={gallery ? { touchAction: "pan-y pinch-zoom" } : undefined}
         onPointerDown={event => {
@@ -113,10 +106,11 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
           movePhoto(event.key === "ArrowRight" ? 1 : -1);
         }}
         aria-label={gallery ? `${listing.title} · ${photoIndex + 1} / ${photos.length}` : mobileNumber ? `Mobil nömrə ${localMobileNumberText(mobileNumber)}` : listing.title}>{cover}</Link>}
-      {!numberArtwork && playing && listing.video && <AutoplayPreview video={listing.video} />}
+      {!numberArtwork && !viewingPhotos && listing.video?.position === 0 && listing.video.autoplay && <AutoplayPreview key={listing.video.previewUrl} video={listing.video} />}
       {!numberArtwork && listing.video && <span className="listing-video-badge"><Play size={11} aria-hidden="true" />Video</span>}
-      {!numberArtwork && photos.length > 1 && !playing && <div className="listing-photo-dots" aria-hidden="true">{photos.map((photo, index) => <span key={photo} className={index === photoIndex ? "is-active" : ""} />)}</div>}
-      {visibleBadges.length > 0 && <div className="listing-badges">
+      {gallery && <div className="listing-photo-dots" aria-hidden="true">{photos.map((photo, index) => <span key={photo} className={index === photoIndex ? "is-active" : ""} />)}</div>}
+      {priced.oldPrice && priced.discountPercent && <span className={saleStyles.badge}>{discountLabel(priced.discountPercent)}</span>}
+      {visibleBadges.length > 0 && <div className="listing-badges" style={sample && priced.discountPercent ? { top: "auto", bottom: 8 } : undefined}>
         {visibleBadges.map(label => <ListingTypeBadge key={label} label={label} />)}
       </div>}
       {(onEdit || onDelete || onPromote) && <div className="listing-owner-actions">
@@ -128,7 +122,7 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
         : <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" title={saved ? "Seçilmişlərdən çıxar" : undefined} aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={event => void toggle(event)}><Heart size={19} fill="currentColor" /></button>}
     </div>
     <div className="listing-info" data-excerpt={Boolean(listing.searchExcerpt) || undefined}>
-      <p className="listing-price" title={listing.price}><ListingAmount listing={listing} /></p>
+      <p className="listing-price" title={listing.price}><ListingAmount listing={priced} /></p>
       {(cardTitle || business) && <div className={`listing-title${business ? " listing-title--business" : ""}`}>
         {business && <span className="listing-business-prefix">
           <Link className="listing-business" href={business.href ?? `/ownerships/${business.id}`} prefetch={false} target="_blank" rel="noopener noreferrer" title={business.name} onClick={openListing}>

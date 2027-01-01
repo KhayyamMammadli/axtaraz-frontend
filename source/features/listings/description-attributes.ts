@@ -8,7 +8,6 @@ import { propertyDescriptionFields } from "./property-description";
 import { lostItemFields } from "@/features/search/lost-item-filters";
 import { transportDescriptionFields } from "./transport-description";
 import { electronicsDescriptionFields } from "./electronics-description";
-import { binaryValue } from "./editor-attributes";
 
 export type DescriptionAttribute = ReturnType<typeof propertyDescriptionFields>[number] & {
   input?: { placeholder: string; normalize: (raw: string) => string | undefined };
@@ -32,7 +31,6 @@ export function descriptionAttributes(category: string, values: Record<number, s
     }
   }
   const keys = nativeIds.map(id => "a" + id);
-  const noDelivery = nativeIds.includes(9) && binaryValue({ id: 9 }, values[9]) === "0";
   const transaction = category === "79" ? values[APARTMENT_TRANSACTION_FIELD]
     : category === "80" ? values[HOUSE_TRANSACTION_FIELD] : category === "82" ? values[81] : undefined;
   const rented = transaction && [APARTMENT_RENT_OPTION, HOUSE_RENT_OPTION, "4163", "Kirayə", "Kirayə verilir", "İcarəyə verilir"].includes(transaction);
@@ -41,14 +39,14 @@ export function descriptionAttributes(category: string, values: Record<number, s
     if (category === "79" && field.id === "topic" && transaction && !rented) continue;
     if ((field.id === "appliance_type" && nativeIds.includes(105)) || (field.id === "sim_format" && nativeIds.includes(44))) continue;
     const delivery = field.id === "delivery_fee" || field.id === "delivery_method";
-    if (delivery && (variant !== "offer" || (noDelivery && field.id === "delivery_fee"))) continue;
+    if (delivery && (variant !== "offer" || nativeIds.some(id => [9, 154, 155, 396].includes(id)))) continue;
     const requirement = filterRequirement(category, (field.measure ? "r" : "a") + "dx_" + field.id, keys);
     const parent = requirement && values[Number(requirement.key.slice(1))];
     if (requirement && parent && /^\d+$/.test(parent) && !requirement.values.includes(parent)) continue;
     const choiceParent = parent && /^\d+$/.test(parent) ? parent : undefined;
     const choices = field.choices && Object.fromEntries(Object.entries(field.choices)
       .filter(([key]) => !choiceParent || !requirement?.choices?.[key] || requirement.choices[key].includes(choiceParent))
-      .filter(([key]) => !(noDelivery && delivery && key !== "pickup") && !(field.id === "topic" && key === "free"))
+      .filter(([key]) => !(field.id === "topic" && key === "free"))
       .map(([key, [label]]) => [key, label]));
     if (choices && !Object.keys(choices).length) continue;
     const { id, label, integer, unit } = field;
@@ -71,4 +69,21 @@ export function attributeValue(field: DescriptionAttribute, raw: string): { valu
   if (["72", "78"].includes(field.id) && !Number(value)) return { error: "Sahə sıfırdan böyük olmalıdır." };
   if (["vessel_length", "vessel_power"].includes(field.id) && !Number(value)) return { error: "Sıfırdan böyük ədəd daxil edin." };
   return { value };
+}
+export function appendAttribute(description: string, field: DescriptionAttribute, raw: string) {
+  const { value, error } = attributeValue(field, raw);
+  if (value === undefined) return { error };
+  if (field.id === "floor" || field.id === "building_floors") {
+    const current = Number(description.match(/^Mərtəbə: (\d+)$/m)?.[1]);
+    const total = Number(description.match(/^Binanın mərtəbə sayı: (\d+)$/m)?.[1]);
+    if (field.id === "floor" ? Number(value) > total : current > Number(value)) {
+      return { error: "Mərtəbə binanın mərtəbə sayından çox ola bilməz." };
+    }
+  }
+  const line = field.format(value);
+  if (description.split("\n").some(part => part.trim().startsWith(field.label + ":"))) {
+    return { error: "Bu xüsusiyyət artıq var. Dəyəri təsvirdə dəyişə bilərsiniz." };
+  }
+  const next = description + (description && !description.endsWith("\n") ? "\n" : "") + line;
+  return { next, line };
 }

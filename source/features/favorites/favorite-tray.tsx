@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, ChevronDown, Heart, Newspaper, Store, X } from "lucide-react";
 import { useSession } from "@/features/auth/session";
+import { observeFavorites } from "./price-alerts";
 import { CollectionPicker } from "./collections";
 import { favoriteTotal, hasFavorite } from "./saved-lists";
 import { dismissFavoriteChange, undoFavorite, useFavorites } from "./favorites-store";
@@ -30,6 +31,9 @@ export function FavoriteTray() {
   const { pending, ready, error, recent } = favorites;
   const { customer, loading } = useSession();
   const pathname = usePathname();
+  useEffect(() => {
+    if (ready && !loading && !error) observeFavorites([...favorites.ids.products, ...favorites.localProducts], customer?.id);
+  }, [customer?.id, ready, loading, error, favorites.ids.products, favorites.localProducts]);
   const quiet = QUIET.some(path => pathname === path || pathname.startsWith(path + "/"));
   const inFavorites = pathname === "/favorites";
   const isSaved = (item: TrayItem) => hasFavorite(favorites, item.kind, item.id);

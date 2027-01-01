@@ -9,6 +9,7 @@ import { useBannerPlacements } from "./use-banners";
 type Props = {
   items: Listing[];
   previewIds?: string[];
+  dividerAt?: number;
   /** Feed placement of the panel: its "after every N announcements" decides where the banners go */
   placement: BannerPlacementKey;
   gridClassName?: string;
@@ -25,7 +26,7 @@ type Props = {
  * come in a random order and the slots take them one after another, so 3 banners rotate randomly through the feed.
  * A list shorter than N still gets one banner after it.
  */
-export function ListingsWithBanners({ items, previewIds, placement, gridClassName = "listing-grid", label, fallback, fallbackAfter = 25, priorityCount = 0 }: Props) {
+export function ListingsWithBanners({ items, previewIds, dividerAt, placement, gridClassName = "listing-grid", label, fallback, fallbackAfter = 25, priorityCount = 0 }: Props) {
   const loaded = useBannerPlacements([placement])?.[placement];
   const firstGrid = useRef<HTMLElement>(null);
   const [columns, setColumns] = useState(1);
@@ -43,9 +44,10 @@ export function ListingsWithBanners({ items, previewIds, placement, gridClassNam
   const every = Math.ceil(requested / columns) * columns;
   const grid = (list: Listing[], index: number) => <section ref={index === 0 ? firstGrid : undefined} className={gridClassName} aria-label={index ? `${label || "Elanlar"} (davamı)` : label || "Elanlar"}>
     {/* The home page puts the premium ads first, every other list boxes them and writes "Premium" under them */}
-    {list.map((item, position) => <ListingCard key={item.id} listing={item} premiumBox={placement !== "home_feed"}
-      priority={index === 0 && position < priorityCount}
-      preview={previewIds?.includes(item.id) ? {} : undefined} />)}
+    {list.map((item, offset) => <Fragment key={item.id}>
+      {dividerAt === index * every + offset && <h3 style={{ gridColumn: "1 / -1", margin: 0 }}>Son elanlar</h3>}
+      <ListingCard priority={index === 0 && offset < priorityCount} listing={item} premiumBox={placement !== "home_feed"}
+      preview={previewIds?.includes(item.id) ? {} : undefined} /></Fragment>)}
   </section>;
 
   if (!loaded) {

@@ -7,7 +7,8 @@ import { lostRewardLabel } from "./listing-submission";
 import { normalizeCatalogTitle } from "./catalog-title";
 import { propertyRecord, type PropertyFields } from "@/features/search/property-record";
 import { usesCatalogForm } from "@/features/search/catalog-scope";
-import { previousPrice } from "./product-detail-facts";
+import { legacyPreviousPrice, verifiedDiscount, type DiscountEvidence } from "./discount";
+import { savedVideoPosition } from "@/features/uploads/media-order";
 import { AUDIO_PRODUCT_TYPE_FIELD } from "@/features/search/audio-product-types";
 import { getPropertyFilterFields, isDomesticPropertyCategory } from "@/features/search/property-filter-fields";
 import { propertyLocationFields, propertyRegion } from "@/features/search/property-geography";
@@ -20,7 +21,7 @@ import { parseAdType } from "./ad-types";
 import { plateFromListing, REGISTRATION_PLATES_CATEGORY } from "./registration-plates";
 import { mobileNumberFromListing, MOBILE_NUMBER_FIELD, MOBILE_NUMBERS_CATEGORY } from "./mobile-numbers";
 
-export type ListingProduct = PropertyFields & ExtraFacts & {
+export type ListingProduct = PropertyFields & ExtraFacts & DiscountEvidence & {
   active_services?: unknown;
   service_slots?: unknown;
   reward_enabled?: boolean | null;
@@ -47,16 +48,33 @@ export type ListingProduct = PropertyFields & ExtraFacts & {
   fields?: { field_id: number; value: string | number; title?: string | null; key_name?: string | null; type?: string | null }[];
   params?: PropertyFields & ExtraFacts & { reward_enabled?: boolean | null; reward_amount?: number | string | null; service_slots?: unknown; fields?: ListingProduct["fields"]; address?: string | null };
   ownership?: { id: number; title?: string | null; package?: BrandingTerm | null } | null;
-  video?: { poster_url?: string | null; preview_url?: string | null; url?: string | null; autoplay?: boolean } | null;
+  video?: { poster_url?: string | null; preview_url?: string | null; url?: string | null; autoplay?: boolean; position?: number } | null;
 };
 
-/** `video` of the product API: only a video with a playable preview is shown */
+/** Only a separate preview may play on cards. A full video always needs a click. */
 export function toVideo(video: ListingProduct["video"]): ListingVideo | undefined {
-  const preview = video?.preview_url, poster = video?.poster_url;
-  if (typeof preview !== "string" || !/^https?:\/\//.test(preview) || typeof poster !== "string") return undefined;
-  return { posterUrl: poster, previewUrl: preview, ...(typeof video?.url === "string" && /^https?:\/\//.test(video.url) ? { url: video.url } : {}), autoplay: video?.autoplay === true };
+  if (!video) return undefined;
+  const mediaUrl = (value?: string | null) => typeof value === "string" && /^https?:\/\//.test(value) ? value : "";
+  const previewUrl = mediaUrl(video.preview_url);
+  const url = mediaUrl(video.url);
+  if (!previewUrl && !url) return undefined;
+  const position = savedVideoPosition(video);
+  return {
+    posterUrl: typeof video.poster_url === "string" ? video.poster_url : "",
+    previewUrl, ...(url ? { url } : {}),
+    position, autoplay: position === 0 && Boolean(previewUrl && previewUrl !== url),
+  };
 }
 
+export function discountFields(row: DiscountEvidence, price: unknown, category: string, type: string) {
+  const deal = verifiedDiscount(row, price, category, type);
+  if (!deal) {
+    const previous = legacyPreviousPrice(row, price, category, type);
+    return previous ? { oldPrice: formatPrice(previous) } : {};
+  }
+  const { reference, saved, ...datesAndRate } = deal;
+  return { ...datesAndRate, oldPrice: formatPrice(reference), savings: formatPrice(saved) };
+}
 
 export function formatPrice(value: number | string) {
   if (typeof value === "string" && !value.trim()) return "";
@@ -83,13 +101,9 @@ export function toListing(product: ListingProduct, location: string, searchCateg
   const category = product.category_id ?? product.category?.id ?? searchCategoryId;
   const categoryId = category == null ? undefined : String(category);
   const adType = parseAdType(product.ad_type);
-  const before = previousPrice({
-    id: product.id, slug: product.id_slug, current: product.price,
-    before: product.price_before, categoryId: categoryId ?? "", adType,
-  });
   const subwayId = Number(product.subway_id);
   const propertyFields = getPropertyFilterFields(categoryId);
-  const catalogForm = usesCatalogForm(categoryId);
+  const catalogForm = usesCatalogForm(categoryId) || getElectronicsFilterFields(categoryId).length > 0;
   const filterIds = new Set([
     ...[...propertyFields, ...getTransportFilterFields(categoryId)].map(field => field.id),
     ...(propertyFields.length ? propertyLocationFields : []),
@@ -126,7 +140,7 @@ export function toListing(product: ListingProduct, location: string, searchCateg
     audioTypeFieldValue,
     ...(Object.keys(fieldValues).length ? { formFieldValues: fieldValues } : {}),
     ...(fieldLines.size ? { fieldLines: [...fieldLines].join("\n") } : {}),
-    oldPrice: before !== undefined ? formatPrice(before) : undefined,
+    ...(!product.status || product.status === "active" ? discountFields(product, product.price, categoryId ?? "", adType) : {}),
     location,
     subwayId: Number.isSafeInteger(subwayId) && subwayId > 0 ? subwayId : undefined,
     publishedAt: product.started_at, age: formatAge(product.started_at),

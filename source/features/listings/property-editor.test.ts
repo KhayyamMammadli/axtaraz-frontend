@@ -12,7 +12,7 @@ function field(id: number, choices: Record<string, string> = {}): ListingFieldOp
   return { id, title: String(id), required: true, type: "field", min: 1, max: 255, placeholder: null,
     options: Object.entries(choices).map(([index, value]) => ({ index, value, disabled: false })) };
 }
-const upload = { images: [], normalizedPrice: "10", traceId: "test", videoValue: { video: null, busy: false, autoplay: false, removed: false } };
+const upload = { images: [], normalizedPrice: "10", traceId: "test", videoValue: { video: null, busy: false, removed: false } };
 
 for (const [category, transaction, sale, rent] of [["79", 69, "3722", "3724"], ["80", 76, "3869", "3870"]] as const) {
   test(category + " omits rent period on sale, including stale drafts and edit labels", () => {

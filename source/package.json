@@ -17,6 +17,7 @@
     "geist": "1.10.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.468.0",
+    "mediabunny": "1.66.8",
     "next": "16.5.2",
     "pdf-lib": "1.17.1",
     "qrcode.react": "4.2.0",

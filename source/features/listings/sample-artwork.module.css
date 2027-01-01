@@ -11,6 +11,6 @@
   .frame > span { transform: scale(.74); }
 }
 
-@container (min-height: 260px) {
-  .frame > span { transform: scale(1.6); }
+@container (min-height: 210px) {
+  .frame > span { transform: scale(clamp(1, calc(72cqh / 112px), 3.2)); }
 }

@@ -18,6 +18,7 @@ export type PromoDiscount = {
 };
 
 export type PaymentQuote = {
+  item_id?: number; service_id?: number;
   ad_credit?: import("./ad-credit").AdCredit | null;
   purpose: string; item_title: string; service_title: string; keyword: string; days: number;
   amount: number; amount_azn: string; currency: string; notice: string | null;
@@ -27,6 +28,7 @@ export type PaymentQuote = {
 } & PromoDiscount;
 
 export type PaymentTransaction = {
+  item_id?: number; service_id?: number; ad_credit?: import("./ad-credit").AdCredit | null;
   transaction_id: string; payment_direction: string; status: string; purpose: string; keyword: string;
   item_title: string | null; service_title: string | null; days: number; amount: number; amount_azn: string;
   currency: string; reference: string | null; starts_at: string | null; ends_at: string | null;
@@ -44,7 +46,7 @@ export type BusinessPackage = {
 };
 
 export type AnnouncementService = {
-  type: "vip" | "premium" | "urgent"; title: string;
+  type: "vip" | "premium" | "urgent" | "bump"; title: string;
   options: { id: number; days: number; amount: number; amount_azn: string; notice: string | null }[];
 };
 

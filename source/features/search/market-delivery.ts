@@ -15,13 +15,14 @@ export const marketDelivery: DiscoveryField[] = [
   {
     categories: goods, id: "delivery_fee", label: "Çatdırılma haqqı",
     choices: {
-      free: ["Pulsuz", /\b(?:pulsuz catdirilma|catdirilma(?:si)? (?:pulsuz(?:dur)?|odenissiz(?:dir)?))\b(?! (?:yox|deyil|olmur))/],
-      paid: ["Ödənişli", /\b(?:odenisli catdirilma|catdirilma(?:si)? (?:odenisli(?:dir)?|pulludur))\b(?! (?:yox|deyil|olmur))/],
+      free: ["Ödənişsiz", /\b(?:(?:pulsuz|odenissiz) catdirilma|catdirilma(?:si)? (?:haqqi )?(?:pulsuz(?:dur)?|odenissiz(?:dir)?))\b(?! (?:yox|deyil|olmur))/],
+      paid: ["Ödənişli", /\b(?:odenisli catdirilma|catdirilma(?:si)? (?:haqqi )?(?:odenisli(?:dir)?|pulludur))\b(?! (?:yox|deyil|olmur))/],
     },
   },
   {
     categories: goods, id: "delivery_method", label: "Təhvil üsulu",
     choices: {
+      city: ["Şəhərdaxili", /\b(?:catdirilma seherdaxili|seherdaxili catdirilma)\b(?! (?:yox|deyil|olmur))/],
       pickup: ["Ünvandan götürmə", /\b(?:(?:unvan|magaza|anbar)dan (?:goturme|goturmek olar|tehvil)|ozu aparma)\b(?! (?:yox|deyil|olmur|mumkun deyil))/],
       regions: ["Bölgələrə çatdırılma", /\b(?:rayonlara|bolgelere|regionlara) (?:da )?(?:catdirilma|gonderis)\b(?! (?:yox|deyil|olmur|edilmir|mumkun deyil))/],
     },

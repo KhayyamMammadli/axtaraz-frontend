@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { discoveryFields, matchesDiscovery } from "@/features/search/discovery-filters";
 import { descriptionAttributes } from "./description-attributes";
-import { appendAttribute } from "./description-attributes.fixture";
+import { appendAttribute } from "./description-attributes";
 
 test("editor choices and measurements are found by the corresponding discovery filter", () => {
   let checked = 0;
@@ -32,6 +32,9 @@ test("editor choices and measurements are found by the corresponding discovery f
 
 test("incompatible delivery and an invalid floor are rejected", () => {
   const field = descriptionAttributes("79", {}, "offer", []).find(field => field.id === "floor")!;
+  const full = "Ə".repeat(3000);
+  assert.equal(appendAttribute(full, field, "1").next, full + "\nMərtəbə: 1");
+  assert.equal(appendAttribute("Mərtəbə: 3", field, "1").next, undefined);
   assert.equal(appendAttribute("", field, "0").next, undefined);
   assert.equal(appendAttribute("Mənzil", field, "2").next, "Mənzil\nMərtəbə: 2");
   const noDelivery = descriptionAttributes("65", { 9: "0" }, "offer", [9]);

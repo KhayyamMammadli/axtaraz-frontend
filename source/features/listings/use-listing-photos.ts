@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { createPlateCover } from "./plate-cover";
 import { createMobileNumberCover } from "./mobile-number-cover";
+import { minTempImageBytes, maxTempImageBytes } from "@/features/uploads/image-file-name";
 import { uploadImage } from "@/features/uploads/upload-image";
 import { usePhotoRotation } from "@/features/uploads/photo-editor";
 import type { EditableListing } from "./edit-api";
 import { missingCopies, recordCopies } from "./listing-submission";
 import type { ListingEditorValues } from "./listing-editor-draft";
+import { selectListingPhotos } from "./listing-media";
 
-export const MAX_LISTING_PHOTOS = 20;
-
-type Photo = { id: string; url: string; name: string; file?: File; uploadedName?: string; uploadedTrace?: string; existingName?: string };
+export type Photo = { id: string; url: string; name: string; file?: File; uploadedName?: string; uploadedTrace?: string; existingName?: string };
 
 export function useListingPhotos(initialListing: EditableListing | undefined, submitting: boolean,
   setError: (message: string) => void, setNotice: (message: string) => void, onChange: () => void,
@@ -25,7 +25,7 @@ export function useListingPhotos(initialListing: EditableListing | undefined, su
     return coverIndex > 0 ? [existing[coverIndex], ...existing.filter((_, index) => index !== coverIndex)] : existing;
   });
   const photoRef = useRef<Photo[]>([]);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const pickerRef = useRef<HTMLButtonElement>(null);
   useEffect(() => () => photoRef.current.forEach(photo => URL.revokeObjectURL(photo.url)), []);
 
   function replacePhotos(next: Photo[]) {
@@ -34,31 +34,24 @@ export function useListingPhotos(initialListing: EditableListing | undefined, su
     setPhotos(next);
   }
 
-  function addPhotos(files: FileList | null) {
+  const [photoOverflow, setPhotoOverflow] = useState(false);
+  function addPhotos(files: FileList | File[] | null) {
     if (!files) return;
-    const added: Photo[] = [];
-    const issues: string[] = [];
-    for (const file of Array.from(files)) {
-      const tooLarge = file.size > 5 * 1024 * 1024;
-      if (!["image/jpeg", "image/png"].includes(file.type) || tooLarge) {
-        issues.push(`${file.name} — ${tooLarge ? "ölçü 5 MB-dan çoxdur" : "yalnız JPG və PNG qəbul edilir"}.`);
-        continue;
-      }
-      if (photos.length + added.length >= MAX_LISTING_PHOTOS) {
-        issues.push(`Maksimum ${MAX_LISTING_PHOTOS} şəkil əlavə edə bilərsiniz.`);
-        break;
-      }
-      added.push({ id: crypto.randomUUID(), url: URL.createObjectURL(file), name: file.name, file });
-    }
+    const { accepted, issues, overflow } = selectListingPhotos(photos.length, files);
+    const added = accepted.map(file => ({
+      id: crypto.randomUUID(), url: URL.createObjectURL(file), name: file.name, file,
+    }));
     if (added.length) replacePhotos([...photos, ...added]);
+    setPhotoOverflow(overflow);
     setError(issues.join(" "));
   }
 
   const rotation = usePhotoRotation(photos, (original, updated) => {
     replacePhotos(photos.map(item => item.id === original.id ? updated : item));
     if (original.file) URL.revokeObjectURL(original.url);
-  }, 5 * 1024 * 1024);
+  }, maxTempImageBytes, minTempImageBytes);
   function removePhoto(photo: Photo) {
+    setPhotoOverflow(false);
     if (photo.file) URL.revokeObjectURL(photo.url);
     replacePhotos(photos.filter(item => item.id !== photo.id));
   }
@@ -121,5 +114,5 @@ export function useListingPhotos(initialListing: EditableListing | undefined, su
     return images;
   }
 
-  return { photos, inputRef, addPhotos, removePhoto, rotation, replacePhotos, submitting, uploadPhotos };
+  return { photos, pickerRef, photoOverflow, addPhotos, removePhoto, rotation, replacePhotos, submitting, uploadPhotos };
 }

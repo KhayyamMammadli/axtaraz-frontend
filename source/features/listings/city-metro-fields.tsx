@@ -26,7 +26,7 @@ export function CityMetroFields({ idPrefix, cities, city, metro, onCityChange, o
   const subways = usePlaces("subways/1", isBaku && showMetro);
   const metroOptions = subways.data.map(({ id, title }) => ({ value: String(id), label: title }));
   return <>
-    {showCity && <div className={className}>
+    {showCity && <div data-floating={compactLabels || undefined} className={className}>
       <label htmlFor={`${idPrefix}-city`}>Şəhər {cityRequired && <em>*</em>}</label>
       <CustomSelect id={`${idPrefix}-city`} name="city" label="Şəhər" required={cityRequired} value={city}
         onChange={next => {
@@ -39,7 +39,7 @@ export function CityMetroFields({ idPrefix, cities, city, metro, onCityChange, o
       {metroCleared && !isBaku && <small role="status">Şəhər dəyişdiyi üçün Bakı metrosu seçimi silindi.</small>}
       {cities.error && <p role="alert">{cities.error} <button type="button" onClick={cities.retry}>Yenidən cəhd et</button></p>}
     </div>}
-    {isBaku && showMetro && <div className={className}>
+    {isBaku && showMetro && <div data-floating={compactLabels || undefined} className={className}>
       <label htmlFor={`${idPrefix}-subway`}>Metro{!compactLabels && <small> (istəyə bağlı)</small>}</label>
       <CustomSelect id={`${idPrefix}-subway`} label="Metro" value={metro} onChange={onMetroChange}
         disabled={subways.loading || Boolean(subways.error)}

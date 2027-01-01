@@ -146,6 +146,7 @@ export function LoginForm({ next: nextProp, onDone, passwordReset: resetDone = f
             type={showPassword ? "text" : "password"}
             name="password"
             autoComplete="current-password"
+            placeholder={inline ? " " : undefined}
             required
             aria-label="Şifrə" onChange={() => setRestore(null)}
           />

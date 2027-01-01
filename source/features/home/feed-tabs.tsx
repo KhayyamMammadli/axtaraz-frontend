@@ -17,7 +17,11 @@ const icons = {
   clock: Clock3,
 };
 
-export function FeedTabs({ active, onChange }: { active: FeedTab; onChange: (tab: FeedTab) => void }) {
+export function FeedTabs<T extends FeedTab = FeedTab>({ active, onChange, visible, panel }: {
+  active: T; onChange: (tab: T) => void; visible?: readonly T[]; panel?: string;
+}) {
+  const tabs = feedTabs.filter((tab): tab is typeof tab & { id: T } => !visible || visible.some(key => key === tab.id));
+  const tabKey = tabs.map(tab => tab.id).join(",");
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const navRef = useRef<HTMLElement>(null);
@@ -60,11 +64,11 @@ export function FeedTabs({ active, onChange }: { active: FeedTab; onChange: (tab
       observer.disconnect();
       current?.removeAttribute("data-icon-motion");
     };
-  }, []);
+  }, [tabKey]);
 
   return (
-    <nav id="home-feed" style={{ scrollMarginTop: 100 }} ref={navRef} className={`feed-tabs ${styles.statusTabs}`} role="tablist" aria-label="Elan bölmələri">
-      {feedTabs.map(tab => {
+    <nav id={panel ? undefined : "home-feed"} style={{ scrollMarginTop: 100 }} ref={navRef} className={`feed-tabs ${styles.statusTabs}`} role="tablist" aria-label={panel ? "Önə çıxan elanlar" : "Elan bölmələri"}>
+      {tabs.map((tab, index) => {
         const Icon = icons[tab.icon];
         return (
           <button
@@ -72,6 +76,18 @@ export function FeedTabs({ active, onChange }: { active: FeedTab; onChange: (tab
             type="button"
             role="tab"
             disabled={!ready}
+            id={panel && panel + tab.id}
+            aria-controls={panel}
+            tabIndex={panel && active !== tab.id ? -1 : undefined}
+            onKeyDown={panel ? event => {
+              const target = event.key === "ArrowRight" ? (index + 1) % tabs.length
+                : event.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length
+                : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : undefined;
+              if (target === undefined) return;
+              event.preventDefault();
+              document.getElementById(panel + tabs[target].id)?.focus();
+              onChange(tabs[target].id);
+            } : undefined}
             aria-selected={active === tab.id}
             className={active === tab.id ? "feed-tab active" : "feed-tab"}
             data-feed-tab={tab.id}

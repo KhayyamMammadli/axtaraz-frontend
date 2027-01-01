@@ -171,16 +171,12 @@ export async function getOwnershipOffers(id: number, filters: BusinessFilters, o
   const { inventory, discounts } = businessShowcase(active, order, now);
   const { items, ...summary } = filterBusinessInventory([...local, ...inventory], filters);
   // The catalog and the home page share normalized cards, including order and campaign dates.
-  const listings = await toListings(inventory);
-  const catalog = inventory.map((item, index) => {
-    const card = listings[index];
-    return item.discount_ends_at ? { ...card, campaignEnd: Date.parse(item.discount_ends_at) } : card;
-  });
+  const catalog = await toListings(inventory);
   const byId = new Map(catalog.map(item => [item.id, item]));
   const cards = (rows: (ListingProduct | LocalOffer)[]) => rows.flatMap(item =>
     "card" in item ? [item.card] : byId.get(String(item.id)) ?? []);
   return {
-    ...summary, listingViews, items: cards(items), contacts, discounts: cards(discounts),
+    ...summary, listingViews, items: cards(items), contacts, discounts: cards(discounts).filter(card => card.oldPrice),
     catalog: [...local.map(item => item.card), ...catalog],
     groups: courseGroups(contacts, summary.courses), asOf: now,
   };

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { ArrowUp, X } from "lucide-react";
 import type { Listing } from "../listings/data";
-import { ListingLevelIcon, listingLevelLabels } from "../listings/listing-level-icon";
-import { readIntents, updateIntent, type PromotionIntent } from "../listings/promotion-intent";
+import { promotionLabels } from "../listings/promotion-tariffs";
+import { ListingLevelIcon } from "../listings/listing-level-icon";
+import { matchesReminder, readIntents, updateIntent, type PromotionIntent } from "../listings/promotion-intent";
 import { PromoteListingDialog } from "../payments/service-dialogs";
 import styles from "./promotion-reminders.module.css";
 
@@ -16,7 +17,11 @@ export function PromotionReminders({ owner, active, onPaid }: {
     const refresh = () => setRows(readIntents(owner));
     refresh();
     window.addEventListener("storage", refresh);
-    return () => window.removeEventListener("storage", refresh);
+    window.addEventListener("axtar:promotion-change", refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("axtar:promotion-change", refresh);
+    };
   }, [owner]);
 
   function dismiss(intent: PromotionIntent) {
@@ -25,23 +30,33 @@ export function PromotionReminders({ owner, active, onPaid }: {
   }
 
   return <>
-    {rows.map(intent => <div className={styles.reminder} key={intent.key}>
-      <span aria-hidden="true"><ListingLevelIcon level={intent.level}/></span>
+    {rows.map(intent => {
+      const eligible = active.filter(item => matchesReminder(intent, item));
+      const match = intent.productId ? eligible[0] : undefined;
+      return <div className={styles.reminder} key={intent.key}>
+      <span aria-hidden="true">{intent.level === "bump" ? <ArrowUp size={19}/> : <ListingLevelIcon level={intent.level}/>}</span>
       <div>
-        <strong>{listingLevelLabels[intent.level]} · {intent.title}</strong>
-        <p>Elan təsdiqlənəndən sonra onu aktiv elanlarınızdan seçib reklamı ödənişlə başlada bilərsiniz.</p>
-        {!!active.length && <select value="" aria-label={intent.title + " üçün aktiv elanı seçin"} onChange={event => {
-          const listing = active.find(item => String(item.id) === event.currentTarget.value);
+        <strong>{promotionLabels[intent.level]}{intent.days && ` · ${intent.days} gün`} · {intent.title}</strong>
+        {match ? <>
+          <p>Elan №{intent.productId} aktivdir. Məbləği yoxlayıb reklamı başladın.</p>
+          <button type="button" className={styles.continuePayment} onClick={() => setSelection({ intent, listing: match })}>
+            Ödənişə keç
+          </button>
+        </> : <p>{intent.productId
+          ? "Elan təsdiqlənəndən sonra «Aktiv» bölməsində ödənişə keçə bilərsiniz."
+          : "Elan təsdiqlənəndən sonra onu aktiv elanlarınızdan seçib reklamı başlada bilərsiniz."}</p>}
+        {!intent.productId && !!eligible.length && <select value="" aria-label={intent.title + " üçün aktiv elanı seçin"} onChange={event => {
+          const listing = eligible.find(item => String(item.id) === event.currentTarget.value);
           if (listing) setSelection({ intent, listing });
         }}>
           <option value="" disabled>Bu səhifədən aktiv elan seçin</option>
-          {active.map(item => <option key={item.id} value={item.id}>{item.title} · №{item.id} · {item.price}</option>)}
+          {eligible.map(item => <option key={item.id} value={item.id}>{item.title} · №{item.id} · {item.price}</option>)}
         </select>}
       </div>
       <button type="button" aria-label={intent.title + " üçün reklam xatırlatmasını sil"} onClick={() => dismiss(intent)}><X size={18}/></button>
-    </div>)}
+    </div>; })}
     {failed && <p role="alert">Xatırlatmanı brauzerdən silmək mümkün olmadı.</p>}
-    {selection && <PromoteListingDialog listing={selection.listing} preferred={selection.intent.level}
+    {selection && <PromoteListingDialog listing={selection.listing} preferred={selection.intent.level} preferredDays={selection.intent.days}
       onClose={() => setSelection(undefined)} onPaid={() => { dismiss(selection.intent); onPaid(); }}/>}
   </>;
 }

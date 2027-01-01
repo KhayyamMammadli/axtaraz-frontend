@@ -1,6 +1,9 @@
 "use client";
 
+import { VideoPlayer } from "@/components/video-player";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { AutoplayPreview } from "./listing-video-preview";
+import { mediaSlots } from "@/features/uploads/media-order";
 import { categoryHref } from "@/features/categories/category-url";
 import Link from "next/link";
 import { previousPage } from "./previous-page";
@@ -32,6 +35,7 @@ import {
 import { ImageViewer } from "@/components/image-viewer";
 import { LocationDialog } from "@/features/ownerships/business-location";
 import { PriceHistory } from "@/features/plus/price-history";
+import { useDiscount, discountLabel } from "./use-discount";
 import { ListingAmount } from "./listing-amount";
 import { openListingVisit, recordListingContact } from "./contact-events";
 import { revealContact } from "@/features/contact-reveal/reveal-contact";
@@ -136,7 +140,8 @@ function ProductDescription({ description }: { description?: string }) {
   );
 }
 
-function ListingPrice({ listing, mobile = false }: { listing: Listing; mobile?: boolean }) {
+function ListingPrice({ listing: source, mobile = false }: { listing: Listing; mobile?: boolean }) {
+  const listing = useDiscount(source);
   if (!listing.price) {
     return listing.adType === "lost"
       ? <p className={mobile ? styles.mobilePrice : styles.price}><span className={styles.lostLabel}>İtkin</span></p>
@@ -145,7 +150,7 @@ function ListingPrice({ listing, mobile = false }: { listing: Listing; mobile?: 
   return (
     <p className={mobile ? styles.mobilePrice : styles.price}>
       <ListingAmount listing={listing} />
-      {listing.oldPrice && listing.savings && <small className={styles.savings}>{listing.savings} qənaət</small>}
+      {listing.oldPrice && listing.savings && <small className={styles.savings}>{listing.discountPercent && discountLabel(listing.discountPercent) + " · "}{listing.savings} qənaət</small>}
     </p>
   );
 }
@@ -237,18 +242,29 @@ export function ProductDetail({
     setPromote(true);
   }, [resumePromotion, canPromote, listing.id]);
 
-  const [selectedImage, setActiveImage] = useState(0);
-  /** The full (silent) video of the ad plays in place of the big photo after "Videoya bax" */
+  const [selectedImage, setActiveImage] = useState<number | null>(null);
+  /** The full video of the ad plays in place of the big photo after "Videoya bax" */
   const [showVideo, setShowVideo] = useState(false);
   const images = [...new Set(listing.images?.length ? listing.images : listing.image ? [listing.image] : [])];
-  const activeImage = selectedImage < images.length ? selectedImage : 0;
-  const cover = images[0];
+  const media = mediaSlots(images, listing.video?.url ? listing.video : undefined);
+  const videoSlot = media.indexOf(null);
+  const videoFirst = listing.video?.position === 0 && !!listing.video.url && images.length > 0
+    && !listing.registrationPlate && !listing.mobileNumber;
+  const showCover = videoFirst && selectedImage === null && !showVideo;
+  const activeImage = selectedImage !== null && selectedImage < images.length ? selectedImage : 0;
+  const activeSlot = videoSlot >= 0 && activeImage >= videoSlot ? activeImage + 1 : activeImage;
+  const cover = listing.video?.posterUrl || images[0];
   useEffect(() => {
-    if (draft) setActiveImage(0);
-  }, [draft, cover, images.length]);
+    setActiveImage(null);
+    setShowVideo(false);
+  }, [listing.id, videoFirst, cover, images.length]);
   const plate = listing.registrationPlate;
   const mobileNumber = listing.mobileNumber;
   const playback = useRef(0);
+  useEffect(() => {
+    setShowVideo(false);
+    playback.current = 0;
+  }, [listing.video?.url]);
   const thumbnails = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLButtonElement>(null);
   const nextImage = images.length > 1 ? images[(activeImage + 1) % images.length] : undefined;
@@ -260,18 +276,15 @@ export function ProductDetail({
   }, [nextImage, plate, mobileNumber]);
   const videoStage = showVideo && listing.video?.url && (
     <div className={videoStyles.stage}>
-      <video
+      <VideoPlayer
         src={listing.video.url}
         onTimeUpdate={event => { playback.current = event.currentTarget.currentTime; }}
         onLoadedMetadata={event => {
           if (playback.current < event.currentTarget.duration) event.currentTarget.currentTime = playback.current;
         }}
         onEnded={() => { playback.current = 0; }}
-        poster={listing.video.posterUrl}
-        controls
+        poster={videoFirst ? cover : listing.video.posterUrl}
         autoPlay
-        muted
-        playsInline
         preload="auto"
         aria-label={`${listing.title} — video`}
       />
@@ -310,8 +323,11 @@ export function ProductDetail({
   }, [listing.id]);
   const counted = !draft && !sample;
   useEffect(() => counted ? openListingVisit(listing.id) : undefined, [counted, listing.id]);
-  const phone = listing.phone || revealedPhone;
-  const hasPhone = Boolean(phone) || Boolean(listing.hasPhone && !draft && !sample && (profileContactId || /^[1-9]\d*$/.test(listing.id)));
+  function sampleContact() {
+    setNotice("Bu sınaq elanında zəng və mesajlaşma bağlıdır.");
+  }
+  const phone = sample ? "" : listing.phone || revealedPhone;
+  const hasPhone = Boolean(sample) || Boolean(phone) || Boolean(listing.hasPhone && !draft && (profileContactId || /^[1-9]\d*$/.test(listing.id)));
   const phoneHref = listingPhoneHref(phone);
   const messageHref = profileContactId
     ? `/ownerships/${profileContactId}#business-contact`
@@ -324,6 +340,7 @@ export function ProductDetail({
   ].filter((item) => item.value);
 
   async function revealPhone(call: boolean) {
+    if (sample) return sampleContact();
     if (phoneBusy) return;
     let shown = phone;
     if (!shown) {
@@ -343,7 +360,7 @@ export function ProductDetail({
     if (call) window.location.href = listingPhoneHref(shown);
   }
 
-  const actions = (mobile = false) => sample || draft ? null : own ? (
+  const actions = (mobile = false) => draft ? null : own ? (
     <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Elanı idarə et">
       <Link prefetch={false} href={`/ad/create?type=${listing.adType || "offer"}&edit=${encodeURIComponent(listing.id)}`}>
         <Pencil size={17} />
@@ -360,6 +377,7 @@ export function ProductDetail({
     <ProductContact phone={phone} phoneHref={phoneHref} messageHref={messageHref} messageLabel={profileContactId ? "Əlaqə saxla" : undefined} mobile={mobile}
       available={hasPhone} busy={phoneBusy} error={phoneError}
       revealed={phoneVisible}
+      onSampleContact={sample ? sampleContact : undefined}
       onReveal={revealPhone}
       onCall={() => void recordListingContact(listing.id, "call")} />
   );
@@ -388,6 +406,11 @@ export function ProductDetail({
       document.removeEventListener("keydown", escape);
     };
   }, [menu]);
+  useEffect(() => {
+    if (!sample || !notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 2800);
+    return () => window.clearTimeout(timer);
+  }, [sample, notice]);
   async function copyText(text: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -545,7 +568,14 @@ export function ProductDetail({
               </div>
             ) : (
               <div className={styles.media}>
-                {videoStage ||
+                {videoStage || (showCover && listing.video && (
+                  <button type="button" data-preview-toggle data-video-cover="" className={videoStyles.cover}
+                    aria-label="Videonu səslə aç" onClick={() => setShowVideo(true)}>
+                    <img src={cover} alt=""/>
+                    {listing.video.autoplay && <AutoplayPreview key={listing.video.previewUrl} video={listing.video}/>}
+                    <span><PlayCircle size={22}/>Videoya bax</span>
+                  </button>
+                )) ||
                   (images.length > 0 ? (
                     <button
                       ref={hero}
@@ -555,37 +585,45 @@ export function ProductDetail({
                       aria-label={draft ? listing.title : "Şəkli tam ekranda aç"}
                     >
                       <img src={images[activeImage]} alt={listing.title} />
-                      {images.length > 1 && (
+                      {media.length > 1 && (
                         <span className={styles.counter}>
-                          <ImageIcon size={14} /> {activeImage + 1} / {images.length}
+                          <ImageIcon size={14} /> {activeSlot + 1} / {media.length}
                         </span>
                       )}
                       {!draft && <span className={styles.maximize}><Maximize2 size={18} /></span>}
                       <span className={styles.watermark}>axtar.az</span>
                     </button>
                   ) : (
-                    sample ? <div className={styles.noImage}>{sample.artwork}</div> :
+                    sample ? <div className={styles.sampleImage}>{sample.artwork}</div> :
                     <div className={styles.noImage} role="img" aria-label="Şəkil yoxdur">
                       <ImageIcon size={38} />
                     </div>
                   ))}
-                {videoButton}
-                {images.length > 1 && (
-                  <div ref={thumbnails} className={styles.thumbnails}>
-                    {images.map((src, index) => (
+                {media.length < 2 && videoButton}
+                {media.length > 1 && (
+                  <div ref={thumbnails} className={styles.thumbnails} aria-label="Elanın qalereyası">
+                    {media.map((src, index) => src === null ?
+                      <button key="video" type="button" data-preview-toggle data-video-thumbnail=""
+                        className={styles.videoThumb} aria-label="Videoya bax" aria-pressed={showVideo || showCover}
+                        onClick={() => setShowVideo(true)}>
+                        {videoFirst ? <img src={cover} alt=""/> : draft && listing.video?.url?.startsWith("blob:") && !listing.video.posterUrl ?
+                          <video src={listing.video.url} muted playsInline preload="metadata" aria-hidden="true"/> :
+                          listing.video?.posterUrl && <img src={listing.video.posterUrl} alt=""/>}
+                        <PlayCircle size={26} aria-hidden="true"/>
+                      </button> :
                       <button
-                        key={src}
+                        key={src} type="button"
                         data-preview-toggle={draft || undefined}
                         onClick={() => {
-                          setActiveImage(index);
+                          setActiveImage(videoSlot >= 0 && index > videoSlot ? index - 1 : index);
                           setShowVideo(false);
                         }}
-                        aria-label={`${index + 1}-ci şəkli göstər`}
-                        aria-pressed={activeImage === index}
+                        aria-label={`Şəkli göstər · ${index + 1} / ${media.length}`}
+                        aria-pressed={!showVideo && !showCover && activeSlot === index}
                       >
                         <img src={src} alt="" />
                       </button>
-                    ))}
+                    )}
                   </div>
                 )}
               </div>
@@ -602,13 +640,11 @@ export function ProductDetail({
             )}
             <ProductDescription key={listing.id} description={listing.description} />
             {/* Banner of the panel placement "announcement_inner" */}
-            {sample ? (
-              <div className={styles.stats}>Sınaq elanı · Əlaqə və ödəniş bağlıdır.</div>
-            ) : !draft && !profileContactId && <>
-            <div className={styles.innerAd}><BannerSlot placement="announcement_inner" variant="inner" /></div>
+            {!draft && !profileContactId && <>
+            {!sample && <div className={styles.innerAd}><BannerSlot placement="announcement_inner" variant="inner" /></div>}
             <div className={styles.stats}>
-              <button type="button" className={styles.copyId} onClick={() => void copyText(listing.id)}
-                aria-label={`Elan nömrəsini kopyala, ${listing.id}`}>Elan №{listing.id}</button>
+              {sample ? <span className={styles.sampleLabel}>Sınaq elanı</span> : <button type="button" className={styles.copyId} onClick={() => void copyText(listing.id)}
+                aria-label={`Elan nömrəsini kopyala, ${listing.id}`}>Elan №{listing.id}</button>}
               {listing.updatedDate && <span>Yenilənib · {listing.updatedDate}</span>}
               {listing.views !== undefined && (
                 <span>
@@ -626,15 +662,16 @@ export function ProductDetail({
             </>}
           </div>
           <aside className={styles.sidebar}>
-            <section className={styles.seller}>
+            <section className={styles.seller} id={sample ? "elan-sahibi" : undefined}>
               <ListingPrice listing={listing} />
               {!draft && <PriceHistory listing={listing} sample={!!sample}/>}
               <PurchaseFacts listing={listing} />
               {!own && hasPhone && listing.callSchedule && <ListingCallHours schedule={listing.callSchedule}/>}
               {actions()}
-              {!sample && <SellerProfile key={listing.seller?.href} seller={listing.seller} own={own || draft}
-                fallbackName={listing.sellerName || "Elan sahibi"} />}
-              {!draft && !sample && !own && hasPhone && (
+              <SellerProfile sample={!!sample} key={listing.seller?.href} seller={listing.seller} own={own || draft}
+                business={sample ? listing.sellerType === "business" : draft ? Boolean(listing.business) : undefined}
+                fallbackName={listing.sellerName || "Elan sahibi"} />
+              {!draft && !own && hasPhone && (
                 <div className={styles.mobileSellerPhone} aria-live="polite">
                   {phoneVisible && phoneHref ? (
                     <>
@@ -715,7 +752,7 @@ export function ProductDetail({
           />
         )}
         {notice && (
-          <button className={styles.toast} onClick={() => setNotice("")}>
+          <button className={styles.toast} aria-live="polite" onClick={() => setNotice("")}>
             {notice}
             <X size={15} />
           </button>

@@ -78,7 +78,7 @@ test("F156 F157 F171 coded inputs restore only declared choices including zero a
   assert.equal(editorProblem("65", fields, {...defaults,3:"3,25"}),undefined);
   assert.ok(editorProblem("65", fields, {...defaults,2:"2.5"}));
   assert.ok(editorProblem("65", fields, {...defaults,3:"3.256"}));
-  assert.deepEqual(publishedFacts("65",facts,[]).slice(-2).map(item => item.value), ["Yoxdur","Pulsuz"]);
+  assert.deepEqual(publishedFacts("65",facts,[]).slice(-2).map(item => item.value), ["Yoxdur","Ödənişsiz"]);
   const salary = {...field("salary_period", 31),options:[{index:"2",value:"daily",disabled:false}]};
   assert.deepEqual(editorDefaults("165",[salary],undefined,"daily"),{31:"2"});
   assert.equal(salaryLabel("daily"),"Günlük");
@@ -125,5 +125,5 @@ test("F187 a current per-row reason wins over a stale private notice", () => {
 });
 
 test("F343 a rounded server duration cannot excuse an over-limit browser measurement", () => {
-  assert.throws(() => verifiedVideo({id:"a",status:"ready",duration:60},"a",60.01));
+  assert.throws(() => verifiedVideo({id:"a",status:"ready",duration:120},"a",120.01));
 });

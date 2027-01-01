@@ -19,5 +19,9 @@ export const metadata: Metadata = {
 export default async function Page({ searchParams }: { searchParams: Promise<{ preview?: string; feed?: string }> }) {
   const params = await searchParams;
   const showNumberPreview = localSamplesEnabled() && params.preview === "nomre-kartlari";
-  return <HomePage showNumberPreview={showNumberPreview} latest={!showNumberPreview && params.feed === "latest"} />;
+  const showDiscountPreview = localSamplesEnabled() && params.preview === "endirimler";
+  const feed = params.feed;
+  const tab = showNumberPreview ? "premium" : showDiscountPreview ? "sale"
+    : feed === "latest" || feed === "vip" || feed === "sale" ? feed : "premium";
+  return <HomePage showNumberPreview={showNumberPreview} showDiscountPreview={showDiscountPreview} tab={tab} />;
 }

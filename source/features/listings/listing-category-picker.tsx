@@ -6,6 +6,7 @@ import { loadCatalog } from "@/components/catalog-panel-data";
 import { CatalogPhotoIcon } from "@/components/catalog-photo-icon";
 import { getCatalogCategoryIcon } from "@/components/catalog-category-icons";
 import { SearchMark } from "@/components/search-mark";
+import { postingDestination } from "./posting-fields";
 import { otherChoice } from "./catalog-additions";
 import type { CatalogCategory } from "./catalog-tree";
 import { postingGroups, postingIndex, findPostingCategories, type PostingCategory } from "./category-picker-data";
@@ -36,7 +37,7 @@ export function ListingCategoryPicker({ options, value, topic, onChange, disable
     return () => { mounted = false; };
   }, []);
   const groups = useMemo(() => roots ? postingGroups(options, roots) : [], [options, roots]);
-  const index = useMemo(() => postingIndex(options), [options]);
+  const index = useMemo(() => postingIndex(options.filter(o => postingDestination(o.value, options) === o.value)), [options]);
   const group = groups.find(g => g.id === parent);
   const results = query.trim() ? findPostingCategories(index, query) : group?.entries;
   useEffect(() => { if (list.current) list.current.scrollTop = 0; }, [query, parent]);

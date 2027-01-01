@@ -27,9 +27,11 @@
 
 /* Keep the full image visible, including portrait and panoramic uploads. */
 .media, .plateMedia { min-width: 0; margin-bottom: 16px; }
-.hero, .noImage { position: relative; width: 100%; padding: 0; border: 0; border-radius: 18px; overflow: hidden; display: grid; place-items: center; background: #f0f1f4; }
+.hero, .noImage, .sampleImage { position: relative; width: 100%; padding: 0; border: 0; border-radius: 18px; overflow: hidden; display: grid; place-items: center; background: #f0f1f4; }
 .hero { cursor: zoom-in; }
-.hero img { display: block; width: 100%; height: auto; max-height: min(60vh,590px); object-fit: contain; }
+.hero img, .sampleImage { max-height: min(60vh,590px); }
+.hero img { display: block; width: 100%; height: auto; object-fit: contain; }
+.sampleImage { aspect-ratio: 1200 / 891; }
 .noImage { min-height: 180px; color: var(--label); }
 .counter, .maximize {
   position: absolute; top: 14px; display: flex; align-items: center; gap: 6px; color: #fff;
@@ -86,7 +88,8 @@
   flex: 1 0 auto; justify-content: center; min-height: 46px; padding: 0 12px; background: var(--brand-logo);
   color: white; border-radius: 13px; font-size: 14px; font-weight: 600;
 }
-.contact :is(a,button) + a, .mobileContact :is(a,button) + a { color: var(--brand-logo); background: var(--brand-blush); }
+.contact :is(a,button) + a, .mobileContact :is(a,button) + a,
+.contact button + button, .mobileContact button + button { color: var(--brand-logo); background: var(--brand-blush); }
 .sellerProfile { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; padding-top: 18px; border-top: var(--edge); }
 .sellerIdentity { flex: 1; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
 .sellerIdentity strong { display: block; font-size: 16px; font-weight: 600; }
@@ -137,8 +140,8 @@
   .breadcrumb { font-size: 12px; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
   .layout, .main { display: contents; }
   .media, .plateMedia { order: 1; margin-bottom: 0; border-radius: 16px 16px 0 0; }
-  .hero, .noImage { border-radius: 16px 16px 0 0; }
-  .hero img { max-height: min(49svh,460px); }
+  .hero, .noImage, .sampleImage { border-radius: 16px 16px 0 0; }
+  .hero img, .sampleImage { max-height: min(49svh,460px); }
   .maximize { padding: 7px; top: 10px; right: 10px; }
   .thumbnails { gap: 5px; margin: 4px 0; }
   .thumbnails button { width: 65px; height: 52px; }
@@ -155,6 +158,7 @@
   .specs > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .description { order: 4; padding: 16px; margin-bottom: 0; }
   .stats { order: 5; font-size: 12px; gap: 8px 14px; }
+  .seller[id] { scroll-margin-top: 40svh; }
   .sidebar { order: 6; gap: 12px; }
   .seller:not(:has(.sellerProfile)), .seller > .price, .seller > .facts, .contact { display: none; }
   .sellerProfile { margin: 0; padding: 0; border: 0; }
@@ -174,14 +178,19 @@
   .related > h2 { font-size: 21px; }
   .mobileContact { display: flex; flex-wrap: wrap; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fffffff5; border-top: var(--edge); backdrop-filter: blur(14px); }
   .mobileContact :is(a,button) { flex: 1; padding: 0 4px; height: 48px; }
-  .toast { bottom: calc(env(safe-area-inset-bottom) + 80px); }
+  .toast { bottom: calc(env(safe-area-inset-bottom) + 80px); width: max-content; max-width: 92vw; }
 }
 .description { scroll-margin-top: 110px; }
 .savings { display: block; color: var(--label); font-size: 13px; font-weight: 500; }
-.copyId { font: inherit; color: inherit; border: 0; background: none; padding: 8px 0; text-decoration: underline dotted; text-underline-offset: 4px; cursor: pointer; }
+.sampleLabel, .copyId { padding: 8px 0; }
+.copyId { font: inherit; color: inherit; border: 0; background: none; text-decoration: underline dotted; text-underline-offset: 4px; cursor: pointer; }
 .innerAd { order: 7; }
 
 .callHours { margin-block: 10px; font-size:13px; color:var(--label); }
 .callHours summary { cursor:pointer; line-height:1.5; }
 .callHours > div { display:flex; justify-content:space-between; gap:12px; margin-top:8px; }
 .callHours > div > span:last-child { text-align:end; }
+
+.thumbnails .videoThumb { position:relative; display:grid; place-items:center; background:#171b23; color:white; }
+.videoThumb img, .videoThumb video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.65; pointer-events:none; }
+.videoThumb svg { position:relative; filter:drop-shadow(0 1px 4px #0008); }

@@ -1,83 +1,46 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { serviceDescriptions } from "@/features/listings/listing-level";
-import { ListingLevelIcon } from "@/features/listings/listing-level-icon";
-import { PremiumCrown } from "@/features/listings/premium-crown";
 import { X } from "lucide-react";
+import { serviceOption, usePromotionCatalog } from "../listings/use-promotion-catalog";
+import { PromotionPicker } from "../listings/promotion-picker";
+import { useListingBusiness } from "../ownerships/use-listing-business";
+import { promotionPrice, isPromotionDays, type Promotion, type PromotionDays } from "../listings/promotion-tariffs";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
 import { businessPlanLook, currentBalance, loadAccountBusiness } from "@/features/ownerships/business-plans";
-import { formatAzn, loadAnnouncementServices, loadBusinessChosenServices, packageListings, type AnnouncementService, type BusinessChosenService, type PaymentRequest } from "./api";
+import { formatAzn, loadBusinessChosenServices, packageListings, type BusinessChosenService, type PaymentRequest } from "./api";
 import { useBusinessPackages } from "./use-business-packages";
 import { PaymentFlow } from "./payment-flow";
 import { useAccountDialog } from "@/features/account/use-account-dialog";
 import styles from "./service-dialogs.module.css";
 
-export function PromoteListingDialog({ listing, onClose, onPaid, preferred }: {
-  listing: { id: string | number; title: string };
-  preferred?: AnnouncementService["type"];
+export function PromoteListingDialog({ listing, onClose, onPaid, preferred, preferredDays }: {
+  listing: { id: string | number; title: string; business?: { id: number; name?: string }; sellerType?: string };
+  preferred?: Promotion;
+  preferredDays?: number;
   onClose: () => void;
   onPaid?: () => void;
 }) {
-  const [services, setServices] = useState<AnnouncementService[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const [type, setType] = useState<string>(preferred ?? "");
-  const [optionId, setOptionId] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError("");
-    loadAnnouncementServices(controller.signal).then(data => {
-      if (controller.signal.aborted) return;
-      const usable = data.filter(service => service.options.length);
-      setServices(usable);
-      setType(current => usable.some(item => item.type === current) ? current : usable[0]?.type || "");
-    }).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Xidmətlər yüklənmədi."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [attempt]);
-  const available = !preferred || services.some(item => item.type === preferred);
-  const service = available ? services.find(item => item.type === type) : undefined;
-  const option = service?.options.find(item => item.id === optionId) ?? service?.options[0];
-  const request: PaymentRequest | undefined = option
+  const info = useListingBusiness(listing.business?.id);
+  const catalog = usePromotionCatalog();
+  const [type, setType] = useState<Promotion>(preferred ?? "vip");
+  const [days, setDays] = useState<PromotionDays>(isPromotionDays(preferredDays) ? preferredDays : 1);
+  const option = serviceOption(catalog.rows, type, days);
+  const request: PaymentRequest | undefined = option && !info.loading
     ? { purpose: "announcement_service", product_id: Number(listing.id), item_type_id: option.id }
     : undefined;
+  const businessName = listing.business?.name || (listing.business || listing.sellerType === "business" ? "Biznes" : undefined);
+  const estimate = promotionPrice(option?.amount ?? 0, info.plan?.adDiscount).price;
 
-  return <PaymentFlow request={request} listedPrice={option?.amount_azn} onClose={onClose} onPaid={onPaid} selection={{
-    title: "Elanını reklam et",
+  return <PaymentFlow request={request} onClose={onClose} onPaid={onPaid} selection={{
+    title: "Elanı reklam et",
+    estimate, days,
     contents: <>
       <p className={styles.subject}>{listing.title}</p>
-      {loading ? <LoadingSpinner label="Xidmətlər yüklənir"/> : error ? (
-        <p className={styles.error} role="alert">{error} <button type="button" onClick={() => setAttempt(value => value + 1)}>Yenidən cəhd et</button></p>
-      ) : !available ? (
-        <p role="alert" className={styles.error}>Seçdiyiniz reklam xidməti hazırda əlçatan deyil. Sonra yenidən yoxlayın.</p>
-      ) : service ? <>
-        <h3 className={styles.fieldLabel}>Xidmət</h3>
-        <div className={styles.types} role="group" aria-label="Xidmət">
-          {services.map(item => (
-            <button type="button" key={item.type} data-type={item.type} aria-pressed={item.type === type}
-              className={item.type === type ? styles.active : ""} onClick={() => { setType(item.type); setOptionId(0); }}>
-              {item.title}
-            </button>
-          ))}
-        </div>
-        <div className={styles.sample}>
-          {service.type === "premium" ? <PremiumCrown/> : <ListingLevelIcon level={service.type}/>}
-          <div><strong>{listing.title}</strong><p className={styles.serviceDescription}>{serviceDescriptions[service.type]}</p></div>
-        </div>
-        <h3 className={styles.fieldLabel}>Müddət və qiymət</h3>
-        <div className={styles.options} role="group" aria-label="Müddət və qiymət">
-          {service.options.map(item => (
-            <button type="button" key={item.id} aria-pressed={item.id === option?.id}
-              className={item.id === option?.id ? styles.active : ""} onClick={() => setOptionId(item.id)}>
-              <strong>{item.days} gün</strong><span>{formatAzn(item.amount_azn)} AZN</span>
-              {item.days > 0 && <small>{(Number(item.amount_azn) / item.days).toLocaleString("az-AZ", { maximumFractionDigits: 2 })} ₼ / gün</small>}
-            </button>
-          ))}
-        </div>
-      </> : <p className={styles.error} role="status">Hazırda ödənişli xidmət yoxdur.</p>}
+      <PromotionPicker catalog={catalog} published value={type} days={days} businessName={businessName} info={info}
+        onChange={(next, duration) => { if (next) setType(next); setDays(duration); }}/>
+      {catalog.loading && <LoadingSpinner label="Xidmətlər yüklənir"/>}
     </>,
   }}/>;
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSession } from "@/features/auth/session";
 import { favoriteLocation } from "./saved-lists";
 import { FollowedSellers } from "./seller-controls";
+import { DiscountNotice } from "./discount-notice";
 import { Collections } from "./collections";
 import { SavedTracking } from "@/features/plus/saved-tracking";
 import { searchSubscriptionsEnabled } from "@/features/plus/availability";
@@ -151,6 +152,7 @@ export function FavoritesPage({ localCatalog = [], localPosts = [] }: { localCat
     </div>
     {!current && <LoadingSpinner label="Seçilmişlər yüklənir" size="page"/>}
     {current?.error && <div role="alert"><p>{current.error}</p><button type="button" onClick={() => setRetry(value => value + 1)}>Yenidən cəhd et</button></div>}
+    {current && kind === "products" && !loading && <DiscountNotice key={customer?.id ?? "guest"} items={items as Listing[]} owner={customer?.id}/>}
     {current && items.length > 0 && <RemovalHint kind={kind}/>}
     {current && (items.length === 0
       ? !current.error && showEmpty && <div className={styles.empty}>

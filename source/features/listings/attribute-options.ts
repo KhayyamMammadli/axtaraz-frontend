@@ -31,7 +31,8 @@ export function attributeOptions(category: string, options: ListingFieldOption[]
 
   const visible = options.flatMap(option => {
     const id = attributeId(option.code);
-    if (!id) return [option];
+    // The delivery control resolves these fields together, including legacy pickup answers.
+    if (!id || (!lostWithout && (id === "delivery_fee" || id === "delivery_method"))) return [option];
     const field = current.get(id);
     if (!field || lostWithout) return [];
     const requirement = filterRequirement(category, filterKey(id), [...answers.keys()]);
@@ -46,7 +47,7 @@ export function attributeOptions(category: string, options: ListingFieldOption[]
       return (!Object.hasOwn(known, index) || Object.hasOwn(field.choices ?? {}, index))
         && (!parent || !parents || parents.includes(parent));
     });
-    return choices.length ? [{ ...option, options: choices }] : [];
+    return choices.length === option.options.length ? [option] : choices.length ? [{ ...option, options: choices }] : [];
   });
   return { options: visible, fields };
 }

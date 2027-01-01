@@ -1,4 +1,5 @@
 .wrap,
+.resultSort,
 .menu,
 .drawer,
 .plateFilter {
@@ -965,3 +966,9 @@
 .colors label:has(input:checked) { grid-column: span 2; }
 .colorName { display: block; margin-top: 6px; font-size: 11px; overflow-wrap: anywhere; }
 .drawerFooter button { min-width: 0; font-variant-numeric: tabular-nums; }
+
+.resultSort { --filter-chip-height: 36px; --filter-chip-padding: 10px; min-width: 0; }
+.resultSort .select { font-size: 13px; max-width: min(235px, 48vw); }
+@media (max-width: 640px) {
+  .resultSort .select:not(.applied, .selected) { border-color: transparent; background: transparent; padding-right: 0; }
+}

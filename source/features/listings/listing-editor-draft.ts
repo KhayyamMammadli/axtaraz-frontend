@@ -1,7 +1,12 @@
-import { isListingLevel } from "./listing-level";
 import { attributeOptions, attributeProblem } from "./attribute-options";
 import { attributeId } from "./form-attributes";
 import { attributeValue } from "./description-attributes";
+import { savedVideoPosition, videoIndex } from "../uploads/media-order";
+import { splitAttributes, withAttributes } from "./listing-description";
+import { deliveryLine } from "./delivery-options";
+import { electronicsTopic } from "./electronics-posting";
+import { handoverChoice, relevantFields } from "./posting-fields";
+import { isPromotion, isPromotionDays } from "./promotion-tariffs";
 import { postingTopic, readPostingTopic, topicLine } from "./catalog-additions";
 import { binaryAttribute, binaryValue, numericAttribute } from "./editor-attributes";
 import { editorDefaults, editorKey, editorSelectedIndex, salaryPreview, scheduleValue, supportedEditorFields } from "./listing-editor-fields";
@@ -20,10 +25,13 @@ import type { Place } from "./use-places";
 export type EditorDraft = Omit<ListingDraft, "requestId" | "offline">;
 
 // Keep transport and recovery metadata out of the live form, including when retrying a submission.
-export function editorDraft({ data, promotion, postingTopic: topic, fieldValues, subway, coordinates, rewardEnabled,
+export function editorDraft({ data, attributeLines, deliveryNote, promotion, promotionDays, postingTopic: topic, fieldValues, subway, coordinates, rewardEnabled,
   plateDraft, plateLayout, mobileNumberDraft }: ListingDraft): EditorDraft {
   return { data, fieldValues, subway, coordinates, rewardEnabled, plateDraft, plateLayout, mobileNumberDraft,
-    ...(isListingLevel(promotion) ? { promotion } : {}),
+    ...(attributeLines?.length ? { attributeLines } : {}),
+    ...(deliveryLine(deliveryNote) ? { deliveryNote: deliveryLine(deliveryNote) } : {}),
+    ...(isPromotion(promotion) ? { promotion } : {}),
+    ...(isPromotionDays(promotionDays) ? { promotionDays } : {}),
     ...(postingTopic(data.category, topic) ? { postingTopic: topic } : {}) };
 }
 
@@ -36,12 +44,14 @@ export function initialEditorDraft(initialFieldOptions: ListingFieldOption[], in
   const savedTopic = initialListing?.fields.find(field => field.field_id === topicOption?.id)?.value;
   const topicKey = topicOption?.options.find(item => item.value === savedTopic || item.index === savedTopic)?.index;
   const topic = postingTopic(category, topicKey) ? topicKey : writtenTopic;
+  const deliveryNote = deliveryLine(description);
+  const split = splitAttributes(description.slice(0, description.length - deliveryNote.length));
   const data = {
     category,
     title: initialListing?.title ?? "",
     price: initialListing?.price != null ? String(initialListing.price) : "",
     city: initialListing ? String(initialListing.cityId) : "",
-    description,
+    description: split.description,
     address: initialListing?.address ?? "",
     store: initialListing ? (initialListing.ownershipId ? String(initialListing.ownershipId) : "personal") : "",
     lostAt: initialListing?.lostAt ?? "", approximateAt: initialListing?.estimatedAt ?? "", reward: initialListing?.rewardAmount ?? "",
@@ -52,7 +62,7 @@ export function initialEditorDraft(initialFieldOptions: ListingFieldOption[], in
     ...Object.fromEntries((initialListing?.fields ?? []).map((item) => [item.field_id, item.value])),
   };
   return {
-    data, fieldValues, ...(topic ? { postingTopic: topic } : {}),
+    data, fieldValues, ...(split.attributeLines ? { attributeLines: split.attributeLines } : {}), ...(deliveryNote ? { deliveryNote } : {}), ...(topic ? { postingTopic: topic } : {}),
     rewardEnabled: initialListing?.rewardEnabled ?? false,
     coordinates: initialListing?.coordinates ?? null,
     subway: initialListing?.subwayId ? String(initialListing.subwayId) : "",
@@ -67,7 +77,12 @@ export function initialEditorDraft(initialFieldOptions: ListingFieldOption[], in
 
 /** Resolve the same visible fields and option indices for validation, preview and submission. */
 export function listingEditorValues(draft: EditorDraft, variant: AdType, categoryFields: ListingFieldOption[]) {
-  const { data, fieldValues, plateDraft, mobileNumberDraft } = draft;
+  const { data, plateDraft, mobileNumberDraft } = draft;
+  const deviceTopic = categoryFields.find(option => attributeId(option.code) === "topic"
+    && option.options.some(item => !item.disabled && item.index === draft.postingTopic))
+    ?? electronicsTopic(data.category, draft.postingTopic, categoryFields);
+  const fieldValues = deviceTopic && draft.postingTopic
+    ? { ...draft.fieldValues, [deviceTopic.id]: draft.postingTopic } : draft.fieldValues;
   const typeConfig = AD_TYPE_CONFIG[variant];
   const isLost = typeConfig.lostFields;
   const priceLabel = isJobCategory(data.category) && !isLost ? "Maaş" : typeConfig.priceLabel;
@@ -78,10 +93,14 @@ export function listingEditorValues(draft: EditorDraft, variant: AdType, categor
   const validPlate = plateCategory ? parsePastedPlate(plateNumberText(plateDraft)) : null;
   const mobileNumber = mobileNumberCategory && validMobileNumber(mobileNumberDraft) ? mobileNumberDraft : undefined;
   const generatedNumberText = validPlate ? plateNumberText(validPlate) : mobileNumber ? mobileNumberText(mobileNumber) : "";
+  const delivery = categoryFields.some(option => option.id === 9 && option.type === "checkbox")
+    ? binaryValue({ id: 9 }, fieldValues[9]) : "";
   /** Select: the stored value may be the option text (an existing ad), the form works with the option index */
   const selectedIndex = (option: ListingFieldOption) => {
     const value = fieldValues[option.id] ?? "";
-    return editorSelectedIndex(data.category, option, value);
+    const selected = editorSelectedIndex(data.category, option, value);
+    const handover = handoverChoice(option, delivery);
+    return handover && selected !== handover.key ? "" : selected;
   };
   // Follow the same transaction dependency as search, including saved option labels on edits.
   const rentalRule = getPropertyFilterFields(data.category).find(field => field.kind === "rentPeriod")?.requires;
@@ -89,14 +108,14 @@ export function listingEditorValues(draft: EditorDraft, variant: AdType, categor
   const propertyRental = !!transaction && selectedIndex(transaction) === rentalRule.value;
   // Attributes depend on the other answers, by the option index in both a new and an edited ad
   const answers = Object.fromEntries(categoryFields.map(option => [option.id,
-    attributeId(option.code) === "topic" && draft.postingTopic ? draft.postingTopic
+    option === deviceTopic && draft.postingTopic ? draft.postingTopic
       : option.options.length ? selectedIndex(option) : fieldValues[option.id] ?? ""]));
-  const { options: relevantFields, fields: attributes } = attributeOptions(data.category, categoryFields, answers, variant);
-  const fields = supportedEditorFields(data.category, relevantFields);
+  const { options: eligibleOptions, fields: attributes } = attributeOptions(data.category, categoryFields, answers, variant);
+  const fields = relevantFields(data.category, supportedEditorFields(data.category, eligibleOptions), fieldValues);
   const fieldOptions = rentalRule && transaction && !propertyRental
     ? fields.filter(option => option.id !== RENT_PERIOD_FIELD) : fields;
   // A topic chosen together with the category is not asked again
-  const topicField = draft.postingTopic ? fieldOptions.find(option => attributeId(option.code) === "topic") : undefined;
+  const topicField = deviceTopic && fieldOptions.find(option => option.id === deviceTopic.id);
   const topicText = topicField ? "" : topicLine(data.category, draft.postingTopic);
   const callField = fieldOptions.find(option => editorKey(data.category, option) === "call_schedule");
   const periodField = !isLost ? fieldOptions.find(option => editorKey(data.category, option) === "salary_period") : undefined;
@@ -125,13 +144,19 @@ export function listingEditorValues(draft: EditorDraft, variant: AdType, categor
   return {
     draft, variant, typeConfig, isLost, priceLabel, plateCategory, mobileNumberCategory, shortMobileForm,
     generatedCover, validPlate, mobileNumber, generatedNumberText, fieldOptions, callField, periodField,
-    selectedIndex, propertyRental, checked, operatorField, listingTitle, editorFieldOptions,
+    delivery, selectedIndex, propertyRental, checked, operatorField, listingTitle, editorFieldOptions,
     requiredMobileOptions, optionalMobileOptions, valueForField, periodLabel, topicText, attributes,
     attributeError: attributeProblem(fieldOptions, attributes, fieldValues),
   };
 }
 
 export type ListingEditorValues = ReturnType<typeof listingEditorValues>;
+
+function listingDescription({ draft, shortMobileForm, topicText }: ListingEditorValues) {
+  const text = draft.data.description;
+  const body = shortMobileForm && !text.trim() ? "Mobil nömrə satılır." : text;
+  return withAttributes(body, draft.attributeLines) + deliveryLine(draft.deliveryNote) + topicText;
+}
 
 export function listingPayload(editor: ListingEditorValues, {
   initialListing, images, traceId, normalizedPrice, reward, videoValue,
@@ -143,7 +168,10 @@ export function listingPayload(editor: ListingEditorValues, {
   reward?: string;
   videoValue: VideoValue;
 }) {
-  const { draft, variant, listingTitle, shortMobileForm, fieldOptions, valueForField, isLost, topicText } = editor;
+  const { draft, variant, listingTitle, fieldOptions, valueForField, isLost } = editor;
+  const position = editor.generatedCover ? 1 : videoIndex(images.length, videoValue.position);
+  const videoChanged = !initialListing?.video || initialListing.video.id !== videoValue.video?.id ||
+    savedVideoPosition(initialListing.video) !== position;
   const { data, subway, coordinates, rewardEnabled } = draft;
   // Every input of the category: a select sends its option index, a ticked checkbox "1", empty inputs are left out
   const fields = fieldOptions.flatMap(option => {
@@ -155,7 +183,7 @@ export function listingPayload(editor: ListingEditorValues, {
     city_id: Number(data.city),
     subway_id: data.city === "1" && subway ? Number(subway) : null,
     ownership_id: data.store && data.store !== "personal" ? Number(data.store) : null,
-    description: shortMobileForm ? data.description.trim() || "Mobil nömrə satılır." : data.description + topicText,
+    description: listingDescription(editor),
     price: Number(normalizedPrice),
     // Address and map are optional
     address: data.address.trim() || null,
@@ -164,9 +192,9 @@ export function listingPayload(editor: ListingEditorValues, {
     trace_id: traceId,
     images,
     fields,
-    // A new video (the ad has none yet, or it was replaced) goes with the allowed autoplay; a removed one is taken off.
-    // The autoplay checkbox of an unchanged video was saved at once (see VideoField).
-    ...(videoValue.video && videoValue.video.id !== initialListing?.video?.id ? { video_id: videoValue.video.id, video_autoplay: videoValue.autoplay } : {}),
+    ...(videoValue.video && videoChanged ? {
+      video_id: videoValue.video.id, video_position: position, video_autoplay: position === 0,
+    } : {}),
     ...(initialListing && videoValue.removed && !videoValue.video ? { video_remove: true } : {}),
     ...(!initialListing ? { apply_type: "none", apply_value: null, ad_type: variant } : {}),
     ...(isLost ? {
@@ -193,9 +221,11 @@ export function listingPreview(editor: ListingEditorValues, {
   salaryNegotiable?: boolean;
 }): Listing {
   const { draft, variant, listingTitle, validPlate, mobileNumber, editorFieldOptions, valueForField,
-    periodLabel, isLost, callField, topicText } = editor;
+    periodLabel, isLost, callField } = editor;
   const { data, rewardEnabled, subway, fieldValues, coordinates } = draft;
   const image = photos[0]?.url;
+  const frame = editor.generatedCover ? undefined : videoValue.frame;
+  const videoUrl = videoValue.pending?.url ?? videoValue.video?.url;
   return {
     id: "0", slug: "draft", title: listingTitle || "Elanın adı", adType: variant,
     price: isLost ? lostRewardLabel(rewardEnabled, data.reward)
@@ -205,12 +235,16 @@ export function listingPreview(editor: ListingEditorValues, {
     location: cityLabel,
     subway: data.city === "1" ? stations.find(item => String(item.id) === subway)?.title : undefined,
     callSchedule: callField ? scheduleValue(fieldValues[callField.id] ?? "") : undefined,
-    video: videoValue.video?.url ? {
-      url: videoValue.video.url, posterUrl: videoValue.video.poster_url || image || "",
-      previewUrl: videoValue.video.preview_url || videoValue.video.url, autoplay: false,
+    video: videoUrl ? {
+      ...(!editor.generatedCover && videoValue.position !== undefined ? { position: videoIndex(photos.length, videoValue.position) } : {}),
+      url: videoUrl,
+      ...(frame ? { posterUrl: frame.url, posterTime: frame.time }
+        : { posterUrl: videoValue.video?.poster_url || (videoValue.pending ? "" : image || "") }),
+      previewUrl: videoValue.video?.preview_url || videoUrl,
+      autoplay: !editor.generatedCover && videoValue.position === 0 && Boolean(videoValue.pending || videoValue.video?.preview_url),
     } : undefined,
     image: image || "", images: photos.map(photo => photo.url),
-    registrationPlate: validPlate ?? undefined, mobileNumber, description: data.description + topicText,
+    registrationPlate: validPlate ?? undefined, mobileNumber, description: listingDescription(editor),
     address: data.address, ...coordinates, phone: contactPhone,
     seller: accountName ? { id: 0, name: accountName, image: ownerLogo || undefined, href: "#" } : undefined,
     business: selectedStore ? { id: selectedStore.id, name: selectedStore.title } : undefined,
@@ -222,7 +256,7 @@ export function listingPreview(editor: ListingEditorValues, {
       if (flag) return [{ label: flag.label, value: value === "1" ? flag.yes : flag.no }];
       const text = option.options.find(item => item.index === value)?.value ??
         (option.type === "checkbox" ? value === "1" ? "Bəli" : "Xeyr" : value);
-      return [{ label: option.title, value: String(text) }];
+      return [{ label: option.title, value: option.id === 154 && value === "free" ? "Ödənişsiz" : String(text) }];
     }),
   };
 }

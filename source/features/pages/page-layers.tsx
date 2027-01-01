@@ -1,3 +1,4 @@
+import { VideoPlayer } from "@/components/video-player";
 import { webAddress } from "../web-address";
 import type { PageLayer } from "./api";
 import { pageHtml, pageUrl } from "./page-content";
@@ -63,7 +64,7 @@ export function PageLayers({ layers }: { layers: PageLayer[] }) {
         const embed = embedUrl(url);
         return <div key={index}>{embed
           ? <div key={index} className="builder-video"><iframe src={embed} title="Video" allowFullScreen loading="lazy" /></div>
-          : <video key={index} className="builder-video-file" src={url} controls preload="metadata" style={{ aspectRatio: "16 / 9" }} />}
+          : <div style={{ position: "relative", width: "fit-content", maxWidth: "100%" }}><VideoPlayer key={url} className="builder-video-file" src={url} preload="metadata" style={{ aspectRatio: "16 / 9" }} /></div>}
           <a href={url} target="_blank" rel="noopener noreferrer">Videonu ayrıca aç</a>
         </div>;
       }

@@ -1,7 +1,7 @@
 import type { DiscoveryField } from "./discovery-filters";
 
 // Patterns receive accent-folded listing text. The only capturing group of a
-// measurement is its value. Never infer specifications from a brand or model.
+// measurement is its value. Model defaults are handled separately from text.
 const appliances = [117, 37, 9];
 const childProducts = [141, 146, 147];
 

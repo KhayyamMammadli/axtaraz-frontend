@@ -14,14 +14,18 @@ type Pricing = {
   adType: string;
 };
 
+export function matchingPriceRow(price: Pricing, rows?: readonly ListingProduct[] | null) {
+  // Some detail responses omit price_before. Only use a row for the same
+  // active offer at exactly the same current price.
+  return rows?.find(row => row.id === price.id && row.id_slug === price.slug
+    && row.ad_type === "offer" && row.status === "active" && Number(row.price) === Number(price.current));
+}
+
 export function previousPrice(price: Pricing, rows?: readonly ListingProduct[] | null) {
   if (price.adType !== "offer" || isJobCategory(price.categoryId)) return;
   const current = Number(price.current);
   if (!Number.isFinite(current) || current <= 0) return;
-  // Some detail responses omit price_before. Only use a row for the same
-  // active offer at exactly the same current price.
-  const before = price.before ?? rows?.find(row => row.id === price.id && row.id_slug === price.slug
-    && row.ad_type === "offer" && row.status === "active" && Number(row.price) === current)?.price_before;
+  const before = price.before ?? matchingPriceRow(price, rows)?.price_before;
   if (typeof before !== "number" && typeof before !== "string") return;
   const amount = Number(before);
   if (Number.isFinite(amount) && amount > current) return amount;

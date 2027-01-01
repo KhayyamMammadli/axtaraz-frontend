@@ -126,12 +126,16 @@ function CustomerCabinet({section,initialCustomer,listingUpdated,listingCreated,
   const [review, setReview] = useState("");
   useEffect(() => {
     if (!listingUpdated && !listingCreated) return;
-    setReview(listingCreated ? "ENTRY" : "REWORK");
+    setReview(listingCreated ? "PENDING" : "REWORK");
     const url = new URL(window.location.href);
     const message = url.searchParams.get("reminder") === "failed"
       ? "Elan qəbul edildi. Reklam seçimi saxlanmadı. Təsdiqdən sonra «Reklam et» seçin."
       : "Elan qəbul edildi. İlkin yoxlanışın nəticəsini izləyə bilərsiniz.";
-    setNotice(listingCreated ? message : "Dəyişikliklər təsdiqləndikdən sonra görünəcək.");
+    const updateMessage = url.searchParams.get("videoCover") === "failed"
+      ? "Elan təsdiqə göndərildi. Videonun yeri saxlanmadı. Elanı yenidən redaktə edib sıranı dəyişin."
+      : "Dəyişikliklər təsdiqləndikdən sonra görünəcək.";
+    setNotice(listingCreated ? message : updateMessage);
+    url.searchParams.delete("videoCover");
     url.searchParams.delete("reminder");
     url.searchParams.delete("updated");
     url.searchParams.delete("created");

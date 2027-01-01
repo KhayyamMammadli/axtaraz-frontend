@@ -1,3 +1,4 @@
+import { type DiscountEvidence } from "./discount";
 import { brandingDeadline } from "./listing-services";
 import { responseTime } from "@/features/ownerships/business-contact";
 import { callSchedule } from "./listing-editor-fields";
@@ -11,7 +12,7 @@ import { cache } from "react";
 import { normalizeCatalogTitle } from "./catalog-title";
 import { isJobCategory } from "@/features/search/price-range";
 import { publicInventory } from "@/features/search/public-search";
-import { memberSince, previousPrice, productFacts } from "./product-detail-facts";
+import { memberSince, matchingPriceRow, previousPrice, productFacts } from "./product-detail-facts";
 import { belongsToIndividual } from "./seller-inventory";
 import { productSpecs } from "./product-detail-specs";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
@@ -23,7 +24,7 @@ import { parseAdType } from "./ad-types";
 import { getPublicPlaces } from "./places-api";
 import { plateFromListing, REGISTRATION_PLATES_CATEGORY } from "./registration-plates";
 import { mobileNumberFromListing, MOBILE_NUMBER_FIELD, MOBILE_NUMBERS_CATEGORY } from "./mobile-numbers";
-import { formatAge, formatPrice, listingBusinessId, toListing, toVideo, type ListingProduct } from "./listing-row";
+import { discountFields, formatAge, formatPrice, listingBusinessId, toListing, toVideo, type ListingProduct } from "./listing-row";
 
 export { toListing, toVideo, type ListingProduct };
 
@@ -129,13 +130,25 @@ async function loadProductBySlug(slug: string, token?: string, sellerId?: number
   const businessId = payload.ownership?.id;
   const [specs, inventory, business, related] = await Promise.all([
     sellerId ? [] : productSpecs(category, params.title, payload.fields?.length ? payload.fields : params.fields),
-    active && pricing.before == null && adType === "offer" && !isJobCategory(category) && Number(params.price) > 0
+    active && (pricing.before == null || !(params.price_before_since ?? payload.price_before_since)) && adType === "offer" && !isJobCategory(category) && Number(params.price) > 0
       ? publicInventory() : null,
     businessId ? getOwnershipById(String(businessId), AbortSignal.timeout(1500)).catch(() => null) : null,
     !sellerId && Array.isArray(payload.same_category)
       ? toListings(payload.same_category.filter((product: ListingProduct) => String(product.id) !== String(payload.id) && product.id_slug !== slug && (!product.status || product.status.toLowerCase() === "active"))) : [],
   ]);
-  const before = previousPrice(pricing, inventory);
+  const fallback = matchingPriceRow(pricing, inventory);
+  const before = previousPrice(pricing, fallback ? [fallback] : []);
+  const drop = params.price_drop_at ?? payload.price_drop_at;
+  // Never splice evidence from two different reductions of the same listing.
+  const sameDrop = fallback && Number(fallback.price_before) === before &&
+    (drop == null || drop === fallback.price_drop_at) ? fallback : undefined;
+  const evidence: DiscountEvidence = {
+    price_before: before,
+    price_drop_at: drop ?? sameDrop?.price_drop_at,
+    price_before_since: params.price_before_since ?? payload.price_before_since ?? sameDrop?.price_before_since,
+    lowest_price_30d: params.lowest_price_30d ?? payload.lowest_price_30d ?? sameDrop?.lowest_price_30d,
+    discount_ends_at: params.discount_ends_at ?? payload.discount_ends_at ?? sameDrop?.discount_ends_at,
+  };
   const reward = rewardFields(payload);
   const declared = publishedFacts(category, { ...params, ...payload }, specs);
   const facts = productFacts(category, params.title, description, declared, adType);
@@ -159,7 +172,7 @@ async function loadProductBySlug(slug: string, token?: string, sellerId?: number
   return {
     active, access: listingAccess(payload.status),
     listing: {
-      ...(before !== undefined ? { oldPrice: formatPrice(before), savings: formatPrice(Number((before - Number(params.price)).toFixed(2))) } : {}),
+      ...(active ? discountFields(evidence, params.price, category, adType) : {}),
       ...(updated > published && updated <= Date.now() ? { updatedDate: new Intl.DateTimeFormat("az-AZ", {
         timeZone: "Asia/Baku", dateStyle: "short", timeStyle: "short",
       }).format(updated) } : {}),

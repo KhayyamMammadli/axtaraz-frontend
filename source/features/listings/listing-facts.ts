@@ -94,7 +94,7 @@ export function publishedFacts(category: string, data: ExtraFacts & PropertyFiel
   if (model) add("Model", model);
   if (condition) add("Vəziyyət", condition === "new" ? "Yeni" : "İşlənmiş");
   if (months !== undefined) add("Zəmanət", months ? months + " ay" : "Yoxdur");
-  if (fee !== undefined) add("Çatdırılma", fee ? new Intl.NumberFormat("az-AZ").format(fee) + " ₼" : "Pulsuz");
+  if (fee !== undefined) add("Çatdırılma", fee ? new Intl.NumberFormat("az-AZ").format(fee) + " ₼" : "Ödənişsiz");
   return [...facts.values()];
 }
 

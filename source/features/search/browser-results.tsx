@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
+import { HybridListings } from "@/components/hybrid-listings";
 import { ListingFilterBar } from "@/features/listings/search-filters";
-import { useHybridList } from "@/components/hybrid-list";
+
 import { listingBusinessId, toListing, type ListingProduct } from "@/features/listings/listing-row";
 import type { Listing } from "@/features/listings/data";
 import { RelaxSearch, RetrySearch } from "./search-feedback";
@@ -93,12 +93,7 @@ export function BrowserSearchResults({ term, filters, scope, cities, filterBar, 
   }, [key, attempt]);
 
   const nextPage = current.status === "ready" && current.page < current.lastPage ? current.page + 1 : undefined;
-  const { limit, controls } = useHybridList({
-    scope, available: current.items.length, total: current.total, nextPage,
-    loadMore: () => nextPage && load(nextPage), loading: current.status === "loading" && current.page > 0,
-    error: current.status === "failed" && current.page > 0 ? "Növbəti elanlar yüklənmədi." : undefined,
-  });
-
+  const [asOf] = useState(Date.now);
   const first = current.page === 0;
   return <>
     <ListingFilterBar {...filterBar} filters={filters} facets={facets} resultCount={current.total} previewAvailable={!first}>
@@ -107,8 +102,9 @@ export function BrowserSearchResults({ term, filters, scope, cities, filterBar, 
     <div className="search-results" aria-busy={current.status === "loading"}>
       {heading}
       {current.items.length > 0 && <>
-        <ListingsWithBanners items={current.items.slice(0, limit)} placement="list_feed" />
-        {controls}
+        <HybridListings key={scope} scope={scope} items={current.items} asOf={asOf} total={current.total}
+          nextPage={nextPage} loadMore={() => load(current.page + 1)} loading={current.status === "loading"}
+          error={current.status === "failed" ? "Növbəti elanlar yüklənmədi." : undefined}/>
       </>}
       {first && current.status === "loading" && <div className="empty-state" role="status">Axtarılır…</div>}
       {first && current.status === "failed" && <div onClickCapture={() => setAttempt(value => value + 1)}><RetrySearch /></div>}

@@ -5,6 +5,8 @@ import { useHybridList } from "@/components/hybrid-list";
 import { ListingsWithBanners } from "@/features/banners/listings-with-banners";
 import type { Listing } from "@/features/listings/data";
 import type { FeedTab,HomeFeed } from "./feed-api";
+import { readVipPage, type CombinedFeed } from "./vip-feed";
+import { highlightGroups } from "@/features/search/result-highlights";
 import { appendPage, priorityFeed } from "./priority-feed";
 import { useSession } from "@/features/auth/session";
 import { useFavorites } from "@/features/favorites/favorites-store";
@@ -14,6 +16,10 @@ import styles from "./home-listings.module.css";
 
 type HomeListingsProps = {
  initial: HomeFeed | null;
+ first: HomeFeed | null;
+ asOf: number;
+ salePreview: boolean;
+ local: Listing[];
  newest: HomeFeed | null;
  initialTab: FeedTab;
  banner: ReactNode;
@@ -25,7 +31,7 @@ type HomeListingsProps = {
 type FeedPosition = { key: string; tab: FeedTab; group: HomeFeed | null; latest: HomeFeed | null; top: number; at: number };
 let previousFeed: FeedPosition | undefined;
 
-export function HomeListings({ initial, newest, initialTab, banner, numberPreview }: HomeListingsProps) {
+export function HomeListings({ initial, first, asOf, salePreview, newest, local, initialTab, banner, numberPreview }: HomeListingsProps) {
  const [tab, setTab] = useState(initialTab);
  const { ids, ready: favoritesReady } = useFavorites();
  const { customer, loading: sessionLoading } = useSession();
@@ -39,15 +45,23 @@ export function HomeListings({ initial, newest, initialTab, banner, numberPrevie
    const now = Date.now();
    setInterest({ owner: customerId, views: readViewedCategories(now, customerId), now });
  }, [tab, customerId, sessionLoading]);
- const [group, setGroup] = useState(initial);
+ const [group, setGroup] = useState(first);
  const [latest, setLatest] = useState(newest);
  const [pending, setPending] = useState(false);
- const [error, setError] = useState((initialTab === "latest" ? newest : initial) ? "" : "Elanlar yüklənmədi.");
+ const [error, setError] = useState((initialTab === "latest" ? newest : first) ? "" : "Elanlar yüklənmədi.");
+ const [now, setNow] = useState(asOf);
+ const alignAfterSwitch = useRef(false);
  const request = useRef<AbortController | null>(null);
 
  useEffect(() => {
    const saved = previousFeed;
-   if (!saved || saved.key !== history.state?.axtarFeed || Date.now() - saved.at > 600000) return;
+   if (!saved || saved.key !== history.state?.axtarFeed || Date.now() - saved.at > 600000) {
+     // The streamed feed can arrive after the browser tried to resolve the fragment.
+     if (window.location.hash !== "#listing-feed") return;
+     const frame = requestAnimationFrame(() => document.getElementById("listing-feed")?.scrollIntoView({ behavior: "instant" }));
+     return () => cancelAnimationFrame(frame);
+   }
+   setNow(Date.now());
    setTab(saved.tab);
    setGroup(saved.group);
    setLatest(saved.latest);
@@ -79,14 +93,20 @@ export function HomeListings({ initial, newest, initialTab, banner, numberPrevie
    setPending(true);
    setError("");
    try {
-     // The next pages of a random tab continue the order of its first page
-     const seed = target !== "latest" && page > 1 && group?.seed ? `&seed=${group.seed}` : "";
-     const response = await fetch(`/api/home-feed?tab=${target}&page=${page}${seed}`, { signal: controller.signal });
-     const payload = await response.json();
-     if (!response.ok || !Array.isArray(payload.items) || payload.page !== page) throw new Error();
+     async function read(source: FeedTab): Promise<HomeFeed> {
+       if (target === "vip" && source === "premium" && page === 1 && initial) return initial;
+       const cursorSeed = target === "vip" ? (group as CombinedFeed | null)?.seeds?.[source as "premium" | "vip"] : group?.seed;
+       const seed = source !== "latest" && page > 1 && cursorSeed ? `&seed=${cursorSeed}` : "";
+       const response = await fetch(`/api/home-feed?tab=${source}&page=${page}${seed}`, { signal: controller.signal });
+       const payload = await response.json();
+       if (!response.ok || !Array.isArray(payload.items) || payload.page !== page) throw new Error();
+       return payload;
+     }
+     const payload = target === "vip" ? await readVipPage(page, page === 1 ? null : group, read) : await read(target);
      if (controller.signal.aborted) return;
      const update = target === "latest" ? setLatest : setGroup;
-     update(current => appendPage(page === 1 ? null : current, payload));
+     setNow(Date.now());
+     update(current => target === "vip" ? payload : appendPage(page === 1 ? null : current, payload));
    } catch {
      if (!controller.signal.aborted) setError("Elanlar yüklənmədi.");
    } finally {
@@ -104,17 +124,39 @@ export function HomeListings({ initial, newest, initialTab, banner, numberPrevie
    setPending(false);
    setError("");
    const url = new URL(window.location.href);
-   if (next === "latest") url.searchParams.set("feed", next);
+   if (next === "latest" || next === "vip" || next === "sale") url.searchParams.set("feed", next);
    else url.searchParams.delete("feed");
    history.replaceState({ ...history.state, axtarList: null, axtarFeed: null }, "", url);
+   alignAfterSwitch.current = true;
    setTab(next);
+   setNow(Date.now());
+   if (next === "sale" && salePreview) { setGroup(first); return; }
    setGroup(next === "premium" ? initial : null);
    if (!(next === "latest" && latest) && !(next === "premium" && initial)) void load(next, 1);
  }
 
+ useEffect(() => {
+   if (!alignAfterSwitch.current || pending) return;
+   alignAfterSwitch.current = false;
+   const heading = document.getElementById("listing-feed");
+   if (heading && heading.getBoundingClientRect().top < 60) heading.scrollIntoView({ behavior: "instant" });
+ }, [tab, pending]);
  const interests = interest && interest.owner === customerId && favoritesReady && !sessionLoading
    ? { ...interest, favorites: ids } : undefined;
- const { items, ready: loaded, next, total, cursor } = priorityFeed(tab, group, latest, [], interests);
+ const demo = salePreview && tab === "sale";
+ const highlights = group && (tab === "vip" || tab === "sale")
+   ? highlightGroups(tab === "sale" && !demo ? [...group.items, ...(latest?.items ?? []), ...local] : group.items, now)
+   : null;
+ const deadline = highlights?.next;
+ useEffect(() => {
+   if (!deadline || !Number.isFinite(deadline)) return;
+   const timer = window.setTimeout(() => setNow(Date.now()), Math.min(2147483647, Math.max(0, deadline - Date.now())));
+   return () => window.clearTimeout(timer);
+ }, [deadline, now]);
+ const selected = highlights && group && (tab === "vip" || tab === "sale")
+   ? { ...group, items: tab === "vip" ? [...highlights.groups.vip, ...group.items] : highlights.groups.sale } : group;
+ const { items, ready: loaded, next, total, cursor } = priorityFeed(tab, selected, demo ? first : latest, demo ? [] : local, interests);
+ const saleCount = tab === "sale" && selected ? selected.items.length : undefined;
  function more() {
    if (next) void load(next.tab, next.page);
  }
@@ -130,11 +172,13 @@ export function HomeListings({ initial, newest, initialTab, banner, numberPrevie
    error,
  });
  return <>
-  <div className={`section-heading ${styles.heading}`}><h2>Elanlar</h2></div>
+  <div id="listing-feed" className={`section-heading ${styles.heading}`}><h2>Elanlar</h2></div>
   <FeedTabs active={tab} onChange={change}/>
+  {demo && <p className={styles.previewNote}>Sınaq elanları · Qiymətlər nümunədir.</p>}
+  {saleCount === 0 && next?.tab !== "sale" && <p className={styles.emptySale} role="status">Hazırda aktiv endirim yoxdur.</p>}
   {preview && <p id="nomre-kartlari" className={styles.previewNote}>Qeydiyyat nişanı və mobil nömrə yerli sınaq kartlarıdır.</p>}
   {/* Banners of the panel placement "home_feed" after every N ads; the static promo banner while it has none */}
-  <ListingsWithBanners items={displayedItems.slice(0, limit)} previewIds={preview?.map(item => item.id)} placement="home_feed" gridClassName="listing-grid home-listings feed-grid" fallback={banner} priorityCount={2}/>
+  <ListingsWithBanners items={displayedItems.slice(0, limit)} priorityCount={2} dividerAt={saleCount} previewIds={(demo ? first?.items : preview)?.map(item => item.id)} placement="home_feed" gridClassName="listing-grid home-listings feed-grid" fallback={demo || !loaded ? undefined : banner}/>
   {loaded&&!pending&&!displayedItems.length&&<p className="empty-state">Bu bölmədə hazırda elan yoxdur.</p>}
   {controls}
   {error && <div className={styles.more}>

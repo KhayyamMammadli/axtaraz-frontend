@@ -168,10 +168,6 @@
 .mobileListingDetails[open] summary svg { transform: rotate(90deg); }
 .mobileListingDetails[open] summary { margin-bottom: 8px; }
 
-.mobileListingDetails textarea {
-  display: block;
-  height: 76px;
-}
 
 [data-short-number-form] :is(.submit, .mobilePreviewFooter > button:last-child) {
   border-radius: 11px;
@@ -186,10 +182,6 @@
 
 @media (max-width: 760px) {
   .mobileNumberPanel .mobileNumberFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mobileNumberPanel .mobileListingPrice > input {
-    margin-top: 9px;
-    min-height: 46px;
-  }
 }
 
 .contactSummary,
@@ -230,20 +222,6 @@
   font-weight: 600;
   cursor: pointer;
 }
-
-.guestVideo {
-  display: block;
-  width: 100%;
-  border: 1px dashed #d5dae1;
-  padding: 16px;
-  background: #fff;
-  color: #313744;
-  font: inherit;
-  font-size: 14px;
-  border-radius: 12px;
-  cursor: pointer;
-}
-.guestVideo:hover, .guestVideo:focus-visible { background: var(--brand-blush); }
 
 .page .panel { border-radius: 18px; border-color: var(--line); box-shadow: none; }
 .page .help { color: var(--editor-muted); font-size: 13px; }
@@ -320,4 +298,407 @@
 .mapToggle[aria-expanded=true] svg:last-child, .addressToggle[aria-expanded=true] svg { transform: rotate(180deg); }
 @media (max-width: 760px) {
   .addressGrid { grid-template-columns: minmax(0,1fr); gap: 15px; }
+}
+
+.primaryFields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+.primaryFields > * { min-width: 0; }
+.primaryFields:not([data-wide]) > :last-child:nth-child(odd),
+.primaryFields[data-wide] > :first-child,
+.primaryFields[data-wide] > :last-child:nth-child(even) { grid-column: 1 / -1; }
+.moreFields { margin-top: 18px; border-top: 1px solid var(--line); }
+.moreFields summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
+  padding-top: 16px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.moreFields summary::-webkit-details-marker { display: none; }
+.moreFields summary span { flex: 1; min-width: 0; }
+.moreFields summary small, .extras summary small {
+  color: var(--editor-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.moreFields summary small { display: block; margin-top: 3px; }
+.moreFields summary b {
+  padding: 3px 8px;
+  background: var(--brand-blush);
+  color: var(--brand-dark);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.moreFields summary svg { flex-shrink: 0; color: var(--editor-muted); }
+.moreFields[open] > summary svg { transform: rotate(90deg); }
+.moreFields[open] > summary { margin-bottom: 18px; }
+.inlineAction, .suggestion {
+  background: none;
+  border: 0;
+  color: var(--brand-dark);
+  text-align: start;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 6px 0;
+}
+.suggestion {
+  grid-column: 1 / -1;
+  background: var(--brand-blush);
+  margin-top: -8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.continueButton {
+  border: 0;
+  width: 100%;
+  background: var(--brand-logo);
+  border-radius: 14px;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  font-weight: 550;
+  gap: 10px;
+  cursor: pointer;
+}
+.continueButton:disabled { opacity: .55; cursor: default; }
+@media (max-width: 760px) {
+  .primaryFields { gap: 14px 10px; }
+  .continueButton { display: none; }
+}
+@media (max-width: 359px) {
+  .primaryFields { grid-template-columns: 1fr; }
+}
+
+.detailGroup {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+}
+.detailGroup > summary { font-size: 14px; min-height: 44px; padding-top: 8px; }
+.detailGroup[open] > summary { margin-bottom: 12px; }
+.page[data-listing-editor] {
+  --listing-value: #303846;
+  --listing-caption: #646e7d;
+  --listing-heading-size: 16px;
+  --listing-heading-weight: 500;
+}
+.autoTitle {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.autoTitle small,
+.page .panel [data-floating] > :is(label, span):first-child {
+  color: var(--listing-caption);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 15px;
+}
+.autoTitle small { display: block; }
+.autoTitle strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: var(--listing-heading-size);
+  font-weight: var(--listing-heading-weight);
+  line-height: 24px;
+  letter-spacing: -.2px;
+  overflow-wrap: anywhere;
+}
+.autoTitle button {
+  border: 0;
+  border-radius: 12px;
+  background: var(--brand-blush);
+  color: var(--brand-dark);
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 0 15px;
+  cursor: pointer;
+}
+
+.primaryFields > .combined, .primaryFields > .combined + :last-child { grid-column: 1 / -1; }
+.detailGroup[open] > summary svg { transform: rotate(90deg); }
+
+/* Keep the label in the control even when a draft or autofill supplies the value. */
+.page .panel [data-floating] {
+  position: relative;
+  min-width: 0;
+  --inset: 14px;
+  --end: var(--inset);
+  --field-height: 58px;
+  --editor-min-height: var(--field-height);
+  container-type: inline-size;
+}
+.page .panel [data-floating]:has([aria-haspopup=listbox]) { --end: 36px; }
+.page .panel [data-floating] > :is([data-select-empty], .textarea) { margin: 0; }
+.page .panel [data-floating] > :is(label, span):first-child {
+  position: absolute;
+  z-index: 1;
+  inset-inline: var(--inset) var(--end);
+  top: 8px;
+  margin: 0;
+  pointer-events: none;
+  transition: top .15s ease, transform .15s ease, font-size .15s ease;
+}
+.page .panel [data-floating]:not(:focus-within):not(:has([aria-expanded=true])):has(
+  :placeholder-shown, [data-select-empty=true], > select:invalid
+) > :is(label, span):first-child {
+  top: var(--label-center, 29px);
+  transform: translateY(-50%);
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 450;
+}
+.page .form .panel [data-floating] :is(input, textarea, select:not([aria-hidden]), button[aria-haspopup=listbox]) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  min-height: var(--field-height);
+  padding: 24px var(--inset) 6px;
+  border: 1px solid var(--editor-border);
+  border-radius: 14px;
+  background: #f8f9fb;
+  color: var(--listing-value);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  box-shadow: none;
+}
+.page .panel [data-floating] [data-select-empty=false] button[aria-haspopup=listbox] > span { color: inherit; font-weight: inherit; }
+.page .form .panel [data-floating] button[aria-haspopup=listbox] {
+  display: flex;
+  gap: 6px;
+  padding-right: var(--end);
+}
+.page .panel [data-floating] button[aria-haspopup=listbox] > svg {
+  position: absolute;
+  right: 12px;
+  top: calc(50% - 8.5px);
+}
+/* The text scrolls inside the border, below the fixed caption. */
+.page[data-listing-editor] .form .panel label[data-floating] .textarea textarea:not([hidden]) {
+  font-weight: 360;
+  line-height: 1.6;
+  letter-spacing: normal;
+}
+.page .form .panel label[data-floating] textarea:not([hidden]) {
+  padding-block: 0;
+  border-width: 24px 1px 28px;
+  border-color: transparent;
+  outline: 1px solid var(--editor-border);
+  outline-offset: -1px;
+  field-sizing: content;
+  height: auto;
+  min-height: 126px;
+  max-height: calc(52px + 12lh);
+  max-height: calc(52px + clamp(5lh, round(down, 40svh - 52px, 1lh), 12lh));
+  resize: none;
+  overflow-wrap: anywhere;
+}
+.page .panel .textarea > span {
+  right: var(--inset);
+  bottom: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.page .panel .textarea > span[data-near-limit] { color: var(--brand-logo); }
+.page .form .panel label[data-floating] textarea:not([hidden]):focus {
+  background: white;
+  box-shadow: 0 0 0 3px var(--brand-blush);
+  outline: 1px solid var(--brand-logo);
+}
+.page .panel [data-floating]:not(:focus-within) :is(input, textarea)::placeholder { opacity: 0; }
+.page .panel [data-floating] [data-select-empty=true] button[aria-expanded=false]:not(:focus) > span { visibility: hidden; }
+.page .form .panel [data-floating] :is(input, select, button[aria-haspopup=listbox]):is(:focus, [aria-expanded=true], [aria-invalid=true]) {
+  background: white;
+  border-color: var(--brand-logo);
+  box-shadow: 0 0 0 3px var(--brand-blush);
+  outline: none;
+}
+.page .form .panel .plateFieldset [data-floating] {
+  --inset: 9px;
+  --field-height: 64px;
+  --label-center: 32px;
+}
+.page .form .panel .plateFieldset [data-floating] > select:invalid:not(:focus) {
+  color: var(--ink);
+  text-indent: -999px;
+}
+@container (max-width: 185px) {
+  .page .panel [data-floating] > :first-child { --label-center: 32px; }
+  /* Allow two lines for longer names without taking space from the value. */
+  .page .panel [data-floating] > :is(label, span):first-child {
+    top: 32px;
+    transform: translateY(-100%);
+    font-size: 12px;
+    line-height: 14px;
+  }
+  .page .form .panel [data-floating] :is(input, button[aria-haspopup=listbox], select:not([aria-hidden])) {
+    padding-top: 31px;
+    min-height: 64px;
+  }
+}
+.page .form .panel .plateFieldset [data-floating] div:has(button) input { padding-right: 30px; }
+@media (max-width: 760px) {
+  .page .panel [data-floating] { --inset: 11px; }
+  .page .panel [data-floating]:has([aria-haspopup=listbox]) { --end: 31px; }
+  .page .panel [data-floating] button[aria-haspopup=listbox] > svg { right: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page .panel [data-floating] > :is(label, span):first-child { transition: none; }
+}
+
+/* Keep similar model names, e.g. Pro and Pro Max, distinguishable on small screens. */
+@container (max-width: 185px) {
+  .page .panel .primaryFields [data-floating]:has(button:is([id="listing-field-13"], [id="listing-field-41"])) > label:first-child {
+    top: 22px;
+  }
+  .page .form .panel .primaryFields [data-floating] button:is([id="listing-field-13"], [id="listing-field-41"]) {
+    padding-block: 24px 4px;
+  }
+  .primaryFields button[id="listing-field-13"] > span {
+    font-size: 14px;
+    line-height: 17px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+
+/* Keep paired controls aligned and let longer specifications use the full row. */
+.page .panel [data-device] .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+.page .panel [data-device] .fields > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.page .panel [data-device] .detailGroup > summary { padding: 8px 0; min-height: 48px; }
+.page .panel [data-device] .detailGroup + .detailGroup { margin-top: 0; }
+.page .panel [data-device] .detailGroup[open] { padding-bottom: 16px; }
+.page .panel [data-device] .detailGroup[open] > summary { margin-bottom: 4px; }
+.page .panel [data-device] summary:focus-visible {
+  outline: 2px solid var(--brand-logo);
+  outline-offset: 3px;
+}
+@media (max-width: 560px) {
+  .page .panel [data-device] .detailGroup .fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 359px) {
+  .page .panel [data-device] .fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+.saleFields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.saleFields [data-shipping] { align-items: stretch; }
+.saleFields [data-shipping] button[aria-haspopup=listbox] > span {
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  line-height: 18px;
+}
+@media (max-width: 560px) {
+  .saleFields { gap: 14px; }
+  .saleFields [data-shipping] button[aria-haspopup=listbox] > span { font-size: 14px; }
+}
+.saleFields [data-shipping] :is([data-select-empty], button[aria-haspopup=listbox]) { height: 100%; }
+@container (max-width: 220px) {
+  .page .panel [data-shipping] [data-floating]:has([data-select-empty=false]) > label:first-child {
+    top: 7px;
+    transform: none;
+  }
+  .page .form .panel [data-shipping] [data-select-empty=false] button[aria-haspopup=listbox] {
+    min-height: 64px;
+    padding-block: 23px 5px;
+  }
+}
+
+.page .panel .saleFields .handover {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--editor-border);
+  border-radius: 14px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 450;
+  cursor: pointer;
+}
+.page .panel .saleFields .handover input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brand-logo);
+  cursor: pointer;
+}
+.page .panel .saleFields .handover:has(:checked) {
+  border-color: var(--brand-logo);
+  background: var(--brand-blush);
+}
+.handover:focus-within { outline: 2px solid var(--brand-logo); outline-offset: 2px; }
+@media (max-width: 560px) {
+  .page .panel .saleFields .handover { font-size: 13px; padding: 8px; gap: 7px; }
+}
+
+
+.primaryFields:has([data-delivery]) { align-items:stretch; }
+.primaryFields:has([data-delivery]) :is([data-select-empty],button[aria-haspopup=listbox]) { height:100%; }
+.page .panel .primaryFields:has([data-delivery]) [data-floating] > label:first-child {
+  top:8px;
+  transform:none;
+}
+.page .form .panel .primaryFields:has([data-delivery]) button[aria-haspopup=listbox] {
+  padding-top:24px;
+  align-items:center;
+}
+.page .panel [data-delivery] button[aria-haspopup=listbox] > span {
+  font-size:14px;
+  line-height:18px;
+  white-space:pre-line;
+  overflow-wrap:anywhere;
+}
+@container (max-width: 185px) {
+  .page .panel [data-delivery] button[aria-haspopup=listbox] > span { font-size:13px; line-height:16px; }
+}
+
+.saveStatus { color: #5e6879; font-size: 13px; font-weight: 450; margin: -8px 0 16px 58px; }
+.recovery { max-width: 580px; margin: 0 auto 22px; padding: clamp(18px,4vw,28px); border-radius: 20px; box-shadow: 0 6px 30px #1c29370a; }
+.recovery:focus { outline: none; }
+.recovery strong { font-size: 20px; letter-spacing: -.4px; font-weight: 620; }
+.recovery p { color: #586375; margin: 6px 0; }
+.recovery div { margin-top: 18px; gap: 10px; }
+.recovery button { padding: 0 16px; min-height: 46px; background: #f1f3f6; color: var(--ink); border-radius: 13px; font-weight: 550; }
+.recovery button:first-of-type { background: var(--brand-logo); color: white; }
+@media (max-width: 480px) {
+  .recovery button { width: 100%; justify-content: center; }
+  .saveStatus { margin: -8px 0 14px 0; text-align: center; }
 }

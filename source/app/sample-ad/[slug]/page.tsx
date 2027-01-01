@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { ProductDetail } from "@/features/listings/product-detail";
 import { SampleArtwork } from "@/features/listings/sample-artwork";
 import { localSamplesEnabled } from "@/features/search/sample-access";
-import { getLocalSampleDetail, getLocalSamples } from "@/features/search/local-samples";
+import { sampleCatalog } from "@/features/search/sample-catalog";
+import { productSpecs } from "@/features/listings/product-detail-specs";
+import { productFacts } from "@/features/listings/product-detail-facts";
+import { sampleSeller } from "@/features/listings/sample-seller";
 
 export const metadata: Metadata = {
   title: "Sınaq elanı",
@@ -14,13 +17,14 @@ export const metadata: Metadata = {
 export default async function SampleAd({ params }: { params: Promise<{ slug: string }> }) {
   if (!localSamplesEnabled()) notFound();
   const { slug } = await params;
-  const item = getLocalSampleDetail(slug);
+  const catalog = await sampleCatalog();
+  const item = catalog.find(row => row.slug === slug);
   if (!item) notFound();
-  const fields = item.formFieldValues ?? {};
-  const specs = [{ label: "Elan sahibi", value: item.sellerType === "business" ? "Biznes" : "Fərdi" }];
-  if (fields[8] !== undefined) specs.push({ label: "Vəziyyət", value: Number(fields[8]) === 1 ? "Yeni" : "İşlənmiş" });
-  if (fields[9] !== undefined) specs.push({ label: "Çatdırılma", value: Number(fields[9]) === 1 ? "Var" : "Yoxdur" });
-
+  const { seller } = sampleSeller(item, catalog);
+  const fields = Object.entries(item.formFieldValues ?? {}).map(([field_id, value]) => ({ field_id, value }));
+  const declared = await productSpecs(item.categoryId, item.title, fields);
+  const specs = productFacts(item.categoryId, item.title, item.description ?? "", declared, item.adType ?? "offer");
+  const descriptionFacts = specs.filter(fact => !declared.includes(fact)).map(fact => fact.label);
   const categoryId = Number(item.categoryId);
   const samplePrices: Record<string, number[]> = {
     "sample-57-1": [19200, 19600, 18500],
@@ -36,10 +40,10 @@ export default async function SampleAd({ params }: { params: Promise<{ slug: str
   return (
     <ProductDetail
       key={item.id}
-      listing={{ ...item, samplePricePoints, price: item.priceAmount === 0 ? "" : item.price, specs,
+      listing={{ ...item, seller, descriptionFacts, samplePricePoints, price: item.priceAmount === 0 ? "" : item.price, specs,
         breadcrumb: [{ id: categoryId, title: item.categoryName }] }}
       sample={{ artwork: item.registrationPlate || item.mobileNumber ? null : <SampleArtwork categoryId={categoryId}/> }}
-      related={getLocalSamples(item.categoryId).filter(row => row.id !== item.id).slice(0, 20)}
+      related={catalog.filter(row => row.categoryId === item.categoryId && row.id !== item.id).slice(0, 20)}
     />
   );
 }

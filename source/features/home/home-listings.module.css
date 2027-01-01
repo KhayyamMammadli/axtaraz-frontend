@@ -2,6 +2,7 @@
 
 .heading:global(.section-heading) {
   margin: 28px 0 0;
+  scroll-margin-top: 88px;
 }
 
 .statusTabs:global(.feed-tabs) {
@@ -51,4 +52,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .statusTabs [data-feed-tab="premium"] :global(.feed-tab-icon) svg { animation-duration: 3s; }
   .statusTabs [data-feed-tab="urgent"] :global(.listing-service-icon) { animation-delay: -2s; }
+}
+
+.emptySale {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 12px 0 15px;
+  margin: 0;
+  border-bottom: 1px solid #e9ebef;
 }

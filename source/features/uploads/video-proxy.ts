@@ -1,11 +1,9 @@
+import { maxChunkBytes } from "./video-contract";
 import { cookies } from "next/headers";
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { sessionCookie, trustedOrigin } from "@/features/auth/server-session";
 
 const headers = { "Cache-Control": "no-store" };
-
-/** The upload server takes about 1 MB per request: the browser sends a video in parts of 640 KB */
-const maxChunkBytes = 900 * 1024;
 
 export const videoIdPattern = /^[0-9a-f-]{36}$/i;
 

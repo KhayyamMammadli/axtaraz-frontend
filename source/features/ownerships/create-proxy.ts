@@ -30,9 +30,13 @@ export async function proxyBusinessCreate(request: Request, path: "/uploads/trac
         }
       }
       if (path === "/my/products" && ((body.video_id != null && (typeof body.video_id !== "string" || !videoIdPattern.test(body.video_id))) || (body.video_autoplay != null && typeof body.video_autoplay !== "boolean"))) return NextResponse.json({ message: "Video məlumatını yoxlayın." }, { status: 422, headers });
-      const allowed = path === "/my/products" ? ["category_id", "city_id", "subway_id", "description", "price", "ownership_id", "address", "longitude", "latitude", "title_product", "trace_id", "images", "fields", "apply_type", "apply_value", "video_id", "video_autoplay", "ad_type", "lost_at", "estimated_at", "reward_enabled", "reward_amount"] : ["title", "mobile_number", "subdomain", "active_menu_links", "slogan", "category_id", "city_id", "subway_id", "description", "work_days", "template", "social_instagram", "social_facebook", "social_x", "social_telegram", "social_youtube", "social_linkedin", "social_tiktok", "email", "whatsapp", "website", "work_schedule", "address", "latitude", "longitude", "trace_id", "main_image", "cover_image", "images", "package_id"];
+      const allowed = path === "/my/products" ? ["category_id", "city_id", "subway_id", "description", "price", "ownership_id", "address", "longitude", "latitude", "title_product", "trace_id", "images", "fields", "apply_type", "apply_value", "video_id", "video_position", "video_autoplay", "ad_type", "lost_at", "estimated_at", "reward_enabled", "reward_amount"] : ["title", "mobile_number", "subdomain", "active_menu_links", "slogan", "category_id", "city_id", "subway_id", "description", "work_days", "template", "social_instagram", "social_facebook", "social_x", "social_telegram", "social_youtube", "social_linkedin", "social_tiktok", "email", "whatsapp", "website", "work_schedule", "address", "latitude", "longitude", "trace_id", "main_image", "cover_image", "images", "package_id"];
       const input = body;
       body = Object.fromEntries(allowed.filter(key => input[key] !== undefined).map(key => [key, input[key]]));
+    }
+    const submissionId = request.headers.get("Idempotency-Key");
+    if (path === "/my/products" && body && submissionId && videoIdPattern.test(submissionId)) {
+      body.submission_id = submissionId;
     }
     // Creating saves pictures and search indexes on the API: it gets more time than a plain request
     const upstream = await fetch(`${AXTAR_API_BASE_URL}${path.slice(1)}`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` }, ...(body ? { body: JSON.stringify(body) } : {}), cache: "no-store", signal: AbortSignal.timeout(path === "/uploads/traces" ? 20000 : 60000) });
@@ -53,10 +57,9 @@ export async function proxyBusinessCreate(request: Request, path: "/uploads/trac
       if (typeof trace !== "string" || !trace) throw new Error("Invalid trace response");
       return NextResponse.json({ data: { trace_id: trace }, success: true }, { headers });
     }
-    // The new business id: the payment of its package is started with it
-    // The API returns the created business itself ({ id, ... , success }), older answers had it in data
+    // Both legacy and nested API responses identify the listing or business being promoted.
     const createdId = payload.data?.id ?? payload.id;
-    return NextResponse.json({ success: true, ...(path === "/my/ownerships" && Number.isInteger(createdId) ? { data: { id: createdId } } : {}) }, { headers, status: 201 });
+    return NextResponse.json({ success: true, ...(Number.isSafeInteger(createdId) && createdId > 0 ? { data: { id: createdId } } : {}) }, { headers, status: 201 });
   } catch (error) {
     console.error(`[create-proxy] ${path}: ${error instanceof Error ? error.message : error}`);
     if (error instanceof DOMException && error.name === "TimeoutError") {

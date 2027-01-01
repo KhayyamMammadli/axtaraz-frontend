@@ -1164,7 +1164,7 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
 
 .listing-discount-price{color:var(--ink)}
 .listing-old-price{margin-left:10px;color:var(--brand);font-size:.6em;font-weight:500;white-space:nowrap;letter-spacing:normal}
-.listing-card .listing-old-price{margin-left:8px;font-size:.58em}
+.listing-card .listing-old-price{margin-left:7px;font-size:clamp(11px,.75em,14px)}
 
 /* name of the business (ownership) the ad belongs to, under the title of the list card */
 .listing-business-prefix{display:inline}
