@@ -4,10 +4,13 @@ import { academyProgram } from "@/features/ownerships/academy-programs";
 import { ListingTypeBadge } from "./listing-type-badge";
 import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import Link from "next/link";
-import { Heart, Pencil, Play, Rocket, Trash2 } from "lucide-react";
+import { Eye, ArrowDown, Heart, Pencil, Play, Rocket, Trash2 } from "lucide-react";
 import type { Listing } from "./data";
 import "./listing-video.css";
 import { AutoplayPreview } from "./listing-video-preview";
+import { useViewedListings } from "./use-viewed-listings";
+import { viewState } from "./viewed-listings";
+import viewedStyles from "./viewed.module.css";
 import { useListingServices } from "./use-listing-services";
 import { ListingLevelIcon, listingLevelLabels } from "./listing-level-icon";
 import { AD_TYPE_CONFIG, parseAdType } from "./ad-types";
@@ -38,6 +41,8 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
   const visibleBadges = sample ? ["Sınaq elanı"] : badges;
   const { saved, busy, toggle } = useFavorite("products", listing.id, { title: listing.title, image: listing.image || listing.images?.[0], href: localHref });
   const priced = useDiscount(listing);
+  const views = useViewedListings();
+  const viewed = !preview && !onEdit && !onDelete && !onPromote && !listing.inactive && viewState(views, priced);
   const { levels, business } = useListingServices(listing);
   /** Hover gallery: moving the mouse left-right over the photo shows the ad's first 5 images */
   const photos = Array.from(new Set([listing.image, ...(listing.images || [])].filter(Boolean))).slice(0, 5);
@@ -118,10 +123,14 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
         {onEdit && <button type="button" onClick={onEdit} aria-label="Elanı redaktə et"><Pencil size={17}/></button>}
         {onDelete && <button type="button" onClick={onDelete} aria-label="Elanı sil"><Trash2 size={17}/></button>}
       </div>}
+      {viewed && <span className={viewedStyles.badge} data-reduced={viewed === "reduced" || undefined}
+        data-stack={Boolean(listing.video || (sample && priced.discountPercent)) || undefined}>
+        {viewed === "reduced" ? <><ArrowDown size={13} aria-hidden="true" />Qiymət düşüb</> : <><Eye size={13} aria-hidden="true" />Baxılıb</>}
+      </span>}
       {preview ? <span className="favorite-button" aria-hidden="true"><Heart size={19} fill="currentColor" /></span>
         : <button className={`favorite-button ${saved ? "is-saved" : ""}`} type="button" title={saved ? "Seçilmişlərdən çıxar" : undefined} aria-label={saved ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"} disabled={busy} aria-busy={busy} aria-pressed={saved} onClick={event => void toggle(event)}><Heart size={19} fill="currentColor" /></button>}
     </div>
-    <div className="listing-info" data-excerpt={Boolean(listing.searchExcerpt) || undefined}>
+    <div className={viewed === "seen" ? "listing-info " + viewedStyles.seen : "listing-info"} data-excerpt={Boolean(listing.searchExcerpt) || undefined}>
       <p className="listing-price" title={listing.price}><ListingAmount listing={priced} /></p>
       {(cardTitle || business) && <div className={`listing-title${business ? " listing-title--business" : ""}`}>
         {business && <span className="listing-business-prefix">

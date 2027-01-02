@@ -19,6 +19,7 @@ import { hasDiscoveryFilters, matchesDiscovery, withoutDiscoveryFilters } from "
 import { topics, topicLinks } from "@/features/search/discovery-topics";
 import { catalogMatcher, hasCatalogSelection, withoutCatalogFilters } from "@/features/search/catalog-filters";
 import { browserSearchable, getCatalogFilters, getElectronicsCatalog, getListingResults, getServiceCatalog, listingLocationMatcher, listingSearchContext, matchesPrice, searchContinuation } from "@/features/search/listing-results";
+import { localSamplesEnabled } from "@/features/search/sample-access";
 import { BrowserSearchResults } from "@/features/search/browser-results";
 import { getPublicPlaces } from "@/features/listings/places-api";
 import { electronicsInventory, withoutElectronicsFilters } from "@/features/search/electronics-filters";
@@ -293,7 +294,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const query = listingQuery(term).text;
   // Typed words: the browser loads the ads and filters from api.axtar.az itself (visible XHR), the server only
   // renders the frame. Filters api.axtar.az does not know yet still go through getListingResults below.
-  if (browserSearchable(term, filters, locations, metros)) {
+  // Only the server can merge the development catalog with real listings, including on subsequent queries.
+  if (!localSamplesEnabled() && browserSearchable(term, filters, locations, metros)) {
     const [breadcrumbs, catalog, cityRows] = await Promise.allSettled([
       getHeadingPath(filters.categoryId), getCatalogFilters(filters.categoryId), getPublicPlaces("cities", 3000),
     ]);

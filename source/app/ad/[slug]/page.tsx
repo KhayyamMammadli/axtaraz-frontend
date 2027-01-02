@@ -5,6 +5,7 @@ import { getSessionCustomer, sessionCookie } from "@/features/auth/server-sessio
 import { getProductBySlug } from "@/features/listings/api";
 import { getEditableListing } from "@/features/listings/edit-api";
 import { FeedViewTracker } from "@/features/home/feed-view-tracker";
+import { specSearchLinks } from "@/features/listings/spec-search";
 import { ProductDetail } from "@/features/listings/product-detail";
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ promote?: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -46,6 +47,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
       {detail.access === "public" && !listing.inactive && <FeedViewTracker productId={Number(listing.id)} categoryId={listing.categoryId} />}
       <ProductDetail
         key={listing.id}
+        specLinks={detail.access === "public" && !listing.inactive ? specSearchLinks(listing) : undefined}
         listing={listing}
         related={listing.inactive ? [] : related.slice(0, 20)}
         ownerCustomerId={ownerCustomerId}

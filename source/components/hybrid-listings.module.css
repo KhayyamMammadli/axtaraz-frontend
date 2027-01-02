@@ -44,3 +44,8 @@
   .bar :global(.feed-tabs) { gap: 9px; }
   .bar :global(.feed-tab) { gap: 3px; font-size: 12px; }
 }
+.history { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; margin: 0 0 15px; font-size: 13px; color: #5e6571; }
+.history label { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; font-size: 14px; color: #353943; }
+.history input { width: 17px; height: 17px; cursor: pointer; margin: 0; accent-color: var(--brand); }
+.allSeen { padding: 26px 12px; text-align: center; color: var(--muted); }
+.allSeen button { display: block; padding: 10px 12px; margin: 6px auto; border: 0; background: transparent; font: inherit; color: var(--brand-text); cursor: pointer; }

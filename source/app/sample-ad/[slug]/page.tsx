@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { specSearchLinks } from "@/features/listings/spec-search";
 import { ProductDetail } from "@/features/listings/product-detail";
 import { SampleArtwork } from "@/features/listings/sample-artwork";
 import { localSamplesEnabled } from "@/features/search/sample-access";
@@ -40,6 +41,7 @@ export default async function SampleAd({ params }: { params: Promise<{ slug: str
   return (
     <ProductDetail
       key={item.id}
+      specLinks={specSearchLinks({ ...item, specs })}
       listing={{ ...item, seller, descriptionFacts, samplePricePoints, price: item.priceAmount === 0 ? "" : item.price, specs,
         breadcrumb: [{ id: categoryId, title: item.categoryName }] }}
       sample={{ artwork: item.registrationPlate || item.mobileNumber ? null : <SampleArtwork categoryId={categoryId}/> }}

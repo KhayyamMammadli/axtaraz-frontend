@@ -1,0 +1,26 @@
+.badge {
+  position: absolute;
+  z-index: 3;
+  left: 9px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: rgba(255,255,255,.94);
+  color: #424b59;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 15px;
+  border-radius: 16px;
+  box-shadow: 0 1px 4px #1118261c;
+  pointer-events: none;
+}
+.badge[data-reduced] { color: var(--brand-text); }
+.badge[data-stack] { bottom: 39px; }
+:global(.listing-card--premium) .badge { margin-bottom: 17px; }
+.seen :global(.listing-title-link) { color: #626b77; }
+@media(max-width:767px) {
+  .badge { left: 7px; bottom: 7px; font-size: 11px; padding: 3px 7px; }
+  .badge[data-stack] { bottom: 34px; }
+}

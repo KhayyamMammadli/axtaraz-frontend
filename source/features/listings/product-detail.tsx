@@ -1,5 +1,6 @@
 "use client";
 
+import { useViewedListings } from "./use-viewed-listings";
 import { VideoPlayer } from "@/components/video-player";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AutoplayPreview } from "./listing-video-preview";
@@ -162,7 +163,11 @@ const purchaseFacts = new Map([
   ["Zəmanət", Shield],
 ]);
 
-function PurchaseFacts({ listing, specs, mobile = false }: { listing: Listing; specs: NonNullable<Listing["specs"]>; mobile?: boolean }) {
+function SpecValue({ value, href }: { value?: string; href?: string }) {
+  return href ? <Link className={styles.specLink} prefetch={false} href={href}>{value}</Link> : value;
+}
+
+function PurchaseFacts({ listing, specs, specLinks, mobile = false }: { listing: Listing; specLinks?: Record<string, string>; specs: NonNullable<Listing["specs"]>; mobile?: boolean }) {
   const facts = specs.filter(fact => purchaseFacts.has(fact.label));
   if (!facts?.length || listing.adType !== "offer") return null;
   return (
@@ -172,7 +177,7 @@ function PurchaseFacts({ listing, specs, mobile = false }: { listing: Listing; s
         return (
           <div key={label}>
             <dt><Icon size={16} aria-hidden="true" />{label}</dt>
-            <dd>{value}{listing.descriptionFacts?.includes(label) && <small> · mətnə əsasən</small>}</dd>
+            <dd><SpecValue value={value} href={specLinks?.[label]} />{listing.descriptionFacts?.includes(label) && <small> · mətnə əsasən</small>}</dd>
           </div>
         );
       })}
@@ -187,6 +192,7 @@ function listingPhoneHref(phone: string) {
 }
 
 export function ProductDetail({
+  specLinks,
   previewLayout,
   sample,
   listing,
@@ -197,6 +203,7 @@ export function ProductDetail({
   resumePromotion = false,
 }: {
   listing: Listing;
+  specLinks?: Record<string, string>;
   previewLayout?: "desktop" | "mobile";
   sample?: { artwork: ReactNode };
   related: Listing[];
@@ -323,6 +330,7 @@ export function ProductDetail({
     setPhoneError("");
     setPhoneVisible(false);
   }, [listing.id]);
+  useViewedListings(draft || listing.inactive || own ? undefined : listing);
   const counted = !draft && !sample;
   useEffect(() => counted ? openListingVisit(listing.id) : undefined, [counted, listing.id]);
   function sampleContact() {
@@ -560,7 +568,7 @@ export function ProductDetail({
             </div>
           </div>
         </div>
-        <PurchaseFacts listing={listing} specs={details.specs} mobile />
+        <PurchaseFacts specLinks={specLinks} listing={listing} specs={details.specs} mobile />
         <div className={styles.layout}>
           <div className={styles.main}>
             {plate ? (
@@ -641,7 +649,7 @@ export function ProductDetail({
                 {specs.map(({ label, value }, index) => (
                   <div key={`${label}-${index}`}>
                     <dt>{label}</dt>
-                    <dd>{value}{listing.descriptionFacts?.includes(label) && <small> · mətnə əsasən</small>}</dd>
+                    <dd><SpecValue value={value} href={specLinks?.[label]} />{listing.descriptionFacts?.includes(label) && <small> · mətnə əsasən</small>}</dd>
                   </div>
                 ))}
               </dl>
@@ -673,7 +681,7 @@ export function ProductDetail({
             <section className={styles.seller} id={sample ? "elan-sahibi" : undefined}>
               <ListingPrice listing={listing} />
               {!draft && <PriceHistory listing={listing} sample={!!sample}/>}
-              <PurchaseFacts listing={listing} specs={details.specs} />
+              <PurchaseFacts specLinks={specLinks} listing={listing} specs={details.specs} />
               {!own && hasPhone && listing.callSchedule && <ListingCallHours schedule={listing.callSchedule}/>}
               {actions()}
               <SellerProfile sample={!!sample} key={listing.seller?.href} seller={listing.seller} own={own} preview={draft}

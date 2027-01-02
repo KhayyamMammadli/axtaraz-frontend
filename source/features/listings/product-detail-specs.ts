@@ -8,7 +8,7 @@ import { declaredDelivery } from "@/features/search/listing-delivery";
 import { publishedFacts, salaryLabel, type ExtraFacts } from "./listing-facts";
 import { getListingFieldOptions } from "./edit-api";
 
-export type ProductSpec = { label: string; value: string };
+export type ProductSpec = { label: string; value: string; fieldId?: number; optionIndex?: string };
 
 /** Resolve only public form values the seller actually supplied. Never expose option IDs as labels. */
 export async function productSpecs(category: string, title: string, fields: unknown): Promise<ProductSpec[]> {
@@ -51,9 +51,8 @@ export async function productSpecs(category: string, title: string, fields: unkn
     const raw = values.get(input.id);
     if (!raw) continue;
     const label = input.title.trim();
-    let value = input.options.length
-      ? (input.options.find(option => option.index === raw) ?? input.options.find(option => option.value === raw))?.value
-      : raw;
+    const choice = input.options.find(option => option.index === raw) ?? input.options.find(option => option.value === raw);
+    let value = input.options.length ? choice?.value : raw;
     if (input.type === "checkbox" && /^(1|true|0|false)$/i.test(raw))
       value = /^(1|true)$/i.test(raw) ? "Bəli" : "Xeyr";
     if (input.type === "select" && !input.options.length && /^\d+$/.test(raw)) continue;
@@ -70,7 +69,7 @@ export async function productSpecs(category: string, title: string, fields: unkn
     }
     if (input.id === 154 && (raw === "free" || value === "Pulsuz")) value = "Ödənişsiz";
     if (input.code === "salary_period") value = salaryLabel(value) ?? value;
-    if (label) specs.push({ label, value });
+    if (label) specs.push({ label, value, fieldId: input.id, optionIndex: choice && !choice.disabled ? choice.index : undefined });
   }
   return publishedFacts(category, structured, specs);
 }

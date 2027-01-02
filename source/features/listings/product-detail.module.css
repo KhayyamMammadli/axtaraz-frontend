@@ -208,3 +208,13 @@
 .thumbnails .videoThumb { position:relative; display:grid; place-items:center; background:#171b23; color:white; }
 .videoThumb img, .videoThumb video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.65; pointer-events:none; }
 .videoThumb svg { position:relative; filter:drop-shadow(0 1px 4px #0008); }
+
+.specLink {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: #a3acb8;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  padding-block: 3px;
+}
+.specLink:hover, .specLink:focus-visible { color: var(--brand-text); text-decoration-color: currentColor; }
