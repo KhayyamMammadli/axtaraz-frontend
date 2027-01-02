@@ -1,4 +1,4 @@
-import { isRegisteredPhone } from "./registration-conflict";
+import { isRegisteredEmail, isRegisteredPhone } from "./registration-conflict";
 
 export type AuthResult = {
   success?: boolean;
@@ -22,7 +22,7 @@ export function listingAuthFailure(error: unknown, registration: boolean) {
 }
 
 export class AuthError extends Error {
-  constructor(message: string, readonly status: number, readonly verificationRequired = false, readonly accountDeleted = false, readonly restoreUntil?: string, readonly retryAfter?: number, readonly registeredPhone = false) {
+  constructor(message: string, readonly status: number, readonly verificationRequired = false, readonly accountDeleted = false, readonly restoreUntil?: string, readonly retryAfter?: number, readonly registrationConflict?: "phone" | "email") {
     super(message);
   }
 }
@@ -43,10 +43,16 @@ export async function postAuth(path: string, data?: object): Promise<AuthResult>
       : "";
     const deleted = payload?.accountDeleted === true;
     const seconds = Number(response.headers.get("Retry-After") ?? payload?.retryAfter ?? payload?.retry_after);
-    throw new AuthError(deleted ? payload.message : details || payload?.message || genericFailure, response.status, payload?.verificationRequired === true,
+    const conflict = path !== "register" || deleted ? undefined
+      : isRegisteredPhone(response.status, payload) ? "phone"
+      : isRegisteredEmail(response.status, payload) ? "email" : undefined;
+    const message = conflict === "email" ? "Bu e-poçt ünvanı artıq istifadə olunur."
+      : conflict === "phone" ? "Bu mobil nömrə ilə artıq hesab açılıb."
+      : deleted ? payload.message : details || payload?.message || genericFailure;
+    throw new AuthError(message, response.status, payload?.verificationRequired === true,
       payload?.accountDeleted === true, typeof payload?.restoreUntil === "string" ? payload.restoreUntil : undefined,
       Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined,
-      path === "register" && isRegisteredPhone(response.status, payload));
+      conflict);
   }
   if (sendingCode) return { success: true, expiresIn: payload.expiresIn, retryAfter: payload.retryAfter };
   return payload;

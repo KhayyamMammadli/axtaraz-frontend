@@ -2,7 +2,7 @@
 
 import { AuthForm } from "./auth-form";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoadingSpinner } from "@/components/loading-spinner";
@@ -38,6 +38,9 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
   const [phone, setPhone] = useState(initialPhone);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const emailRef = useRef<HTMLInputElement>(null);
+  const emailErrorId = useId();
   const lock = useRef(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -55,6 +58,7 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
       password_confirmation: String(formData.get("passwordRepeat") ?? ""),
     };
 
+    setEmailError("");
     setShowPassword(false);
     setShowRepeatPassword(false);
     setError("");
@@ -82,8 +86,14 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
       onDone?.();
       router.push(authHref("/verify-otp", next));
     } catch (error) {
-      if (onLogin && error instanceof AuthError && error.registeredPhone) {
+      if (onLogin && error instanceof AuthError && error.registrationConflict === "phone") {
         onLogin(registration.mobile_number, true);
+        return;
+      }
+      if (error instanceof AuthError && error.registrationConflict === "email") {
+        setDetails(false);
+        setEmailError(error.message);
+        requestAnimationFrame(() => emailRef.current?.scrollIntoView({ block: "center" }));
         return;
       }
       setError(onVerify ? listingAuthFailure(error, true) : error instanceof Error ? error.message : "Qeydiyyat xidməti ilə əlaqə qurulmadı.");
@@ -126,7 +136,9 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
       <span>E-poçt ünvanı</span>
       <span className={styles.inputWrap}>
         <Mail aria-hidden="true" size={19} />
-        <input type="email" name="email" maxLength={254} autoComplete="email" placeholder="hello@mail.com" required />
+        <input ref={emailRef} type="email" name="email" maxLength={254} autoComplete="email" placeholder="hello@mail.com" required
+          aria-invalid={!!emailError} aria-describedby={emailError ? emailErrorId : undefined}
+          onChange={() => setEmailError("")} />
       </span>
     </label>
   );
@@ -134,12 +146,23 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
   return (
     <AuthForm className={styles.form} onSubmit={handleSubmit} aria-busy={pending}>
       {!onVerify && <p className={styles.hint}>{details ? "2 / 2 · Ad və soyad" : "1 / 2 · Əlaqə və şifrə"}</p>}
-      {onLogin && <div className={styles.existingAccount}>
+      {onLogin && !emailError && <div className={styles.existingAccount}>
         <span>Hesabınız var?</span>
         <button type="button" disabled={pending} onClick={() => onLogin(phone)}>Mövcud hesabla daxil ol</button>
       </div>}
       <div hidden={details} className={onVerify ? styles.embeddedFields : undefined}>
-        {onVerify ? <>{nameFields}{emailField}{phoneField}</> : <>{phoneField}{emailField}</>}
+        {onVerify ? nameFields : phoneField}
+        {emailField}
+        {emailError && <div className={styles.emailConflict}>
+          <p id={emailErrorId} role="alert">{emailError}</p>
+          <div>
+            {onLogin
+              ? <button type="button" onClick={() => onLogin(phone)}>Daxil ol</button>
+              : <Link prefetch={false} href={authHref("/login", next)} onClick={event => loginViewClick(event, "login", next)}>Daxil ol</Link>}
+            <button type="button" onClick={() => { emailRef.current?.focus(); emailRef.current?.select(); }}>E-poçtu dəyiş</button>
+          </div>
+        </div>}
+        {onVerify && phoneField}
         <label className={styles.field}>
           <span>Şifrə</span>
           <span className={styles.inputWrap}>
@@ -199,7 +222,7 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
         {pending ? <LoadingSpinner size="inline" label="Qeydiyyat göndərilir"/> : details || onVerify ? "Qeydiyyatdan keç" : "Davam et"}
       </button>
       <AuthFeedback error={error} onDismiss={() => setError("")}/>
-      {!onLogin && <div className={styles.register}>
+      {!onLogin && !emailError && <div className={styles.register}>
         <span>Hesabınız var?</span>
         <Link prefetch={false} href={authHref("/login", next)} onClick={event => loginViewClick(event, "login", next)}>Daxil ol</Link>
       </div>}
