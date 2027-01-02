@@ -32,7 +32,7 @@ export function ProfileDialog({ customer, onClose }: Props) {
       <span className={styles.modalSymbol}><UserRound size={23}/></span>
       <div>
         <h2 id="profile-dialog-title">Şəxsi məlumatlar</h2>
-        <p id="profile-dialog-note">Dəyişiklik üçün dəstəyə müraciət hazırlayın. Göndərməzdən əvvəl mətnə baxa bilərsiniz. Profil avtomatik dəyişmir.</p>
+        <p id="profile-dialog-note">Profiliniz dərhal dəyişmir. Dəstəyə göndərəcəyiniz müraciəti əvvəlcə yoxlayın.</p>
       </div>
       <button type="button" onClick={onClose} aria-label="Bağla"><X size={20}/></button>
     </div>

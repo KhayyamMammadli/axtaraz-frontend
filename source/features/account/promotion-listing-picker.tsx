@@ -4,6 +4,7 @@ import { accountPages } from "./account-pages";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, ImageIcon } from "lucide-react";
+import { SupportButton } from "@/features/support/support-button";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import type { Listing } from "@/features/listings/data";
 import { PromoteListingDialog } from "@/features/payments/service-dialogs";
@@ -59,6 +60,7 @@ export function PromotionListingPicker() {
     <header className={styles.heading}>
       <h1 id="promotion-picker-title">Aktiv elanı seç</h1>
       <Link prefetch={false} href="/account/listings">Elanlarım</Link>
+      <SupportButton inline/>
     </header>
     <input type="search" className={styles.query} placeholder="Elanın adı və ya nömrəsi" aria-label="Aktiv elan axtar"
       value={query} onChange={event => { setQuery(event.target.value); setPage(1); }}/>

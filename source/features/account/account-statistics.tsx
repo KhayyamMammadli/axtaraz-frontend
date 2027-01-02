@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Megaphone, Eye, MessageCircle, Heart, Store, Rss, RefreshCw, Mail, Send, Inbox, Wallet, CalendarRange } from "lucide-react";
 import { formatAzn } from "@/features/payments/api";
@@ -31,20 +31,20 @@ export type AccountStatistics = {
 
 const periods = [{ days: 7, label: "7 gün" }, { days: 30, label: "30 gün" }, { days: 90, label: "90 gün" }, { days: 365, label: "1 il" }];
 const metrics = [
-  { key: "views", label: "Baxışlar", color: "#536bff" },
-  { key: "messages", label: "Mesajlar", color: "#ff3655" },
-  { key: "favorites", label: "Seçilmişlər", color: "#f5a524" },
-  { key: "announcements", label: "Yeni elanlar", color: "#1fb07a" },
+  { key: "views", label: "Baxışlar", color: "#3953d3" },
+  { key: "messages", label: "Mesajlar", color: "#c72b42" },
+  { key: "favorites", label: "Seçilmişlər", color: "#995e00" },
+  { key: "announcements", label: "Yeni elanlar", color: "#107752" },
 ] as const;
 type MetricKey = typeof metrics[number]["key"];
 const announcementStatuses: Record<string, { label: string; color: string }> = {
-  ACTIVE: { label: "Aktiv", color: "#1fb07a" }, PENDING: { label: "Yoxlanışda", color: "#f5a524" }, ENTRY: { label: "İlkin yoxlanışda", color: "#ffc857" },
+  ACTIVE: { label: "Aktiv", color: "#107752" }, PENDING: { label: "Yoxlanışda", color: "#995e00" }, ENTRY: { label: "İlkin yoxlanışda", color: "#ffc857" },
   REWORK: { label: "Dəyişiklik yoxlanılır", color: "#8a7dff" }, REEDIT: { label: "Düzəliş tələb olunur", color: "#ff8a3d" },
-  CANCELLED: { label: "Ləğv edilib", color: "#ff3655" }, FINISHED: { label: "Vaxtı bitmiş", color: "#9aa3b1" },
+  CANCELLED: { label: "Ləğv edilib", color: "#c72b42" }, FINISHED: { label: "Vaxtı bitmiş", color: "#9aa3b1" },
 };
 const commonStatuses: Record<string, { label: string; color: string }> = {
-  active: { label: "Aktiv", color: "#1fb07a" }, pending: { label: "Yoxlanışda", color: "#f5a524" },
-  rework: { label: "Dəyişiklik yoxlanılır", color: "#8a7dff" }, banned: { label: "İmtina edilmiş", color: "#ff3655" },
+  active: { label: "Aktiv", color: "#107752" }, pending: { label: "Yoxlanışda", color: "#995e00" },
+  rework: { label: "Dəyişiklik yoxlanılır", color: "#8a7dff" }, banned: { label: "İmtina edilmiş", color: "#c72b42" },
 };
 const levels: Record<string, string> = { simple: "Sadə", premium: "Premium", vip: "VIP" };
 const number = new Intl.NumberFormat("az-AZ");
@@ -65,28 +65,63 @@ function bucket(timeline: Day[]): Day[] {
 
 function TimelineChart({ data, metric, color }: { data: Day[]; metric: MetricKey; color: string }) {
   const [hover, setHover] = useState<number | null>(null);
-  const width = 720, height = 240, pad = { top: 16, right: 12, bottom: 28, left: 36 };
+  const chart = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(360);
+  useEffect(() => {
+    const node = chart.current;
+    if (!node) return;
+    const resize = () => setWidth(Math.max(180, node.clientWidth));
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const values = data.map(day => day[metric]);
   const max = Math.max(4, ...values);
   const niceMax = Math.ceil(max / 4) * 4;
+  const height = width < 480 ? 190 : 232;
+  const pad = { top: 18, right: 22, bottom: 32, left: Math.max(26, fmt(niceMax).length * 8 + 10) };
   const x = (i: number) => pad.left + (data.length <= 1 ? 0 : (i / (data.length - 1)) * (width - pad.left - pad.right));
   const y = (v: number) => pad.top + (1 - v / niceMax) * (height - pad.top - pad.bottom);
   const line = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
   const area = `${line}L${x(values.length - 1)},${y(0)}L${x(0)},${y(0)}Z`;
-  const labelEvery = Math.max(1, Math.ceil(data.length / 8));
-  const total = values.reduce((a, b) => a + b, 0);
-  return <div className={styles.chartWrap}>
-    <svg viewBox={`0 0 ${width} ${height}`} className={styles.chart} role="img" aria-label={`Qrafik: cəmi ${total}`}
-      onMouseLeave={() => setHover(null)}
-      onMouseMove={event => { const box = event.currentTarget.getBoundingClientRect(); const px = (event.clientX - box.left) / box.width * width; const i = Math.round((px - pad.left) / (width - pad.left - pad.right) * (data.length - 1)); setHover(Math.min(data.length - 1, Math.max(0, i))); }}>
+  const ticks = Math.min(data.length, 8, Math.max(2, Math.floor((width - pad.left - pad.right) / 72) + 1));
+  const selected = hover ?? data.length - 1;
+  const onPoint = (clientX: number) => {
+    const left = chart.current?.getBoundingClientRect().left ?? 0;
+    const index = Math.round((clientX - left - pad.left) / (width - pad.left - pad.right) * (data.length - 1));
+    setHover(Math.min(data.length - 1, Math.max(0, index)));
+  };
+  return <div className={styles.chartWrap} ref={chart} role="slider" tabIndex={0}
+    aria-label={metrics.find(item => item.key === metric)?.label}
+    aria-valuemin={1} aria-valuemax={data.length} aria-valuenow={selected + 1}
+    aria-valuetext={shortDate(data[selected].date) + " · " + fmt(values[selected])}
+    onFocus={() => setHover(selected)} onBlur={() => setHover(null)}
+    onKeyDown={event => {
+      const positions: Record<string, number> = {
+        Home: 0, End: data.length - 1, ArrowLeft: selected - 1, ArrowRight: selected + 1,
+        ArrowDown: selected - 1, ArrowUp: selected + 1,
+      };
+      if (event.key === "Escape") return setHover(null);
+      if (!Object.hasOwn(positions, event.key)) return;
+      event.preventDefault();
+      setHover(Math.min(data.length - 1, Math.max(0, positions[event.key])));
+    }}
+    onPointerLeave={event => { if (event.pointerType === "mouse") setHover(null); }}
+    onPointerDown={event => onPoint(event.clientX)}
+    onPointerMove={event => onPoint(event.clientX)}>
+    <svg viewBox={`0 0 ${width} ${height}`} className={styles.chart} aria-hidden="true">
       <defs><linearGradient id={`grad-${metric}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity=".22"/><stop offset="100%" stopColor={color} stopOpacity="0"/></linearGradient></defs>
       {[0, 1, 2, 3, 4].map(step => { const v = niceMax / 4 * step; return <g key={step}><line x1={pad.left} x2={width - pad.right} y1={y(v)} y2={y(v)} className={styles.grid}/><text x={pad.left - 8} y={y(v) + 4} textAnchor="end" className={styles.axis}>{fmt(v)}</text></g>; })}
-      {data.map((day, i) => i % labelEvery === 0 && <text key={day.date} x={x(i)} y={height - 8} textAnchor="middle" className={styles.axis}>{shortDate(day.date)}</text>)}
+      {Array.from({ length: ticks }, (_, tick) => {
+        const i = Math.round(tick * (data.length - 1) / Math.max(1, ticks - 1));
+        return <text key={i} x={x(i)} y={height - 7} textAnchor="middle" className={styles.axis}>{shortDate(data[i].date)}</text>;
+      })}
       <path d={area} fill={`url(#grad-${metric})`}/>
       <path d={line} fill="none" stroke={color} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"/>
       {hover !== null && <g><line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={y(0)} className={styles.cursor}/><circle cx={x(hover)} cy={y(values[hover])} r="5" fill="#fff" stroke={color} strokeWidth="2.5"/></g>}
     </svg>
-    {hover !== null && <div className={styles.tooltip} style={{ left: `${x(hover) / width * 100}%` }}><span>{shortDate(data[hover].date)}</span><strong>{fmt(values[hover])}</strong></div>}
+    {hover !== null && <div className={styles.tooltip} style={{ left: Math.max(64, Math.min(width - 64, x(hover))) }}><span>{shortDate(data[hover].date)}</span><strong>{fmt(values[hover])}</strong></div>}
   </div>;
 }
 
@@ -107,12 +142,12 @@ function Donut({ parts, center, caption }: { parts: { label: string; value: numb
 
 function Bars({ rows }: { rows: { label: string; value: number; color?: string }[] }) {
   const max = Math.max(1, ...rows.map(row => row.value));
-  return <ul className={styles.bars}>{rows.map(row => <li key={row.label}><span>{row.label}</span><div><i style={{ width: `${row.value / max * 100}%`, background: row.color || "#536bff" }}/></div><strong>{fmt(row.value)}</strong></li>)}</ul>;
+  return <ul className={styles.bars}>{rows.map(row => <li key={row.label}><span>{row.label}</span><div><i style={{ width: `${row.value / max * 100}%`, background: row.color || "#3953d3" }}/></div><strong>{fmt(row.value)}</strong></li>)}</ul>;
 }
 
 function StatusBadge({ status, map }: { status: string; map: Record<string, { label: string; color: string }> }) {
   const item = map[status] || { label: status, color: "#9aa3b1" };
-  return <span className={styles.badge} style={{ color: item.color, background: `${item.color}16` }}>{item.label}</span>;
+  return <span className={styles.badge} style={{ background: `${item.color}16` }}>{item.label}</span>;
 }
 
 export function AccountStatistics() {
@@ -165,7 +200,7 @@ export function AccountStatistics() {
   const active = metrics.find(item => item.key === metric)!;
   const breakdown = data.costs && periodBreakdown(data.costs);
   const median = medianDuration(data.messages.median_reply_seconds);
-  const comparable = !loading && days === data.period.days && hasCurrentPeriod(data.timeline, data.period);
+  const comparable = !loading && hasCurrentPeriod(data.timeline, data.period);
   const previousTotal = previous && comparableTotal(previous, metric, data.views.tracked_since);
   const topViews = Math.max(1, ...data.announcements.top.map(row => validCount(row.views) ? row.views : 0));
   const showPhoneViews = data.announcements.top.some(row => validCount(row.phone_views));
@@ -177,29 +212,24 @@ export function AccountStatistics() {
   const change = currentTotal === periodTotals[metric] ? periodChange(currentTotal, previousTotal ?? undefined) : "";
   const cards = [
     { label: "Bizneslər", value: data.summary.businesses, hint: `${fmt(data.businesses.by_status.active ?? 0)} aktiv`, icon: Store, color: "#8a7dff", href: "/account/businesses" },
-    { label: "Elanlar", value: data.summary.announcements, hint: `${fmt(data.summary.active_announcements)} aktiv`, icon: Megaphone, color: "#1fb07a", href: "/account/listings" },
-    { label: "Baxışlar", value: data.summary.views, hint: `Elan başına ${fmt(data.announcements.average_views)}`, icon: Eye, color: "#536bff" },
-    { label: "Gələn mesajlar", value: data.summary.messages_received, hint: `${fmt(data.messages.unread)} oxunmamış`, icon: MessageCircle, color: "#ff3655", href: "/messages" },
-    { label: "Seçilmişlərdə", value: data.summary.favorites, hint: `Son ${data.period.days} gündə +${fmt(data.favorites.period)}`, icon: Heart, color: "#f5a524" },
+    { label: "Elanlar", value: data.summary.announcements, hint: `${fmt(data.summary.active_announcements)} aktiv`, icon: Megaphone, color: "#107752", href: "/account/listings" },
+    { label: "Baxışlar", value: data.summary.views, hint: `Elan başına ${fmt(data.announcements.average_views)}`, icon: Eye, color: "#3953d3" },
+    { label: "Gələn mesajlar", value: data.summary.messages_received, hint: `${fmt(data.messages.unread)} oxunmamış`, icon: MessageCircle, color: "#c72b42", href: "/messages" },
+    { label: "Seçilmişlərdə", value: data.summary.favorites, hint: `Son ${data.period.days} gündə +${fmt(data.favorites.period)}`, icon: Heart, color: "#995e00" },
     { label: "Bloqlar", value: data.summary.posts, hint: `${fmt(data.posts.views)} baxış`, icon: Rss, color: "#20a4d8", href: "/account/posts" },
   ];
 
   return <div className={styles.panel} aria-busy={loading}>
     <div className={styles.head}>
-      <div><h2>Statistika</h2><p>{shortDate(data.period.from)}.{data.period.from.slice(0, 4)} – {shortDate(data.period.to)}.{data.period.to.slice(0, 4)}</p></div>
-      <div className={styles.periods} role="group" aria-label="Dövr">{periods.map(period => <button key={period.days} type="button" aria-pressed={days === period.days} className={days === period.days ? styles.activePeriod : ""} onClick={() => setDays(period.days)}>{period.label}</button>)}</div>
+      <div><h2>Seçilmiş dövr</h2><p>{shortDate(data.period.from)}.{data.period.from.slice(0, 4)} – {shortDate(data.period.to)}.{data.period.to.slice(0, 4)}</p></div>
+      <div className={styles.periods} role="group" aria-label="Dövr">{periods.map(period => <button key={period.days} type="button" aria-pressed={data.period.days === period.days} className={data.period.days === period.days ? styles.activePeriod : ""} onClick={() => { if (period.days === days && error) setAttempt(value => value + 1); else setDays(period.days); }}>{period.label}</button>)}</div>
     </div>
-    {error && <p role="alert" className={styles.error}>{error} Əvvəlki məlumatlar göstərilir.
+    {error && <p role="alert" className={styles.error}>{days} günlük məlumat yüklənmədi. Son {data.period.days} gün göstərilir.
       <button type="button" onClick={() => setAttempt(value => value + 1)}>Yenidən yoxla</button></p>}
 
-    <div className={styles.cards}>{cards.map(({ label, value, hint, icon: Icon, color, href }) => {
-      const body = <><span className={styles.cardIcon} style={{ color, background: `${color}14` }}><Icon size={20}/></span><span className={styles.cardLabel}>{label}</span><strong>{fmt(value)}</strong><small>{hint}</small></>;
-      return href ? <Link prefetch={false} key={label} href={href} className={styles.card}>{body}</Link> : <div key={label} className={styles.card}>{body}</div>;
-    })}</div>
-
     <section className={styles.box} aria-label="Aktivlik qrafiki">
-      <div className={styles.boxHead}><h3>Aktivlik</h3><div className={styles.metricTabs} role="tablist">{metrics.map(item => <button key={item.key} role="tab" type="button" aria-selected={metric === item.key} className={metric === item.key ? styles.activeMetric : ""} style={metric === item.key ? { color: item.color, borderColor: item.color } : undefined} onClick={() => setMetric(item.key)}>{item.label}<span>{fmt(periodTotals[item.key])}</span></button>)}</div></div>
-      {timeline.length > 0 && <TimelineChart key={data.period.from} data={timeline} metric={metric} color={active.color}/>}
+      <div className={styles.boxHead}><h3>Aktivlik</h3><div className={styles.metricTabs} role="group" aria-label="Göstərici">{metrics.map(item => <button key={item.key} type="button" aria-pressed={metric === item.key} className={metric === item.key ? styles.activeMetric : ""} style={metric === item.key ? { color: item.color, borderColor: item.color } : undefined} onClick={() => setMetric(item.key)}>{item.label}<span>{fmt(periodTotals[item.key])}</span></button>)}</div></div>
+      {timeline.length > 0 && <TimelineChart key={data.period.from + metric} data={timeline} metric={metric} color={active.color}/>}
       {comparable && <button type="button" className={styles.compare} aria-expanded={comparison}
         onClick={() => setComparison(value => !value)}>{comparison ? "Müqayisəni bağla" : "Əvvəlki " + data.period.days + " günlə müqayisə et"}</button>}
       {comparison && comparable && <p role="status" className={styles.note}>
@@ -214,9 +244,15 @@ export function AccountStatistics() {
             {metrics.map(item => <td key={item.key}>{fmt(day[item.key])}</td>)}</tr>)}</tbody>
         </table></div>
       </details>
-      {metric === "views" && <p className={styles.note}>{data.views.tracked_since ? `Günlük baxışlar ${data.views.tracked_since.split("-").reverse().join(".")} tarixindən hesablanır. ` : "Günlük baxışlar yeni hesablanmağa başlayıb. "}Ümumi baxış sayı: {fmt(data.views.total)}.</p>}
+      {metric === "views" && <p className={styles.note}>{data.views.tracked_since ? `Günlük baxışlar ${data.views.tracked_since.split("-").reverse().join(".")} tarixindən hesablanır. ` : "Günlük baxışlar yeni hesablanmağa başlayıb. "}</p>}
       {timeline.length !== data.timeline.length && <p className={styles.note}>Qrafikdə hər nöqtə bir həftəni göstərir.</p>}
     </section>
+
+    <h2 className={styles.totalTitle}>Bütün müddət</h2>
+    <div className={styles.cards}>{cards.map(({ label, value, hint, icon: Icon, color, href }) => {
+      const body = <><span className={styles.cardIcon} style={{ color, background: `${color}14` }}><Icon size={20}/></span><span className={styles.cardLabel}>{label}</span><strong>{fmt(value)}</strong><small>{hint}</small></>;
+      return href ? <Link prefetch={false} key={label} href={href} className={styles.card}>{body}</Link> : <div key={label} className={styles.card}>{body}</div>;
+    })}</div>
 
     {data.costs && <section className={`${styles.box} ${styles.costsBox}`} aria-label="Xərclər">
       <div className={styles.boxHead}><h3>Xərclər</h3><Link prefetch={false} href="/account/costs">Bütün xərclər</Link></div>
@@ -287,12 +323,12 @@ export function AccountStatistics() {
         <div className={styles.boxHead}><h3>Elan növləri</h3></div>
         {inquiries.length > 0 && <p className={styles.note}>Müraciətlər ({data.period.days} gün) · {inquiries.map(({ level, count }) =>
           levels[level] + " " + fmt(count)).join(" · ")}</p>}
-        <Bars rows={["simple", "premium", "vip"].filter(key => validCount(data.announcements.by_level[key])).map(key => ({ label: levels[key], value: data.announcements.by_level[key], color: key === "vip" ? "#ff3655" : key === "premium" ? "#f5a524" : "#536bff" }))}/>
+        <Bars rows={["simple", "premium", "vip"].filter(key => validCount(data.announcements.by_level[key])).map(key => ({ label: levels[key], value: data.announcements.by_level[key], color: key === "vip" ? "#c72b42" : key === "premium" ? "#995e00" : "#3953d3" }))}/>
       </section>
       <section className={styles.box} aria-label="Seçilmişlər">
         <div className={styles.boxHead}><h3>Seçilmişlərə əlavə olunma</h3></div>
         <p className={styles.note}>Elanlarınızın saxlanma / baxış nisbəti · {ratio(data.favorites.announcements, data.views.announcements, true)}</p>
-        <Bars rows={[{ label: "Elanlar", value: data.favorites.announcements, color: "#1fb07a" }, { label: "Bizneslər", value: data.favorites.businesses, color: "#8a7dff" }, { label: "Bloqlar", value: data.favorites.posts, color: "#20a4d8" }]}/>
+        <Bars rows={[{ label: "Elanlar", value: data.favorites.announcements, color: "#107752" }, { label: "Bizneslər", value: data.favorites.businesses, color: "#8a7dff" }, { label: "Bloqlar", value: data.favorites.posts, color: "#20a4d8" }]}/>
       </section>
     </div>
 

@@ -1,4 +1,5 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
+import { ownerStatus } from "@/features/listings/listing-receipt";
 import { isImageFileName } from "@/features/uploads/image-file-name";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -59,7 +60,9 @@ export async function proxyBusinessCreate(request: Request, path: "/uploads/trac
     }
     // Both legacy and nested API responses identify the listing or business being promoted.
     const createdId = payload.data?.id ?? payload.id;
-    return NextResponse.json({ success: true, ...(Number.isSafeInteger(createdId) && createdId > 0 ? { data: { id: createdId } } : {}) }, { headers, status: 201 });
+    const status = path === "/my/products" ? ownerStatus(payload.data?.status ?? payload.status) : undefined;
+    const data = Number.isSafeInteger(createdId) && createdId > 0 ? { id: createdId, status } : undefined;
+    return NextResponse.json({ success: true, data }, { headers, status: 201 });
   } catch (error) {
     console.error(`[create-proxy] ${path}: ${error instanceof Error ? error.message : error}`);
     if (error instanceof DOMException && error.name === "TimeoutError") {

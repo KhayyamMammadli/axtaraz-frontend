@@ -2,9 +2,9 @@
 
 import { academyProgram } from "@/features/ownerships/academy-programs";
 import { ListingTypeBadge } from "./listing-type-badge";
-import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { Eye, ArrowDown, Heart, Pencil, Play, Rocket, Trash2 } from "lucide-react";
+import { Eye, ArrowDown, Heart, Play } from "lucide-react";
 import type { Listing } from "./data";
 import "./listing-video.css";
 import { AutoplayPreview } from "./listing-video-preview";
@@ -26,11 +26,11 @@ import type { PlateLayout } from "./registration-plates";
 import plateStyles from "./plate-preview.module.css";
 import searchStyles from "@/features/search/search-feedback.module.css";
 
-type ListingCardProps = { listing: Listing; profileId?: number; badges?: string[]; premiumBox?: boolean; onEdit?: () => void; onDelete?: () => void; onPromote?: () => void; preview?: { plateLayout?: PlateLayout };
+type ListingCardProps = { listing: Listing; profileId?: number; badges?: string[]; premiumBox?: boolean; ownerActions?: ReactNode; preview?: { plateLayout?: PlateLayout };
   /** The card is in the first screen (first home feed cards): its photo is the LCP image, it loads at once */
   priority?: boolean };
 
-export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseAdType(listing.adType)].badge ? [AD_TYPE_CONFIG[parseAdType(listing.adType)].badge!] : [], premiumBox = true, onEdit, onDelete, onPromote, preview: previewOptions, priority = false }: ListingCardProps) {
+export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseAdType(listing.adType)].badge ? [AD_TYPE_CONFIG[parseAdType(listing.adType)].badge!] : [], premiumBox = true, ownerActions, preview: previewOptions, priority = false }: ListingCardProps) {
   const sample = process.env.NODE_ENV === "development" && /^sample-\d+-\d+$/.test(listing.slug);
   // Local samples use the standard detail page with browser-only favorites. Other previews remain non-interactive.
   const preview = sample ? undefined : previewOptions;
@@ -42,7 +42,7 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
   const { saved, busy, toggle } = useFavorite("products", listing.id, { title: listing.title, image: listing.image || listing.images?.[0], href: localHref });
   const priced = useDiscount(listing);
   const views = useViewedListings();
-  const viewed = !preview && !onEdit && !onDelete && !onPromote && !listing.inactive && viewState(views, priced);
+  const viewed = !preview && !ownerActions && !listing.inactive && viewState(views, priced);
   const { levels, business } = useListingServices(listing);
   /** Hover gallery: moving the mouse left-right over the photo shows the ad's first 5 images */
   const photos = Array.from(new Set([listing.image, ...(listing.images || [])].filter(Boolean))).slice(0, 5);
@@ -118,11 +118,7 @@ export function ListingCard({ listing, profileId, badges = AD_TYPE_CONFIG[parseA
       {visibleBadges.length > 0 && <div className="listing-badges" style={sample && priced.discountPercent ? { top: "auto", bottom: 8 } : undefined}>
         {visibleBadges.map(label => <ListingTypeBadge key={label} label={label} />)}
       </div>}
-      {(onEdit || onDelete || onPromote) && <div className="listing-owner-actions">
-        {onPromote && <button type="button" onClick={onPromote} aria-label="Elanı reklam et" title="Reklam et"><Rocket size={17}/></button>}
-        {onEdit && <button type="button" onClick={onEdit} aria-label="Elanı redaktə et"><Pencil size={17}/></button>}
-        {onDelete && <button type="button" onClick={onDelete} aria-label="Elanı sil"><Trash2 size={17}/></button>}
-      </div>}
+      {ownerActions}
       {viewed && <span className={viewedStyles.badge} data-reduced={viewed === "reduced" || undefined}
         data-stack={Boolean(listing.video || (sample && priced.discountPercent)) || undefined}>
         {viewed === "reduced" ? <><ArrowDown size={13} aria-hidden="true" />Qiymət düşüb</> : <><Eye size={13} aria-hidden="true" />Baxılıb</>}

@@ -1,3 +1,4 @@
+import { ownerStatus } from "./listing-receipt";
 import { formatPrice } from "./listing-price";
 import type { PromotionChoice, PromotionDays } from "./promotion-tariffs";
 import { serviceTime } from "./service-time";
@@ -81,7 +82,7 @@ export function draftStorage(key: string, value?: ListingDraft | null) {
 }
 
 export type SubmissionResult =
-  | { state: "confirmed"; productId?: number }
+  | { state: "confirmed"; productId?: number; status?: ReturnType<typeof ownerStatus> }
   | { state: "unknown" }
   | { state: "rejected"; message: string };
 
@@ -90,7 +91,8 @@ export async function listingResult(response: Response): Promise<SubmissionResul
   const payload = await response.json().catch(() => null);
   if (response.ok && payload?.success === true) {
     const id = payload.data?.id;
-    return Number.isSafeInteger(id) && id > 0 ? { state: "confirmed", productId: id } : { state: "confirmed" };
+    const status = ownerStatus(payload.data?.status);
+    return { state: "confirmed", ...(Number.isSafeInteger(id) && id > 0 && { productId: id }), ...(status && { status }) };
   }
   // A duplicate/in-progress response may refer to a successfully saved first attempt.
   if (response.status >= 500 || [408, 409, 425].includes(response.status) || (response.ok && payload?.success !== false)) {

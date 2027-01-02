@@ -74,7 +74,6 @@ export function ListingGuestAccess({ onVisibility, onVerifying, onResumeListing 
     </>}
     {step.screen === "recover" && <ForgotPasswordForm initialPhone={step.phone}
       onBack={login} onResumeListing={onResumeListing} onReset={phone => setStep({ screen: "login", phone, reset: true })}/>}
-    {(step.screen === "register" || step.screen === "login") && <ListingTerms/>}
     {step.screen === "verify" && step.from === "register" && <div className={styles.existingAccount}>
       <span>Bu nömrə ilə hesabınız var?</span>
       <button type="button" onClick={() => login(step.phone)}>Daxil ol</button>

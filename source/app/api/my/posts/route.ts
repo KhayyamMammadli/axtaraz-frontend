@@ -1,6 +1,28 @@
 import { AXTAR_API_BASE_URL } from "@/features/axtar-api";
 import { cookies } from "next/headers";
 import { sessionCookie, trustedOrigin } from "@/features/auth/server-session";
+import { ownerPosts } from "@/features/account/author-content";
+
+export async function GET() {
+  const headers = { "Cache-Control": "private, no-store" };
+  const token = (await cookies()).get(sessionCookie)?.value;
+  if (!token) return Response.json({ message: "Hesabınıza daxil olun." }, { status: 401, headers });
+  try {
+    const response = await fetch(`${AXTAR_API_BASE_URL}my/posts`, {
+      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+      cache: "no-store", signal: AbortSignal.timeout(12000),
+    });
+    if (response.status === 401 || response.status === 403) {
+      return Response.json({ message: "Hesabınıza yenidən daxil olun." }, { status: response.status, headers });
+    }
+    const payload = await response.json();
+    if (!response.ok || payload?.success !== true) throw new Error("Invalid post response");
+    // ApiResponse omits data for an empty collection.
+    return Response.json({ success: true, data: ownerPosts(payload.data ?? []) }, { headers });
+  } catch {
+    return Response.json({ message: "Bloqlar yüklənmədi." }, { status: 502, headers });
+  }
+}
 
 export async function POST(request: Request) {
   const headers = { "Cache-Control": "no-store" };

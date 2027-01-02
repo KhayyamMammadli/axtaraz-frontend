@@ -3,13 +3,24 @@ import { LoginGate } from "@/features/auth/login-gate";
 import { getSessionCustomer } from "@/features/auth/server-session";
 import { AccountCabinet } from "@/features/account/account-cabinet";
 import { PromotionListingPicker } from "@/features/account/promotion-listing-picker";
+import { accountSections } from "@/features/account/account-sections";
 
-export default async function AccountPage({ params, searchParams }: {
+type AccountPageProps = {
   params: Promise<{ section: string }>;
   searchParams: Promise<{ updated?: string; created?: string; promote?: string }>;
-}) {
+};
+
+export async function generateMetadata({ params, searchParams }: AccountPageProps) {
   const [{ section }, query] = await Promise.all([params, searchParams]);
-  if (!["profile", "listings", "businesses", "posts", "statistics", "costs"].includes(section)) notFound();
+  const title = section === "listings" && query.promote === "1"
+    ? "Aktiv elanı seç"
+    : accountSections.find(item => item.id === section)?.label;
+  return { title: title ?? "Şəxsi kabinet" };
+}
+
+export default async function AccountPage({ params, searchParams }: AccountPageProps) {
+  const [{ section }, query] = await Promise.all([params, searchParams]);
+  if (!accountSections.some(item => item.id === section)) notFound();
   const promotion = section === "listings" && query.promote === "1";
   const customer = await getSessionCustomer();
   if (!customer) return <LoginGate next={promotion ? "/account/listings?promote=1" : undefined}/>;

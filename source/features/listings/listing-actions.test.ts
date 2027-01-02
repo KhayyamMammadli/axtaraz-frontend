@@ -1,3 +1,4 @@
+import { listingDestination } from "./listing-receipt";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { listingContact, listingChatLink, reportContext, reportSubject } from "./listing-contact";
@@ -129,4 +130,13 @@ test("F167 messages and attachments from a different complaint stay out of this 
   assert.deepEqual(mapSupportMessage(message,12)?.images, []);
   assert.equal(mapSupportMessage({...message,id:true},12), null);
   assert.equal(mapSupportMessage({...message,ticket_id:"12"},12)?.id, 61);
+});
+
+test("a listing opens in the status returned by the server", async () => {
+  for (const [status, expected] of [["active", "ACTIVE"], ["ENTRY", "ENTRY"], ["PENDING", "PENDING"], ["bad&x=1", "PENDING"]]) {
+    const result = await listingResult(Response.json({success:true, data:{id:227, status}}));
+    assert.equal(result.state, "confirmed");
+    assert.equal(listingDestination(result, false), "/account/listings?status=" + expected + "&created=1&listing=227");
+  }
+  assert.equal(listingDestination({}, true), "/account/listings?status=PENDING&created=1&reminder=failed");
 });

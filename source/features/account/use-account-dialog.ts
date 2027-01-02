@@ -6,10 +6,18 @@ import { useEffect, useRef } from "react";
 export function useAccountDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    dialog.current?.showModal();
+    const opener = document.activeElement;
+    const modal = dialog.current;
+    modal?.showModal();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = overflow; };
+    return () => {
+      document.body.style.overflow = overflow;
+      modal?.close();
+      if (opener instanceof HTMLElement && opener.isConnected && document.activeElement === document.body) {
+        opener.focus({ preventScroll: true });
+      }
+    };
   }, []);
   return dialog;
 }

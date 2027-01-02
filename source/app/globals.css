@@ -835,7 +835,6 @@ body:has([data-post-editor])>.site-header .searchbar-wrap,body:has([data-post-ed
   .mobile-menu-signout .account-logout { margin: 0; color: var(--brand-logo); background: var(--brand-blush); }
 }
 .account-menu{position:relative;flex:none}
-@media(min-width:641px){.account-dropdown nav a[href="/account/profile"]{display:none}}
 .site-header .topbar:has(.account-dropdown){position:relative;z-index:75}
 .site-header .compact-header:has(.account-dropdown){z-index:75}
 .account-menu:has(.account-dropdown){z-index:75}
@@ -862,8 +861,17 @@ body:has([data-post-editor])>.site-header .searchbar-wrap,body:has([data-post-ed
 .account-identity{gap:10px;padding:4px 3px 14px}
 .account-identity>span{width:40px;height:40px;border-radius:12px}
 .account-identity>span svg{width:24px;height:24px}
-.account-identity strong{font-size:14px}
-.account-identity small{font-size:11px;margin-top:4px}
+.account-identity strong{font-size:15px;overflow-wrap:anywhere}
+.account-identity small{font-size:13px;margin-top:2px;color:#596274}
+.account-identity>svg{margin-left:auto;flex:none;color:#596274}
+.account-dropdown{max-height:calc(100dvh - 92px);overflow:auto;overscroll-behavior:contain}
+.account-dropdown :is(.account-identity:hover strong,nav a:hover,nav a[aria-current],.account-logout){color:var(--brand-text)}
+.account-dropdown nav a[aria-current]{background:var(--brand-blush)}
+@media(min-width:641px) and (max-width:740px){
+  .site-header .topbar-inner{gap:10px}
+  .account-trigger{padding:5px 8px 5px 5px;gap:6px}
+  .account-avatar{width:34px;height:34px}
+}
 .account-dropdown nav{padding:6px 0}
 .account-dropdown nav a,.account-logout{gap:11px;padding:8px 6px;font-size:14px;border-radius:12px}
 .account-dropdown nav a>span,.account-logout>span{width:34px;height:34px;border-radius:10px}

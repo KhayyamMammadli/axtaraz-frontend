@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAccountDialog } from "./use-account-dialog";
 import styles from "./account-cabinet.module.css";
 
 export function AvatarCrop({ file, cancel, confirm }: {
@@ -8,14 +9,13 @@ export function AvatarCrop({ file, cancel, confirm }: {
   cancel: () => void;
   confirm: (file: File) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useAccountDialog();
   const preview = useRef<HTMLCanvasElement>(null);
   const [source, setSource] = useState<HTMLImageElement>();
   const [zoom, setZoom] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    dialog.current?.showModal();
     const url = URL.createObjectURL(file);
     const image = new Image();
     image.onload = () => setSource(image);

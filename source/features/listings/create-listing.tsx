@@ -40,6 +40,7 @@ import { useSession } from "@/features/auth/session";
 import { samePhone } from "@/features/auth/phone";
 import { isNumericFilterDraft, normalizeFilterNumber } from "@/features/search/filter-number";
 import { listingContact } from "./listing-contact";
+import { listingDestination } from "./listing-receipt";
 import { validLostInterval, draftStorage, listingResult } from "./listing-submission";
 import { ArrowLeft, ArrowRight, Eye, ChevronRight, Gift, X } from "lucide-react";
 import Link from "next/link";
@@ -386,7 +387,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       const reminderFailed = !initialListing && author && draft.promotion &&
         !updateIntent(author, requestId.current, { productId: result.productId, title: values.listingTitle, businessId: quotaBusiness ?? null, level: draft.promotion, days: draft.promotionDays ?? 1 });
       router.replace(initialListing ? "/account/listings?status=REWORK&updated=1" :
-        "/account/listings?status=PENDING&created=1" + (reminderFailed ? "&reminder=failed" : ""));
+        listingDestination(result, Boolean(reminderFailed)));
       router.refresh();
     } catch (error) {
       if (signal.aborted) return;
@@ -516,7 +517,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     <div className={styles.contactSummary}>
       {loggedIn ? <>
         {avatar}<strong>{[accountName, contactPhone].filter(Boolean).join(" · ")}</strong>
-        <p>{contactField ? "Seçilən nömrə yalnız bu elan üçün istifadə olunur." : "Əlaqə məlumatları sahibin profilindən götürülür."}</p>
+        {contactField && <p>Seçilən nömrə yalnız bu elan üçün istifadə olunur.</p>}
       </> : <p>Elanı yerləşdirmək və əlaqə məlumatlarınızı görmək üçün daxil olun.</p>}
     </div>
   );
@@ -794,7 +795,6 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           {publishControls}
         </section>}
       </form>
-      {guest && !showAccess && <ListingTerms/>}
       {guest && (showAccess ? <ListingGuestAccess onVisibility={setAccessVisible} onVerifying={rememberVerifying}
         onResumeListing={() => setNotice("Şifrə yeniləndi. Hesabınıza daxil oldunuz. Elanı yoxlayıb yerləşdirə bilərsiniz.")}/> :
         <button type="button" className={styles.continueButton} onClick={showAccount} disabled={publishDisabled}>

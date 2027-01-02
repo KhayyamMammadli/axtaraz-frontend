@@ -3,11 +3,11 @@
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { UserRound, ChevronDown, ChevronRight, Megaphone, Store, Rss, LogOut, ChartColumn, Wallet } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { UserRound, ChevronDown, ChevronRight, LogOut } from "lucide-react";
 import { logout, logoutFailure, useSession } from "@/features/auth/session";
 import { loginLinkClick } from "@/features/auth/login-modal-store";
-import { useRouter } from "next/navigation";
+import { accountSections } from "@/features/account/account-sections";
 
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const { customer, loading, error: sessionError } = useSession();
@@ -57,9 +57,19 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       <span className="account-avatar"><ProfileAvatar src={customer?.logo} size={27}/></span><ChevronDown size={20} className={open ? "is-open" : ""}/>
     </button>
     {open && <div className="account-dropdown">
-      <div className="account-identity"><span><ProfileAvatar src={customer?.logo} size={29}/></span><div><strong>{customer?.full_name}</strong><small>{customer?.email}</small></div></div>
+      <Link prefetch={false} className="account-identity" href="/account/profile" onClick={() => setOpen(false)}
+        aria-current={pathname === "/account/profile" ? "page" : undefined}>
+        <span><ProfileAvatar src={customer.logo} size={29}/></span>
+        <div><strong>{customer.full_name}</strong><small>{accountSections[0].label}</small></div>
+        <ChevronRight size={16} aria-hidden="true"/>
+      </Link>
       <nav aria-label="Hesab keçidləri">
-        {[{ title: "Məlumatlarım", href: "/account/profile", icon: UserRound }, { title: "Elanlarım", href: "/account/listings", icon: Megaphone }, { title: "Bizneslərim", href: "/account/businesses", icon: Store }, { title: "Bloqlarım", href: "/account/posts", icon: Rss }, { title: "Statistika", href: "/account/statistics", icon: ChartColumn }, { title: "Xərclərim", href: "/account/costs", icon: Wallet }].map(({ title, href, icon: Icon }) => <Link prefetch={false} key={href} href={href} onClick={() => setOpen(false)}><span><Icon size={22}/></span>{title}<ChevronRight size={19}/></Link>)}
+        {accountSections.slice(1).map(({ id, label, icon: Icon }) => (
+          <Link prefetch={false} key={id} href={`/account/${id}`} onClick={() => setOpen(false)}
+            aria-current={pathname === `/account/${id}` ? "page" : undefined}>
+            <span><Icon size={22}/></span>{label}<ChevronRight size={19}/>
+          </Link>
+        ))}
       </nav>
       <AccountLogout onDone={() => setOpen(false)} />
     </div>}

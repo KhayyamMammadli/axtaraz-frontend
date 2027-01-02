@@ -11,7 +11,7 @@ import { AuthFeedback } from "./auth-feedback";
 import { authHref } from "./login-destination";
 import { loginViewClick } from "./login-modal-store";
 import { rememberOtpChallenge } from "./otp-challenge";
-import { Eye, EyeOff, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
+import { CircleAlert, Eye, EyeOff, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
 import { resetPasswordError } from "./reset-password-validation";
 import { formatMobileNumber, formattedPhoneInput, mobileNumberPattern, rememberRecoveryPhone } from "./phone";
 import styles from "./login.module.css";
@@ -42,11 +42,21 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
   const [emailError, setEmailError] = useState("");
   const emailRef = useRef<HTMLInputElement>(null);
   const emailErrorId = useId();
+  const accountPrompt = useRef<HTMLDivElement>(null);
+  const showAccountPrompt = Boolean(emailError && onVerify && onLogin);
+
+  function changeEmail() {
+    setEmailError("");
+    requestAnimationFrame(() => {
+      emailRef.current?.focus();
+      emailRef.current?.select();
+    });
+  }
   const lock = useRef(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (lock.current) return;
+    if (lock.current || showAccountPrompt) return;
 
     const form = event.currentTarget;
     const formData = new FormData(form);
@@ -94,7 +104,11 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
       if (error instanceof AuthError && error.registrationConflict === "email") {
         setDetails(false);
         setEmailError(error.message);
-        requestAnimationFrame(() => emailRef.current?.scrollIntoView({ block: "center" }));
+        requestAnimationFrame(() => {
+          const target = accountPrompt.current ?? emailRef.current;
+          target?.focus({ preventScroll: true });
+          target?.scrollIntoView({ block: "center" });
+        });
         return;
       }
       setError(onVerify ? listingAuthFailure(error, true) : error instanceof Error ? error.message : "Qeydiyyat xidməti ilə əlaqə qurulmadı.");
@@ -151,10 +165,23 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
         <span>Hesabınız var?</span>
         <button type="button" disabled={pending} onClick={() => onLogin(phone)}>Mövcud hesabla daxil ol</button>
       </div>}
-      <div hidden={details} className={onVerify ? styles.embeddedFields : undefined}>
+      {showAccountPrompt && onLogin && <div ref={accountPrompt} tabIndex={-1} className={styles.accountPrompt}>
+        <div role="alert" id={emailErrorId}>
+          <CircleAlert size={21} aria-hidden="true"/>
+          <div><strong>Bu e-poçtla artıq hesab açılıb</strong>
+            <p>Hesab sizindirsə, mobil nömrənizlə daxil olun. Elanınızın məlumatları saxlanacaq.</p>
+          </div>
+        </div>
+        <button type="button" className={styles.submit} onClick={() => onLogin(phone)}>Daxil ol</button>
+        <div className={styles.promptLinks}>
+          {onRecover && <button type="button" onClick={() => onRecover(phone)}>Şifrəni unutmusunuz?</button>}
+          <button type="button" onClick={changeEmail}>E-poçtu dəyiş</button>
+        </div>
+      </div>}
+      <div hidden={details || showAccountPrompt} className={onVerify ? styles.embeddedFields : undefined}>
         {onVerify ? nameFields : phoneField}
         {emailField}
-        {emailError && <div className={styles.emailConflict}>
+        {emailError && !showAccountPrompt && <div className={styles.emailConflict}>
           <p id={emailErrorId} role="alert">{emailError} Hesab sizindirsə, mobil nömrənizlə daxil olun.</p>
           <div>
             {onLogin
@@ -221,9 +248,9 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
         {nameFields}
         <button type="button" className={styles.stepBack} disabled={pending} onClick={() => { setError(""); setDetails(false); }}>Əvvəlki addım</button>
       </div>}
-      <button className={`${styles.submit} ${styles.registerSubmit}`} type="submit" disabled={pending}>
+      {!showAccountPrompt && <button className={`${styles.submit} ${styles.registerSubmit}`} type="submit" disabled={pending}>
         {pending ? <LoadingSpinner size="inline" label="Qeydiyyat göndərilir"/> : details || onVerify ? "Qeydiyyatdan keç" : "Davam et"}
-      </button>
+      </button>}
       <AuthFeedback error={error} onDismiss={() => setError("")}/>
       {!onLogin && !emailError && <div className={styles.register}>
         <span>Hesabınız var?</span>

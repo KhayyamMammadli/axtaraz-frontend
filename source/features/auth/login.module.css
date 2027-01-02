@@ -344,7 +344,15 @@
 .listingAccess .existingAccount + .form { margin-top: 4px; }
 .inputWrap:has(input[type="email"][aria-invalid="true"]) { border-color: #c53942; }
 .emailConflict { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
-.listingAccess .emailConflict { margin: -6px 0 0; }
+.accountPrompt { display:grid; gap:14px; scroll-margin-block:100px; }
+.accountPrompt:focus { outline:none; }
+.accountPrompt > [role="alert"] { display:flex; align-items:flex-start; gap:10px; border-radius:14px; background:#fff5ef; color:#872f17; padding:16px; border:1px solid #fed4c1; }
+.accountPrompt svg { flex-shrink:0; }
+.accountPrompt strong { display:block; font-size:16px; line-height:1.35; font-weight:650; }
+.accountPrompt p { font-size:14px; line-height:1.5; color:#563e36; margin:5px 0 0; }
+.accountPrompt .submit { margin:0; width:100%; }
+.promptLinks { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px; }
+.promptLinks button { font:inherit; font-size:14px; font-weight:550; padding:0; min-height:44px; border:0; background:none; color:#39455b; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
 .emailConflict p { margin: 0; color: #424b5b; }
 .emailConflict > div { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .emailConflict :is(button, a) {
@@ -368,7 +376,6 @@
 @container (min-width: 455px) {
   .embeddedFields:not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .embeddedFields > :not(label) { grid-column: 1/-1; }
-  .embeddedFields > .emailConflict + label { grid-area: 2 / 2; }
 }
 @media (max-width: 760px) {
   .listingAccess { padding: 19px 17px; }
