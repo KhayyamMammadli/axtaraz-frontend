@@ -52,6 +52,7 @@ export function ListingGuestAccess({ onVisibility, onVerifying }: {
   useEffect(() => { onVerifying(step.screen === "verify" ? step.phone : ""); }, [step, onVerifying]);
 
   const login = (phone: string, registered = false) => setStep({ screen: "login", phone, registered });
+  const recover = (phone: string) => setStep({ screen: "recover", phone });
   const register = (phone: string) => setStep({ screen: "register", phone });
 
   return <section id="listing-access" className={styles.listingAccess} ref={panel}
@@ -59,25 +60,25 @@ export function ListingGuestAccess({ onVisibility, onVerifying }: {
     aria-labelledby={step.screen !== "register" ? "listing-access-title" : undefined}>
     {step.screen !== "register" && <h2 id="listing-access-title" aria-live="polite">{headings[step.screen]}</h2>}
     {step.screen === "verify" && <ListingTerms verifying/>}
-    {step.screen === "register" && <RegisterForm initialPhone={step.phone} onLogin={login}
+    {step.screen === "register" && <RegisterForm initialPhone={step.phone} onLogin={login} onRecover={recover}
       onVerify={(phone, result) => setStep({ screen: "verify", phone, result, from: "register" })}/>}
     {step.screen === "login" && <>
       {step.registered && <p role="status">Bu nömrə ilə hesabınız var. Daxil olmaq üçün şifrənizi yazın.</p>}
       {step.reset && <p role="status">Şifrə yeniləndi. Yeni şifrənizlə daxil olun.</p>}
       <LoginForm inline={{
         phone: step.phone, onRegister: register,
-        onRecover: phone => setStep({ screen: "recover", phone }),
+        onRecover: recover,
         onVerify: phone => setStep({ screen: "verify", from: "login", phone }),
       }}/>
     </>}
     {step.screen === "recover" && <ForgotPasswordForm initialPhone={step.phone}
       onBack={login} onReset={phone => setStep({ screen: "login", phone, reset: true })}/>}
     {(step.screen === "register" || step.screen === "login") && <ListingTerms/>}
-    {step.screen === "verify" && <OtpForm inline initialPhone={step.phone} initialResult={step.result}
-      onChangePhone={() => (step.from === "register" ? register : login)(step.phone)}/>}
-    {step.screen === "verify" && step.from === "register" && <div className={styles.register}>
+    {step.screen === "verify" && step.from === "register" && <div className={styles.existingAccount}>
       <span>Bu nömrə ilə hesabınız var?</span>
       <button type="button" onClick={() => login(step.phone)}>Daxil ol</button>
     </div>}
+    {step.screen === "verify" && <OtpForm inline initialPhone={step.phone} initialResult={step.result}
+      onChangePhone={() => (step.from === "register" ? register : login)(step.phone)}/>}
   </section>;
 }

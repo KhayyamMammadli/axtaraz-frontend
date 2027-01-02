@@ -13,7 +13,7 @@ import { loginViewClick } from "./login-modal-store";
 import { rememberOtpChallenge } from "./otp-challenge";
 import { Eye, EyeOff, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
 import { resetPasswordError } from "./reset-password-validation";
-import { formatMobileNumber, formattedPhoneInput, mobileNumberPattern } from "./phone";
+import { formatMobileNumber, formattedPhoneInput, mobileNumberPattern, rememberRecoveryPhone } from "./phone";
 import styles from "./login.module.css";
 
 /**
@@ -26,9 +26,10 @@ type RegisterProps = {
   initialPhone?: string;
   onVerify?: (phone: string, result: AuthResult) => void;
   onLogin?: (phone: string, registered?: boolean) => void;
+  onRecover?: (phone: string) => void;
 };
 
-export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogin }: RegisterProps = {}) {
+export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogin, onRecover }: RegisterProps = {}) {
   const router = useRouter();
   const [details, setDetails] = useState(false);
   const [password, setPassword] = useState("");
@@ -154,12 +155,14 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
         {onVerify ? nameFields : phoneField}
         {emailField}
         {emailError && <div className={styles.emailConflict}>
-          <p id={emailErrorId} role="alert">{emailError}</p>
+          <p id={emailErrorId} role="alert">{emailError} Hesab sizindirsə, mobil nömrənizlə daxil olun.</p>
           <div>
             {onLogin
               ? <button type="button" onClick={() => onLogin(phone)}>Daxil ol</button>
               : <Link prefetch={false} href={authHref("/login", next)} onClick={event => loginViewClick(event, "login", next)}>Daxil ol</Link>}
-            <button type="button" onClick={() => { emailRef.current?.focus(); emailRef.current?.select(); }}>E-poçtu dəyiş</button>
+            {onRecover
+              ? <button type="button" onClick={() => onRecover(phone)}>Şifrəni unutmusunuz?</button>
+              : <Link prefetch={false} href={authHref("/forgot-password", next)} onClick={event => { rememberRecoveryPhone(phone); loginViewClick(event, "forgot", next); }}>Şifrəni unutmusunuz?</Link>}
           </div>
         </div>}
         {onVerify && phoneField}

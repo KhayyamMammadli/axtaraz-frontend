@@ -340,17 +340,19 @@
 .listingAccess .submit:disabled { opacity: .65; cursor: default; }
 .listingAccess .register, .listingAccess .options { margin: 0; flex-wrap: wrap; }
 .existingAccount { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
-.existingAccount button { min-height: 40px; }
+.existingAccount button { min-height: 44px; }
+.listingAccess .existingAccount + .form { margin-top: 4px; }
 .inputWrap:has(input[type="email"][aria-invalid="true"]) { border-color: #c53942; }
 .emailConflict { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
 .listingAccess .emailConflict { margin: -6px 0 0; }
-.emailConflict p { margin: 0; color: #a92638; }
+.emailConflict p { margin: 0; color: #424b5b; }
 .emailConflict > div { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .emailConflict :is(button, a) {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: none;
   background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer;
   text-decoration: underline; text-underline-offset: 3px;
 }
+.emailConflict :is(button, a):first-child { color: #bd2433; font-weight: 650; }
 .existingAccount button, .listingAccess .register button, .listingAccess button.forgot {
   border: 0; padding: 6px 0; font: inherit; font-weight: 600; cursor: pointer; background: transparent; color: var(--brand-logo);
 }
