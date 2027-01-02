@@ -1,5 +1,5 @@
 .screen {
-  --label: #616978;
+  --label: var(--listing-caption);
   --edge: 1px solid var(--line);
   background: #fafafb;
   color: var(--ink);
@@ -50,12 +50,21 @@
 .specs, .description, .seller, .address, .safety { border: var(--edge); border-radius: 18px; background: white; }
 .specs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(190px,100%),1fr)); margin: 0 0 14px; padding: 6px; }
 .specs > div { padding: 10px 14px; overflow-wrap: anywhere; }
-.specs dt { font-size: 13px; color: var(--label); margin-bottom: 5px; }
-.specs dd { margin: 0; font-size: 14px; font-weight: 550; }
+.specs dt { font-size: 13px; font-weight: 450; color: var(--label); margin-bottom: 5px; }
+.specs dd { margin: 0; font-size: 15px; line-height: 1.45; font-weight: 400; color: var(--listing-value); }
 .description, .address, .safety { padding: 20px; }
 .description { margin-bottom: 14px; }
 .address h2, .safety h2 { font-size: 18px; line-height: 1.35; margin: 0 0 12px; font-weight: 600; }
-.description p { --description-lines: 4; font-size: 15px; line-height: 1.65; color: #394150; margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.description p {
+  --description-lines: 4;
+  font-size: var(--listing-copy-size);
+  font-weight: var(--listing-copy-weight);
+  line-height: var(--listing-copy-leading);
+  color: var(--listing-value);
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
 .clamped { display: -webkit-box; -webkit-line-clamp: var(--description-lines); -webkit-box-orient: vertical; overflow: hidden; }
 .description > button, .safety button, .mapButton { min-height: 38px; color: var(--brand-logo); background: none; border: 0; font-size: 14px; font-weight: 550; margin-top: 6px; padding: 0; }
 .description > button[aria-expanded=true] svg { transform: rotate(180deg); }
@@ -82,6 +91,11 @@
 .facts dd, .mobileFacts dd { margin: 0; font-weight: 550; text-align: right; overflow-wrap: anywhere; }
 .membership { display: block; margin-top: 3px; }
 .contact { flex-wrap: wrap; }
+.screen[data-preview-layout] :is(.contact, .mobileContact, .mobileSellerPhone) button:disabled {
+  opacity: .72;
+  cursor: default;
+  pointer-events: none;
+}
 .contactError { flex: 1 0 100%; color: #b91c1c; font-size: 13px; line-height: 1.4; text-align: center; }
 .contact :is(a,button), .mobileContact :is(a,button) {
   display: flex; gap: 8px; align-items: center; border: 0;

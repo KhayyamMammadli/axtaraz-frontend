@@ -54,15 +54,25 @@ function SampleFollow({ id }: { id: number }) {
 }
 
 export function SellerProfile({
-  seller, own = false, sample = false, fallbackName, business = seller?.href.startsWith("/ownerships/"),
-}: { seller?: Seller; own?: boolean; sample?: boolean; fallbackName: string; business?: boolean }) {
+  seller, own = false, preview = false, sample = false, fallbackName, business = seller?.href.startsWith("/ownerships/"),
+}: { seller?: Seller; own?: boolean; preview?: boolean; sample?: boolean; fallbackName: string; business?: boolean }) {
   const [index, setIndex] = useState(0);
+  const follow = preview ? (
+    <button type="button" className={styles.follow} disabled>
+      <Plus size={16} aria-hidden="true" />İzlə
+    </button>
+  ) : own || !seller ? null
+    : sample ? <SampleFollow id={seller.id} />
+    : business ? <FollowBusiness seller={seller} />
+    : <FollowSeller seller={seller} className={styles.follow} />;
+
   if (!seller) {
     return <div className={styles.sellerProfile}>
       <div className={styles.sellerIdentity}>
         <span className={styles.avatar}><UserRound size={24} /></span>
         <strong>{fallbackName}</strong>
       </div>
+      {follow}
     </div>;
   }
   const src = seller.image && profileLogoSources(seller.image)[index];
@@ -85,8 +95,7 @@ export function SellerProfile({
           {seller.responseTime && <small className={styles.membership}>Tipik cavab müddəti · {seller.responseTime}</small>}
         </span>
       </Link>
-      {!own && (sample ? <SampleFollow id={seller.id} /> : business ? <FollowBusiness seller={seller} />
-        : <FollowSeller seller={seller} className={styles.follow} />)}
+      {follow}
       <Link className={styles.sellerLink} href={seller.publicHref ?? seller.href} prefetch={false}>
         {seller.listingCount ? `Bütün elanlar (${seller.listingCount})` : business ? "Bütün elanlarına bax" : "Satıcının elanları"}
         <ArrowRight size={16} />
@@ -104,6 +113,7 @@ export function ProductContact({
   messageHref,
   messageLabel = "Mesaj yaz",
   onSampleContact,
+  preview = false,
   mobile = false,
   revealed,
   onReveal,
@@ -118,6 +128,7 @@ export function ProductContact({
   messageHref: string;
   messageLabel?: string;
   onSampleContact?: () => void;
+  preview?: boolean;
   mobile?: boolean;
   revealed: boolean;
   /** call: the mobile "Zəng et" button, which dials as soon as the number is loaded */
@@ -125,19 +136,19 @@ export function ProductContact({
   onCall: () => void;
 }) {
   return (
-    <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Satıcı ilə əlaqə">
-      {available && (phoneHref && (mobile || revealed) ? (
+    <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Satıcı ilə əlaqə" title={preview ? "Əlaqə düymələri elan dərc olunandan sonra işləyəcək" : undefined}>
+      {available && (!preview && phoneHref && (mobile || revealed) ? (
         <a href={phoneHref} onClick={onCall} aria-label={mobile ? "Zəng et" : `Zəng et, ${phone}`}>
           <Phone size={18} />
           {mobile ? "Zəng et" : phone}
         </a>
       ) : (
-        <button type="button" onClick={() => onReveal(mobile)} disabled={busy} aria-busy={busy}>
+        <button type="button" onClick={preview ? undefined : () => onReveal(mobile)} disabled={preview || busy} aria-busy={busy}>
           <Phone size={18} />
           {mobile ? "Zəng et" : "Nömrəni göstər"}
         </button>
       ))}
-      {onSampleContact ? <button type="button" onClick={onSampleContact}>
+      {preview || onSampleContact ? <button type="button" disabled={preview} onClick={preview ? undefined : onSampleContact}>
         <MessageCircle size={18} />
         {messageLabel}
       </button> : <Link prefetch={false} href={messageHref}>

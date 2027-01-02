@@ -3,6 +3,7 @@
 import { useClientReady } from "@/components/use-client-ready";
 import { PublicPreview } from "@/components/public-preview";
 import { DescriptionPicker } from "./description-picker";
+import { ListingTerms } from "./listing-terms";
 import { ListingGuestAccess } from "./listing-guest-access";
 import { ListingDescriptionField } from "./listing-description-field";
 import { descriptionLimit } from "./listing-description";
@@ -54,6 +55,8 @@ import { ListingCategoryField } from "./listing-category-field";
 import { attributeKey, documentPair, fieldText, groupPostingFields, hasOptionalDetails, postingDestination, postingDetailsTitle, saleChange, splitSaleFields, suggestedTitle, visiblePostingFields } from "./posting-fields";
 import { postingCombination, postingDetailGroups, withPostingTitle } from "./posting-steps";
 import { CombinedChoice, DocumentChoice, SuggestedValue } from "./posting-controls";
+import { postingTopic } from "./catalog-additions";
+import { deviceBrands, deviceTitles, productKinds } from "./electronics-catalog";
 import { modelSuggestions, phoneSuggestions } from "./posting-models";
 import { promotionLabels } from "./promotion-tariffs";
 import { useListingBusiness } from "../ownerships/use-listing-business";
@@ -382,8 +385,8 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       await clearDraft().catch(() => undefined);
       const reminderFailed = !initialListing && author && draft.promotion &&
         !updateIntent(author, requestId.current, { productId: result.productId, title: values.listingTitle, businessId: quotaBusiness ?? null, level: draft.promotion, days: draft.promotionDays ?? 1 });
-      router.replace(initialListing ? "/account/listings?updated=1" :
-        "/account/listings?created=1" + (reminderFailed ? "&reminder=failed" : ""));
+      router.replace(initialListing ? "/account/listings?status=REWORK&updated=1" :
+        "/account/listings?status=PENDING&created=1" + (reminderFailed ? "&reminder=failed" : ""));
       router.refresh();
     } catch (error) {
       if (signal.aborted) return;
@@ -462,7 +465,11 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
   const brand = characteristics.find(f => f.title === "Marka");
   const model = characteristics.find(f => f.title === "Model" && !f.options.length);
   const brandText = fieldText(values, brand);
-  const models = modelSuggestions(data.category, brandText);
+  const productKind = device && characteristics.find(f =>
+    ["Məhsul kateqoriyası", "Avadanlıq kateqoriyası", "Aksesuar növü", "Mövzu"].includes(f.title));
+  const kind = fieldText(values, productKind) || postingTopic(data.category, draft.postingTopic)?.title || "";
+  const models = modelSuggestions(data.category, brandText, kind);
+  const titleOptions = device && !model ? deviceTitles(data.category, kind, brandText) : [];
   const automaticTitle = !generatedCover && !data.title && values.listingTitle;
   const suggestion = !automaticTitle && suggestedTitle(values, cityLabel);
   const extraCount = extra.filter(f => valueForField(f) || (f === pair?.document && valueForField(pair.status))).length;
@@ -522,6 +529,7 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       Yeni qiymət son 30 günün ən aşağı qiymətindən ən azı {discountTerms(data.category)}% və 1 ₼ aşağı olduqda nişan 7 günədək görünür.</p>;
   const publishControls = <>
     {notice && <p className={styles.info} role="status">{notice}</p>}
+    {!initialListing && !mobileViewport && <ListingTerms/>}
     <button className={styles.submit} type={loggedIn ? "submit" : "button"} onClick={loggedIn ? undefined : openLogin}
       disabled={publishDisabled} aria-busy={submitting}>{publishText} <ArrowRight size={21}/></button>
   </>;
@@ -535,10 +543,13 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
     if (pair && option === pair.document) {
       return <DocumentChoice key={option.id} pair={pair} editor={values} change={changeAnswers}/>;
     }
-    const suggestions = option === model ? models : phoneSuggestions(data.category, option.id);
+    const suggestions = option === model ? models
+      : option === brand ? deviceBrands(data.category, kind)
+      : option.id === 46 ? productKinds(data.category, kind)
+      : phoneSuggestions(data.category, option.id);
     if (!option.options.length && suggestions?.length) {
-      return <SuggestedValue key={option.id + (option === model ? brandText : "")} field={option} suggestions={suggestions} value={fieldValues[option.id] ?? ""}
-        onChange={text => changeAnswers({ [option.id]: text })}/>;
+      return <SuggestedValue key={[option.id, kind, option === model ? brandText : ""].join(":")} field={option} suggestions={suggestions} value={fieldValues[option.id] ?? ""}
+        onChange={text => changeAnswers({ [option.id]: text, ...(option === brand && model && brandText && text !== brandText ? { [model.id]: "" } : {}) })}/>;
     }
     const roomRental = data.category === "79" && attributeKey(option, data.category) === "topic" && option.options.length === 1;
     const label = roomRental ? "Kirayə növü" : data.category === "30" && option.id === 151 ? "Məhsul növü" : undefined;
@@ -547,6 +558,9 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       onScheduleChange={() => { dirty.current = true; }}
       onChange={value => changeAnswers({
         ...saleChange(option, value, categoryFields),
+        ...(option === productKind && kind && value !== selectedIndex(option)
+          ? data.category === "70" ? { 46: "" }
+            : brand && model ? { [brand.id]: "", [model.id]: "" } : {} : {}),
         ...(option === brand && model && brandText && value !== selectedIndex(option) ? { [model.id]: "" } : {}),
       })}/>;
   }
@@ -730,9 +744,12 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
                 requestAnimationFrame(() => document.getElementById("listing-title")?.focus());
               }}>Dəyiş</button>
             </div> : <label data-floating className={styles.full}><span>Elanın adı <em>*</em></span>
-              <input id="listing-title" required maxLength={100} placeholder={isLost ? "Məsələn, itmiş açar dəsti" : "Elanın adını yazın"}
+              <input id="listing-title" required maxLength={100} list={titleOptions.length ? "listing-title-options" : undefined} placeholder={isLost ? "Məsələn, itmiş açar dəsti" : "Elanın adını yazın"}
                 value={data.title} onChange={event => { setEditingTitle(true); updateData({ title: event.target.value }); }}/>
             </label>}
+            {!!titleOptions.length && <datalist id="listing-title-options">
+              {titleOptions.map(name => <option key={name} value={name}/>)}
+            </datalist>}
             {suggestion && !data.title.trim() && <button type="button" className={styles.suggestion}
               onClick={() => { dirty.current = true; updateData({ title: suggestion }); }}>Ad kimi istifadə et · {suggestion}</button>}
           </>}
@@ -777,12 +794,14 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
           {publishControls}
         </section>}
       </form>
+      {guest && !showAccess && <ListingTerms/>}
       {guest && (showAccess ? <ListingGuestAccess onVisibility={setAccessVisible} onVerifying={rememberVerifying}/> :
         <button type="button" className={styles.continueButton} onClick={showAccount} disabled={publishDisabled}>
           Əlaqə məlumatlarına keç <ArrowRight size={18}/>
         </button>)}
       </div>
-      <div className={editor.actions} inert={previewOpen}>
+      <div className={editor.actions} data-publish-actions inert={previewOpen}>
+        {mobileViewport && loggedIn && !initialListing && <ListingTerms/>}
         <button ref={previewTrigger} type="button" aria-label="Elanın önbaxışını aç" aria-expanded={previewOpen} aria-controls="listing-mobile-preview" onClick={() => { editorScroll.current = window.scrollY; setPreviewOpen(true); }}><Eye size={19}/>Önbaxış</button>
         <button type={!loggedIn ? "button" : "submit"} form="listing-editor-form"
           onClick={!loggedIn ? () => {
@@ -794,13 +813,15 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
       </div>
       <aside ref={previewRef} id="listing-mobile-preview" className={`${styles.preview} ${previewOpen ? styles.previewOpen : ""}`} role={mobileViewport ? "dialog" : undefined} aria-modal={mobileViewport && previewOpen ? true : undefined} aria-label="Elanın önbaxışı" inert={mobileViewport && !previewOpen}><header className={styles.mobilePreviewHeader}><button ref={previewBack} type="button" onClick={closePreview} aria-label="Redaktəyə qayıt"><ArrowLeft size={20}/></button><strong>Elanınız belə görünəcək</strong></header>
         <PublicPreview>
-          <ProductDetail draft related={[]} listing={listingPreview(values, {
+          <ProductDetail previewLayout={mobileViewport ? "mobile" : "desktop"} related={[]} listing={listingPreview(values, {
             photos, categoryLabel, cityLabel,
             stations: stations.data, videoValue, contactPhone, ownerLogo, accountName, selectedStore,
             salaryNegotiable: initialListing?.salaryNegotiable,
           })}/>
         </PublicPreview>
-      <footer className={styles.mobilePreviewFooter}><button type="button" onClick={closePreview}>Redaktəyə qayıt</button><button type="button" disabled={publishDisabled} onClick={() => { if (!loggedIn) { closePreview(); requestAnimationFrame(showAccount); } else publishPreview(); }}>{publishText}<ArrowRight size={17}/></button></footer></aside>
+      <footer className={styles.mobilePreviewFooter}>
+        {previewOpen && loggedIn && !initialListing && <ListingTerms/>}
+        <button type="button" onClick={closePreview}>Redaktəyə qayıt</button><button type="button" disabled={publishDisabled} onClick={() => { if (!loggedIn) { closePreview(); requestAnimationFrame(showAccount); } else publishPreview(); }}>{publishText}<ArrowRight size={17}/></button></footer></aside>
     </div>}
   </div></div>;
 }

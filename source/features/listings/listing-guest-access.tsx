@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ListingTerms } from "./listing-terms";
 import type { AuthResult } from "@/features/auth/client-api";
 import { ForgotPasswordForm } from "@/features/auth/forgot-password-form";
 import { LoginForm } from "@/features/auth/login-form";
@@ -57,6 +58,7 @@ export function ListingGuestAccess({ onVisibility, onVerifying }: {
     aria-label={step.screen === "register" ? "Hesab məlumatları" : undefined}
     aria-labelledby={step.screen !== "register" ? "listing-access-title" : undefined}>
     {step.screen !== "register" && <h2 id="listing-access-title" aria-live="polite">{headings[step.screen]}</h2>}
+    {step.screen === "verify" && <ListingTerms verifying/>}
     {step.screen === "register" && <RegisterForm initialPhone={step.phone} onLogin={login}
       onVerify={(phone, result) => setStep({ screen: "verify", phone, result, from: "register" })}/>}
     {step.screen === "login" && <>
@@ -70,7 +72,7 @@ export function ListingGuestAccess({ onVisibility, onVerifying }: {
     </>}
     {step.screen === "recover" && <ForgotPasswordForm initialPhone={step.phone}
       onBack={login} onReset={phone => setStep({ screen: "login", phone, reset: true })}/>}
-    {step.screen === "register" && <p>Elan nömrəniz SMS kodu ilə təsdiqləndikdən sonra yoxlanışa göndəriləcək.</p>}
+    {(step.screen === "register" || step.screen === "login") && <ListingTerms/>}
     {step.screen === "verify" && <OtpForm inline initialPhone={step.phone} initialResult={step.result}
       onChangePhone={() => (step.from === "register" ? register : login)(step.phone)}/>}
     {step.screen === "verify" && step.from === "register" && <div className={styles.register}>

@@ -12,6 +12,7 @@ export function ListingDescriptionField({ label, required, value, onChange }: {
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const counter = useId();
+  const inputId = useId();
   const remaining = descriptionLimit - value.length;
 
   // Fallback for browsers without automatic textarea sizing, including closed details.
@@ -37,15 +38,17 @@ export function ListingDescriptionField({ label, required, value, onChange }: {
     return () => observer.disconnect();
   }, [value]);
 
-  return <label data-floating className={styles.full}>
-    <span>{label}{required && <em> *</em>}</span>
+  return <div className={styles.full}>
+    {required && <h2 className={styles.descriptionTitle}>
+      <label htmlFor={inputId}>{label} <em aria-hidden="true">*</em></label>
+    </h2>}
     <div className={styles.textarea}>
-      <textarea ref={ref} required={required} maxLength={descriptionLimit} rows={3}
+      <textarea id={inputId} aria-label={required ? undefined : label} ref={ref} required={required} maxLength={descriptionLimit} rows={3}
         placeholder={required ? "Ətraflı məlumat əlavə edin" : "Nömrə haqqında əlavə məlumat"}
         value={value} onChange={onChange} aria-describedby={counter} aria-invalid={remaining < 0 || undefined}/>
       <span id={counter} data-near-limit={remaining <= 200 || undefined}>
         {remaining < 0 ? `Mətni ${-remaining} simvol qısaldın` : `${value.length} / ${descriptionLimit}`}
       </span>
     </div>
-  </label>;
+  </div>;
 }

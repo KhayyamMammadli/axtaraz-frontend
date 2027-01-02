@@ -62,6 +62,7 @@ test("F171 editing a negotiated offer preserves the empty amount and previews it
   assert.equal(editable?.salaryNegotiable,true);
   assert.equal(editable?.salaryPeriod,"monthly");
   assert.equal(salaryPreview("", "Aylıq",true),"Razılaşma yolu ilə · Aylıq");
+  assert.equal(salaryPreview("1250", "Aylıq", false), "1.250 ₼ · Aylıq");
   assert.equal(salaryPreview("700", "Aylıq",true),"700 ₼ · Aylıq");
   assert.equal(salaryPreview("", undefined,false),"—");
 });

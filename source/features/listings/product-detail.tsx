@@ -39,6 +39,7 @@ import { useDiscount, discountLabel } from "./use-discount";
 import { ListingAmount } from "./listing-amount";
 import { openListingVisit, recordListingContact } from "./contact-events";
 import { revealContact } from "@/features/contact-reveal/reveal-contact";
+import { deliveryDetails } from "./delivery-options";
 import { ProductContact, SellerProfile } from "./product-contact";
 import { listingChatLink } from "./listing-contact";
 import { ListingReport } from "./product-detail-report";
@@ -161,8 +162,8 @@ const purchaseFacts = new Map([
   ["Zəmanət", Shield],
 ]);
 
-function PurchaseFacts({ listing, mobile = false }: { listing: Listing; mobile?: boolean }) {
-  const facts = listing.specs?.filter(fact => purchaseFacts.has(fact.label));
+function PurchaseFacts({ listing, specs, mobile = false }: { listing: Listing; specs: NonNullable<Listing["specs"]>; mobile?: boolean }) {
+  const facts = specs.filter(fact => purchaseFacts.has(fact.label));
   if (!facts?.length || listing.adType !== "offer") return null;
   return (
     <dl className={mobile ? styles.mobileFacts : styles.facts} aria-label="Elan sahibinin məlumatları">
@@ -186,7 +187,7 @@ function listingPhoneHref(phone: string) {
 }
 
 export function ProductDetail({
-  draft = false,
+  previewLayout,
   sample,
   listing,
   related,
@@ -196,7 +197,7 @@ export function ProductDetail({
   resumePromotion = false,
 }: {
   listing: Listing;
-  draft?: boolean;
+  previewLayout?: "desktop" | "mobile";
   sample?: { artwork: ReactNode };
   related: Listing[];
   profileContactId?: number;
@@ -204,6 +205,7 @@ export function ProductDetail({
   promotionAvailable?: boolean;
   resumePromotion?: boolean;
 }) {
+  const draft = Boolean(previewLayout);
   const router = useRouter();
   const session = useSession();
   const {
@@ -327,19 +329,21 @@ export function ProductDetail({
     setNotice("Bu sınaq elanında zəng və mesajlaşma bağlıdır.");
   }
   const phone = sample ? "" : listing.phone || revealedPhone;
-  const hasPhone = Boolean(sample) || Boolean(phone) || Boolean(listing.hasPhone && !draft && (profileContactId || /^[1-9]\d*$/.test(listing.id)));
+  const hasPhone = draft || Boolean(sample) || Boolean(phone) || Boolean(listing.hasPhone && (profileContactId || /^[1-9]\d*$/.test(listing.id)));
   const phoneHref = listingPhoneHref(phone);
   const messageHref = profileContactId
     ? `/ownerships/${profileContactId}#business-contact`
     : listingChatLink(listing.id, listing.slug);
+  const details = deliveryDetails(listing.description, listing.specs);
   const specs = [
     { label: "Kateqoriya", value: listing.category },
-    ...(listing.specs ?? []).filter(fact => listing.adType !== "offer" || !purchaseFacts.has(fact.label)),
+    ...details.specs.filter(fact => listing.adType !== "offer" || !purchaseFacts.has(fact.label)),
     { label: "Şəhər", value: listing.location },
     { label: "Metro", value: listing.subway },
   ].filter((item) => item.value);
 
   async function revealPhone(call: boolean) {
+    if (draft) return;
     if (sample) return sampleContact();
     if (phoneBusy) return;
     let shown = phone;
@@ -360,7 +364,7 @@ export function ProductDetail({
     if (call) window.location.href = listingPhoneHref(shown);
   }
 
-  const actions = (mobile = false) => draft ? null : own ? (
+  const actions = (mobile = false) => own && !draft ? (
     <div className={mobile ? styles.mobileContact : styles.contact} role="group" aria-label="Elanı idarə et">
       <Link prefetch={false} href={`/ad/create?type=${listing.adType || "offer"}&edit=${encodeURIComponent(listing.id)}`}>
         <Pencil size={17} />
@@ -375,7 +379,7 @@ export function ProductDetail({
     </div>
   ) : (
     <ProductContact phone={phone} phoneHref={phoneHref} messageHref={messageHref} messageLabel={profileContactId ? "Əlaqə saxla" : undefined} mobile={mobile}
-      available={hasPhone} busy={phoneBusy} error={phoneError}
+      preview={draft} available={hasPhone} busy={phoneBusy} error={phoneError}
       revealed={phoneVisible}
       onSampleContact={sample ? sampleContact : undefined}
       onReveal={revealPhone}
@@ -452,7 +456,7 @@ export function ProductDetail({
     [listing.location, listing.subway].filter(Boolean).join(" · ") ||
     (hasCoordinates ? "Elanın xəritə nöqtəsi" : "Ünvan qeyd edilməyib");
   return (
-    <div className={styles.screen} data-product-detail>
+    <div className={styles.screen} data-product-detail data-preview-layout={previewLayout}>
       <div className={`page-shell-wide ${styles.page}`}>
         <div className={styles.path}>
           <div className={styles.mobileBackRow}>
@@ -471,7 +475,11 @@ export function ProductDetail({
           <nav className={styles.breadcrumb} aria-label="Səhifə yolu">
             <Link prefetch={false} href="/">Ana səhifə</Link>
             <ChevronRight size={14} />
-            {listing.breadcrumb?.length ? (
+            {draft && listing.previewCategoryPath?.length ? (
+              listing.previewCategoryPath.map((title, index, path) => (
+                <span key={index}>{title}{index < path.length - 1 && " › "}</span>
+              ))
+            ) : listing.breadcrumb?.length ? (
               listing.breadcrumb.map((item, index) => (
                 <span key={item.id}>
                   <Link prefetch={false} href={categoryHref(item)} onClick={event => {
@@ -552,7 +560,7 @@ export function ProductDetail({
             </div>
           </div>
         </div>
-        <PurchaseFacts listing={listing} mobile />
+        <PurchaseFacts listing={listing} specs={details.specs} mobile />
         <div className={styles.layout}>
           <div className={styles.main}>
             {plate ? (
@@ -638,7 +646,7 @@ export function ProductDetail({
                 ))}
               </dl>
             )}
-            <ProductDescription key={listing.id} description={listing.description} />
+            <ProductDescription key={listing.id} description={details.description} />
             {/* Banner of the panel placement "announcement_inner" */}
             {!draft && !profileContactId && <>
             {!sample && <div className={styles.innerAd}><BannerSlot placement="announcement_inner" variant="inner" /></div>}
@@ -665,15 +673,15 @@ export function ProductDetail({
             <section className={styles.seller} id={sample ? "elan-sahibi" : undefined}>
               <ListingPrice listing={listing} />
               {!draft && <PriceHistory listing={listing} sample={!!sample}/>}
-              <PurchaseFacts listing={listing} />
+              <PurchaseFacts listing={listing} specs={details.specs} />
               {!own && hasPhone && listing.callSchedule && <ListingCallHours schedule={listing.callSchedule}/>}
               {actions()}
-              <SellerProfile sample={!!sample} key={listing.seller?.href} seller={listing.seller} own={own || draft}
+              <SellerProfile sample={!!sample} key={listing.seller?.href} seller={listing.seller} own={own} preview={draft}
                 business={sample ? listing.sellerType === "business" : draft ? Boolean(listing.business) : undefined}
                 fallbackName={listing.sellerName || "Elan sahibi"} />
-              {!draft && !own && hasPhone && (
+              {(draft || !own) && hasPhone && (
                 <div className={styles.mobileSellerPhone} aria-live="polite">
-                  {phoneVisible && phoneHref ? (
+                  {!draft && phoneVisible && phoneHref ? (
                     <>
                       <a href={phoneHref} onClick={() => void recordListingContact(listing.id, "call")}>
                         <Phone size={17} aria-hidden="true" />
@@ -684,7 +692,7 @@ export function ProductDetail({
                       </button>
                     </>
                   ) : (
-                    <button type="button" onClick={() => void revealPhone(false)} disabled={phoneBusy} aria-busy={phoneBusy}>
+                    <button type="button" onClick={draft ? undefined : () => void revealPhone(false)} disabled={draft || phoneBusy} aria-busy={phoneBusy}>
                       <Phone size={17} aria-hidden="true" />
                       {phoneBusy ? "Yüklənir…" : "Nömrəni göstər"}
                     </button>

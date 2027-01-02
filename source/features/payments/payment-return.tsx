@@ -8,6 +8,7 @@ import { formatAzn, loadPayment, PAYMENT_RETURN_PARAM, type PaymentTransaction }
 import { paymentEvent } from "./simulation-status";
 import { Receipt } from "./receipt";
 import { extensionNotice, paymentTime } from "./payment-review";
+import { PromotionRows } from "./promotion-rows";
 import { CreditRows } from "./credit-rows";
 import { checkedCredit } from "./ad-credit";
 import { PaidBalance } from "./paid-balance";
@@ -151,7 +152,8 @@ export function PaymentReturn() {
         {paid && transaction.starts_at && transaction.ends_at && <div><dt>Qüvvədədir</dt><dd>{paymentTime(transaction.starts_at)} — {paymentTime(transaction.ends_at)}</dd></div>}
         {paid && !transaction.starts_at && transaction.ends_at && <div><dt>Bitmə vaxtı</dt><dd>{paymentTime(transaction.ends_at)}</dd></div>}
         {event?.time && <div><dt>{paid ? "Ödəniş tarixi" : "Statusun dəyişmə vaxtı"}</dt><dd>{event.time}</dd></div>}
-        {paid && <CreditRows credit={transaction.ad_credit ?? undefined}/>}
+        {paid && <PromotionRows plan={transaction.promotion_plan} credit={!!transaction.ad_credit}/>}
+        {paid && <CreditRows credit={transaction.ad_credit ?? undefined} saving={transaction.promotion_plan?.saving}/>}
         <div className={styles.total}><dt>{paid ? transaction.ad_credit ? "Əlavə ödənildi" : "Ödənildi" : "Məbləğ"}</dt><dd>{formatAzn(transaction.amount_azn)} {transaction.currency}</dd></div>
       </dl>
       {extensionWarning && <p role="alert" className={styles.error}>{extensionWarning}</p>}

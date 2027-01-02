@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deliveryLine, readDelivery, writeDelivery } from "./delivery-options";
+import { deliveryAmount, deliveryDetails, deliveryLine, readDelivery, writeDelivery } from "./delivery-options";
 import { listingVideoLimit } from "@/features/uploads/video-duration";
 import { verifiedVideo } from "@/features/uploads/upload-video";
 import { matchesDiscovery } from "@/features/search/discovery-filters";
@@ -56,4 +56,37 @@ test("combined city and regional delivery is searchable by either area, but is n
   assert.ok(match("city"));
   assert.ok(match("regions"));
   assert.ok(!match("pickup"));
+});
+
+test("paid delivery has an optional price, searchable after saving, without duplicating the fee", () => {
+  for (const schema of [
+    {toggle:9, method:155, fee:154}, {toggle:396, method:undefined, fee:undefined},
+    {toggle:undefined, method:155, fee:154},
+  ]) {
+    const {answers,note} = writeDelivery(schema, {city:true, regions:true, fee:"paid", amount:"5.5"});
+    assert.equal(readDelivery(schema, answers, note).choice.amount, "5,50");
+    const description = "Telefon" + note + "\nMövzu: Telefon aksesuarları";
+    const result = deliveryDetails(description, [{label:"Çatdırılma haqqı", value:"Ödənişli"}]);
+    assert.equal(result.description, "Telefon\nMövzu: Telefon aksesuarları");
+    assert.deepEqual(result.specs, [
+      {label:"Çatdırılma", value:"5,50 ₼"},
+      {label:"Təhvil üsulu", value:"Şəhərdaxili və bölgələrə"},
+    ]);
+    const listing = {title:"Telefon", description, formFieldValues:{9:"1", ...answers}, adType:"offer" as const};
+    for (const fee of ["free","paid"]) {
+      assert.equal(matchesDiscovery(listing,{categoryId:"65",attrs:{dx_delivery_fee:[fee]}}), fee === "paid");
+    }
+    for (const choice of [{city:true,regions:true,fee:"free" as const}, {city:false,regions:false,fee:"paid" as const}]) {
+      assert.equal(writeDelivery(schema, {...choice,amount:"5"}).note.includes("₼"),false);
+    }
+  }
+});
+
+test("delivery amounts accept positive manat and qəpik only", () => {
+  assert.equal(deliveryAmount("05"), "5");
+  assert.equal(deliveryAmount("0,01"), "0,01");
+  assert.equal(deliveryAmount("10.00"), "10");
+  for (const v of ["", "0", "0,00", "-5", "2,000", "5e2", "5.", "1 2", "5\nMövzu: X"]) {
+    assert.equal(deliveryAmount(v),undefined);
+  }
 });

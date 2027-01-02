@@ -1194,6 +1194,21 @@ body:has([data-listing-editor])>.site-header,body:has([data-business-editor])>.s
   font-display: swap;
 }
 
+/* The editor and the public listing render in separate documents during preview. */
+[data-listing-editor], [data-product-detail] {
+  --listing-value: #303846;
+  --listing-caption: #646e7d;
+  --listing-copy-size: 15px;
+  --listing-copy-weight: 360;
+  --listing-copy-leading: 1.6;
+}
+@media (max-width: 760px) {
+  /* A narrow desktop preview frame still belongs to a desktop editor. */
+  [data-listing-editor], [data-product-detail]:not([data-preview-layout="desktop"]) {
+    --listing-copy-size: 16px;
+  }
+}
+
 main :is(.section-heading, .business-section > .section-heading) h2 {
   font-weight: 650;
   letter-spacing: -.025em;

@@ -4,6 +4,8 @@ import { normalizeCatalogText } from "@/features/search/catalog-option-matching"
 import { APARTMENTS_CATEGORY } from "@/features/search/property-filter-fields";
 import { propertyDocuments, type PropertyRecord } from "@/features/search/property-record";
 import { isJobCategory } from "@/features/search/price-range";
+import { normalizeFilterNumber } from "@/features/search/filter-number";
+import { formatPrice } from "./listing-price";
 import { amount, salaryLabel, type ExtraFacts } from "./listing-facts";
 import type { ListingFieldOption } from "./edit-api";
 
@@ -42,8 +44,13 @@ export function supportedEditorFields(category: string, options: ListingFieldOpt
   return isJobCategory(category) ? options.filter(option => option.code !== "salary_negotiable") : options;
 }
 
+export function previewPrice(price: string) {
+  const amount = normalizeFilterNumber(price, "decimal");
+  return amount === undefined ? "—" : formatPrice(amount);
+}
+
 export function salaryPreview(price: string, period: string | undefined, negotiated: boolean) {
-  const text = price.trim() ? price.trim() + " ₼" : negotiated ? "Razılaşma yolu ilə" : "—";
+  const text = price.trim() ? previewPrice(price) : negotiated ? "Razılaşma yolu ilə" : "—";
   return period ? text + " · " + period : text;
 }
 

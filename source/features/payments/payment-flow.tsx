@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AdCredit } from "./ad-credit";
+import { PromotionRows } from "./promotion-rows";
 import { CreditRows } from "./credit-rows";
 import { simulationNotice } from "./simulation-status";
 import { PaidBalance } from "./paid-balance";
@@ -24,7 +25,7 @@ export type PaymentPreview = { itemTitle: string; serviceTitle: string; days: nu
 
 type Promo = { code: string; percent: number; originalAzn: string; discountAzn: string };
 
-type Summary = PaymentPreview & { startsAt?: string; endsAt?: string; extends?: boolean; currentEndsAt?: string; remainingDays?: number; totalDays?: number; overlaps?: string[]; blocked?: boolean; credit?: AdCredit; promo?: Promo };
+type Summary = PaymentPreview & { plan?: import("./api").PromotionPlan | null; startsAt?: string; endsAt?: string; extends?: boolean; currentEndsAt?: string; remainingDays?: number; totalDays?: number; overlaps?: string[]; blocked?: boolean; credit?: AdCredit; promo?: Promo };
 
 /** Price without the code and the discount, as the server counted them */
 function PromoRows({ promo }: { promo?: Promo }) {
@@ -43,7 +44,8 @@ function Period({ review, packageInfo }: { review: Summary; packageInfo?: Packag
   return <>
     {packageInfo?.remaining != null && <div><dt>Cari elan qalığı</dt><dd>{packageInfo.remaining}</dd></div>}
     {packageInfo?.limit != null && <div><dt>Seçilmiş paketin limiti</dt><dd>{packageInfo.limit} elan</dd></div>}
-    {review.currentEndsAt && <div><dt>Aktiv xidmət bitir</dt><dd>{paymentTime(review.currentEndsAt)}</dd></div>}
+    <PromotionRows plan={review.plan} credit={!!review.credit}/>
+    {!review.plan && review.currentEndsAt && <div><dt>Aktiv xidmət bitir</dt><dd>{paymentTime(review.currentEndsAt)}</dd></div>}
     {review.remainingDays != null && <div><dt>Qalıq müddət</dt><dd>{review.remainingDays} gün</dd></div>}
     {!!review.overlaps?.length && <div><dt>Artıq aktivdir</dt><dd>{review.overlaps.join(", ")}</dd></div>}
     {review.blocked && <div role="alert"><dt>Ödəniş dayandırıldı</dt><dd>Aktiv xidməti yenidən almaq mümkün deyil.</dd></div>}
@@ -62,7 +64,7 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
   prepare?: () => Promise<PaymentRequest>;
   preview?: PaymentPreview;
   listedPrice?: string;
-  selection?: { title: string; contents: ReactNode; estimate: number; days: number };
+  selection?: { title: string; contents: (plan?: Summary["plan"]) => ReactNode; estimate: number; days: number };
   /** Page to come back to; the page the flow was opened on when not given */
   returnUrl?: string;
   /** Closed without a payment. prepared: the target was already created (the payment can be made later) */
@@ -240,13 +242,13 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
     {stage === "notice" && <>
       {!selection && <div className={`${styles.icon} ${styles.warn}`}><CircleAlert size={30}/></div>}
       <h2 id="payment-flow-title">{selection?.title ?? (creatingBusiness ? "Biznes məlumatlarını yoxlayın" : "Ödənişdən əvvəl diqqət")}</h2>
-      {selection && <fieldset className={styles.selectionFields} aria-label="Elan reklamı seçimləri" disabled={pending}>{selection.contents}</fieldset>}
+      {selection && <fieldset className={styles.selectionFields} aria-label="Elan reklamı seçimləri" disabled={pending}>{selection.contents(review?.plan)}</fieldset>}
       {loading && (!selection || request) ? <LoadingSpinner label="Ödəniş məlumatı yüklənir"/> : review ? <>
         {prepared && preview ? (
           <p className={styles.businessNotice} role="status">Biznes yaradılıb. Ödənişi «Bizneslərim» bölməsində də tamamlaya bilərsiniz.</p>
         ) : review.notice && <p className={creatingBusiness ? styles.businessNotice : styles.notice}>{review.notice}</p>}
         {durationMismatch ? <p className={styles.notice} role="alert">Xidmətin müddəti seçiminizə uyğun gəlmir. Ödəniş dayandırıldı.</p>
-          : difference && selection && <p className={styles.notice} role="alert">
+          : difference && (difference.higher || !review.plan?.saving) && selection && <p className={styles.notice} role="alert">
             Seçdiyiniz qiymət {promotionMoney(selection.estimate)}, serverin təsdiqlədiyi qiymət {promotionMoney(difference.confirmed)}.
             {difference.higher && " Daha yüksək məbləğ tutulmasın deyə ödəniş dayandırıldı."}
           </p>}
@@ -258,10 +260,10 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
           <div><dt>Qüvvədə qalma müddəti</dt><dd>{review.days} gün</dd></div>
           </>}
           <Period review={review} packageInfo={packageInfo}/>
-          {review.credit ? <CreditRows credit={review.credit}/> : <PromoRows promo={review.promo}/>}
+          {review.credit ? <CreditRows credit={review.credit} saving={review.plan?.saving}/> : <PromoRows promo={review.promo}/>}
           <div className={styles.total}><dt>{review.credit ? "Əlavə ödəniş" : "Ödəniləcək məbləğ"}</dt><dd>{amount}</dd></div>
         </dl>
-        <p className={styles.hint}><CalendarClock size={14}/>Müddət ödəniş təsdiqləndiyi andan hesablanır{review.extends ? " və mövcud müddətin sonuna əlavə olunur" : ""}.</p>
+        {!review.plan?.queued && <p className={styles.hint}><CalendarClock size={14}/>Müddət ödəniş təsdiqləndiyi andan hesablanır{review.extends ? " və mövcud müddətin sonuna əlavə olunur" : ""}.</p>}
       </> : null}
       {request && !prepared && !review?.blocked && (review || promoError) && (review?.promo ? (
         <div className={styles.promoApplied} role="status">
@@ -283,7 +285,7 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
       <div className={styles.actions}>
         <button type="button" onClick={close} disabled={pending}>İmtina</button>
         <button type="button" className={styles.primary} onClick={() => void proceed()} disabled={!canProceed}>
-          {pending ? "Gözləyin…" : priceChanged ? "Yeni qiymətlə davam et" : creatingBusiness ? "Biznesi yarat" : "Davam et"}
+          {pending ? "Gözləyin…" : priceChanged ? "Yeni qiymətlə davam et" : creatingBusiness ? "Biznesi yarat" : selection && !loading && canProceed ? "Davam et · " + amount : "Davam et"}
         </button>
       </div>
     </>}
@@ -299,7 +301,7 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
         <div><dt>Xidmət</dt><dd>{summary.serviceTitle} · {summary.days} gün</dd></div>
         <div><dt>Nə üçün</dt><dd>{summary.itemTitle}</dd></div>
         <Period review={summary} packageInfo={packageInfo}/>
-        {summary.credit ? <CreditRows credit={summary.credit}/> : <PromoRows promo={summary.promo}/>}
+        {summary.credit ? <CreditRows credit={summary.credit} saving={summary.plan?.saving}/> : <PromoRows promo={summary.promo}/>}
         <div className={styles.total}><dt>{summary.credit ? "Əlavə ödəniş" : "Yekun məbləğ"}</dt><dd>{amount}</dd></div>
       </dl>
       {destination && <p className={styles.hint}><LockKeyhole size={14}/>Ödənişdən sonra Axtar.az-a qayıdacaqsınız. Statusu «Xərclər» bölməsində yoxlaya bilərsiniz.</p>}
@@ -329,7 +331,8 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
         {paid.starts_at && paid.ends_at && <div><dt>Qüvvədədir</dt><dd>{paymentTime(paid.starts_at)} — {paymentTime(paid.ends_at)}</dd></div>}
         {!paid.starts_at && paid.ends_at && <div><dt>Bitmə vaxtı</dt><dd>{paymentTime(paid.ends_at)}</dd></div>}
         {paid.paid_at && <div><dt>Ödəniş tarixi</dt><dd>{paymentTime(paid.paid_at)}</dd></div>}
-        <CreditRows credit={summary?.credit}/>
+        <PromotionRows plan={paid.promotion_plan} credit={!!summary?.credit}/>
+        <CreditRows credit={summary?.credit} saving={paid.promotion_plan?.saving}/>
         {!summary?.credit && paid.promo_code && paid.discount_amount_azn && <div><dt>Promokod {paid.promo_code}</dt><dd className={styles.discount}>−{formatAzn(paid.discount_amount_azn)} AZN{paid.discount_percent ? ` (${paid.discount_percent}%)` : ""}</dd></div>}
         <div className={styles.total}><dt>{summary?.credit ? "Əlavə ödənildi" : "Ödənildi"}</dt><dd>{formatAzn(paid.amount_azn)} {paid.currency}</dd></div>
       </dl>

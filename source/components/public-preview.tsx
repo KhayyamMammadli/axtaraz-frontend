@@ -5,14 +5,22 @@ import { createPortal } from "react-dom";
 import { Maximize2, X } from "lucide-react";
 import styles from "./public-preview.module.css";
 
+// An empty about:blank frame uses quirks mode, where .a and .A collide in optimized CSS.
+const PREVIEW_DOCUMENT = '<!doctype html><html lang="az"><head></head><body></body></html>';
+
 // Give the public page a real viewport for its media queries. Draft data stays in React.
 export function PreviewFrame({ children, close, className }: { children: ReactNode; className?: string; close?: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [target, setTarget] = useState<HTMLElement>();
-  useEffect(() => {
+  const attach = useCallback(() => {
     const doc = ref.current?.contentDocument;
-    if (!doc) return;
-    doc.documentElement.lang = "az";
+    if (doc?.doctype && doc.body) setTarget(doc.body);
+  }, []);
+  // The frame may already be loaded when React hydrates.
+  useEffect(attach, [attach]);
+  useEffect(() => {
+    if (!target) return;
+    const doc = target.ownerDocument;
     doc.documentElement.className = document.documentElement.className;
     doc.body.className = document.body.className;
     const sync = () => {
@@ -26,7 +34,6 @@ export function PreviewFrame({ children, close, className }: { children: ReactNo
         [...addedNodes, ...removedNodes].some(n => ["STYLE", "LINK"].includes(n.nodeName)))) sync();
     });
     observer.observe(document.head, { childList: true, subtree: true, characterData: true });
-    setTarget(doc.body);
     // Only local, read-only controls work in the preview.
     const prevent = (event: Event) => {
       const element = event.target as HTMLElement;
@@ -49,9 +56,9 @@ export function PreviewFrame({ children, close, className }: { children: ReactNo
       blocked.forEach(type => doc.removeEventListener(type, prevent, true));
       doc.removeEventListener("keydown", escape);
     };
-  }, [close]);
+  }, [close, target]);
   return <>
-    <iframe className={className ?? styles.frame} ref={ref} title="Səhifənin önbaxışı" />
+    <iframe className={className ?? styles.frame} ref={ref} srcDoc={PREVIEW_DOCUMENT} onLoad={attach} title="Səhifənin önbaxışı" />
     {target && createPortal(children, target)}
   </>;
 }

@@ -5,6 +5,8 @@ import { CustomSelect } from "@/components/custom-select";
 import type { useBusinessOptions } from "@/features/ownerships/use-business-options";
 import { usePlaces } from "./use-places";
 
+export const hasMetro = (city: string) => city === "1";
+
 export function CityMetroFields({ idPrefix, cities, city, metro, onCityChange, onMetroChange, className, cityRequired = false, autoOpenMetro = false, showCity = true, showMetro = true, compactLabels = false }: {
   idPrefix: string;
   cities: ReturnType<typeof useBusinessOptions>;
@@ -22,7 +24,7 @@ export function CityMetroFields({ idPrefix, cities, city, metro, onCityChange, o
   const [metroCleared, setMetroCleared] = useState(false);
   // The metro list opens by itself only after the visitor picks the city, never on a form that comes filled
   const [cityPicked, setCityPicked] = useState(false);
-  const isBaku = city === "1";
+  const isBaku = hasMetro(city);
   const subways = usePlaces("subways/1", isBaku && showMetro);
   const metroOptions = subways.data.map(({ id, title }) => ({ value: String(id), label: title }));
   return <>
@@ -32,7 +34,7 @@ export function CityMetroFields({ idPrefix, cities, city, metro, onCityChange, o
         onChange={next => {
           if (next === city) return;
           setCityPicked(true);
-          setMetroCleared(Boolean(metro) && next !== "1");
+          setMetroCleared(Boolean(metro) && !hasMetro(next));
           onCityChange(next);
         }} options={cities.options} disabled={cities.loading || Boolean(cities.error)}
         loading={cities.loading}/>

@@ -33,7 +33,7 @@ type Field = {
 
 const clean = (text: string) => text.trim().normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
   .replace(/ı/g, "i").replace(/ə/g, "e").replace(/[‘’]/g, "'");
-const slug = (label: string) => clean(label).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const slug = (label: string) => clean(label).replace(/\+/g, " plus ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const found = (value: string | undefined) => value ? [value] : [];
 const named = (text: string, choices: readonly (readonly [string, RegExp])[]) =>
   choices.filter(([, pattern]) => pattern.test(text)).map(([label]) => label);
@@ -129,10 +129,11 @@ const delivery: Field = {
 const phoneBrand = brand(41);
 const phoneModel: Field = {
   id: "el_model", label: "Model", native: 13,
-  read: ({ title, phoneBrand }) => found(phoneModelName(title) ?? (phoneBrand && cataloguePhoneModel(phoneBrand, title))),
+  read: ({ title, phoneBrand }) => found((phoneBrand && cataloguePhoneModel(phoneBrand, title)) || phoneModelName(title)),
   readNative: (text, { phoneBrand }) => {
     const model = clean(text);
-    if (phoneBrand && cataloguePhoneModel(phoneBrand, model)) return [phoneModelName(model) ?? text];
+    const known = phoneBrand && cataloguePhoneModel(phoneBrand, model);
+    if (known) return [known];
     const prefix = phoneBrand === "Apple" ? "iphone" : phoneBrand === "Samsung" ? "galaxy" : phoneBrand === "Xiaomi" ? "redmi" : undefined;
     return found(phoneModelName(model) ?? (prefix && phoneModelName(`${prefix} ${model}`)) ?? text);
   },

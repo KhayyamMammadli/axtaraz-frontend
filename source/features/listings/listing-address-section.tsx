@@ -2,7 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { ChevronDown, MapPin } from "lucide-react";
 import type { useBusinessOptions } from "@/features/ownerships/use-business-options";
 import { AddressPicker } from "./address-picker";
-import { CityMetroFields } from "./city-metro-fields";
+import { CityMetroFields, hasMetro } from "./city-metro-fields";
 import type { EditorDraft } from "./listing-editor-draft";
 import { PropertyLocationFields } from "./property-location-fields";
 import { changeListingCity, type propertyLocationEditor } from "./property-location-editor";
@@ -29,6 +29,14 @@ export function ListingAddressSection({ cities, draft, setDraft, placement, comp
   const city = cities.options.find(item => item.value === data.city)?.label;
   const mapQuery = [street, placement?.prefix?.replaceAll(" · ", ", "), city].filter(Boolean).join(", ");
   const showDetails = !compact || expanded;
+  const detailChoices = [
+    hasMetro(data.city) && "Metro",
+    !pending && placement?.districtOptions.length ? "Rayon" : "",
+    !pending && placement?.settlementOptions.length ? "Qəsəbə" : "",
+    !pending && placement?.landmarkOptions.length ? "Nişangah" : "",
+  ].filter(Boolean);
+  const hint = !showDetails && data.city && detailChoices.length
+    ? [...detailChoices, "Küçə"].join(" · ") : "";
 
   function updateAddress(value: string, nextStreet = street) {
     if (field?.max && value.length > field.max) {
@@ -64,7 +72,13 @@ export function ListingAddressSection({ cities, draft, setDraft, placement, comp
     <div className={styles.addressGrid}>
       <CityMetroFields {...cityFields} showMetro={false}/>
       {compact && <button type="button" className={styles.addressToggle} aria-expanded={expanded}
-        onClick={() => setExpanded(open => !open)}>Ətraflı ünvan <ChevronDown size={16}/></button>}
+        aria-describedby={hint ? "listing-address-hint" : undefined}
+        onClick={() => setExpanded(open => !open)}>
+        <span>Ətraflı ünvan
+          <small id="listing-address-hint" role="status" aria-atomic="true">{hint}</small>
+        </span>
+        <ChevronDown size={16} aria-hidden="true"/>
+      </button>}
       {showDetails && <>
         {placement && !pending ? <PropertyLocationFields location={placement} onChange={updateAddress} metro={metro}/> : metro}
         <label data-floating htmlFor="listing-address"><span>Küçə və bina {required && <em>*</em>}</span>

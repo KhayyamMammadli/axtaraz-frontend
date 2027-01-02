@@ -1,0 +1,19 @@
+{
+  "Amazfit": ["GTR 4", "GTS 4", "T-Rex 3", "Balance", "Bip 5", "Active", "Active 2", "Active Edge", "Active Max", "Balance 2", "Balance 2 XT", "Bip 6", "GTR 2 Sport Edition", "GTR 3 Pro", "GTR 4 new generation", "GTS 2", "GTS 4 mini", "Pop 3R", "Pop 3S"],
+  "Apple": ["Watch Series 11", "Watch Series 10", "Watch Series 9", "Watch Series 8", "Watch Series 7", "Watch Series 6", "Watch Series 5", "Watch Series 4", "Watch Series 3", "Watch Ultra 3", "Watch Ultra 2", "Watch Ultra", "Watch SE 3", "Watch SE 2", "Watch SE", "Watch Series 12", "Watch Ultra 4"],
+  "CMF": ["Nothing Watch 3 Pro", "Nothing Watch Pro 2", "Smart Watch CMF Watch Pro", "Watch 3 Pro", "Watch Pro"],
+  "Canyon": ["Badian", "Chatter", "Joyce", "Lollypop", "Lollypop SW-63", "Maveric"],
+  "Colmi": ["C8 Max", "C81", "P28 Plus", "V72", "i11", "i28 Ultra"],
+  "Garmin": ["Fenix 8", "Forerunner 965", "Venu 3", "CIRQA", "Epix Pro Gen 2", "Forerunner", "Forerunner 170", "Forerunner 170 Music", "Forerunner 570", "Forerunner 70", "Forerunner 970", "Instinct Crossover", "MARQ", "Venu 4", "Vivoactive 5"],
+  "Google": ["Pixel Watch 4", "Pixel Watch 3", "Pixel Watch 2", "Pixel Watch", "Fitbit Air", "Fitbit Edge"],
+  "HOCO": ["Y45", "E112", "Y100", "Y106", "Y107", "Y108", "Y12 Ultra", "Y17", "Y25", "Y28", "Y3", "Y36", "Y41", "Y42", "Y42 Ultra", "Y43", "Y44", "Y46", "Y5", "Y7", "Y8"],
+  "Haylou": ["Iron N1", "RS4 Max", "RS4 Plus", "Solar Lite", "Solar Neo", "Watch 2 Pro", "Watch 4"],
+  "Honor": ["Watch GS 3", "Watch 4", "Watch 5", "Choice 2i", "Choice Watch 2 Epic", "Choice Watch 2 Pro", "Choice Watch 2i", "Choice Watch 6i", "Watch 6i", "Watch X5 Play", "Watch X5i"],
+  "Huawei": ["Watch GT 6", "Watch GT 5 Pro", "Watch GT 5", "Watch GT 4", "Watch GT 3", "Watch Fit 4", "Watch Fit 3", "Watch Buds", "Watch Fit 4 Pro", "Watch Fit 5", "Watch Fit 5 Pro", "Watch GT 6 Pro", "Watch GT7 Pro", "Watch Kids X1", "Watch Ultimate"],
+  "Kieslect": ["AI Elite2", "Calling Watch KS Pro", "KS", "KS Pro", "Lady Calling Watch Lora 2", "Lady Watch Elfin", "Lora 2", "Умные часы детские"],
+  "Kospet": ["M2", "Tank M2", "Tank S1"],
+  "Mibro": ["C3", "C4", "GS Active", "GS Explorer S", "GS Pro 2", "Lite 3", "T2", "Watch C3", "Watch T2"],
+  "OnePlus": ["Watch 3"],
+  "Samsung": ["Galaxy Watch8 Classic", "Galaxy Watch8", "Galaxy Watch Ultra", "Galaxy Watch7", "Galaxy Watch6 Classic", "Galaxy Watch6", "Galaxy Watch5 Pro", "Galaxy Watch5", "Galaxy Watch4 Classic", "Galaxy Watch4", "Galaxy Watch3", "Galaxy Watch Active2", "Galaxy Watch", "Galaxy Watch Ultra2"],
+  "Xiaomi": ["Watch S4", "Watch S3", "Watch S1", "Redmi Watch 5", "Redmi Watch 5 Lite", "Redmi Watch 4", "Redmi Watch 3", "11 Active", "Haylou RS4 Plus", "Redmi Watch 5 Active", "Redmi Watch 6", "Redmi Watch 6 Active", "Watch 2", "Watch S5"]
+}

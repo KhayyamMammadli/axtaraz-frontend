@@ -1,7 +1,7 @@
 import type { ListingFieldOption } from "./edit-api";
 import { binaryValue } from "./editor-attributes";
 
-export type DeliveryChoice = { city: boolean; regions: boolean; fee?: "free" | "paid" };
+export type DeliveryChoice = { city: boolean; regions: boolean; fee?: "free" | "paid"; amount?: string };
 export const feeLabels = { paid: "Ödənişli", free: "Ödənişsiz" };
 
 export function areaLabel({ city, regions }: DeliveryChoice) {
@@ -25,9 +25,16 @@ type Schema = NonNullable<ReturnType<typeof deliverySchema>>;
 
 // Where the API lacks a field, use a human-readable line like the existing topic suffix.
 // Never post a made-up option index or use "pickup" to mean city delivery.
-const suffix = /\nÇatdırılma: (Şəhərdaxili və bölgələrə|Şəhərdaxili|Bölgələrə)(?: · (Ödənişli|Ödənişsiz))?$/u;
+const suffix = /\nÇatdırılma: (Şəhərdaxili və bölgələrə|Şəhərdaxili|Bölgələrə)(?: · (Ödənişli|Ödənişsiz)(?: \((\d{1,7}(?:,\d{1,2})?) ₼\))?)?$/u;
 export function deliveryLine(text: unknown) {
   return typeof text === "string" ? text.match(suffix)?.[0] ?? "" : "";
+}
+
+// Keep the option index for search. The optional price travels with the existing delivery line.
+export function deliveryAmount(raw?: string) {
+  if (!raw || !/^\d{1,7}(?:[.,]\d{1,2})?$/.test(raw)) return;
+  const amount = Number(raw.replace(",", "."));
+  if (amount > 0) return amount.toFixed(Number.isInteger(amount) ? 0 : 2).replace(".", ",");
 }
 
 export function writeDelivery(schema: Schema, choice: DeliveryChoice) {
@@ -37,8 +44,9 @@ export function writeDelivery(schema: Schema, choice: DeliveryChoice) {
   if (schema.toggle) answers[schema.toggle] = area ? "1" : "0";
   if (schema.method) answers[schema.method] = choice.regions ? "regions" : "";
   if (schema.fee) answers[schema.fee] = fee || "";
-  const note = area && (choice.city || !schema.method || (fee && !schema.fee))
-    ? "\nÇatdırılma: " + area + (fee && !schema.fee ? " · " + feeLabels[fee] : "") : "";
+  const amount = fee === "paid" && deliveryAmount(choice.amount);
+  const details = amount ? " · Ödənişli (" + amount + " ₼)" : fee && !schema.fee ? " · " + feeLabels[fee] : "";
+  const note = area && (choice.city || !schema.method || details) ? "\nÇatdırılma: " + area + details : "";
   return { answers, note };
 }
 
@@ -54,7 +62,28 @@ export function readDelivery(schema: Schema, fields: Record<number, string>, not
     fee: flag === "0" ? undefined : fee === "paid" || fee === "Ödənişli" ? "paid" :
       fee === "free" || fee === "Pulsuz" || fee === "Ödənişsiz" ? "free" : undefined,
   };
+  if (choice.fee === "paid" && match?.[2] === "Ödənişli" && match[3]) choice.amount = match[3];
   const legacy = !areaLabel(choice) && (flag === "1" || !!choice.fee ? "Var" :
     method === "pickup" || method === "Ünvandan götürmə" ? "Alıcı götürür" : "");
   return { choice, legacy: legacy || "" };
+}
+
+// The buyer and seller preview share the same fee row. Leave the searchable source text intact.
+export function deliveryDetails(description = "", specs: { label: string; value: string }[] = []) {
+  const body = description.replace(/\nMövzu: [^\n]+$/u, "");
+  const match = body.match(suffix);
+  const amount = match?.[2] === "Ödənişli" && deliveryAmount(match[3]);
+  if (!match || !amount || specs.some(item =>
+    (item.label === "Çatdırılma" && item.value === "Yoxdur") ||
+    (item.label === "Çatdırılma haqqı" && item.value !== "Ödənişli")
+  )) return { description, specs };
+  const rows = specs.filter(row => row.label !== "Çatdırılma haqqı");
+  function set(label: string, value: string) {
+    const index = rows.findIndex(row => row.label === label);
+    if (index === -1) rows.push({ label, value });
+    else rows[index] = { label, value };
+  }
+  set("Çatdırılma", amount + " ₼");
+  set("Təhvil üsulu", match[1]);
+  return { description: body.slice(0, -match[0].length) + description.slice(body.length), specs: rows };
 }

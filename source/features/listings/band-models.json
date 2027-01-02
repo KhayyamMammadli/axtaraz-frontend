@@ -1,0 +1,9 @@
+{
+  "Amazfit": ["Band 7", "Band 5"],
+  "Fitbit": ["Charge 6", "Charge 5", "Inspire 3", "Luxe"],
+  "Garmin": ["Vivosmart 5", "Vivosmart 4", "Vivofit Jr 3"],
+  "Honor": ["Band 9", "Band 7", "Band 6"],
+  "Huawei": ["Band 10", "Band 9", "Band 8", "Band 7", "Band 6", "Band 11", "Band 11 Pro"],
+  "Samsung": ["Galaxy Fit3", "Galaxy Fit2", "Galaxy Fit", "Galaxy Fit4"],
+  "Xiaomi": ["Smart Band 10", "Smart Band 9 Pro", "Smart Band 9", "Smart Band 8 Pro", "Smart Band 8", "Smart Band 7", "Mi Band 6", "Mi Band 5", "Mi Band 4", "Band 10", "Smart Band 10 Pro", "Smart Band 11", "Smart Band 9 Active", "smart band 8 active", "Redmi Smart Band 2"]
+}

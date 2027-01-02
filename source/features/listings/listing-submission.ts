@@ -1,3 +1,4 @@
+import { formatPrice } from "./listing-price";
 import type { Promotion, PromotionDays } from "./promotion-tariffs";
 import { serviceTime } from "./service-time";
 import type { Coordinates } from "./address-picker";
@@ -145,7 +146,7 @@ export function lostRewardLabel(enabled: unknown, value: unknown) {
   if (enabled !== true) return "";
   const amount = Number(value);
   if (typeof value !== "boolean" && Number.isFinite(amount) && amount > 0) {
-    return new Intl.NumberFormat("az-AZ", { maximumFractionDigits: 2 }).format(amount) + " ₼ mükafat";
+    return formatPrice(amount) + " mükafat";
   }
   return "Mükafat var";
 }

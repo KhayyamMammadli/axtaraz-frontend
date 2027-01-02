@@ -53,12 +53,19 @@ export function checkedQuote(quote: PaymentQuote, expected: string | PaymentRequ
       !quote.service_title || !quote.item_title || !Number.isSafeInteger(quote.days) || quote.days < 0) {
     throw new Error("Ödəniş məlumatları natamamdır. Seçimi yenidən yoxlayın.");
   }
+  const plan = quote.promotion_plan;
+  if (plan && (!plan.active || typeof plan.active !== "object" ||
+      ![plan.price, plan.saving, plan.included, plan.extra, plan.bonus, plan.vip_seconds].every(n => Number.isSafeInteger(n) && n >= 0)
+      || plan.price - plan.saving !== quote.amount + (quote.ad_credit?.debit ?? 0))) {
+    throw new Error("Reklamın müddətini və məbləğini yenidən yoxlayın.");
+  }
   const remainingDays = Number.isSafeInteger(quote.remaining_days) && quote.remaining_days! >= 0 ? quote.remaining_days : undefined;
   // Package switches can use different carry-over rules. Sum only confirmed listing extensions.
   const totalDays = quote.purpose === "announcement_service" && quote.extends === true && !quote.purchase_blocked
     && remainingDays != null && quote.current_ends_at && quote.ends_at
     && Number.isSafeInteger(remainingDays + quote.days) ? remainingDays + quote.days : undefined;
   return {
+    plan,
     credit: purpose === "announcement_service" ? checkedCredit(quote.ad_credit, quote.amount, quote.amount_azn) : undefined,
     itemTitle: quote.item_title, serviceTitle: quote.service_title, days: quote.days,
     amountAzn: quote.amount_azn, notice: quote.notice, startsAt: quote.starts_at,

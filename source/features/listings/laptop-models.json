@@ -1,0 +1,22 @@
+{
+  "Acer": ["Aspire 5", "Nitro 5", "Swift 3", "Aspire 3", "Aspire Lite", "Extensa", "Extensa 15", "Nitro Lite", "Nitro V15", "Nitro V16", "Nitro V17", "Predator Helios Neo 16", "Predator Helios Neo 18", "Predator Triton 300 SE", "Swift Air 14", "TravelMate P2"],
+  "Apple Macbook": ["MacBook Air M1", "MacBook Air M2", "MacBook Air M3", "MacBook Air M4", "MacBook Pro 13", "MacBook Pro 14", "MacBook Pro 16", "MacBook Air 13", "MacBook Air 15", "MacBook Neo", "MacBook Pro"],
+  "Asus": ["VivoBook 15", "Zenbook 14", "TUF Gaming F15", "ROG Strix G16", "ExpertBook B1", "ExpertBook B5", "ExpertBook P1", "ExpertBook P3", "ExpertBook P5", "ProArt", "ROG Strix G18", "ROG Zephyrus G14", "TUF Gaming 16", "TUF Gaming A15", "TUF Gaming A16", "TUF Gaming F16", "TUF Gaming F17", "V16", "VivoBook 14", "VivoBook 17", "VivoBook Go 15", "VivoBook S16", "Vivobook", "Vivobook 16", "Vivobook Pro 14", "Vivobook Pro 16", "Vivobook S15", "Zenbook Duo", "Zenbook S16"],
+  "Casper": ["Excalibur G770", "Nirvana C350"],
+  "Chuwi": ["HeroBook Pro", "CoreBook X"],
+  "Dell": ["Inspiron 15", "Latitude 5420", "XPS 13", "XPS 15", "15", "Alienware 15", "Alienware 16 Aurora", "Latitude", "Pro 15", "Pro 15 Essential", "Pro 16 Plus", "Vostro 3520"],
+  "Fujitsu-Siemens": ["Amilo Li 1705", "Amilo Pi 2515"],
+  "HP": ["EliteBook 840", "ProBook 450", "Pavilion 15", "Victus 15", "14", "15", "17", "240", "250", "250R", "250R G9", "EliteBook 6", "EliteBook 660", "EliteBook 8", "EliteBook 860", "Envy 14", "Envy x360 13", "Omen", "Omen 16", "OmniBook 3", "OmniBook 5", "OmniBook 7", "OmniBook 7 Flip", "OmniBook Flip", "OmniBook X", "OmniBook X 16", "OmniBook X Flip", "Pavilion 14", "Pavilion x360 14", "ProBook 4", "ProBook 440", "ProBook 450 G9", "ProBook 460", "Victus", "Victus 16"],
+  "Hasee": ["Z7", "Z8"],
+  "Honor": ["MagicBook 15", "MagicBook X16"],
+  "Huawei": ["MateBook D 15", "MateBook D 16", "MateBook 14"],
+  "LG": ["Gram 14", "Gram 16"],
+  "Lapp": ["Duobook", "Litebook A", "Litebook B"],
+  "Lenovo": ["ThinkPad X1 Carbon", "ThinkPad T14", "IdeaPad 3", "Legion 5", "IdeaPad", "IdeaPad 1", "IdeaPad 5", "IdeaPad Pro 5", "IdeaPad Slim 3", "IdeaPad Slim 3 15IRH10", "IdeaPad Slim 5", "LOQ", "LOQ 15", "Legion Pro 5", "ThinkBook 14", "ThinkBook 14x", "ThinkBook 16", "ThinkPad E14", "ThinkPad E16", "ThinkPad L13", "ThinkPad L14", "ThinkPad T16", "ThinkPad X13", "ThinkPad X9", "V14 G5 IRL", "V15", "V15 G5", "V15 G6", "V15 G7", "Yoga 7", "Yoga 9", "Yoga Slim 7"],
+  "MSI": ["Katana 15", "Thin GF63", "Cyborg 15", "Crosshair", "Cyborg 15 Max", "Stealth 16", "Stealth 18", "Summit E13", "Thin 15", "Vector 16"],
+  "Microsoft Surface": ["Surface Laptop 5", "Surface Laptop 6", "Surface Book 3"],
+  "Nexus": ["Sensus V4400"],
+  "Samsung": ["Galaxy Book4", "Galaxy Book3", "Galaxy Book6"],
+  "Sony": ["VAIO Pro 13", "VAIO Fit 15"],
+  "Toshiba": ["Satellite C660", "Satellite L755"]
+}

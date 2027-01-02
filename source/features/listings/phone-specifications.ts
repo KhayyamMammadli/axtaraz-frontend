@@ -1,4 +1,5 @@
 import { normalizeCatalogText } from "@/features/search/catalog-option-matching";
+import suggestions from "./phone-models.json";
 import type { ListingFieldOption } from "./edit-api";
 
 // Factory specifications only. Leave regional, storage and condition-dependent facts to the seller.
@@ -117,11 +118,39 @@ function byBrand(brand: string) {
   return Object.hasOwn(models, key) ? models[key] : undefined;
 }
 
+// Only these models have checked factory specifications.
 export function phoneModels(brand: string) {
   const names = Object.keys(byBrand(brand) ?? {});
   // JS enumerates integer keys first, in ascending order. Show newer numeric models first.
   const numeric = names.filter(name => /^\d+$/.test(name));
   return [...numeric.reverse(), ...names.slice(numeric.length)];
+}
+
+// The name catalogue is wider than the verified specifications. Selecting
+// a name on its own must never guess a camera, network or screen value.
+const phoneKey = (name: string) => normalizeCatalogText(name).replace(/plus$/, "+").replace(/[^a-z0-9+]/g, "");
+const additional = new Map(Object.entries(suggestions).map(([brand, list]) => [normalizeCatalogText(brand), list]));
+const nameCatalogues = new Map<string, { labels: string[]; lookup: Map<string, string> }>();
+
+function phoneNames(brand: string) {
+  const text = normalizeCatalogText(brand);
+  const key = text === "apple" || text === "iphone" ? "apple iphone" : text;
+  const existing = nameCatalogues.get(key);
+  if (existing) return existing;
+  const extra = additional.get(key);
+  if (!extra) return;
+  const lookup = new Map<string, string>();
+  for (const label of [...phoneModels(brand), ...extra]) {
+    const id = phoneKey(label);
+    if (!lookup.has(id)) lookup.set(id, label);
+  }
+  const catalog = { labels: [...lookup.values()], lookup };
+  nameCatalogues.set(key, catalog);
+  return catalog;
+}
+
+export function suggestedPhones(brand: string) {
+  return phoneNames(brand)?.labels ?? [];
 }
 
 const attributes = [
@@ -150,12 +179,12 @@ const names = new Map(Object.values(models).map(group => [
 ]));
 
 export function cataloguePhoneModel(brand: string, title: string) {
-  const catalogue = byBrand(brand);
+  const catalogue = phoneNames(brand);
   if (!catalogue) return;
   const prefix = normalizeCatalogText(brand) + " ";
   const text = normalizeCatalogText(title).replace(/\s+(?:\d{1,2}\s*\/\s*)?\d{1,4}\s*(?:gb|tb)$/, "");
   const name = text.startsWith(prefix) ? text.slice(prefix.length) : text;
-  return names.get(catalogue)?.get(modelKey(name));
+  return catalogue.lookup.get(phoneKey(name));
 }
 
 function phoneSpecifications(brand: string, model: string) {

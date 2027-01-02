@@ -17,6 +17,24 @@ const upload = { traceId: "trace", normalizedPrice: "40", images: ["cover", "sec
 const preview = { photos: upload.images.map(url => ({ url })), cityLabel: "Bakı", stations: [{ id: 4, title: "Nizami" }],
   categoryLabel: "", contactPhone: "", accountName: "", videoValue };
 
+test("preview formats the price and separates the category path from the displayed category", () => {
+  const draft = initialEditorDraft([], undefined, "65");
+  const show = (price: string, categoryLabel: string) => {
+    draft.data.price = price;
+    return listingPreview(listingEditorValues(draft, "offer", []), { ...preview, categoryLabel });
+  };
+  const listing = show("1250", "Elektroika / Telefonlar");
+  assert.equal(listing.price, "1.250 ₼");
+  assert.equal(listing.category, "Telefonlar");
+  assert.deepEqual(listing.previewCategoryPath, ["Elektronika", "Telefonlar"]);
+  assert.equal(draft.data.price, "1250");
+  assert.equal(show("1250,50", "Telefonlar").price, "1.250,5 ₼");
+  assert.equal(show("1250.50", "Telefonlar").price, "1.250,5 ₼");
+  assert.equal(show("", "").price, "—");
+  assert.equal(show("0", "TV/Audio").category, "TV/Audio");
+  assert.equal(show("1", "A / B / C").category, "C");
+});
+
 test("recovery restores only user input without retaining a previous submission's metadata", () => {
   const draft = initialEditorDraft([], undefined, "31");
   draft.data.city = "1";

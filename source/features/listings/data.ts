@@ -59,6 +59,8 @@ export type Listing = {
   seller?: { id: number; name: string; image?: string; href: string; publicHref?: string; memberSince?: string; listingCount?: number; responseTime?: string };
   /** The business (ownership) the ad belongs to: its name is shown under the title of the list card */
   business?: { id: number; name: string; featured?: boolean; href?: string; brandUntil?: number };
+  /** Display-only path while editing, before the API provides breadcrumb links. */
+  previewCategoryPath?: string[];
   breadcrumb?: { id: number; title: string; slug?: string | null }[];
   /** Paid ad services from the panel "Service prices" (item_types): days and price in AZN of each offer */
   offers?: Partial<Record<OfferType, Offer[]>>;

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initialEditorDraft, listingEditorValues, listingPayload } from "./listing-editor-draft";
-import { phoneDefaults } from "./phone-specifications";
+import { phoneDefaults, phoneModels } from "./phone-specifications";
 import { modelSuggestions } from "./posting-models";
 import type { ListingFieldOption } from "./edit-api";
 
@@ -19,11 +19,13 @@ const fields = [
 ];
 const phone = { 41: "1", 13: "iPhone 13 Pro Max" };
 
-test("all suggested phones resolve by brand and exact model only", () => {
+test("all phones with factory data resolve by brand and exact model only", () => {
   for (const brand of brands) {
-    const models = modelSuggestions("65", brand);
+    const models = phoneModels(brand);
+    const options = modelSuggestions("65", brand);
     assert.ok(models.length);
     for (const model of models) {
+      assert.ok(options.includes(model));
       assert.ok(phoneDefaults("65", fields, { 41: brand, 13: model })?.defaults[267], model);
     }
   }

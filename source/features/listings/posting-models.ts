@@ -1,5 +1,6 @@
 import { normalizeCatalogText } from "@/features/search/catalog-option-matching";
-import { phoneModels } from "./phone-specifications";
+import { deviceModels } from "./electronics-catalog";
+import { suggestedPhones } from "./phone-specifications";
 
 // Suggestions, never a whitelist. A seller can always enter another model.
 const cars: Record<string, string[]> = {
@@ -11,8 +12,9 @@ const cars: Record<string, string[]> = {
   nissan: ["Altima","Sunny","Qashqai","X-Trail","Patrol","Juke","Leaf"],
   lada: ["2107","2106","Niva","Priora","Granta","Vesta"],
 };
-export function modelSuggestions(category: string, brand: string): string[] {
-  if (category === "65") return phoneModels(brand);
+export function modelSuggestions(category: string, brand: string, kind = ""): string[] {
+  if (category === "65") return suggestedPhones(brand);
+  if (category === "76" || category === "78") return deviceModels(category, brand, kind);
   if (category !== "57") return [];
   const key = normalizeCatalogText(brand).split(/[ -]/)[0];
   return Object.hasOwn(cars, key) ? cars[key] : [];

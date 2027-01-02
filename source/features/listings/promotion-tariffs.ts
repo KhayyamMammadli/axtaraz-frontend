@@ -16,13 +16,18 @@ export function promotionMoney(value: number) {
   return (Number.isInteger(value) ? String(value) : value.toFixed(2).replace(".", ",")) + " ₼";
 }
 
-export function promotionBenefit(service: Promotion, days: PromotionDays) {
+export function promotionBenefit(service: Promotion, days: PromotionDays, bonus = 0) {
   if (service === "bump") {
     const frequency = days === 1 ? "Hər 8 saatdan bir" : "Hər 8 saatdan bir · gündə 3 dəfə";
     return `Elanınız ana səhifənin «Son elanlar» bölməsində önə çəkilir. Axtarışda «Ən yenilər» seçiləndə də yuxarı qalxa bilər.\n${frequency} · cəmi ${days * 3} dəfə`;
   }
+  const extra = bonus === 1 || bonus === 2
+    ? " Hər " + (24 / bonus) + " saatdan bir irəli çəkilir · cəmi " + days * bonus + " dəfə." : "";
   if (service === "premium") {
-    return `Elanınız ${days} gün ana səhifədə «Premium» və «VIP» bölmələrində, uyğun axtarışlarda isə «VIP» bölməsində görünür.`;
+    return `Elanınız ${days} gün ana səhifədə «Premium» və «VIP» bölmələrində, uyğun axtarışlarda isə «VIP» bölməsində görünür.` + extra;
   }
-  return `Elanınız ${days} gün ana səhifədə və uyğun axtarışlarda «${promotionLabels[service]}» bölməsində görünür.`;
+  if (service === "urgent") {
+    return `Elanınız ${days} gün ana səhifədə və uyğun axtarışlarda «Təcili» bölməsində görünür. Avtomatik irəli çəkilmir.`;
+  }
+  return `Elanınız ${days} gün ana səhifədə və uyğun axtarışlarda «${promotionLabels[service]}» bölməsində görünür.` + extra;
 }

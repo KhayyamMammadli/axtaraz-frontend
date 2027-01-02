@@ -1,3 +1,4 @@
+import type { PromotionPlan } from "../payments/api";
 import { serviceOption, type usePromotionCatalog } from "./use-promotion-catalog";
 import { ArrowUp, Check, FileText } from "lucide-react";
 import { ListingLevelIcon } from "./listing-level-icon";
@@ -6,7 +7,8 @@ import type { useListingBusiness } from "../ownerships/use-listing-business";
 import styles from "./promotion.module.css";
 
 const options = ["regular", "bump", "urgent", "vip", "premium"] as const;
-export function PromotionPicker({ catalog, value, days, businessName, info, published = false, onChange }: {
+export function PromotionPicker({ plan: quote, catalog, value, days, businessName, info, published = false, onChange }: {
+  plan?: PromotionPlan | null;
   catalog: ReturnType<typeof usePromotionCatalog>;
   value?: Promotion;
   days: PromotionDays;
@@ -24,7 +26,7 @@ export function PromotionPicker({ catalog, value, days, businessName, info, publ
     : info.unknown ? "Paket təsdiqlənmədi. Standart qiymətlər göstərilir."
     : "Standart qiymətlər";
   return <fieldset className={styles.picker}>
-    <legend>Elanın görünürlüğü</legend>
+    <legend>Elanın görünüşü</legend>
     <div className={styles.context} role="status">
       {businessName && <strong>{businessName}</strong>}
       <span>{summary}</span>
@@ -44,17 +46,22 @@ export function PromotionPicker({ catalog, value, days, businessName, info, publ
         const selected = (value ?? "regular") === option;
         const rate = option === "regular" ? undefined : serviceOption(catalog.rows, option, days);
         const { base, price } = promotionPrice(rate?.amount ?? 0, discount);
+        const saving = selected && quote ? quote.saving : 0;
         return <label key={option} className={styles.option}>
           <input type="radio" name="promotion" disabled={option !== "regular" && !rate} value={option} checked={selected}
             onChange={() => onChange(option === "regular" ? undefined : option, days)}/>
           <span aria-hidden="true">{option === "regular" ? <FileText size={18}/> : option === "bump" ? <ArrowUp size={19}/> : <ListingLevelIcon level={option}/>}</span>
           <span className={styles.name}>{option === "regular" ? "Adi elan" : promotionLabels[option]}</span>
           <strong>{option === "regular" ? "Ödənişsiz" : loading || catalog.loading ? "…" : !rate ? "Aktiv deyil" : <>
-            {discount > 0 && <del>{promotionMoney(base)}</del>}
-            {promotionMoney(price)}
+            {(discount > 0 || saving > 0) && <del>{promotionMoney(base)}</del>}
+            {promotionMoney(saving && quote ? (quote.price - saving) / 100 : price)}
           </>}</strong>
           <i aria-hidden="true">{selected && <Check size={12} strokeWidth={3}/>}</i>
-          {option !== "regular" && <small className={styles.benefit}>{promotionBenefit(option, days)}</small>}
+          {option !== "regular" && (!published || selected) && <small className={styles.benefit}>
+            {option === "bump" && quote?.included
+              ? `Elanınız «Son elanlar»da və «Ən yenilər» üzrə axtarışda önə çəkilir. ${quote.included} dəfə artıq xidmətə daxildir. Yalnız ${quote.extra} əlavə irəlilətməyə görə ödəyirsiniz.`
+              : promotionBenefit(option, days, catalog.rows.find(row => row.type === option)?.bonus_per_day ?? 0)}
+          </small>}
         </label>;
       })}
     </div>

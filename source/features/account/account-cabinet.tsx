@@ -64,6 +64,13 @@ export function AccountCabinet(props: CabinetProps) {
   }}/>;
 }
 
+function centerCurrentTab(nav: HTMLElement | null) {
+  const active = nav?.querySelector<HTMLElement>('[aria-current="page"], [aria-pressed="true"]');
+  if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return;
+  const navBox = nav.getBoundingClientRect(), box = active.getBoundingClientRect();
+  nav.scrollLeft += box.left - navBox.left - (navBox.width - box.width) / 2;
+}
+
 function CustomerCabinet({section,initialCustomer,listingUpdated,listingCreated,onDelete}:CabinetProps & {onDelete:(password:string)=>Promise<void>}) {
   const customer=initialCustomer;
   const [crop, setCrop] = useState<File>();
@@ -97,12 +104,9 @@ function CustomerCabinet({section,initialCustomer,listingUpdated,listingCreated,
   const [listView, setListView] = useState(false);
   const router = useRouter();
   const tabsNav = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const nav = tabsNav.current, active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return;
-    const navBox = nav.getBoundingClientRect(), box = active.getBoundingClientRect();
-    nav.scrollLeft += box.left - navBox.left - (navBox.width - box.width) / 2;
-  }, [section]);
+  const statusNav = useRef<HTMLDivElement>(null);
+  useEffect(() => centerCurrentTab(tabsNav.current), [section]);
+  useEffect(() => centerCurrentTab(statusNav.current), [section, status, counts]);
   const deleteDialog = useRef<HTMLDialogElement>(null);
   const deleteCancel = useRef<HTMLButtonElement>(null);
   const editListing = (item: Listing) => router.push(`/ad/create?type=${item.adType || "offer"}&edit=${encodeURIComponent(item.id)}`);
@@ -111,9 +115,10 @@ function CustomerCabinet({section,initialCustomer,listingUpdated,listingCreated,
   const [promoting, setPromoting] = useState<Listing | null>(null);
   function moderation(item: Listing) {
     if (!["REEDIT", "CANCELLED"].includes(statuses[status].id)) return null;
-    return <p className={styles.moderation}>{item.inactive?.reason || <Link prefetch={false} href={`/ad/${item.slug}`}>Yoxlama təfərrüatları</Link>} <button type="button" onClick={() => editListing(item)}>Düzəliş et</button></p>;
+    return <p className={styles.moderation}>{item.inactive?.reason || <Link prefetch={false} href={`/ad/${item.slug}`}>Yoxlama təfərrüatları</Link>} {canEdit && <button type="button" onClick={() => editListing(item)}>Düzəliş et</button>}</p>;
   }
   const canPromote = statuses[status].id === "ACTIVE";
+  const canEdit = canPromote || statuses[status].id === "REEDIT";
   const [deletePending, setDeletePending] = useState(false);
   const deleteLock = useRef(false);
   const name = customer.full_name;
@@ -245,12 +250,12 @@ function CustomerCabinet({section,initialCustomer,listingUpdated,listingCreated,
       {section !== "profile" && <aside className={`${styles.profile} ${styles.desktopProfile}`} aria-label="Şəxsi məlumatlar">{profileContent}</aside>}
       <section className={`${styles.content} ${section !== "listings" ? styles.businessContent : ""}`} aria-label="Paylaşımlarım">
         <div className={styles.tabRow}><nav className={styles.tabs} aria-label="Kabinet bölmələri" ref={tabsNav}>{tabs.map(({ id, label, icon: Icon, tone }) => <Link prefetch={false} key={id} href={`/account/${id}`} className={`${section === id ? styles.activeTab : ""} ${tone === "statistics" ? styles.statisticsTab : tone === "costs" ? styles.costsTab : ""} ${id === "profile" && section !== "profile" ? styles.mobileProfileTab : ""}`} aria-current={section === id ? "page" : undefined}><Icon size={20}/>{label}</Link>)}</nav>{section !== "profile" && section !== "statistics" && section !== "costs" && <button className={styles.viewToggle} onClick={() => setListView(value => !value)} aria-label={listView ? "Kart görünüşü" : "Siyahı görünüşü"}>{listView ? <LayoutGrid size={19}/> : <List size={21}/>}</button>}</div>
-        {section === "listings" && <div className={styles.statuses} aria-label="Paylaşım statusu">{statuses.map(({ id, label, icon: Icon }, index) => <button key={label} className={status === index ? styles.activeStatus : ""} onClick={() => selectPage(index, 1)} aria-pressed={status === index}><Icon size={18}/>{label} <span>({counts[id] ?? 0})</span></button>)}</div>}
+        {section === "listings" && <div ref={statusNav} className={styles.statuses} aria-label="Paylaşım statusu">{statuses.map(({ id, label, icon: Icon }, index) => <button key={label} className={status === index ? styles.activeStatus : ""} onClick={() => selectPage(index, 1)} aria-pressed={status === index}><Icon size={18}/>{label} <span>({counts[id] ?? 0})</span></button>)}</div>}
         {section === "listings" && <PromotionReminders owner={customer.id}
           active={canPromote && !loading && !loadError ? items : []} onPaid={() => setAttempt(value => value + 1)}/>}
         {section === "profile" ? (<section className={`${styles.profile} ${styles.profileTab}`} aria-label="Şəxsi məlumatlar">
         {profileContent}
-      </section>) : section === "statistics" ? <AccountStatistics/> : section === "costs" ? <AccountCosts/> : section === "businesses" ? <AccountBusinesses listView={listView}/> : section === "posts" ? <AccountPosts listView={listView}/> : section === "listings" && loading ? <LoadingSpinner label="Elanlar yüklənir" size="page"/> : section === "listings" && loadError ? <p role="alert" style={{padding:24}}>{loadError} <button type="button" onClick={()=>setAttempt(value=>value+1)}>Yenidən cəhd et</button></p> : section === "listings" && items.length ? (listView ? <div className={styles.tableWrap}><table className={styles.listingTable}><caption className="sr-only">Elanlarım</caption><thead><tr><th scope="col">Şəkil</th><th scope="col">Elan adı</th><th scope="col">Qiymət</th><th scope="col">Mağaza / istifadəçi</th><th scope="col">Tarix</th><th scope="col">Əməliyyat</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td><Link prefetch={false} href={`/ad/${item.slug}`} aria-label={item.title}><img className={styles.tableImage} src={item.image} alt={item.title} loading="lazy"/></Link></td><td><Link prefetch={false} className={styles.tableTitle} href={`/ad/${item.slug}`}>{item.title}</Link>{moderation(item)}</td><td className={styles.tablePrice}>{item.price}</td><td>{name}</td><td className={styles.tableDate}>{item.age}</td><td><div className={styles.tableActions}>{canPromote && <button type="button" className={styles.promoteAction} onClick={() => setPromoting(item)} aria-label={`${item.title} — reklam et`}><Rocket size={15}/><span>Reklam et</span></button>}<button type="button" onClick={() => editListing(item)} aria-label={`${item.title} — redaktə et`}><Pencil size={15}/><span>Redaktə et</span></button><button type="button" onClick={() => setDeleting(item)} aria-label={`${item.title} — sil`}><Trash2 size={15}/><span>Sil</span></button></div></td></tr>)}</tbody></table></div> : <div className={`listing-grid ${styles.grid}`}>{items.map(item => <div key={item.id} className={styles.cabinetCard}><ListingCard listing={item} onPromote={canPromote ? () => setPromoting(item) : undefined} onEdit={() => editListing(item)} onDelete={() => setDeleting(item)}/>{moderation(item)}</div>)}</div>) : <div className={styles.empty}><tab.icon size={36}/><h2>Hələ paylaşım yoxdur</h2><p>Bu bölmədəki paylaşımlarınız burada görünəcək.</p><Link prefetch={false} href={tab.create}><Plus size={16}/> Paylaşım yarat</Link></div>}
+      </section>) : section === "statistics" ? <AccountStatistics/> : section === "costs" ? <AccountCosts/> : section === "businesses" ? <AccountBusinesses listView={listView}/> : section === "posts" ? <AccountPosts listView={listView}/> : section === "listings" && loading ? <LoadingSpinner label="Elanlar yüklənir" size="page"/> : section === "listings" && loadError ? <p role="alert" style={{padding:24}}>{loadError} <button type="button" onClick={()=>setAttempt(value=>value+1)}>Yenidən cəhd et</button></p> : section === "listings" && items.length ? (listView ? <div className={styles.tableWrap}><table className={styles.listingTable}><caption className="sr-only">Elanlarım</caption><thead><tr><th scope="col">Şəkil</th><th scope="col">Elan adı</th><th scope="col">Qiymət</th><th scope="col">Mağaza / istifadəçi</th><th scope="col">Tarix</th><th scope="col">Əməliyyat</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td><Link prefetch={false} href={`/ad/${item.slug}`} aria-label={item.title}><img className={styles.tableImage} src={item.image} alt={item.title} loading="lazy"/></Link></td><td><Link prefetch={false} className={styles.tableTitle} href={`/ad/${item.slug}`}>{item.title}</Link>{moderation(item)}</td><td className={styles.tablePrice}>{item.price}</td><td>{name}</td><td className={styles.tableDate}>{item.age}</td><td><div className={styles.tableActions}>{canPromote && <button type="button" className={styles.promoteAction} onClick={() => setPromoting(item)} aria-label={`${item.title} — reklam et`}><Rocket size={15}/><span>Reklam et</span></button>}{canEdit && <button type="button" onClick={() => editListing(item)} aria-label={`${item.title} — redaktə et`}><Pencil size={15}/><span>Redaktə et</span></button>}<button type="button" onClick={() => setDeleting(item)} aria-label={`${item.title} — sil`}><Trash2 size={15}/><span>Sil</span></button></div></td></tr>)}</tbody></table></div> : <div className={`listing-grid ${styles.grid}`}>{items.map(item => <div key={item.id} className={styles.cabinetCard}><ListingCard listing={item} onPromote={canPromote ? () => setPromoting(item) : undefined} onEdit={canEdit ? () => editListing(item) : undefined} onDelete={() => setDeleting(item)}/>{moderation(item)}</div>)}</div>) : <div className={styles.empty}><tab.icon size={36}/><h2>Hələ paylaşım yoxdur</h2><p>Bu bölmədəki paylaşımlarınız burada görünəcək.</p><Link prefetch={false} href={tab.create}><Plus size={16}/> Paylaşım yarat</Link></div>}
         {section==="listings"&&!loading&&!loadError&&lastPage>1&&<nav aria-label="Elan səhifələri" style={{display:"flex",justifyContent:"center",gap:14,padding:20}}><button type="button" disabled={page<=1} onClick={()=>selectPage(status, page - 1)}>Əvvəlki</button><span>{page} / {lastPage}</span><button type="button" disabled={page>=lastPage} onClick={()=>selectPage(status, page + 1)}>Növbəti</button></nav>}
       </section>
     </div>

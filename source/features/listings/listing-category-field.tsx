@@ -107,7 +107,8 @@ export function ListingCategoryField({ option, values, onChange, onScheduleChang
     const reference = modelResolution && !option.required ? modelResolution : undefined;
     const title = reference && !selected ? "Qətnamə (model üzrə)" : option.title;
     const options = option.options.filter(item => !item.disabled || item.index === selected)
-      .map(item => ({ value: item.index, label: option.id === 154 && item.index === "free" ? "Ödənişsiz" : key === "salary_period" ? salaryLabel(item.value) ?? item.value : item.value }));
+      .map(item => ({ value: item.index, label: data.category === "65" && option.id === 41 && item.value === "Xiaomi"
+        ? "Xiaomi (Redmi, POCO)" : option.id === 154 && item.index === "free" ? "Ödənişsiz" : key === "salary_period" ? salaryLabel(item.value) ?? item.value : item.value }));
     if (reference) options.unshift({ value: "", label: reference });
     return <div data-floating>
       <label htmlFor={id}>{title} {mark}</label>

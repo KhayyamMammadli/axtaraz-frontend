@@ -2,6 +2,7 @@
 // and by the browser (search results loaded straight from api.axtar.az, features/search/browser-results.tsx).
 import { readServiceSlots } from "@/features/search/service-slots";
 import { serviceWindows, type BrandingTerm } from "./listing-services";
+import { formatPrice } from "./listing-price";
 import { listingPriceAmount, salaryAmount, salaryFields, salaryPeriod, rewardFields, type ExtraFacts } from "./listing-facts";
 import { lostRewardLabel } from "./listing-submission";
 import { normalizeCatalogTitle } from "./catalog-title";
@@ -76,12 +77,7 @@ export function discountFields(row: DiscountEvidence, price: unknown, category: 
   return { ...datesAndRate, oldPrice: formatPrice(reference), savings: formatPrice(saved) };
 }
 
-export function formatPrice(value: number | string) {
-  if (typeof value === "string" && !value.trim()) return "";
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return String(value);
-  return `${new Intl.NumberFormat("az-AZ", { maximumFractionDigits: 2 }).format(amount)} ₼`;
-}
+export { formatPrice };
 
 export function formatAge(value?: string) {
   if (!value) return "";

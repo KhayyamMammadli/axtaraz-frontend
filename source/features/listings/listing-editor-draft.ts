@@ -1,3 +1,4 @@
+import { normalizeCatalogTitle } from "./catalog-title";
 import { attributeOptions, attributeProblem } from "./attribute-options";
 import { attributeId } from "./form-attributes";
 import { attributeValue } from "./description-attributes";
@@ -9,7 +10,7 @@ import { handoverChoice, relevantFields } from "./posting-fields";
 import { isPromotion, isPromotionDays } from "./promotion-tariffs";
 import { postingTopic, readPostingTopic, topicLine } from "./catalog-additions";
 import { binaryAttribute, binaryValue, numericAttribute } from "./editor-attributes";
-import { editorDefaults, editorKey, editorSelectedIndex, salaryPreview, scheduleValue, supportedEditorFields } from "./listing-editor-fields";
+import { editorDefaults, editorKey, editorSelectedIndex, previewPrice, salaryPreview, scheduleValue, supportedEditorFields } from "./listing-editor-fields";
 import { salaryLabel } from "./listing-facts";
 import { isJobCategory } from "@/features/search/price-range";
 import { getPropertyFilterFields, RENT_PERIOD_FIELD } from "@/features/search/property-filter-fields";
@@ -220,6 +221,7 @@ export function listingPreview(editor: ListingEditorValues, {
   selectedStore?: { id: number; title: string };
   salaryNegotiable?: boolean;
 }): Listing {
+  const previewCategoryPath = normalizeCatalogTitle(categoryLabel).split(/\s+\/\s+/).map(part => part.trim()).filter(Boolean);
   const { draft, variant, listingTitle, validPlate, mobileNumber, editorFieldOptions, valueForField,
     periodLabel, isLost, callField } = editor;
   const { data, rewardEnabled, subway, fieldValues, coordinates } = draft;
@@ -230,8 +232,8 @@ export function listingPreview(editor: ListingEditorValues, {
     id: "0", slug: "draft", title: listingTitle || "Elanın adı", adType: variant,
     price: isLost ? lostRewardLabel(rewardEnabled, data.reward)
       : isJobCategory(data.category) ? salaryPreview(data.price, periodLabel, salaryNegotiable === true)
-      : data.price ? data.price + " ₼" : "—",
-    rewardEnabled: isLost && rewardEnabled, category: categoryLabel, age: "",
+      : previewPrice(data.price),
+    rewardEnabled: isLost && rewardEnabled, category: previewCategoryPath.at(-1) ?? "", previewCategoryPath, age: "",
     location: cityLabel,
     subway: data.city === "1" ? stations.find(item => String(item.id) === subway)?.title : undefined,
     callSchedule: callField ? scheduleValue(fieldValues[callField.id] ?? "") : undefined,

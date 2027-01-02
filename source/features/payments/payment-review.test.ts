@@ -202,3 +202,12 @@ test("an ad quote and its receipt must reference the same listing, service and a
     assert.throws(() => checkTransaction({...start.transaction, ...mismatch}, start));
   }
 });
+
+test("a VIP upgrade only accepts the net amount after service credit and ad balance", () => {
+  const plan = { active: { vip: "2027-01-09T10:00:00+04:00" }, price: 664, saving: 166,
+    included: 0, extra: 0, queued: false, vip_seconds: 0, bonus: 14 };
+  const upgrade = { ...quote, promotion_plan: plan, amount: 330, amount_azn: "3.30",
+    ad_credit: { tariff: 800, discount: 302, before: 168, debit: 168, remaining: 0 } };
+  assert.equal(checkedQuote(upgrade, target).plan?.saving, 166);
+  assert.throws(() => checkedQuote({ ...upgrade, promotion_plan: { ...plan, saving: 167 } }, target));
+});

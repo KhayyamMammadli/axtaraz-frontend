@@ -63,7 +63,7 @@ const layouts = new Map<string, Layout>([
     { title: "Kompüterin növü və sistemi", ids: [336, 335, 170] },
     memory, computer,
   ] }],
-  ["78", { steps: [[66], [35]], groups: [
+  ["78", { first: [67], steps: [[66], [35], [67]], groups: [
     { title: "Yaddaş və şəbəkə", ids: [52, 159, 337, 44] },
     screen,
     { title: "Sistem, port və batareya", ids: [338, 269, 266, 265] },

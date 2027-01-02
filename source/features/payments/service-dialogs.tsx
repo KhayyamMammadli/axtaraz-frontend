@@ -36,9 +36,9 @@ export function PromoteListingDialog({ listing, onClose, onPaid, preferred, pref
   return <PaymentFlow request={request} onClose={onClose} onPaid={onPaid} selection={{
     title: "Elanı reklam et",
     estimate, days,
-    contents: <>
+    contents: plan => <>
       <p className={styles.subject}>{listing.title}</p>
-      <PromotionPicker catalog={catalog} published value={type} days={days} businessName={businessName} info={info}
+      <PromotionPicker plan={plan} catalog={catalog} published value={type} days={days} businessName={businessName} info={info}
         onChange={(next, duration) => { if (next) setType(next); setDays(duration); }}/>
       {catalog.loading && <LoadingSpinner label="Xidmətlər yüklənir"/>}
     </>,

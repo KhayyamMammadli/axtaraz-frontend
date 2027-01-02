@@ -195,7 +195,7 @@ export function suggestedTitle(editor: ListingEditorValues, city: string) {
   } else {
     const brand = byTitle("Marka"), model = byTitle("Model");
     if (!brand || (!model && editor.fieldOptions.some(f => f.title === "Model"))) return "";
-    const name = normalizeCatalogText(model).startsWith(normalizeCatalogText(brand.split(" ").at(-1)!))
+    const name = (category === "65" && brand === "Digər") || normalizeCatalogText(model).startsWith(normalizeCatalogText(brand.split(" ").at(-1)!))
       ? model : [brand, model].filter(Boolean).join(" ");
     parts = [name, category === "65" ? read(43) : category === "57" ? read(20) : ""];
   }

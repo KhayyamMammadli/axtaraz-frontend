@@ -68,3 +68,11 @@ test("editor and checkout reject missing, conflicting or duplicate API tariffs",
   row.options[0].amount = 1000;
   assert.equal(serviceOption([row], "vip", 7), undefined);
 });
+
+test("only advertise the included cadence reported by the API", () => {
+  for (const days of promotionDays) {
+    assert.match(promotionBenefit("vip", days, 1), new RegExp("24 saatdan bir.*cəmi " + days + " dəfə"));
+    assert.match(promotionBenefit("premium", days, 2), new RegExp("12 saatdan bir.*cəmi " + 2 * days + " dəfə"));
+    assert.match(promotionBenefit("urgent", days), /Avtomatik irəli çəkilmir/);
+  }
+});
