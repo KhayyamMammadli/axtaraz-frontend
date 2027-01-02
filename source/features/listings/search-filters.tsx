@@ -134,7 +134,7 @@ export function ListingFilterBar({ resultCount = 0, facets: source = [], filters
     {editId && <SubscriptionEditor key={editId + target?.href} id={editId} target={target} search={subscription} pending={pending}/>}
     <SearchFilterBar key={results?.scope ?? currentQuery}
       renderResults={results ? sort => <div className="search-results"><HybridListings {...results} sort={sort}/></div> : undefined}
-      resultCount={resultCount} config={config} showDesktopCount={Boolean(filters.categoryId) && previewAvailable}
+      resultCount={resultCount} showResultCount={previewAvailable} config={config} showDesktopCount={Boolean(filters.categoryId) && previewAvailable}
       initialValues={initialValues} initialRanges={initialRanges} onApply={apply}
       priceFormParams={[...searchParams.entries()].filter(([key]) => key !== "price_from" && key !== "price_to")}
       getPreviewCount={previewAvailable ? getPreviewCount : undefined}/>

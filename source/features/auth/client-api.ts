@@ -10,6 +10,17 @@ export type AuthResult = {
   customer?: unknown;
 };
 
+const genericFailure = "Sorğu tamamlanmadı. Yenidən cəhd edin.";
+
+export function listingAuthFailure(error: unknown, registration: boolean) {
+  const action = registration ? "Qeydiyyat" : "Hesaba giriş";
+  if (error instanceof AuthError && error.message && error.message !== genericFailure) return error.message;
+  const reason = error instanceof AuthError && error.status === 403
+    ? "Bu səhifədə sorğuya icazə verilmədi."
+    : "Bağlantını yoxlayıb yenidən cəhd edin.";
+  return action + " tamamlanmadı. " + reason + " Elan göndərilməyib. Doldurduğunuz məlumatlar formadadır.";
+}
+
 export class AuthError extends Error {
   constructor(message: string, readonly status: number, readonly verificationRequired = false, readonly accountDeleted = false, readonly restoreUntil?: string, readonly retryAfter?: number, readonly registeredPhone = false) {
     super(message);
@@ -32,7 +43,7 @@ export async function postAuth(path: string, data?: object): Promise<AuthResult>
       : "";
     const deleted = payload?.accountDeleted === true;
     const seconds = Number(response.headers.get("Retry-After") ?? payload?.retryAfter ?? payload?.retry_after);
-    throw new AuthError(deleted ? payload.message : details || payload?.message || "Sorğu tamamlanmadı. Yenidən cəhd edin.", response.status, payload?.verificationRequired === true,
+    throw new AuthError(deleted ? payload.message : details || payload?.message || genericFailure, response.status, payload?.verificationRequired === true,
       payload?.accountDeleted === true, typeof payload?.restoreUntil === "string" ? payload.restoreUntil : undefined,
       Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined,
       path === "register" && isRegisteredPhone(response.status, payload));

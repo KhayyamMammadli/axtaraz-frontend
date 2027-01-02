@@ -164,7 +164,7 @@ export function SearchSuggestions({ id, query, categoryId, categoryTitle, search
   }, [loadedCatalog, categoryId, globalDirectory, hasQuery]);
   const preview = useListingCategoryScope()?.preview;
   const { text, type, locations, from, to } = useMemo(() => listingConstraints(word), [word]);
-  // A typed price is only taken out of the words (the api does the same), it does not hide the hints
+  // Global hints apply the same price bounds as the results. Scoped locations use the page directory.
   const constrained = locations.length > 0;
   const current = new URLSearchParams(searchHref("").split("?")[1]);
   const scoped = [...current.keys()].some(key => !["title", "category", "sort"].includes(key));
@@ -214,6 +214,7 @@ export function SearchSuggestions({ id, query, categoryId, categoryTitle, search
 
   const live = needsRemote && result?.word === word ? result.data : null;
   const pending = needsRemote && result?.word !== word;
+  const unavailable = needsRemote && result?.word === word && result.data === null;
   const categories = scoped && word ? [] : [...new Map([...(live?.categories ?? []), ...matchingCategories(catalog, word, categoryId)]
     .filter(item => item.id > 0).map(item => [item.id, item])).values()].slice(0, 6);
   const references = (live?.references ?? []).map(item => ({ title: item.title, href: searchHref(item.title) }));
@@ -230,11 +231,11 @@ export function SearchSuggestions({ id, query, categoryId, categoryTitle, search
     }),
   ];
   // "itib", "satılır", "alıram": only the ads of that type
-  const ranked = (items: Suggestions["items"]) => items.filter(item => !type || item.adType === type)
-    .map(item => ({ ...item, rank: score(item), sample: false })).filter(item => item.rank > 0);
-  const remote = constrained || directory?.complete ? [] : ranked(live?.items ?? []);
-  const provisional = pending && !local.length ? ranked(result?.data?.items ?? []) : [];
-  const products = topSuggestions([...local.slice(0, 4), ...remote, ...provisional]);
+  // A valid index hit can match a brand or a description not present in a compact suggestion.
+  // Preserve those hits, and never reuse the previous query's suggestions while typing.
+  const remote = (live?.items ?? []).filter(item => !type || item.adType === type)
+    .map(item => ({ ...item, rank: Math.max(1, score(item)), sample: false }));
+  const products = topSuggestions([...local.slice(0, 4), ...remote]);
   const knownCount = directory?.complete && !scoped && !categoryId && word.length >= 2 ? local.length : undefined;
   const searchUrl = searchHref(word);
   function openMatch() {
@@ -336,7 +337,8 @@ export function SearchSuggestions({ id, query, categoryId, categoryTitle, search
         {checkedCount === 0 ? "Bu seçimlərə uyğun elan tapılmadı." : `${checkedCount} uyğun elan tapıldı.`}
       </p>}
       {word.length === 1 && !related && !listings && <p className={styles.empty}>Təklifləri görmək üçün yazmağa davam edin.</p>}
-      {!pending && !related && !listings && checkedCount === undefined && !checkCount && word.length >= 2 &&
+      {unavailable && <p className={styles.empty} role="alert">Təkliflər yüklənmədi. Axtarışı yenidən sınayın.</p>}
+      {!unavailable && !pending && !related && !listings && checkedCount === undefined && !checkCount && word.length >= 2 &&
         <p className={styles.empty} role="status">Uyğun təklif tapılmadı. Daha qısa açar sözlə yoxlayın.</p>}
     </div>
     {word && <Link className={styles.allResults} href={searchUrl} prefetch={false} onClick={openMatch}>

@@ -72,10 +72,11 @@ export function readDelivery(schema: Schema, fields: Record<number, string>, not
 export function deliveryDetails(description = "", specs: { label: string; value: string }[] = []) {
   const body = description.replace(/\nMövzu: [^\n]+$/u, "");
   const match = body.match(suffix);
-  const amount = match?.[2] === "Ödənişli" && deliveryAmount(match[3]);
-  if (!match || !amount || specs.some(item =>
+  const fee = specs.find(item => item.label === "Çatdırılma haqqı")?.value;
+  const amount = match?.[2] === feeLabels.paid && deliveryAmount(match[3]);
+  if (!match || (match[3] && !amount) || (fee && match[2] && fee !== match[2]) || specs.some(item =>
     (item.label === "Çatdırılma" && item.value === "Yoxdur") ||
-    (item.label === "Çatdırılma haqqı" && item.value !== "Ödənişli")
+    (item.label === "Təhvil üsulu" && item.value === "Ünvandan götürmə")
   )) return { description, specs };
   const rows = specs.filter(row => row.label !== "Çatdırılma haqqı");
   function set(label: string, value: string) {
@@ -83,7 +84,7 @@ export function deliveryDetails(description = "", specs: { label: string; value:
     if (index === -1) rows.push({ label, value });
     else rows[index] = { label, value };
   }
-  set("Çatdırılma", amount + " ₼");
+  set("Çatdırılma", amount ? amount + " ₼" : fee || match[2] || "Var");
   set("Təhvil üsulu", match[1]);
   return { description: body.slice(0, -match[0].length) + description.slice(body.length), specs: rows };
 }

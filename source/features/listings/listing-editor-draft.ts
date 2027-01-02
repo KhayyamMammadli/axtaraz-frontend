@@ -7,7 +7,7 @@ import { splitAttributes, withAttributes } from "./listing-description";
 import { deliveryLine } from "./delivery-options";
 import { electronicsTopic } from "./electronics-posting";
 import { handoverChoice, relevantFields } from "./posting-fields";
-import { isPromotion, isPromotionDays } from "./promotion-tariffs";
+import { isPromotion, isPromotionDays, selectedServices } from "./promotion-tariffs";
 import { postingTopic, readPostingTopic, topicLine } from "./catalog-additions";
 import { binaryAttribute, binaryValue, numericAttribute } from "./editor-attributes";
 import { editorDefaults, editorKey, editorSelectedIndex, previewPrice, salaryPreview, scheduleValue, supportedEditorFields } from "./listing-editor-fields";
@@ -31,7 +31,7 @@ export function editorDraft({ data, attributeLines, deliveryNote, promotion, pro
   return { data, fieldValues, subway, coordinates, rewardEnabled, plateDraft, plateLayout, mobileNumberDraft,
     ...(attributeLines?.length ? { attributeLines } : {}),
     ...(deliveryLine(deliveryNote) ? { deliveryNote: deliveryLine(deliveryNote) } : {}),
-    ...(isPromotion(promotion) ? { promotion } : {}),
+    ...(isPromotion(promotion) ? { promotion } : selectedServices(promotion).length ? { promotion: selectedServices(promotion) } : {}),
     ...(isPromotionDays(promotionDays) ? { promotionDays } : {}),
     ...(postingTopic(data.category, topic) ? { postingTopic: topic } : {}) };
 }

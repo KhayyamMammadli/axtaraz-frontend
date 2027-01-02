@@ -35,33 +35,36 @@ export function DeliveryPicker({ value, legacy, onChange }: {
     amountRef.current?.setCustomValidity("");
   }
 
-  return <div data-floating data-delivery>
-    <label htmlFor={id}>Çatdırılma</label>
-    <CustomSelect id={id} label="Çatdırılma" options={areas} value={area} summary={summary}
-      onChange={selection => {
-        if (selection === "none") resetAmount();
-        onChange({
-          city: selection === "city" || selection === "both",
-          regions: selection === "regions" || selection === "both",
-          fee: selection === "none" ? undefined : value.fee,
-          amount: selection === "none" ? undefined : value.amount,
-        });
-      }}
-      followUp={{
-        after: ["city", "regions", "both"],
-        title: "Çatdırılma haqqı · İstəyə bağlı",
-        options: fees,
-        value: value.fee ?? "unset",
-        onChange: fee => {
-          resetAmount();
-          onChange({ ...value, fee: fee === "free" || fee === "paid" ? fee : undefined,
-            amount: fee === "paid" ? value.amount : undefined });
-          if (fee === "paid") requestAnimationFrame(() => amountRef.current?.focus());
-        },
-      }}/>
-    {paid && <div data-delivery-amount>
-      <input ref={amountRef} type="text" inputMode="decimal" autoComplete="off"
-        aria-label="Çatdırılma haqqı, manatla, istəyə bağlı" placeholder="Məbləğ"
+  return <>
+    <div data-floating data-delivery>
+      <label htmlFor={id}>Çatdırılma</label>
+      <CustomSelect id={id} label="Çatdırılma" options={areas} value={area} summary={summary}
+        onChange={selection => {
+          if (selection === "none") resetAmount();
+          onChange({
+            city: selection === "city" || selection === "both",
+            regions: selection === "regions" || selection === "both",
+            fee: selection === "none" ? undefined : value.fee,
+            amount: selection === "none" ? undefined : value.amount,
+          });
+        }}
+        followUp={{
+          after: ["city", "regions", "both"],
+          title: "Çatdırılma haqqı · İstəyə bağlı",
+          options: fees,
+          value: value.fee ?? "unset",
+          onChange: fee => {
+            resetAmount();
+            onChange({ ...value, fee: fee === "free" || fee === "paid" ? fee : undefined,
+              amount: fee === "paid" ? value.amount : undefined });
+            if (fee === "paid") requestAnimationFrame(() => amountRef.current?.focus());
+          },
+        }}/>
+    </div>
+    {paid && <div data-floating data-delivery-amount>
+      <label htmlFor={id + "-amount"}>Çatdırılma haqqı</label>
+      <input id={id + "-amount"} ref={amountRef} type="text" inputMode="decimal" autoComplete="off"
+        aria-label="Çatdırılma haqqı, manatla, istəyə bağlı" placeholder="İstəyə bağlı"
         value={editing ?? value.amount ?? ""} aria-invalid={!!error}
         aria-describedby={error ? id + "-error" : undefined}
         onChange={event => {
@@ -80,7 +83,7 @@ export function DeliveryPicker({ value, legacy, onChange }: {
           else setError(event.currentTarget.validationMessage);
         }}/>
       <span aria-hidden="true">₼</span>
+      {error && <small role="alert" id={id + "-error"}>{error}</small>}
     </div>}
-    {paid && error && <small role="alert" id={id + "-error"}>{error}</small>}
-  </div>;
+  </>;
 }

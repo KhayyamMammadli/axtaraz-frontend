@@ -11,7 +11,7 @@ import { formatMobileNumber, formattedPhoneInput, rememberRecoveryPhone, mobileN
 import { Eye, EyeOff, LockKeyhole, Phone } from "lucide-react";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { AuthFeedback } from "./auth-feedback";
-import { AuthError } from "./client-api";
+import { AuthError, listingAuthFailure } from "./client-api";
 import { rememberOtpChallenge } from "./otp-challenge";
 import { authHref, loginDestination } from "./login-destination";
 import { loginViewClick } from "./login-modal-store";
@@ -89,6 +89,7 @@ export function LoginForm({ next: nextProp, onDone, passwordReset: resetDone = f
   }, [passwordReset]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    setShowPassword(false);
     event.preventDefault();
     if (pending) return;
     const data = new FormData(event.currentTarget);
@@ -112,7 +113,7 @@ export function LoginForm({ next: nextProp, onDone, passwordReset: resetDone = f
         router.push(`/verify-otp?${new URLSearchParams({ next })}`);
         return;
       }
-      setError(error instanceof Error ? error.message : "Giriş mümkün olmadı.");
+      setError(inline ? listingAuthFailure(error, false) : error instanceof Error ? error.message : "Giriş mümkün olmadı.");
     }
     finally { setPending(false); }
   }

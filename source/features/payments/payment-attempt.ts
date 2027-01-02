@@ -7,7 +7,7 @@ export function paymentAttemptKey(target: PaymentRequest, customerId: number) {
   const ids = target.purpose === "business_package"
     ? [target.ownership_id, target.package_id, target.days]
     : target.purpose === "business_chosen" ? [target.ownership_id, target.item_type_id]
-    : [target.product_id, target.item_type_id];
+    : [target.product_id, ...(target.item_type_ids ? [...target.item_type_ids].sort((a,b) => a-b) : [target.item_type_id])];
   return ["axtar", "payment", customerId, target.purpose, ...ids].join(":");
 }
 

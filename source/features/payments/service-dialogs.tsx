@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { serviceOption, usePromotionCatalog } from "../listings/use-promotion-catalog";
+import { usePromotionCatalog } from "../listings/use-promotion-catalog";
 import { PromotionPicker } from "../listings/promotion-picker";
 import { useListingBusiness } from "../ownerships/use-listing-business";
-import { promotionPrice, isPromotionDays, type Promotion, type PromotionDays } from "../listings/promotion-tariffs";
+import { promotionEstimate, selectedServices, isPromotionDays, type PromotionChoice, type PromotionDays } from "../listings/promotion-tariffs";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { BusinessPackageIcon } from "@/features/ownerships/business-package-icon";
 import { businessPlanLook, currentBalance, loadAccountBusiness } from "@/features/ownerships/business-plans";
@@ -17,29 +17,29 @@ import styles from "./service-dialogs.module.css";
 
 export function PromoteListingDialog({ listing, onClose, onPaid, preferred, preferredDays }: {
   listing: { id: string | number; title: string; business?: { id: number; name?: string }; sellerType?: string };
-  preferred?: Promotion;
+  preferred?: PromotionChoice;
   preferredDays?: number;
   onClose: () => void;
   onPaid?: () => void;
 }) {
   const info = useListingBusiness(listing.business?.id);
   const catalog = usePromotionCatalog();
-  const [type, setType] = useState<Promotion>(preferred ?? "vip");
+  const [types, setTypes] = useState(() => selectedServices(preferred ?? "vip"));
   const [days, setDays] = useState<PromotionDays>(isPromotionDays(preferredDays) ? preferredDays : 1);
-  const option = serviceOption(catalog.rows, type, days);
-  const request: PaymentRequest | undefined = option && !info.loading
-    ? { purpose: "announcement_service", product_id: Number(listing.id), item_type_id: option.id }
+  const estimate = promotionEstimate(catalog.rows, types, days, info.plan?.adDiscount);
+  const request: PaymentRequest | undefined = estimate.ready && !info.loading && !catalog.loading
+    ? { purpose: "announcement_service", product_id: Number(listing.id),
+      ...(estimate.ids.length > 1 ? { item_type_ids: estimate.ids } : { item_type_id: estimate.ids[0] }) }
     : undefined;
   const businessName = listing.business?.name || (listing.business || listing.sellerType === "business" ? "Biznes" : undefined);
-  const estimate = promotionPrice(option?.amount ?? 0, info.plan?.adDiscount).price;
 
   return <PaymentFlow request={request} onClose={onClose} onPaid={onPaid} selection={{
     title: "Elanı reklam et",
-    estimate, days,
+    estimate: estimate.total, days,
     contents: plan => <>
       <p className={styles.subject}>{listing.title}</p>
-      <PromotionPicker plan={plan} catalog={catalog} published value={type} days={days} businessName={businessName} info={info}
-        onChange={(next, duration) => { if (next) setType(next); setDays(duration); }}/>
+      <PromotionPicker plan={plan} catalog={catalog} published value={types} days={days} businessName={businessName} info={info}
+        onChange={(next, duration) => { setTypes(next); setDays(duration); }}/>
       {catalog.loading && <LoadingSpinner label="Xidmətlər yüklənir"/>}
     </>,
   }}/>;

@@ -58,7 +58,7 @@ import { CombinedChoice, DocumentChoice, SuggestedValue } from "./posting-contro
 import { postingTopic } from "./catalog-additions";
 import { deviceBrands, deviceTitles, productKinds } from "./electronics-catalog";
 import { modelSuggestions, phoneSuggestions } from "./posting-models";
-import { promotionLabels } from "./promotion-tariffs";
+import { choiceLabel, selectedServices } from "./promotion-tariffs";
 import { useListingBusiness } from "../ownerships/use-listing-business";
 import { usePromotionCatalog } from "./use-promotion-catalog";
 import { PromotionPicker } from "./promotion-picker";
@@ -780,10 +780,10 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         </>}
         {!initialListing && <section className={styles.panel + " " + styles.extras} aria-label="Əlavə imkanlar">
           <details>
-            <summary>Elanı önə çıxar <small>{draft.promotion ? promotionLabels[draft.promotion] : "İstəyə bağlı"}</small><ChevronRight size={17}/></summary>
-            <PromotionPicker catalog={promotionCatalog} value={draft.promotion} days={draft.promotionDays ?? 1} businessName={business?.title} info={businessInfo} onChange={(promotion, promotionDays) => {
+            <summary>Elanı önə çıxar <small>{draft.promotion ? choiceLabel(draft.promotion) : "İstəyə bağlı"}</small><ChevronRight size={17}/></summary>
+            <PromotionPicker catalog={promotionCatalog} value={selectedServices(draft.promotion)} days={draft.promotionDays ?? 1} businessName={business?.title} info={businessInfo} onChange={(promotion, promotionDays) => {
               dirty.current = true;
-              setDraft(current => ({ ...current, promotion, promotionDays }));
+              setDraft(current => ({ ...current, promotion: promotion.length ? promotion : undefined, promotionDays }));
             }}/>
           </details>
         </section>}

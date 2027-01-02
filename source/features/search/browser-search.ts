@@ -29,7 +29,8 @@ export async function fetchSuggestions(query: string, signal?: AbortSignal): Pro
   // answer: { data: { data: [ads + highlight_title], reference_data: [{ id, title, highlight_title }], categories: [...] } }
   const payload = await searchGet<{ data?: Record<string, unknown> }>("search", "search/suggestions",
     new URLSearchParams({ q: query.trim().slice(0, 100) }), "site-suggest", signal);
-  const body = payload?.data ?? {};
+  const body = payload?.data;
+  if (!body || !Array.isArray(body.data)) throw new Error("Axtarış təklifləri yüklənmədi.");
   const list = (value: unknown) => (Array.isArray(value) ? (value as Record<string, unknown>[]) : []);
   const hits = new Map(list(body.data).slice(0, 5).map(item => [Number(item.id), item.highlight_title]));
   const items = (await fetchSuggestedAds([...hits.keys()], signal)).map(item => ({
@@ -49,17 +50,13 @@ export async function fetchSuggestions(query: string, signal?: AbortSignal): Pro
   return { items, references: words(body.reference_data, 6), categories: words(body.categories, 5) };
 }
 
-/** GET {api}/listings/products?ids=: the suggested ads in the same order; without them the words and categories still show */
+/** GET {api}/listings/products?ids=: fetch the suggested ads in order and surface a failed request */
 async function fetchSuggestedAds(ids: number[], signal?: AbortSignal): Promise<Record<string, unknown>[]> {
   if (!ids.length) return [];
-  try {
-    const params = new URLSearchParams({ ids: ids.join(","), per_page: String(ids.length) });
-    const payload = await searchGet<{ data?: unknown }>("api", "listings/products", params, "site-suggest", signal);
-    return Array.isArray(payload.data) ? payload.data : [];
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    return [];
-  }
+  const params = new URLSearchParams({ ids: ids.join(","), per_page: String(ids.length) });
+  const payload = await searchGet<{ data?: unknown }>("api", "listings/products", params, "site-suggest", signal);
+  if (!Array.isArray(payload.data)) throw new Error("Elanlar yüklənmədi.");
+  return payload.data;
 }
 
 export type SearchRow = Record<string, unknown> & { id: number; id_slug: string; title: string; status?: string };

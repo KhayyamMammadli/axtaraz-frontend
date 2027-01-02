@@ -7,7 +7,7 @@ import { ListingFilterBar } from "@/features/listings/search-filters";
 import { listingBusinessId, toListing, type ListingProduct } from "@/features/listings/listing-row";
 import type { Listing } from "@/features/listings/data";
 import { RelaxSearch, RetrySearch } from "./search-feedback";
-import { withoutPrice } from "./listing-constraints";
+import { combinedPrices, listingConstraints, withoutPrice } from "./listing-constraints";
 import { descriptionHit, listingQuery, orderListingMatches } from "./search-relevance";
 import { fetchSearchFacets, fetchSearchPage, type SearchRow } from "./browser-search";
 import type { SearchFacet, SearchFilters } from "./filter-params";
@@ -36,9 +36,12 @@ export function BrowserSearchResults({ term, filters, scope, cities, filterBar, 
   heading?: ReactNode;
 }) {
   const { text, type } = listingQuery(term);
-  // The typed words go to the api as they are (search logs), it takes the price phrase out by itself
+  // Keep the original query for analytics and display its effective price bounds in the filter bar.
   const words = withoutPrice(text);
-  const searchFilters: SearchFilters = filters.adTypes || !type ? filters : { ...filters, adTypes: [type] };
+  const searchFilters: SearchFilters = {
+    ...filters, ...combinedPrices(filters, listingConstraints(text)),
+    adTypes: filters.adTypes ?? (type ? [type] : undefined),
+  };
   const key = JSON.stringify([text, searchFilters]);
   const [state, setState] = useState<State>({ scope: key, items: [], total: 0, page: 0, lastPage: 1, status: "loading" });
   const [facets, setFacets] = useState<SearchFacet[]>([]);

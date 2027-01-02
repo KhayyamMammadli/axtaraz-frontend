@@ -14,7 +14,7 @@ const ceiling = new RegExp(String.raw`(?:^|\s)${number}\s*${currency}\s*-?(?:ad�
 const bound = new RegExp(String.raw`(?:^|\s)(maksimum|max|ən çox|en cox|minimum|ən az|en az|до|от)\s+${number}\s*${currency}${end}`, "iu");
 const amount = (digits: string, unit?: string) => Number(digits.replace(/[.,]/g, "")) * (unit ? 1000 : 1);
 
-// The price phrase is only taken out of the words, it is not a filter ("150-180 manatlıq velosiped" -> "velosiped").
+// For ranking only. The API and listingConstraints apply the price to the actual search.
 // Same rules as api.axtar.az / search.axtar.az QueryWords::withoutPrice: change all of them together.
 const plainNumber = String.raw`(?:\d{1,3}(?:[.,]\d{3})+|\d{1,9})(?:\s*(?:min|k|тыс\.?)(?!\p{L}))?`;
 const groupedNumber = String.raw`(?:\d{1,3}(?:[ .,]\d{3})+|\d{1,9})(?:\s*(?:min|k|тыс\.?)(?!\p{L}))?`;
@@ -61,6 +61,7 @@ export function listingConstraints(term: string) {
   if (pair) {
     from = amount(pair[1], pair[2] || (pair[1].length <= 3 ? pair[4] : undefined));
     to = amount(pair[3], pair[4]);
+    if (from > to) [from, to] = [to, from];
     text = text.replace(pair[0], " ");
   } else if (cap) {
     to = amount(cap[1], cap[2]);

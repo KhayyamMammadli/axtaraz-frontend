@@ -90,3 +90,21 @@ test("delivery amounts accept positive manat and qəpik only", () => {
     assert.equal(deliveryAmount(v),undefined);
   }
 });
+
+test("delivery without a fixed fee keeps both areas in the preview and out of the seller's text", () => {
+  const description = "Telefon\nÇatdırılma: Şəhərdaxili və bölgələrə";
+  for (const fee of ["Ödənişli", "Ödənişsiz", ""]) {
+    const { description: text, specs } = deliveryDetails(description, [
+      { label: "Çatdırılma", value: "Var" },
+      { label: "Təhvil üsulu", value: "Bölgələrə çatdırılma" },
+      ...(fee ? [{ label: "Çatdırılma haqqı", value: fee }] : []),
+    ]);
+    assert.equal(text, "Telefon");
+    assert.deepEqual(specs, [
+      { label: "Çatdırılma", value: fee || "Var" },
+      { label: "Təhvil üsulu", value: "Şəhərdaxili və bölgələrə" },
+    ]);
+  }
+  const pickup = [{ label: "Çatdırılma", value: "Yoxdur" }];
+  assert.deepEqual(deliveryDetails(description, pickup), { description, specs: pickup });
+});

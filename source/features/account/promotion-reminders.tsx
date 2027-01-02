@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUp, X } from "lucide-react";
 import type { Listing } from "../listings/data";
-import { promotionLabels } from "../listings/promotion-tariffs";
+import { selectedServices, choiceLabel } from "../listings/promotion-tariffs";
 import { ListingLevelIcon } from "../listings/listing-level-icon";
 import { matchesReminder, readIntents, updateIntent, type PromotionIntent } from "../listings/promotion-intent";
 import { PromoteListingDialog } from "../payments/service-dialogs";
@@ -31,12 +31,13 @@ export function PromotionReminders({ owner, active, onPaid }: {
 
   return <>
     {rows.map(intent => {
+      const [first] = selectedServices(intent.level);
       const eligible = active.filter(item => matchesReminder(intent, item));
       const match = intent.productId ? eligible[0] : undefined;
       return <div className={styles.reminder} key={intent.key}>
-      <span aria-hidden="true">{intent.level === "bump" ? <ArrowUp size={19}/> : <ListingLevelIcon level={intent.level}/>}</span>
+      <span aria-hidden="true">{first === "bump" ? <ArrowUp size={19}/> : <ListingLevelIcon level={first}/>}</span>
       <div>
-        <strong>{promotionLabels[intent.level]}{intent.days && ` · ${intent.days} gün`} · {intent.title}</strong>
+        <strong>{choiceLabel(intent.level)}{intent.days && ` · ${intent.days} gün`} · {intent.title}</strong>
         {match ? <>
           <p>Elan №{intent.productId} aktivdir. Məbləği yoxlayıb reklamı başladın.</p>
           <button type="button" className={styles.continuePayment} onClick={() => setSelection({ intent, listing: match })}>

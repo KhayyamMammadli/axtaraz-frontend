@@ -3,7 +3,8 @@ import { paymentPath } from "./payment-review";
 
 /** What is paid. Only ids: the amount, the days and the period always come from the server. */
 export type PaymentRequest = (
-  | { purpose: "announcement_service"; product_id: number; item_type_id: number }
+  | { purpose: "announcement_service"; product_id: number; item_type_id: number; item_type_ids?: never }
+  | { purpose: "announcement_service"; product_id: number; item_type_ids: number[]; item_type_id?: never }
   | { purpose: "business_package"; ownership_id: number; package_id: number; days: number }
   | { purpose: "business_chosen"; ownership_id: number; item_type_id: number }
 ) & {
@@ -18,6 +19,8 @@ export type PromoDiscount = {
 };
 
 export type PromotionPlan = {
+  items?: { id: number; type: import("../listings/promotion-tariffs").Promotion; tariff: number; price: number;
+    saving: number; starts_at: string; ends_at: string }[];
   active: Record<string, string>; price: number; saving: number; bonus: number;
   included: number; extra: number; queued: boolean; vip_seconds: number;
 };
@@ -53,6 +56,7 @@ export type BusinessPackage = {
 };
 
 export type AnnouncementService = {
+  supports_bundle?: boolean;
   bonus_per_day?: number;
   type: "vip" | "premium" | "urgent" | "bump"; title: string;
   options: { id: number; days: number; amount: number; amount_azn: string; notice: string | null }[];

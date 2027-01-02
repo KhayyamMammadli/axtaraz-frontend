@@ -1,3 +1,4 @@
+import { selectedServices } from "../listings/promotion-tariffs";
 import { checkedCredit } from "./ad-credit";
 import type { PaymentRequest, PaymentQuote, PaymentStart, PaymentTransaction } from "./api";
 import { currentBalance, loadAccountBusiness } from "../ownerships/business-plans";
@@ -40,10 +41,37 @@ export function gatewayDestination(value: string | null, origin: string) {
   }
 }
 
+function matchesSelection(quote: PaymentQuote, ids?: number[]) {
+  const plan = quote.promotion_plan;
+  if (!ids) return quote.keyword !== "listing_bundle" && !plan?.items;
+  const lines = plan?.items;
+  if (quote.keyword !== "listing_bundle" || !plan || !Array.isArray(lines) ||
+      ids.length < 2 || ids.length > 3 || lines.length !== ids.length ||
+      new Set(ids).size !== ids.length || new Set(lines.map(line => line?.id)).size !== ids.length ||
+      selectedServices(lines.map(line => line?.type)).length !== lines.length || lines[0].id !== quote.service_id) return false;
+  return lines.every(line => ids.includes(line.id) && Number.isSafeInteger(line.id) && line.id > 0 &&
+    [line.tariff, line.price, line.saving].every(n => Number.isSafeInteger(n) && n >= 0) &&
+    line.saving <= line.price && line.price <= line.tariff) &&
+    lines.reduce((sum, line) => sum + line.price, 0) === plan.price &&
+    lines.reduce((sum, line) => sum + line.saving, 0) === plan.saving;
+}
+
+function sameServices(transaction: PaymentTransaction, quote: PaymentQuote) {
+  const items = quote.promotion_plan?.items;
+  const paid = transaction.promotion_plan?.items;
+  if (!items) return !paid;
+  return Array.isArray(paid) && items.length === paid.length && items.every((line, index) => {
+    const other = paid[index];
+    return line.id === other?.id && line.type === other.type && line.tariff === other.tariff &&
+      line.price === other.price && line.saving === other.saving;
+  }) && transaction.ad_credit?.debit === quote.ad_credit?.debit;
+}
+
 export function checkedQuote(quote: PaymentQuote, expected: string | PaymentRequest) {
   const purpose = typeof expected === "string" ? expected : expected.purpose;
   if (typeof expected !== "string" && expected.purpose === "announcement_service" &&
-      (quote?.item_id !== expected.product_id || quote.service_id !== expected.item_type_id)) {
+      (quote?.item_id !== expected.product_id || !matchesSelection(quote, expected.item_type_ids) ||
+       (!expected.item_type_ids && quote.service_id !== expected.item_type_id))) {
     throw new Error("Elan və ya reklam xidməti uyğun gəlmir. Seçimi yenidən yoxlayın.");
   }
   if (!quote || quote.purpose !== purpose || quote.currency !== "AZN" ||
@@ -99,7 +127,7 @@ export function checkTransaction(transaction: PaymentTransaction, expected: Paym
       transaction.purpose !== quote.purpose || transaction.keyword !== quote.keyword ||
       (quote.item_id !== undefined && transaction.item_id !== quote.item_id) ||
       (quote.service_id !== undefined && transaction.service_id !== quote.service_id) ||
-      transaction.currency !== quote.currency ||
+      !sameServices(transaction, quote) || transaction.currency !== quote.currency ||
       transaction.days !== quote.days || transaction.amount !== quote.amount ||
       typeof transaction.amount_azn !== "string" || Number(transaction.amount_azn) !== Number(quote.amount_azn)) {
     throw new Error("Əməliyyatın məlumatları uyğun gəlmir. Ödənişi «Xərclər» bölməsində yoxlayın.");

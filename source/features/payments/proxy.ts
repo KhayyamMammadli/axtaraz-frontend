@@ -55,4 +55,4 @@ export async function proxyPublic(path: string, fallback: string) {
   }
 }
 
-export const paymentFields = ["purpose", "product_id", "item_type_id", "ownership_id", "package_id", "days", "promo_code", "return_url"];
+export const paymentFields = ["purpose", "product_id", "item_type_id", "item_type_ids", "ownership_id", "package_id", "days", "promo_code", "return_url"];

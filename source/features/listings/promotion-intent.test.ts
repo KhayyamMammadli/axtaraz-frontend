@@ -19,6 +19,11 @@ test("reminders are per owner and request, expire, and never require working bro
     assert.equal(readIntents(7).length, 1);
     clearPaidIntent(7, receipt);
     assert.equal(readIntents(7).length, 0);
+    assert(updateIntent(7, "bundle", { title: "Telefon", level: ["urgent", "bump"], days: 7, productId: 65 }));
+    clearPaidIntent(7, receipt);
+    assert.equal(readIntents(7).length, 1);
+    clearPaidIntent(7, { ...receipt, keyword: "listing_bundle", promotion_plan: { items: [{type:"bump"}, {type:"urgent"}] } });
+    assert.equal(readIntents(7).length, 0);
     assert(updateIntent(7, "a", { title: "Mənzil", level: "urgent" }));
     assert(updateIntent(7, "b", { title: "Mənzil", level: "premium" }));
     assert.deepEqual(readIntents(7).map(row => row.level), ["premium", "urgent"]);

@@ -211,3 +211,24 @@ test("a VIP upgrade only accepts the net amount after service credit and ad bala
   assert.equal(checkedQuote(upgrade, target).plan?.saving, 166);
   assert.throws(() => checkedQuote({ ...upgrade, promotion_plan: { ...plan, saving: 167 } }, target));
 });
+
+test("a combined payment checks every quoted and paid service, even at an identical total", () => {
+  const request = { purpose: target.purpose, product_id: 12, item_type_ids: [7, 6] };
+  assert.equal(paymentAttemptKey(request, 2), paymentAttemptKey({ ...request, item_type_ids: [6, 7] }, 2));
+  const dates = { starts_at: quote.starts_at, ends_at: quote.ends_at };
+  const items = [
+    { ...dates, type: "premium" as const, id: 6, price: 800, tariff: 800, saving: 0 },
+    { ...dates, type: "bump" as const, id: 7, price: 300, tariff: 300, saving: 200 },
+  ];
+  const plan = { items, price: 1100, saving: 200, active: {}, included: 14, extra: 7, bonus: 14, queued: false, vip_seconds: 0 };
+  const bundle = { ...quote, keyword: "listing_bundle", promotion_plan: plan };
+  assert.equal(checkedQuote(bundle, request).amountAzn, "9.00");
+  assert.throws(() => checkedQuote(bundle, target));
+  assert.throws(() => checkedQuote(quote, request));
+  assert.throws(() => checkedQuote(bundle, { ...request, item_type_ids: [6, 8] }));
+  assert.throws(() => checkedQuote({ ...bundle, promotion_plan: { ...plan, items: [items[0], items[0]] } }, request));
+  const transaction = { ...start.transaction, ...bundle };
+  const expected = { ...start, transaction, quote: bundle };
+  checkTransaction(transaction, expected);
+  assert.throws(() => checkTransaction({ ...transaction, promotion_plan: { ...plan, items: [items[0], { ...items[1], id: 8 }] } }, expected));
+});

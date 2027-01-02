@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoadingSpinner } from "@/components/loading-spinner";
-import { AuthError, postAuth, type AuthResult } from "./client-api";
+import { AuthError, listingAuthFailure, postAuth, type AuthResult } from "./client-api";
 import { AuthFeedback } from "./auth-feedback";
 import { authHref } from "./login-destination";
 import { loginViewClick } from "./login-modal-store";
@@ -55,6 +55,8 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
       password_confirmation: String(formData.get("passwordRepeat") ?? ""),
     };
 
+    setShowPassword(false);
+    setShowRepeatPassword(false);
     setError("");
     const issue = resetPasswordError(registration.password, registration.password_confirmation);
     if (issue) { setDetails(false); setError(issue); return; }
@@ -84,7 +86,7 @@ export function RegisterForm({ next, onDone, initialPhone = "", onVerify, onLogi
         onLogin(registration.mobile_number, true);
         return;
       }
-      setError(error instanceof Error ? error.message : "Qeydiyyat xidməti ilə əlaqə qurulmadı.");
+      setError(onVerify ? listingAuthFailure(error, true) : error instanceof Error ? error.message : "Qeydiyyat xidməti ilə əlaqə qurulmadı.");
     } finally {
       setPending(false);
       lock.current = false;

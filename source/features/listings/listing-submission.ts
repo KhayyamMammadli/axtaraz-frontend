@@ -1,5 +1,5 @@
 import { formatPrice } from "./listing-price";
-import type { Promotion, PromotionDays } from "./promotion-tariffs";
+import type { PromotionChoice, PromotionDays } from "./promotion-tariffs";
 import { serviceTime } from "./service-time";
 import type { Coordinates } from "./address-picker";
 import type { MobileNumber } from "./mobile-numbers";
@@ -15,7 +15,7 @@ export function validLostInterval(start: string, end: string, now = Date.now()) 
 }
 
 export type ListingDraft = {
-  promotion?: Promotion;
+  promotion?: PromotionChoice;
   promotionDays?: PromotionDays;
   offline?: boolean;
   requestId?: string;

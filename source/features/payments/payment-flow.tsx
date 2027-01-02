@@ -28,8 +28,9 @@ type Promo = { code: string; percent: number; originalAzn: string; discountAzn: 
 type Summary = PaymentPreview & { plan?: import("./api").PromotionPlan | null; startsAt?: string; endsAt?: string; extends?: boolean; currentEndsAt?: string; remainingDays?: number; totalDays?: number; overlaps?: string[]; blocked?: boolean; credit?: AdCredit; promo?: Promo };
 
 /** Price without the code and the discount, as the server counted them */
-function PromoRows({ promo }: { promo?: Promo }) {
+function PromoRows({ promo, bundle }: { promo?: Promo; bundle?: boolean }) {
   if (!promo) return null;
+  if (bundle) return <div><dt>Promokod</dt><dd>{promo.code} · tətbiq olundu</dd></div>;
   return <>
     <div><dt>Qiymət</dt><dd className={styles.oldPrice}>{formatAzn(promo.originalAzn)} AZN</dd></div>
     <div><dt>Promokod {promo.code}</dt><dd className={styles.discount}>−{formatAzn(promo.discountAzn)} AZN ({promo.percent}%)</dd></div>
@@ -260,7 +261,7 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
           <div><dt>Qüvvədə qalma müddəti</dt><dd>{review.days} gün</dd></div>
           </>}
           <Period review={review} packageInfo={packageInfo}/>
-          {review.credit ? <CreditRows credit={review.credit} saving={review.plan?.saving}/> : <PromoRows promo={review.promo}/>}
+          {review.credit ? <CreditRows credit={review.credit} saving={review.plan?.saving}/> : <PromoRows bundle={!!review.plan?.items} promo={review.promo}/>}
           <div className={styles.total}><dt>{review.credit ? "Əlavə ödəniş" : "Ödəniləcək məbləğ"}</dt><dd>{amount}</dd></div>
         </dl>
         {!review.plan?.queued && <p className={styles.hint}><CalendarClock size={14}/>Müddət ödəniş təsdiqləndiyi andan hesablanır{review.extends ? " və mövcud müddətin sonuna əlavə olunur" : ""}.</p>}
@@ -301,7 +302,7 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
         <div><dt>Xidmət</dt><dd>{summary.serviceTitle} · {summary.days} gün</dd></div>
         <div><dt>Nə üçün</dt><dd>{summary.itemTitle}</dd></div>
         <Period review={summary} packageInfo={packageInfo}/>
-        {summary.credit ? <CreditRows credit={summary.credit} saving={summary.plan?.saving}/> : <PromoRows promo={summary.promo}/>}
+        {summary.credit ? <CreditRows credit={summary.credit} saving={summary.plan?.saving}/> : <PromoRows bundle={!!summary.plan?.items} promo={summary.promo}/>}
         <div className={styles.total}><dt>{summary.credit ? "Əlavə ödəniş" : "Yekun məbləğ"}</dt><dd>{amount}</dd></div>
       </dl>
       {destination && <p className={styles.hint}><LockKeyhole size={14}/>Ödənişdən sonra Axtar.az-a qayıdacaqsınız. Statusu «Xərclər» bölməsində yoxlaya bilərsiniz.</p>}
@@ -333,7 +334,7 @@ export function PaymentFlow({ request, packageInfo, prepare, preview, listedPric
         {paid.paid_at && <div><dt>Ödəniş tarixi</dt><dd>{paymentTime(paid.paid_at)}</dd></div>}
         <PromotionRows plan={paid.promotion_plan} credit={!!summary?.credit}/>
         <CreditRows credit={summary?.credit} saving={paid.promotion_plan?.saving}/>
-        {!summary?.credit && paid.promo_code && paid.discount_amount_azn && <div><dt>Promokod {paid.promo_code}</dt><dd className={styles.discount}>−{formatAzn(paid.discount_amount_azn)} AZN{paid.discount_percent ? ` (${paid.discount_percent}%)` : ""}</dd></div>}
+        {!summary?.credit && paid.promo_code && paid.discount_amount_azn && <div><dt>Promokod {paid.promo_code}</dt><dd className={styles.discount}>−{formatAzn(paid.discount_amount_azn)} AZN{paid.discount_percent && !paid.promotion_plan?.items ? ` (${paid.discount_percent}%)` : ""}</dd></div>}
         <div className={styles.total}><dt>{summary?.credit ? "Əlavə ödənildi" : "Ödənildi"}</dt><dd>{formatAzn(paid.amount_azn)} {paid.currency}</dd></div>
       </dl>
       {extensionWarning && <p role="alert" className={styles.error}>{extensionWarning}</p>}

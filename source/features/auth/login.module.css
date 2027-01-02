@@ -344,7 +344,14 @@
 .existingAccount button, .listingAccess .register button, .listingAccess button.forgot {
   border: 0; padding: 6px 0; font: inherit; font-weight: 600; cursor: pointer; background: transparent; color: var(--brand-logo);
 }
-.listingAccess .registerToast { position: static; width: 100%; margin: 0; transform: none; animation: none; }
+.listingAccess .registerToast {
+  position: static; width: 100%; max-width: none; margin: 0; transform: none; animation: none;
+  box-shadow: none; justify-content: space-between; padding: 12px; overflow-wrap: anywhere;
+}
+.listingAccess .registerToast[data-kind="error"] {
+  background: #fff4f3; border: 1px solid #f6d1cc; color: #922f27;
+}
+.listingAccess .registerToast[data-kind="error"] .registerToastContent svg { color: inherit; }
 .listingAccess .field, .listingAccess button { scroll-margin-block: 90px 100px; }
 @container (min-width: 455px) {
   .embeddedFields:not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }

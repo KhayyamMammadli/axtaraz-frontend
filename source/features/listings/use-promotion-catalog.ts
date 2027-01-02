@@ -1,17 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadAnnouncementServices, type AnnouncementService } from "../payments/api";
-import { isPromotion, isPromotionDays, type Promotion, type PromotionDays } from "./promotion-tariffs";
-
-export function serviceOption(rows: AnnouncementService[], type: Promotion, days: PromotionDays) {
-  const matches = rows.flatMap(row => row?.type === type && Array.isArray(row.options)
-    ? row.options.filter(item => item?.days === days) : []);
-  const item = matches[0];
-  if (matches.length !== 1 || !isPromotion(type) || !isPromotionDays(days) ||
-    !Number.isSafeInteger(item.id) || item.id <= 0 || !Number.isSafeInteger(item.amount) ||
-    item.amount <= 0 || !/^\d+(?:\.\d{1,2})?$/.test(item.amount_azn) ||
-    Math.round(Number(item.amount_azn) * 100) !== item.amount) return;
-  return item;
-}
+export { serviceOption } from "./promotion-tariffs";
 
 export function usePromotionCatalog() {
   const [attempt, retry] = useState(0);

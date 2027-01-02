@@ -257,7 +257,8 @@ export function ProductDetail({
   const images = [...new Set(listing.images?.length ? listing.images : listing.image ? [listing.image] : [])];
   const media = mediaSlots(images, listing.video?.url ? listing.video : undefined);
   const videoSlot = media.indexOf(null);
-  const videoFirst = listing.video?.position === 0 && !!listing.video.url && images.length > 0
+  const videoOnlyDraft = draft && !images.length && !!listing.video?.url;
+  const videoFirst = (videoOnlyDraft || (listing.video?.position === 0 && images.length > 0)) && !!listing.video?.url
     && !listing.registrationPlate && !listing.mobileNumber;
   const showCover = videoFirst && selectedImage === null && !showVideo;
   const activeImage = selectedImage !== null && selectedImage < images.length ? selectedImage : 0;
@@ -583,12 +584,12 @@ export function ProductDetail({
                 {videoButton}
               </div>
             ) : (
-              <div className={styles.media}>
+              <div className={styles.media} data-preview-media={draft || undefined}>
                 {videoStage || (showCover && listing.video && (
                   <button type="button" data-preview-toggle data-video-cover="" className={videoStyles.cover}
                     aria-label="Videonu səslə aç" onClick={() => setShowVideo(true)}>
-                    <img src={cover} alt=""/>
-                    {listing.video.autoplay && <AutoplayPreview key={listing.video.previewUrl} video={listing.video}/>}
+                    {cover ? <img src={cover} alt=""/> : <video src={listing.video.url} muted playsInline preload="auto" aria-hidden="true"/>}
+                    {listing.video.autoplay && cover && <AutoplayPreview key={listing.video.previewUrl} video={listing.video}/>}
                     <span><PlayCircle size={22}/>Videoya bax</span>
                   </button>
                 )) ||
@@ -615,7 +616,7 @@ export function ProductDetail({
                       <ImageIcon size={38} />
                     </div>
                   ))}
-                {media.length < 2 && videoButton}
+                {media.length < 2 && !showCover && videoButton}
                 {media.length > 1 && (
                   <div ref={thumbnails} className={styles.thumbnails} aria-label="Elanın qalereyası">
                     {media.map((src, index) => src === null ?

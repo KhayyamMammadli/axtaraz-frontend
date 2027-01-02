@@ -28,10 +28,11 @@ const icons = { sort: ArrowDownWideNarrow, credit: Percent, delivery: Truck, dis
  * initialValues / initialRanges: the selection to start from (e.g. read from the URL).
  * onApply: called with the selection when an option of a toolbar menu is picked, and when the drawer is applied or reset.
  */
-export function SearchFilterBar({ renderResults, resultCount = 0, config = listingFilterConfig, showDesktopCount = false, initialValues, initialRanges, onApply, getPreviewCount, priceFormParams }: {
+export function SearchFilterBar({ renderResults, resultCount = 0, config = listingFilterConfig, showDesktopCount = false, showResultCount = true, initialValues, initialRanges, onApply, getPreviewCount, priceFormParams }: {
   renderResults?: (sort: ReactNode) => ReactNode;
   resultCount?: number;
   showDesktopCount?: boolean;
+  showResultCount?: boolean;
   config?: FilterConfig;
   initialValues?: FilterValues;
   initialRanges?: FilterRanges;
@@ -540,7 +541,7 @@ export function SearchFilterBar({ renderResults, resultCount = 0, config = listi
         <button type="button" className={styles.appliedReset} onClick={resetFilters}>Filtrləri sıfırla ({activeFilterCount})</button>
       </div>}
       {mobileListings && !renderResults && <div className={`${styles.listingResults}${showDesktopCount ? ` ${styles.desktopCount}` : ""}${sortInResults ? ` ${styles.desktopResultsSort}` : ""}`}>
-        <p className={styles.resultCount} aria-live="polite">{formatCount(resultCount)} elan</p>
+        <p className={styles.resultCount} aria-live="polite">{showResultCount && `${formatCount(resultCount)} elan`}</p>
         {sortField && toolbarField(sortField, true)}
       </div>}
     </div>
