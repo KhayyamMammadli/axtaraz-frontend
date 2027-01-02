@@ -150,9 +150,10 @@ export function useSession() {
   return useSyncExternalStore(subscribeSession, () => state, () => initial);
 }
 
-async function authenticate(path: "login" | "otp/verify" | "restore", input: object) {
-  await withSessionLock(async () => {
+async function authenticate(path: "login" | "otp/verify" | "restore" | "reset-password", input: object) {
+  const accepted = await withSessionLock(async () => {
     const result = await postAuth(path, input);
+    if (path === "reset-password" && (result.signedIn !== true || !result.customer)) return false;
     const customer = result.customer ? parseCustomer(result.customer) : null;
     revision++;
     if (state.customer && state.customer.id !== customer?.id) clearAccountData();
@@ -160,11 +161,18 @@ async function authenticate(path: "login" | "otp/verify" | "restore", input: obj
     state = { customer, loading: !customer, error: "" };
     broadcast("login");
     notify();
+    return true;
   });
+  if (!accepted) return false;
   const running = pending;
   const sync = async () => { if (running) await running; await refreshSession(); };
   if (state.customer) void sync();
   else await sync();
+  return true;
+}
+
+export function recoverListingSession(input: { mobile_number: string; otp_code: string; password: string; password_confirmation: string }) {
+  return authenticate("reset-password", { ...input, resumeListing: true });
 }
 
 export function login(mobile_number: string, password: string, remember: boolean) {

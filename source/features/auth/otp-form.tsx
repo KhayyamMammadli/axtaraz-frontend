@@ -10,7 +10,7 @@ import { LoadingSpinner } from "@/components/loading-spinner";
 import { AuthFeedback } from "./auth-feedback";
 import { postAuth, type AuthResult } from "./client-api";
 import { formattedPhoneInput, maskMobileNumber, mobileNumberPattern } from "./phone";
-import { verifyRegistration } from "./session";
+import { recoverListingSession, verifyRegistration } from "./session";
 import { clearOtpChallenge, rememberOtpChallenge } from "./otp-challenge";
 import { destinationName, loginDestination } from "./login-destination";
 import { resetPasswordError } from "./reset-password-validation";
@@ -20,7 +20,7 @@ function codeDigits(value: string) {
   return value.replace(/[\s‐‑–-]/g, "");
 }
 
-export function OtpForm({ mode = "verify", initialPhone = "", initialResult, initialSentAt, onResend, onChangePhone, onReset, inline }: {
+export function OtpForm({ mode = "verify", initialPhone = "", initialResult, initialSentAt, onResend, onChangePhone, onReset, onResumeListing, inline }: {
   mode?: "verify" | "reset";
   initialPhone?: string;
   initialResult?: AuthResult;
@@ -29,6 +29,7 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
   onChangePhone?: () => void;
   /** `reset` mode: the password is renewed */
   onReset?: (phone: string) => void;
+  onResumeListing?: () => void;
   /** A part of the ad form: nothing is opened after the confirmation */
   inline?: boolean;
 }) {
@@ -154,9 +155,15 @@ export function OtpForm({ mode = "verify", initialPhone = "", initialResult, ini
         router.replace(loginDestination(new URLSearchParams(window.location.search).get("next")));
         router.refresh();
       } else {
-        await postAuth("reset-password", {
-          mobile_number: phone, otp_code: code, password, password_confirmation: confirmation,
-        });
+        const input = { mobile_number: phone, otp_code: code, password: String(password), password_confirmation: String(confirmation) };
+        if (onResumeListing) {
+          if (await recoverListingSession(input)) {
+            onResumeListing();
+            return;
+          }
+        } else {
+          await postAuth("reset-password", input);
+        }
         if (!active.current) return;
         setCompleted(true);
         onReset?.(phone);

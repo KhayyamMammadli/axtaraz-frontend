@@ -8,6 +8,7 @@ export type AuthResult = {
   retryAfter?: number;
   verificationRequired?: boolean;
   customer?: unknown;
+  signedIn?: boolean;
 };
 
 const genericFailure = "Sorğu tamamlanmadı. Yenidən cəhd edin.";

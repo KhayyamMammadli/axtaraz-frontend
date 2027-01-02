@@ -16,13 +16,14 @@ import { OtpForm } from "./otp-form";
 import styles from "./login.module.css";
 
 /** Lives in the login modal: number, then the SMS code with the new password; `onReset` runs when the password is renewed */
-export function ForgotPasswordForm({ next, showLogin = false, initialPhone, onReset, onBack }: {
+export function ForgotPasswordForm({ next, showLogin = false, initialPhone, onReset, onBack, onResumeListing }: {
   next?: string | null;
   showLogin?: boolean;
   /** With `onBack`: a part of the ad form */
   initialPhone?: string;
   onReset: (phone: string) => void;
   onBack?: (phone: string) => void;
+  onResumeListing?: () => void;
 }) {
   const limit = useOtpLimit();
   const [phone, setPhone] = useState(initialPhone ?? "");
@@ -57,7 +58,7 @@ export function ForgotPasswordForm({ next, showLogin = false, initialPhone, onRe
   }
 
   if (challenge) return <OtpForm mode="reset" initialPhone={phone} initialResult={challenge}
-    onChangePhone={() => setChallenge(null)} onReset={onReset}/>;
+    onChangePhone={() => setChallenge(null)} onReset={onReset} onResumeListing={onResumeListing}/>;
 
   return <AuthForm className={styles.form} onSubmit={submit} aria-busy={pending}>
     <label className={styles.field}><span>Mobil nömrə</span><span className={styles.inputWrap}>

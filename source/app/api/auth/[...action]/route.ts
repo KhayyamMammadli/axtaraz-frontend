@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { mobileNumberPattern } from "@/features/auth/phone";
 import { rememberedSessionCookie, sessionCookie, trustedOrigin } from "@/features/auth/server-session";
 import { authFailure, authHeaders, authRequest, clearAuthSession, otpPublicData, setAuthSession } from "@/features/auth/upstream";
+import { resumeListingSession } from "@/features/auth/listing-recovery";
 import { parseCustomer } from "@/features/auth/types";
 import { resetPasswordError } from "@/features/auth/reset-password-validation";
 
@@ -56,6 +57,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
     if (payload.data?.otp?.success === false) {
       return authFailure(payload.data.otp.status || 422, "Təsdiq kodu göndərilmədi.", payload.data.otp);
+    }
+    if (resetting && body.resumeListing === true && request.headers.has("origin") &&
+        !cookieStore.has(sessionCookie) && !payload.errors && !payload.data?.verification_required) {
+      return resumeListingSession(mobile_number, body.password);
     }
     return NextResponse.json({
       success: true,

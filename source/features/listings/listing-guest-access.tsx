@@ -23,9 +23,10 @@ const headings = {
  * Registration (or login) of a guest under the ad form. `onVerifying` gets the number while its SMS code is awaited:
  * the ad is sent by itself when that number is confirmed.
  */
-export function ListingGuestAccess({ onVisibility, onVerifying }: {
+export function ListingGuestAccess({ onVisibility, onVerifying, onResumeListing }: {
   onVisibility: (visible: boolean) => void;
   onVerifying: (phone: string) => void;
+  onResumeListing: () => void;
 }) {
   const [step, setStep] = useState<Step>({ screen: "register", phone: "" });
   const panel = useRef<HTMLElement>(null);
@@ -72,7 +73,7 @@ export function ListingGuestAccess({ onVisibility, onVerifying }: {
       }}/>
     </>}
     {step.screen === "recover" && <ForgotPasswordForm initialPhone={step.phone}
-      onBack={login} onReset={phone => setStep({ screen: "login", phone, reset: true })}/>}
+      onBack={login} onResumeListing={onResumeListing} onReset={phone => setStep({ screen: "login", phone, reset: true })}/>}
     {(step.screen === "register" || step.screen === "login") && <ListingTerms/>}
     {step.screen === "verify" && step.from === "register" && <div className={styles.existingAccount}>
       <span>Bu nömrə ilə hesabınız var?</span>

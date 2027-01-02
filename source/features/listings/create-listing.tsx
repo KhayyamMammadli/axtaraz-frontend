@@ -795,7 +795,8 @@ export function CreateListing({ variant = AD_TYPES.OFFER, initialListing, initia
         </section>}
       </form>
       {guest && !showAccess && <ListingTerms/>}
-      {guest && (showAccess ? <ListingGuestAccess onVisibility={setAccessVisible} onVerifying={rememberVerifying}/> :
+      {guest && (showAccess ? <ListingGuestAccess onVisibility={setAccessVisible} onVerifying={rememberVerifying}
+        onResumeListing={() => setNotice("Şifrə yeniləndi. Hesabınıza daxil oldunuz. Elanı yoxlayıb yerləşdirə bilərsiniz.")}/> :
         <button type="button" className={styles.continueButton} onClick={showAccount} disabled={publishDisabled}>
           Əlaqə məlumatlarına keç <ArrowRight size={18}/>
         </button>)}
